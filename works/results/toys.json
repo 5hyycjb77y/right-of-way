@@ -1,0 +1,104 @@
+{
+  "bayPlacement": {
+    "centerM": [
+      -284,
+      193
+    ],
+    "heightM": 4.2672,
+    "leafCount": 4,
+    "movementWorkspaceM": [
+      -289,
+      190,
+      -279,
+      196
+    ],
+    "liftWorkspaceM": [
+      -285,
+      168,
+      -283,
+      171.5
+    ],
+    "fullSweepFitsWorkspace": true,
+    "environmentContacts": 0,
+    "liftShiftedWithCrane": true,
+    "forgeShiftedWithForge": true,
+    "chuteShiftedWithBatch": true,
+    "bridgeUnshifted": true
+  },
+  "negativeControls": {
+    "rejected": [
+      "non-box crew",
+      "reversed bounds",
+      "duplicate crew id",
+      "missing crew id",
+      "non-finite yaw"
+    ],
+    "rejectedInvalidBayDimensions": true,
+    "bankUnchangedOnInvalidInput": true,
+    "duplicateSeedRejected": true,
+    "unseededDriverRejected": true
+  },
+  "fullCycle": {
+    "ticks": 3600,
+    "movingCrews": 8,
+    "acceptedCrewMoves": 28800,
+    "acceptedRigMovesEach": 600,
+    "rigRateHz": 10,
+    "rigs": {
+      "bay-door:works-as6-freestanding-bay-left": {
+        "calls": 600,
+        "accepted": 600,
+        "held": 0,
+        "hz": 10
+      },
+      "bay-door:works-as6-freestanding-bay-right": {
+        "calls": 600,
+        "accepted": 600,
+        "held": 0,
+        "hz": 10
+      },
+      "works-as6-chute": {
+        "calls": 600,
+        "accepted": 600,
+        "held": 0,
+        "hz": 10
+      },
+      "forge-carrier": {
+        "calls": 600,
+        "accepted": 600,
+        "held": 0,
+        "hz": 10
+      },
+      "d10-scissor": {
+        "calls": 600,
+        "accepted": 600,
+        "held": 0,
+        "hz": 10
+      },
+      "d10-lift-bridge": {
+        "calls": 600,
+        "accepted": 600,
+        "held": 0,
+        "hz": 10
+      },
+      "d13-crossing-consist": {
+        "calls": 0,
+        "accepted": 0,
+        "held": 0,
+        "hz": 0
+      },
+      "d14-batch-belt": {
+        "calls": 0,
+        "accepted": 0,
+        "held": 0,
+        "hz": 0
+      }
+    }
+  },
+  "timingsMs": {
+    "median": 0.10929,
+    "p95": 0.20063,
+    "max": 1.81621,
+    "over4ms": 0
+  }
+}

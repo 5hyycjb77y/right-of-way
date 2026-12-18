@@ -1,0 +1,235 @@
+{
+ "ran": "browser pane on this Mac (Claude desktop app, Chromium), WebGL2, three r187, canvas 1280x720 DPR 1, shadows on (PCF soft, 1024), 8 crews + 1 observer camera; synced: 240 frames per shot, rAF: 6 s per shot when the page is visible",
+ "gl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+ "bonesPerCrew": 53,
+ "morphTargetsPerMesh": 11,
+ "skinnedVertsPerCrewByLod": [
+  18842,
+  6596,
+  2074
+ ],
+ "skinnedVertsAllCrewsLod0": 150736,
+ "lodDistancesM": [
+  7,
+  22
+ ],
+ "pageVisibility": "visible",
+ "results": [
+  {
+   "shot": "close",
+   "timing": "synced (readPixels per frame)",
+   "lod": "on",
+   "frames": 240,
+   "meanFrameMs": 1.6,
+   "p50": 1.4,
+   "p95": 3.1,
+   "max": 5.2,
+   "cpuUpdateRenderMsP50": 0.3,
+   "drawCalls": 35,
+   "triangles": 293892,
+   "lodShare": [
+    0.36,
+    0.64,
+    0
+   ]
+  },
+  {
+   "shot": "mid",
+   "timing": "synced (readPixels per frame)",
+   "lod": "on",
+   "frames": 240,
+   "meanFrameMs": 1.62,
+   "p50": 1.2,
+   "p95": 4,
+   "max": 6.6,
+   "cpuUpdateRenderMsP50": 0.2,
+   "drawCalls": 46,
+   "triangles": 191334,
+   "lodShare": [
+    0.13,
+    0.75,
+    0.13
+   ]
+  },
+  {
+   "shot": "wide",
+   "timing": "synced (readPixels per frame)",
+   "lod": "on",
+   "frames": 240,
+   "meanFrameMs": 1.36,
+   "p50": 1,
+   "p95": 3.4,
+   "max": 5.5,
+   "cpuUpdateRenderMsP50": 0.2,
+   "drawCalls": 39,
+   "triangles": 45120,
+   "lodShare": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "shot": "close",
+   "timing": "synced (readPixels per frame)",
+   "lod": "off (all lod0)",
+   "frames": 240,
+   "meanFrameMs": 3.44,
+   "p50": 2.5,
+   "p95": 7,
+   "max": 8.9,
+   "cpuUpdateRenderMsP50": 0.3,
+   "drawCalls": 35,
+   "triangles": 522292,
+   "lodShare": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "shot": "mid",
+   "timing": "synced (readPixels per frame)",
+   "lod": "off (all lod0)",
+   "frames": 240,
+   "meanFrameMs": 3.89,
+   "p50": 2.3,
+   "p95": 8.2,
+   "max": 9.3,
+   "cpuUpdateRenderMsP50": 0.3,
+   "drawCalls": 47,
+   "triangles": 525456,
+   "lodShare": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "shot": "wide",
+   "timing": "synced (readPixels per frame)",
+   "lod": "off (all lod0)",
+   "frames": 240,
+   "meanFrameMs": 2.15,
+   "p50": 1.7,
+   "p95": 4.1,
+   "max": 6.5,
+   "cpuUpdateRenderMsP50": 0.3,
+   "drawCalls": 47,
+   "triangles": 525456,
+   "lodShare": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "shot": "close",
+   "timing": "rAF (display-paced)",
+   "lod": "on",
+   "frames": 208,
+   "meanFrameMs": 27.72,
+   "p50": 33.2,
+   "p95": 34,
+   "max": 34.4,
+   "cpuUpdateRenderMsP50": 1.2,
+   "drawCalls": 35,
+   "triangles": 339572,
+   "lodShare": [
+    0.39,
+    0.61,
+    0
+   ]
+  },
+  {
+   "shot": "mid",
+   "timing": "rAF (display-paced)",
+   "lod": "on",
+   "frames": 182,
+   "meanFrameMs": 31.14,
+   "p50": 33.3,
+   "p95": 34.3,
+   "max": 34.6,
+   "cpuUpdateRenderMsP50": 1.9,
+   "drawCalls": 46,
+   "triangles": 191334,
+   "lodShare": [
+    0.13,
+    0.75,
+    0.13
+   ]
+  },
+  {
+   "shot": "wide",
+   "timing": "rAF (display-paced)",
+   "lod": "on",
+   "frames": 174,
+   "meanFrameMs": 32.48,
+   "p50": 33.3,
+   "p95": 34.3,
+   "max": 34.5,
+   "cpuUpdateRenderMsP50": 1.5,
+   "drawCalls": 39,
+   "triangles": 45120,
+   "lodShare": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "shot": "close",
+   "timing": "rAF (display-paced)",
+   "lod": "off (all lod0)",
+   "frames": 201,
+   "meanFrameMs": 29.02,
+   "p50": 33.2,
+   "p95": 34.3,
+   "max": 34.4,
+   "cpuUpdateRenderMsP50": 0.8,
+   "drawCalls": 35,
+   "triangles": 522292,
+   "lodShare": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "shot": "mid",
+   "timing": "rAF (display-paced)",
+   "lod": "off (all lod0)",
+   "frames": 188,
+   "meanFrameMs": 30.06,
+   "p50": 33.3,
+   "p95": 34.3,
+   "max": 34.5,
+   "cpuUpdateRenderMsP50": 1.6,
+   "drawCalls": 47,
+   "triangles": 525456,
+   "lodShare": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "shot": "wide",
+   "timing": "rAF (display-paced)",
+   "lod": "off (all lod0)",
+   "frames": 234,
+   "meanFrameMs": 24.93,
+   "p50": 17.9,
+   "p95": 34.2,
+   "max": 34.5,
+   "cpuUpdateRenderMsP50": 1.8,
+   "drawCalls": 47,
+   "triangles": 525456,
+   "lodShare": [
+    1,
+    0,
+    0
+   ]
+  }
+ ]
+}

@@ -1,0 +1,259 @@
+{
+  "lengthM": 376,
+  "leafWidthMm": 11200,
+  "minimumEdgeMm": 2699.9999999995994,
+  "rows": [
+    {
+      "id": "flatbed",
+      "outbound": true,
+      "state": "clear",
+      "edge": 4349.999999999989,
+      "start": {
+        "x": -186000,
+        "y": 10000,
+        "headingDeg": 0
+      },
+      "goal": {
+        "x": 190000,
+        "y": 10000,
+        "headingDeg": 0
+      },
+      "lanes": [
+        "lane-dock-east-spur",
+        "lane-north-bridge",
+        "lane-forge-spur"
+      ]
+    },
+    {
+      "id": "flatbed",
+      "outbound": false,
+      "state": "clear",
+      "edge": 4349.999999999595,
+      "start": {
+        "x": 190000,
+        "y": 10000,
+        "headingDeg": 180
+      },
+      "goal": {
+        "x": -186000,
+        "y": 10000,
+        "headingDeg": 180
+      },
+      "lanes": [
+        "lane-forge-spur",
+        "lane-north-bridge",
+        "lane-dock-east-spur"
+      ]
+    },
+    {
+      "id": "tender",
+      "outbound": true,
+      "state": "clear",
+      "edge": 3919.9999999999905,
+      "start": {
+        "x": -186000,
+        "y": 10000,
+        "headingDeg": 0
+      },
+      "goal": {
+        "x": 190000,
+        "y": 10000,
+        "headingDeg": 0
+      },
+      "lanes": [
+        "lane-dock-east-spur",
+        "lane-north-bridge",
+        "lane-forge-spur"
+      ]
+    },
+    {
+      "id": "tender",
+      "outbound": false,
+      "state": "clear",
+      "edge": 3919.9999999995994,
+      "start": {
+        "x": 190000,
+        "y": 10000,
+        "headingDeg": 180
+      },
+      "goal": {
+        "x": -186000,
+        "y": 10000,
+        "headingDeg": 180
+      },
+      "lanes": [
+        "lane-forge-spur",
+        "lane-north-bridge",
+        "lane-dock-east-spur"
+      ]
+    },
+    {
+      "id": "broom",
+      "outbound": true,
+      "state": "clear",
+      "edge": 3699.9999999999905,
+      "start": {
+        "x": -186000,
+        "y": 10000,
+        "headingDeg": 0
+      },
+      "goal": {
+        "x": 190000,
+        "y": 10000,
+        "headingDeg": 0
+      },
+      "lanes": [
+        "lane-dock-east-spur",
+        "lane-north-bridge",
+        "lane-forge-spur"
+      ]
+    },
+    {
+      "id": "broom",
+      "outbound": false,
+      "state": "clear",
+      "edge": 3699.9999999995994,
+      "start": {
+        "x": 190000,
+        "y": 10000,
+        "headingDeg": 180
+      },
+      "goal": {
+        "x": -186000,
+        "y": 10000,
+        "headingDeg": 180
+      },
+      "lanes": [
+        "lane-forge-spur",
+        "lane-north-bridge",
+        "lane-dock-east-spur"
+      ]
+    },
+    {
+      "id": "reach",
+      "outbound": true,
+      "state": "clear",
+      "edge": 3549.9999999999905,
+      "start": {
+        "x": -186000,
+        "y": 10000,
+        "headingDeg": 0
+      },
+      "goal": {
+        "x": 190000,
+        "y": 10000,
+        "headingDeg": 0
+      },
+      "lanes": [
+        "lane-dock-east-spur",
+        "lane-north-bridge",
+        "lane-forge-spur"
+      ]
+    },
+    {
+      "id": "reach",
+      "outbound": false,
+      "state": "clear",
+      "edge": 3549.9999999995994,
+      "start": {
+        "x": 190000,
+        "y": 10000,
+        "headingDeg": 180
+      },
+      "goal": {
+        "x": -186000,
+        "y": 10000,
+        "headingDeg": 180
+      },
+      "lanes": [
+        "lane-forge-spur",
+        "lane-north-bridge",
+        "lane-dock-east-spur"
+      ]
+    },
+    {
+      "id": "telehandler",
+      "outbound": true,
+      "state": "clear",
+      "edge": 4439.999999999989,
+      "start": {
+        "x": -186000,
+        "y": 10000,
+        "headingDeg": 0
+      },
+      "goal": {
+        "x": 190000,
+        "y": 10000,
+        "headingDeg": 0
+      },
+      "lanes": [
+        "lane-dock-east-spur",
+        "lane-north-bridge",
+        "lane-forge-spur"
+      ]
+    },
+    {
+      "id": "telehandler",
+      "outbound": false,
+      "state": "clear",
+      "edge": 4439.999999999597,
+      "start": {
+        "x": 190000,
+        "y": 10000,
+        "headingDeg": 180
+      },
+      "goal": {
+        "x": -186000,
+        "y": 10000,
+        "headingDeg": 180
+      },
+      "lanes": [
+        "lane-forge-spur",
+        "lane-north-bridge",
+        "lane-dock-east-spur"
+      ]
+    },
+    {
+      "id": "broom-wide",
+      "outbound": true,
+      "state": "clear",
+      "edge": 2699.9999999999905,
+      "start": {
+        "x": -186000,
+        "y": 10000,
+        "headingDeg": 0
+      },
+      "goal": {
+        "x": 190000,
+        "y": 10000,
+        "headingDeg": 0
+      },
+      "lanes": [
+        "lane-dock-east-spur",
+        "lane-north-bridge",
+        "lane-forge-spur"
+      ]
+    },
+    {
+      "id": "broom-wide",
+      "outbound": false,
+      "state": "clear",
+      "edge": 2699.9999999995994,
+      "start": {
+        "x": 190000,
+        "y": 10000,
+        "headingDeg": 180
+      },
+      "goal": {
+        "x": -186000,
+        "y": 10000,
+        "headingDeg": 180
+      },
+      "lanes": [
+        "lane-forge-spur",
+        "lane-north-bridge",
+        "lane-dock-east-spur"
+      ]
+    }
+  ]
+}

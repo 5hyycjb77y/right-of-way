@@ -1,0 +1,7 @@
+# step | text its log must contain (pinned on the TOYS-B1 + HERO-1 + ITEMS-1 merge, 18 Dec)
+gp-replay|18158 hashes matched 203 events matched
+items-verify|Node 2 matched Chrome 16702 ticks 301 events
+hero-drive|6b8666c223fe9f715aa2ddfde93ad6ee7aee512643557592399e47ff71d908b5
+second|Chrome replay matched 2 4140916373 3480
+second|Chrome replay matched 8 174766691 3480
+second-gates|M212 refusal, unloading, low supply, tamper, shared locks, wind, power, occupancy, single release passed

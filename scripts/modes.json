@@ -1,0 +1,140 @@
+{
+  "schemaVersion": "row-modes/1",
+  "shipOrder": [
+    { "rank": 1, "modeId": "capture-the-beacon", "why": "Ships first: zero pending blockers on CROSSDOCK 8; reuses AS1-AS5 + AW1, existing pickup/pads/foam heuristics, and runs cleanly at 4-8 crews today." },
+    { "rank": 2, "modeId": "certified-time-trial", "why": "Ships second: zero pending engine dependencies; pure checkSweptPath + Low Bridge + Bay Door gate splits for instant Discord leaderboard seeds." },
+    { "rank": 3, "modeId": "yard-tag", "why": "Ships third: loud 8-player free-for-all chaos once multi-crew laser occlusion and AW1 trap prover are tuned." },
+    { "rank": 4, "modeId": "the-pour", "why": "Ships with Living Yard L1-L3 (Forge Gantry, 11-Yard Mixer, Lift Bridge, Excavator trench)." },
+    { "rank": 5, "modeId": "commissioning", "why": "Ships once D4 (breakers), D5 (work lights/GR), D6/D7 (cut doors) and L1 crane lift land for full co-op startup." }
+  ],
+  "modes": [
+    {
+      "id": "capture-the-beacon",
+      "name": "Capture the Beacon",
+      "shipStatus": "ships-first",
+      "teams": "2 teams (2v2 to 4v4)",
+      "matchLengthSec": 300,
+      "scoreLimit": 3,
+      "overtimeSec": 90,
+      "districts": ["zone-crossdock8", "zone-channel", "zone-forge"],
+      "mechanicsUsed": ["#1 Boxed In", "#11 Bay Door", "#23 Low Bridge", "#32 Glass Office", "#34 Work Light", "#56 Exit-Only Door", "#73 Breaker Panel", "#94 Redline Ping"],
+      "rules": [
+        { "rule": "One shared Beacon spawns at yard centre; touching pickup zone claims carry.", "basis": "game-rule" },
+        { "rule": "Survey laser hit >= 0.5 transmittance imposes 3.0 s survey hold and drops Beacon.", "basis": "certified (spatial-occlusion.ts:839) + game-rule (0.5 threshold & drop)" },
+        { "rule": "Vehicle motion, Low Bridge height bands, and bay door sweeps refuse collisions.", "basis": "certified (checkSweptPath / checkChainMove)" },
+        { "rule": "Photo-eye beam break reverses closing bay door to full open within 2 s.", "basis": "game-rule (UL 325 sourced)" },
+        { "rule": "6 s stationary with rival <= 3 m forces Beacon drop; driving 0.5 m cancels.", "basis": "game-rule (paired with sampled 18-probe HUD)" },
+        { "rule": "Closed-box 3 m enclosure scores instant tag-out and 4 s respawn.", "basis": "certified (AW1 mech/trap.ts) + game-rule (respawn)" },
+        { "rule": "Breaker panel blackout drops hard-wired bay lights (10 lx emergency floor) & freezes door motor in place.", "basis": "pending (Dot D4 + D5)" },
+        { "rule": "CIE Glare Rating GR >= 75 washes out lookout visor at dusk/night.", "basis": "pending (Dot D5 pointIlluminance) + game-rule (CIE 112 formula)" },
+        { "rule": "Exit-only panic door opens freely inside and locks outside.", "basis": "pending (Dot D6 exterior field + D7 void-cut walls)" }
+      ],
+      "winCondition": "First team to 3 Beacons delivered to home pad, or highest score at 5:00 (90 s sudden-death OT).",
+      "botIntents": [
+        { "role": "sprinter", "intents": ["pickup-beacon", "score-beacon", "evade-laser"] },
+        { "role": "escort", "intents": ["drop-foam-shield", "activate-worklight", "clear-foam-blade"] },
+        { "role": "blocker", "intents": ["box-in-rival", "close-bay-door", "intercept-low-bridge"] },
+        { "role": "walker-overwatch", "intents": ["climb-dock-and-ping", "glass-office-pier-duel", "flip-breaker-and-exit-panic-door"] }
+      ],
+      "spectatorStory": "Fast tug-of-war centered on certified choke points: Observer prioritizes P0 scores & AW1 tag-outs, P1 bay-door photo-eye reversals and Low Bridge stops, and P2 double-glass cutaways."
+    },
+    {
+      "id": "the-pour",
+      "name": "The Pour",
+      "shipStatus": "living-yard-headline",
+      "teams": "2 teams (4v4 asymmetric Assault / Defend, swap sides at halftime)",
+      "matchLengthSec": 360,
+      "scoreLimit": 3,
+      "overtimeSec": 60,
+      "districts": ["zone-batch", "zone-forge", "zone-channel", "zone-dig"],
+      "mechanicsUsed": ["L2 Forge Gantry & Ladle", "L2 11-Yard Mixer & Chute", "L3 Excavator Trench", "L4 Lift Bridge", "#11 Bay Door", "#23 Low Bridge", "#94 Redline Ping"],
+      "rules": [
+        { "rule": "Offense loads concrete at Batch Plant (mixer chute swing certified Clear) and hauls to Forge Bay Casting Form.", "basis": "certified (chute turn/slide) + game-rule (load timer)" },
+        { "rule": "Forge Gantry refuses to travel hot ladle over any occupied lane; ladle refuses tilt if a machine sits in swept arc.", "basis": "certified (carried/turn check against vehicle prisms)" },
+        { "rule": "Active pour stream enforces a 2 s heat-hold keep-out zone ('too hot, back off').", "basis": "game-rule (liquid has no rigid body, LIVING-YARD.md:31)" },
+        { "rule": "Defense stalls the Pour by parking legally inside the gantry/chute swept envelope (max 8 s per stall before laser-hold clears them), lifting the North Lift Bridge, or digging a trench in the Dig Site.", "basis": "certified (toy refusal + bridge lower block) + game-rule (stall cap)" },
+        { "rule": "Dug trench becomes Not proven ground (impassable; rim barricade); concrete bypass stays open.", "basis": "pending (Dot D9 L3 dig + civil.build_grading_surface)" },
+        { "rule": "Sloped transit ramps between Forge and Dig are driving-only; no combat calls certified on slopes.", "basis": "pending (Dot D8 sloped terrain)" }
+      ],
+      "winCondition": "Offense completes 3 certified pours (24 m³ total) before 6:00, or Defense holds them under 3 pours.",
+      "botIntents": [
+        { "role": "mixer-carrier", "intents": ["load-at-batch-chute", "haul-to-forge-form", "pour-under-ladle"] },
+        { "role": "offense-escort", "intents": ["clear-ladle-envelope", "lower-lift-bridge", "drop-foam-screen"] },
+        { "role": "defense-blocker", "intents": ["stall-gantry-envelope", "raise-lift-bridge", "box-in-mixer"] },
+        { "role": "defense-digger", "intents": ["locate-utilities-ping", "dig-trench-cutoff", "dump-spoil-berm"] }
+      ],
+      "spectatorStory": "Industrial heist movie: Crane-cab & High-Mast cameras track the 11-yard mixer dodging the glowing ladle arc while an excavator cuts a trench live and the Lift Bridge splits the backup squad."
+    },
+    {
+      "id": "commissioning",
+      "name": "Commissioning (Co-op Startup)",
+      "shipStatus": "co-op-flagship",
+      "teams": "1 squad (2-8 players co-op vs clock)",
+      "matchLengthSec": 300,
+      "scoreLimit": 6,
+      "overtimeSec": 0,
+      "districts": ["zone-crossdock8", "zone-crane-yard", "zone-forge"],
+      "mechanicsUsed": ["#73 Breaker Panel", "#11 Bay Door (+ hand crank)", "#34 Work Light", "#23 Low Bridge", "L1 Tower Crane Lift", "#94 Redline Ping", "A3 Wheelchair Step-Free Check"],
+      "rules": [
+        { "rule": "Squad starts in a dark, uncommissioned yard (all normal breakers OPEN, emergency 10 lx path lit, bay motors unpowered).", "basis": "pending (Dot D4 + D5)" },
+        { "rule": "Step 1: Hand-crank Bay W-South open manually at 0.09 m/s so a generator-towing flatbed can enter.", "basis": "game-rule (Muse R3 manual speed 0.08-0.10 m/s)" },
+        { "rule": "Step 2: Close breakers in sequence on LP-Y and LP-F without exceeding panel schedule limits.", "basis": "pending (Dot D4 breaker state) + certified (panelSchedule topology)" },
+        { "rule": "Step 3: Drive a tall cargo rig through the certified Low Bridge / Crane Yard route with zero red-tags.", "basis": "certified (checkSweptPath)" },
+        { "rule": "Step 4: Execute one certified overhead Tower Crane pick into Forge Bay with all crews clear of the exclusion halo.", "basis": "certified (L1 crane carried check)" },
+        { "rule": "Step 5: Wheelchair crew verifies step-free access to Dock and Mezzanine via scissor lift/ramp; zero inaccessible stations.", "basis": "certified (A3 wheelchair Vehicle checkSweptPath)" },
+        { "rule": "Step 6: Verify bay door UL 325 photo-eye bounce-back test with a test vehicle.", "basis": "game-rule (UL 325 sourced)" }
+      ],
+      "winCondition": "All 6 commissioning items stamped CERTIFIED before the 5:00 shift whistle; fastest zero-clash time earns Gold Stamp.",
+      "botIntents": [
+        { "role": "electrician", "intents": ["hand-crank-bay-door", "close-panel-breakers", "verify-exit-signs"] },
+        { "role": "crane-rigger", "intents": ["clear-crane-exclusion-zone", "hoist-forge-load", "spot-low-bridge"] },
+        { "role": "accessibility-lead", "intents": ["run-wheelchair-route", "operate-scissor-lift", "ping-blocked-door"] }
+      ],
+      "spectatorStory": "Overcooked-on-a-jobsite panic: Live-plan checklist graphic ticks off each building system as dark bays snap bright one circuit at a time and the crane swings the final load home."
+    },
+    {
+      "id": "certified-time-trial",
+      "name": "Certified Time Trial (Daily Seed Gauntlet)",
+      "shipStatus": "ships-second",
+      "teams": "Solo or 2-8 ghost race (non-contact ghosts, same seed)",
+      "matchLengthSec": 180,
+      "scoreLimit": 10,
+      "overtimeSec": 0,
+      "districts": ["zone-crossdock8", "zone-rail-spur", "zone-batch"],
+      "mechanicsUsed": ["#23 Low Bridge", "#11 Bay Door", "#1 Tight Clearance", "Daily Seeded Model + Path Witness"],
+      "rules": [
+        { "rule": "Race through 10 ordered yard gates (including 3.20 m Low Bridge, 4.27 m Bay Door, 90-deg container chicane, and Rail Spur gantry).", "basis": "game-rule (gate order & timer)" },
+        { "rule": "Every frame is certified Clear with >= 60 mm STOP_MARGIN; any Blocked touch adds +3.0 s red-tag penalty and records firstContact.", "basis": "certified (checkSweptPath)" },
+        { "rule": "Parked-only mast raise/lower required to scan an elevated optical gate mid-course before ducking back under Low Bridge.", "basis": "certified (checkStraightMove + checkSweptPath)" },
+        { "rule": "Winning run exports a deterministic input log + path witness verifiable on any peer.", "basis": "certified (vehicleTravel / checkPathWitness, path-witness.ts:534)" }
+      ],
+      "winCondition": "Lowest certified elapsed time through all 10 gates on the daily seed; separate leaderboards per R2 machine class.",
+      "botIntents": [
+        { "role": "time-trialist", "intents": ["hit-gate-sequence", "brake-and-drop-mast", "hug-tight-clearance-apex"] }
+      ],
+      "spectatorStory": "Precision motorsport: Wheel-well close-shave caliper cam celebrates sub-100 mm certified clearances, cutting to Witness cam on any heartbreaking red-tag brush."
+    },
+    {
+      "id": "yard-tag",
+      "name": "Yard Tag (Free-For-All / Infection)",
+      "shipStatus": "ships-third",
+      "teams": "4-8 crews free-for-all (or 2 Seekers vs 6 Runners infection)",
+      "matchLengthSec": 240,
+      "scoreLimit": 10,
+      "overtimeSec": 30,
+      "districts": ["zone-crossdock8", "zone-crane-yard"],
+      "mechanicsUsed": ["#32 Glass Office", "#11 Bay Door", "#1 Boxed In", "#34 Work Light", "#56 Exit-Only Door", "#73 Breaker Panel"],
+      "rules": [
+        { "rule": "One (or two) 'Surveyor' crews hunt Runners with the survey laser (>= 0.5 transmittance tags) or Boxed-In confinement.", "basis": "certified (spatial-occlusion.ts:839 / AW1) + game-rule (role swap)" },
+        { "rule": "Tagged Runner immediately joins Surveyor team (Infection) or swaps 'It' after a 2.0 s survey hold (Classic).", "basis": "game-rule" },
+        { "rule": "Runners place foam walls (max 2 each) and trigger UL 325 bay doors / work lights to break line of sight.", "basis": "certified (add_architecture + door-sight) + game-rule (cap & glare)" },
+        { "rule": "Last Runner standing at 4:00 wins; Surveyors win if all Runners are tagged.", "basis": "game-rule" }
+      ],
+      "botIntents": [
+        { "role": "surveyor", "intents": ["pursue-nearest-runner", "cut-off-at-bay-door", "box-in-rival"] },
+        { "role": "runner", "intents": ["break-los-behind-pier", "drop-foam-choke", "sprint-exit-only-door"] }
+      ],
+      "spectatorStory": "Pure Friday-night Discord screaming: Observer cuts rapid-fire between double-glass laser chases, frantic bay-door photo-eye bounces, and last-survivor 4v1 Boxed-In sieges."
+    }
+  ]
+}

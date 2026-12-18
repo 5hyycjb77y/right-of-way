@@ -1,0 +1,276 @@
+{
+  "elements": 729,
+  "physical": 393,
+  "districts": 7,
+  "built": 6,
+  "translatedBodies": 274,
+  "interest": {
+    "areas": [
+      {
+        "level": "Works Yard",
+        "zone": "zone-crossdock8"
+      },
+      {
+        "level": "Works Yard",
+        "zone": "zone-channel"
+      },
+      {
+        "level": "Works Yard",
+        "zone": "zone-forge"
+      },
+      {
+        "level": "Works Yard",
+        "zone": "zone-batch"
+      },
+      {
+        "level": "Works Yard",
+        "zone": "zone-dig"
+      },
+      {
+        "level": "Works Yard",
+        "zone": "zone-crane-yard"
+      },
+      {
+        "level": "Works Yard",
+        "zone": "zone-rail-spur"
+      },
+      {
+        "level": "Works Yard",
+        "zone": "laydown-nw"
+      },
+      {
+        "level": "Works Yard",
+        "zone": "laydown-n"
+      },
+      {
+        "level": "Works Yard",
+        "zone": "laydown-ne"
+      },
+      {
+        "level": "Works Yard",
+        "zone": "laydown-sw"
+      },
+      {
+        "level": "Works Yard",
+        "zone": "laydown-s"
+      },
+      {
+        "level": "Works Yard",
+        "zone": "laydown-se"
+      },
+      {
+        "level": "Works Yard",
+        "zone": "works-transit"
+      },
+      {
+        "level": "Channel Bed",
+        "zone": "zone-channel"
+      },
+      {
+        "level": "Forge Gallery",
+        "zone": "zone-forge"
+      },
+      {
+        "level": "Shed Mezzanine",
+        "zone": "zone-crane-yard"
+      },
+      {
+        "level": "Works Yard",
+        "zone": "lane-ring"
+      },
+      {
+        "level": "Works Yard",
+        "zone": "lane-perimeter"
+      },
+      {
+        "level": "Works Yard",
+        "zone": "lane-north-bridge"
+      },
+      {
+        "level": "Works Yard",
+        "zone": "lane-south-culvert"
+      },
+      {
+        "level": "Works Yard",
+        "zone": "lane-crane-spur"
+      },
+      {
+        "level": "Works Yard",
+        "zone": "lane-dig-spur"
+      },
+      {
+        "level": "Works Yard",
+        "zone": "lane-rail-spur"
+      },
+      {
+        "level": "Works Yard",
+        "zone": "lane-batch-spur"
+      },
+      {
+        "level": "Works Yard",
+        "zone": "lane-forge-spur"
+      },
+      {
+        "level": "Works Yard",
+        "zone": "lane-dock-east-spur"
+      },
+      {
+        "level": "Works Yard",
+        "zone": "lane-service-west"
+      },
+      {
+        "level": "Works Yard",
+        "zone": "lane-service-east"
+      },
+      {
+        "level": "Works Yard",
+        "zone": "lane-service-north"
+      },
+      {
+        "level": "Works Yard",
+        "zone": "lane-service-south"
+      },
+      {
+        "level": "Works Yard",
+        "zone": "lane-dock-west"
+      },
+      {
+        "level": "Works Yard",
+        "zone": "lane-crossdock-rail"
+      },
+      {
+        "level": "Works Yard",
+        "zone": "lane-forge-batch"
+      },
+      {
+        "level": "project",
+        "zone": "documents"
+      }
+    ]
+  },
+  "areas": 35,
+  "laydowns": 6,
+  "roadZones": 17,
+  "mappedZones": 47,
+  "siteM": [
+    800,
+    600
+  ],
+  "longLens": 4,
+  "establishingM": 600,
+  "flatPads": 6,
+  "throughLanes": 17,
+  "straightLegs": 25,
+  "openWhenRaised": [
+    "lane-ring",
+    "lane-perimeter",
+    "lane-south-culvert",
+    "lane-crane-spur",
+    "lane-dig-spur",
+    "lane-rail-spur",
+    "lane-batch-spur",
+    "lane-forge-spur",
+    "lane-dock-east-spur",
+    "lane-service-west",
+    "lane-service-east",
+    "lane-service-north",
+    "lane-service-south",
+    "lane-dock-west",
+    "lane-crossdock-rail",
+    "lane-forge-batch"
+  ],
+  "bridgeWhenDown": {
+    "deckM": [
+      -16,
+      4.4,
+      4,
+      15.6
+    ],
+    "horizontalJointsM": [
+      [
+        -16.005,
+        4.4,
+        -16,
+        15.6
+      ],
+      [
+        4,
+        4.4,
+        4.012,
+        15.6
+      ]
+    ]
+  },
+  "grading": {
+    "WorksDig": {
+      "vertexCount": 4,
+      "faceCount": 2,
+      "planAreaM2": 1632,
+      "minElevationMm": 0,
+      "maxElevationMm": 0,
+      "centroidMm": {
+        "x": 222000,
+        "y": 175000
+      }
+    },
+    "ForgeStepFreeRamp": {
+      "vertexCount": 14,
+      "faceCount": 12,
+      "planAreaM2": 32.2875,
+      "minElevationMm": 0,
+      "maxElevationMm": 1220,
+      "centroidMm": {
+        "x": 243000,
+        "y": 17785
+      }
+    }
+  },
+  "heightControls": [
+    {
+      "id": "rail-gantry-beam",
+      "rig": "flatbed",
+      "soffitMm": 3200,
+      "state": "clear"
+    },
+    {
+      "id": "rail-gantry-beam",
+      "rig": "reach",
+      "soffitMm": 3200,
+      "state": "blocked"
+    },
+    {
+      "id": "hopper-beam",
+      "rig": "flatbed",
+      "soffitMm": 3600,
+      "state": "clear"
+    },
+    {
+      "id": "hopper-beam",
+      "rig": "reach",
+      "soffitMm": 3600,
+      "state": "blocked"
+    }
+  ],
+  "blockedServiceRoadControl": 6,
+  "fixtures": 44,
+  "towers": [
+    "sp-tower-dig-1",
+    "sp-tower-rail-1"
+  ],
+  "views": [
+    "cam-crane-cab",
+    "cam-bridge-deck",
+    "cam-high-mast",
+    "cam-chase-north",
+    "cam-chase-east",
+    "cam-chase-south",
+    "cam-chase-west",
+    "cam-establishing",
+    "works-drone-loop-0",
+    "works-drone-loop-1",
+    "works-drone-loop-2",
+    "works-drone-loop-3",
+    "works-drone-loop-4"
+  ],
+  "deterministicRebuild": true
+}

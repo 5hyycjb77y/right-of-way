@@ -1,0 +1,46 @@
+{
+  "status": "passed",
+  "checks": {
+    "utilities": [
+      {
+        "id": "r14-utility-water",
+        "lengthMm": 18000,
+        "halfWidthMm": 1000
+      },
+      {
+        "id": "r14-utility-power",
+        "lengthMm": 20000,
+        "halfWidthMm": 1000
+      }
+    ],
+    "digTin": {
+      "id": "gs-worksdig",
+      "faces": 2,
+      "measuredCutDepthMm": 1200,
+      "raisedTinDepthMm": 1450
+    },
+    "trenchBox": {
+      "parts": 4,
+      "lengthMm": 4400,
+      "widthMm": 1400,
+      "buriedTopZMm": 0
+    },
+    "washout": {
+      "drainClearanceMm": 43196,
+      "linerWalls": 4
+    },
+    "ladle": {
+      "halfWidthMm": 900,
+      "routeLengthMm": 36000
+    },
+    "excavator": {
+      "cycle4_8M3Seconds": 86.4,
+      "basis": "18 s/m³ source pace; match compression ×1 (game tuning)"
+    },
+    "mixer": {
+      "headingDeg": 0,
+      "driveInterlock": "latched required"
+    },
+    "mapDistricts": 7
+  }
+}

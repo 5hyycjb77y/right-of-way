@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1080" viewBox="0 0 1440 1080" role="img" aria-labelledby="title desc">
+<title id="title">The Works · obstacle check and equipment timing</title>
+<desc id="desc">Control and filtered median milliseconds per district on a logarithmic scale. A separate table shows eight-driver tick costs, with and without operating equipment.</desc>
+<rect width="1440" height="1080" fill="#f6f4ec"/>
+<style>text{font-family:Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}</style>
+<path d="M0 4L1440 4" stroke="#006c68" stroke-width="8"/>
+<text x="66" y="56" font-weight="700" font-size="16" fill="#006c68" text-anchor="start" letter-spacing="1.75">RIGHT OF WAY     /     THE WORKS     /     BIG-W2-B     •     800 × 600 m</text>
+<text x="66" y="122" font-weight="700" font-size="52" fill="#172c34" text-anchor="start" letter-spacing="0">What one driving tick costs</text>
+<text x="66" y="166" font-weight="400" font-size="22" fill="#52646a" text-anchor="start" letter-spacing="0">The filter checks nearby solids first. Both routes through the checker use the same vehicle poses.</text>
+<path d="M66 197L1374 197" stroke="#172c34" stroke-width="2"/>
+<text x="66" y="236" font-weight="700" font-size="16" fill="#172c34" text-anchor="start" letter-spacing="1.4">ONE MOVING CREW</text>
+<text x="331" y="236" font-weight="400" font-size="17" fill="#52646a" text-anchor="start" letter-spacing="0">Median milliseconds per check   /   logarithmic scale</text>
+<text x="1195" y="236" font-weight="700" font-size="18" fill="#006c68" text-anchor="end" letter-spacing="0">Filtered</text>
+<text x="1368" y="236" font-weight="700" font-size="18" fill="#af481a" text-anchor="end" letter-spacing="0">Full scene</text>
+<path d="M335.0 290L335.0 619" stroke="#c3ccca" stroke-width="1"/>
+<text x="335.0" y="278" font-weight="400" font-size="15" fill="#52646a" text-anchor="middle" letter-spacing="0">0.001</text>
+<path d="M511.25 290L511.25 619" stroke="#c3ccca" stroke-width="1"/>
+<text x="511.25" y="278" font-weight="400" font-size="15" fill="#52646a" text-anchor="middle" letter-spacing="0">0.01</text>
+<path d="M687.5 290L687.5 619" stroke="#c3ccca" stroke-width="1"/>
+<text x="687.5" y="278" font-weight="400" font-size="15" fill="#52646a" text-anchor="middle" letter-spacing="0">0.1</text>
+<path d="M863.75 290L863.75 619" stroke="#c3ccca" stroke-width="1"/>
+<text x="863.75" y="278" font-weight="400" font-size="15" fill="#52646a" text-anchor="middle" letter-spacing="0">1</text>
+<path d="M1040.0 290L1040.0 619" stroke="#c3ccca" stroke-width="1"/>
+<text x="1040.0" y="278" font-weight="400" font-size="15" fill="#52646a" text-anchor="middle" letter-spacing="0">10</text>
+<path d="M810.69 290L810.69 619" stroke="#006c68" stroke-width="1.5" stroke-dasharray="6 7"/>
+<text x="810.69" y="278" font-weight="700" font-size="15" fill="#006c68" text-anchor="middle" letter-spacing="0">0.5 target</text>
+<text x="66" y="320" font-weight="400" font-size="20" fill="#172c34" text-anchor="start" letter-spacing="0">Empty dock slot</text>
+<path d="M463.09 314L940.47 314" stroke="#a3b3b0" stroke-width="3"/>
+<circle cx="463.09" cy="314" r="7.5" fill="#006c68" stroke="#f6f4ec" stroke-width="2"/>
+<circle cx="940.47" cy="314" r="7.5" fill="#af481a" stroke="#f6f4ec" stroke-width="2"/>
+<text x="1195" y="320" font-weight="700" font-size="20" fill="#006c68" text-anchor="end" letter-spacing="0">0.00533</text>
+<text x="1368" y="320" font-weight="700" font-size="20" fill="#af481a" text-anchor="end" letter-spacing="0">2.7245</text>
+<text x="66" y="367" font-weight="400" font-size="20" fill="#172c34" text-anchor="start" letter-spacing="0">Channel causeway</text>
+<path d="M462.51 361L943.12 361" stroke="#a3b3b0" stroke-width="3"/>
+<circle cx="462.51" cy="361" r="7.5" fill="#006c68" stroke="#f6f4ec" stroke-width="2"/>
+<circle cx="943.12" cy="361" r="7.5" fill="#af481a" stroke="#f6f4ec" stroke-width="2"/>
+<text x="1195" y="367" font-weight="700" font-size="20" fill="#006c68" text-anchor="end" letter-spacing="0">0.00529</text>
+<text x="1368" y="367" font-weight="700" font-size="20" fill="#af481a" text-anchor="end" letter-spacing="0">2.8204</text>
+<text x="66" y="414" font-weight="400" font-size="20" fill="#172c34" text-anchor="start" letter-spacing="0">Forge Bay</text>
+<path d="M474.78 408L965.04 408" stroke="#a3b3b0" stroke-width="3"/>
+<circle cx="474.78" cy="408" r="7.5" fill="#006c68" stroke="#f6f4ec" stroke-width="2"/>
+<circle cx="965.04" cy="408" r="7.5" fill="#af481a" stroke="#f6f4ec" stroke-width="2"/>
+<text x="1195" y="414" font-weight="700" font-size="20" fill="#006c68" text-anchor="end" letter-spacing="0">0.00621</text>
+<text x="1368" y="414" font-weight="700" font-size="20" fill="#af481a" text-anchor="end" letter-spacing="0">3.7556</text>
+<text x="66" y="461" font-weight="400" font-size="20" fill="#172c34" text-anchor="start" letter-spacing="0">Batch Plant</text>
+<path d="M425.22 455L946.42 455" stroke="#a3b3b0" stroke-width="3"/>
+<circle cx="425.22" cy="455" r="7.5" fill="#006c68" stroke="#f6f4ec" stroke-width="2"/>
+<circle cx="946.42" cy="455" r="7.5" fill="#af481a" stroke="#f6f4ec" stroke-width="2"/>
+<text x="1195" y="461" font-weight="700" font-size="20" fill="#006c68" text-anchor="end" letter-spacing="0">0.00325</text>
+<text x="1368" y="461" font-weight="700" font-size="20" fill="#af481a" text-anchor="end" letter-spacing="0">2.9447</text>
+<text x="66" y="508" font-weight="400" font-size="20" fill="#172c34" text-anchor="start" letter-spacing="0">Dig bypass</text>
+<path d="M395.7 502L943.29 502" stroke="#a3b3b0" stroke-width="3"/>
+<circle cx="395.7" cy="502" r="7.5" fill="#006c68" stroke="#f6f4ec" stroke-width="2"/>
+<circle cx="943.29" cy="502" r="7.5" fill="#af481a" stroke="#f6f4ec" stroke-width="2"/>
+<text x="1195" y="508" font-weight="700" font-size="20" fill="#006c68" text-anchor="end" letter-spacing="0">0.00221</text>
+<text x="1368" y="508" font-weight="700" font-size="20" fill="#af481a" text-anchor="end" letter-spacing="0">2.8267</text>
+<text x="66" y="555" font-weight="400" font-size="20" fill="#172c34" text-anchor="start" letter-spacing="0">Crane Yard</text>
+<path d="M389.57 549L936.01 549" stroke="#a3b3b0" stroke-width="3"/>
+<circle cx="389.57" cy="549" r="7.5" fill="#006c68" stroke="#f6f4ec" stroke-width="2"/>
+<circle cx="936.01" cy="549" r="7.5" fill="#af481a" stroke="#f6f4ec" stroke-width="2"/>
+<text x="1195" y="555" font-weight="700" font-size="20" fill="#006c68" text-anchor="end" letter-spacing="0">0.00204</text>
+<text x="1368" y="555" font-weight="700" font-size="20" fill="#af481a" text-anchor="end" letter-spacing="0">2.5704</text>
+<text x="66" y="602" font-weight="400" font-size="20" fill="#172c34" text-anchor="start" letter-spacing="0">Rail Spur</text>
+<path d="M430.89 596L926.38 596" stroke="#a3b3b0" stroke-width="3"/>
+<circle cx="430.89" cy="596" r="7.5" fill="#006c68" stroke="#f6f4ec" stroke-width="2"/>
+<circle cx="926.38" cy="596" r="7.5" fill="#af481a" stroke="#f6f4ec" stroke-width="2"/>
+<text x="1195" y="602" font-weight="700" font-size="20" fill="#006c68" text-anchor="end" letter-spacing="0">0.00350</text>
+<text x="1368" y="602" font-weight="700" font-size="20" fill="#af481a" text-anchor="end" letter-spacing="0">2.2665</text>
+<text x="66" y="660" font-weight="400" font-size="18" fill="#52646a" text-anchor="start" letter-spacing="0">All 25,200 decisions matched with 328 obstacles in the expanded yard. All 25,200 also matched on the original site.</text>
+<path d="M66 692L1374 692" stroke="#172c34" stroke-width="2"/>
+<text x="66" y="735" font-weight="700" font-size="16" fill="#172c34" text-anchor="start" letter-spacing="1.4">EIGHT MOVING CREWS</text>
+<text x="66" y="774" font-weight="400" font-size="18" fill="#52646a" text-anchor="start" letter-spacing="0">3,600 ticks per run   /   milliseconds</text>
+<text x="790" y="774" font-weight="700" font-size="17" fill="#52646a" text-anchor="end" letter-spacing="0">Median</text>
+<text x="960" y="774" font-weight="700" font-size="17" fill="#52646a" text-anchor="end" letter-spacing="0">95th percentile</text>
+<text x="1130" y="774" font-weight="700" font-size="17" fill="#52646a" text-anchor="end" letter-spacing="0">Maximum</text>
+<text x="1368" y="774" font-weight="700" font-size="17" fill="#52646a" text-anchor="end" letter-spacing="0">Ticks over 4 ms</text>
+<path d="M66 791L1374 791" stroke="#c3ccca" stroke-width="1"/>
+<text x="66" y="823" font-weight="700" font-size="23" fill="#172c34" text-anchor="start" letter-spacing="0">Driving only</text>
+<text x="790" y="823" font-weight="700" font-size="22" fill="#006c68" text-anchor="end" letter-spacing="0">0.039</text>
+<text x="960" y="823" font-weight="700" font-size="22" fill="#006c68" text-anchor="end" letter-spacing="0">0.067</text>
+<text x="1130" y="823" font-weight="700" font-size="22" fill="#006c68" text-anchor="end" letter-spacing="0">0.629</text>
+<text x="1368" y="823" font-weight="700" font-size="22" fill="#006c68" text-anchor="end" letter-spacing="0">0</text>
+<path d="M66 848L1374 848" stroke="#c3ccca" stroke-width="1"/>
+<text x="66" y="880" font-weight="700" font-size="23" fill="#172c34" text-anchor="start" letter-spacing="0">Driving with six busy rigs</text>
+<text x="790" y="880" font-weight="700" font-size="22" fill="#006c68" text-anchor="end" letter-spacing="0">0.094</text>
+<text x="960" y="880" font-weight="700" font-size="22" fill="#006c68" text-anchor="end" letter-spacing="0">0.155</text>
+<text x="1130" y="880" font-weight="700" font-size="22" fill="#006c68" text-anchor="end" letter-spacing="0">1.563</text>
+<text x="1368" y="880" font-weight="700" font-size="22" fill="#006c68" text-anchor="end" letter-spacing="0">0</text>
+<path d="M66 908L1374 908" stroke="#172c34" stroke-width="2"/>
+<text x="66" y="954" font-weight="400" font-size="19" fill="#172c34" text-anchor="start" letter-spacing="0">The 4 ms target applies to the full tick. A median below target still leaves slower ticks visible in the last column.</text>
+<text x="66" y="987" font-weight="400" font-size="18" fill="#52646a" text-anchor="start" letter-spacing="0">Each rig receives one turn in six. The costs include live obstacle updates and exclude rendering, networking and setup.</text>
+<text x="66" y="1043" font-weight="700" font-size="15" fill="#006c68" text-anchor="start" letter-spacing="1.65">RAN    /    LOCAL NODE BENCHMARK</text>
+<text x="1374" y="1043" font-weight="400" font-size="16" fill="#52646a" text-anchor="end" letter-spacing="0">Read the return report for routes, contacts and benchmark limits.</text>
+</svg>

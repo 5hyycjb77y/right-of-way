@@ -1,0 +1,209 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Right of Way · The Works &amp; Crossdock 8</title>
+<style>
+:root{color-scheme:dark;--amber:#ff9448;--teal:#58ecd7;--ink:#0d151d;--white:#fbf5e9;--line:#e4f1ff38;font:15px "Helvetica Neue",Helvetica,sans-serif;color:var(--white);background:var(--ink)}
+*{box-sizing:border-box}body{margin:0;overflow:hidden}button,select{font:inherit;cursor:pointer;color:inherit}button,select,.tile{background:#0b1721e8;border:1px solid var(--line);padding:13px 15px;border-radius:5px;font-weight:600}button:hover,select:hover,button:focus-visible{border-color:var(--white);filter:brightness(1.16)}button:disabled{opacity:.45;cursor:progress}button:active{transform:translateY(1px)}
+#scene,main,#shade,#hud{position:fixed;inset:0;width:100%;height:100%}#scene{display:block}#shade{background:linear-gradient(92deg,#08101afc 1%,#09131ff5 18%,#0b1724cb 35%,#0b172432 62%,transparent 85%),linear-gradient(0deg,#07101bcc,transparent 32%);pointer-events:none}
+main{padding:clamp(26px,5vw,84px);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;overflow:auto}
+#menu{max-width:min(92vw,480px);position:relative} .eyebrow,.mono,kbd,.badge,.squad{font:700 11px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase}
+.eyebrow{display:flex;align-items:center;gap:13px;color:#e2e8ec}.stripes{display:inline-block;width:40px;height:14px;background:repeating-linear-gradient(115deg,var(--amber) 0 6px,transparent 6px 10px);transform:skew(-5deg)}
+h1{font:1000 italic clamp(64px,min(10vw,12.8vh),136px)/.82 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.08em;margin:26px 0 24px -5px;text-transform:uppercase;white-space:nowrap;text-shadow:0 6px 16px #02101f28}
+em{color:var(--amber);font-style:inherit}b.teal,.teal{color:var(--teal)}.amber{color:var(--amber)}p{font-size:16px;line-height:1.52;color:#d6dfe5;margin:10px 0 22px;max-width:415px}strong{color:white}.row{display:flex;gap:8px;align-items:stretch}.row>*{flex:1}.primary{background:var(--amber);color:#101b24;border-color:var(--amber);font-weight:800}.small{font-size:12px;color:#bccbd5;line-height:1.6}
+#load{color:var(--amber);padding:11px 0;min-height:39px;max-width:480px;letter-spacing:.055em}.link{background:transparent;border:none;padding:10px 0;color:#d8e2ee;font-size:13px}#menu select{width:100%;padding:10px 12px}
+#controls{max-width:760px;margin:13px 0}.instruction{font-size:13px;color:#d6dfe5;line-height:2}.stamp{position:absolute;right:4%;bottom:6%;text-align:right;line-height:1.9;font-size:13px}
+[hidden]{display:none!important}#hud{pointer-events:none;background:linear-gradient(#07101870,transparent 20%,transparent 72%,#0710185c)}#score{position:absolute;top:22px;left:50%;transform:translateX(-50%);display:flex;align-items:center;text-align:center;gap:16px;padding:10px 22px;white-space:nowrap}
+#score b{font-size:28px;letter-spacing:-.04em}#clock{font:bold 20px Menlo,monospace;min-width:74px}
+#objective{position:absolute;top:91px;left:50%;transform:translateX(-50%);border-radius:3px;padding:7px 12px;background:#0b141bd9;text-align:center;font-weight:600;font-size:13px;white-space:nowrap}
+#info{position:absolute;right:22px;top:22px;pointer-events:auto;display:flex;gap:7px}
+#info button{font-size:12px;padding:10px 12px}#station{position:absolute;left:24px;top:30px;text-shadow:0 2px 7px black}
+#panels{position:absolute;left:0;right:0;bottom:22px;display:flex;gap:44px;padding:0 24px}.driver{display:flex;align-items:flex-end;justify-content:space-between;flex:1;min-width:0;gap:8px}.driver .tile{max-width:45%;min-width:185px}.speed{font-size:39px;letter-spacing:-.05em;font-weight:750;line-height:1.25}.status{line-height:1.4;font-size:13px;font-weight:500;color:#e9eff6;max-width:340px;overflow-wrap:anywhere}.badge{color:#b3c4ce;font-size:10px;display:block;margin-top:8px}
+.map{background:#0b1721e8;border:1px solid var(--line);width:clamp(152px,16vw,238px);border-radius:5px}#divider{position:absolute;left:50%;inset-block:0;background:#111c26;width:3px}
+#center{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-size:70px;font-style:italic;font-weight:900;text-shadow:0 5px 19px #07131e}#sheet{position:fixed;inset:6% 9%;background:#101b26fa;border:1px solid var(--line);padding:17px;border-radius:8px;z-index:8}
+#paper{width:100%;height:calc(100% - 60px);margin-top:28px;background:#f7f6f1;cursor:crosshair}#paper svg{width:100%;height:100%;display:block;color:black}
+#dialog{position:fixed;inset:0;display:grid;place-items:center;background:#040a12ba;z-index:9}article{width:min(565px,92vw);padding:32px;border:1px solid var(--line);background:#101c27f7;border-radius:9px}h2{font-size:38px;letter-spacing:-.04em;margin:9px 0 15px}kbd{padding:3px 6px;background:#233542;letter-spacing:0;border-radius:3px;color:white}
+@media(max-height:660px){h1{font-size:62px;margin:15px 0}main{justify-content:flex-start;padding:24px}p{font-size:14px;margin:8px 0 12px}}@media(max-width:840px){#station,.stamp{display:none}#info{top:auto;bottom:175px;right:10px}.map{width:135px}.driver .tile{min-width:125px}#panels{padding:0 10px;gap:22px}#score{top:12px}#objective{top:78px}}
+#menu{width:min(92vw,448px)}#shade{background:linear-gradient(90deg,#08111bf7 0%,#09131fe6 24%,#0b17249c 40%,transparent 70%),linear-gradient(0deg,#07101b94,transparent 38%)}
+#menu p{margin-bottom:18px}#menu h1{font-size:clamp(64px,min(9.4vw,12vh),128px);margin:20px 0}
+#machine{border-left:2px solid var(--amber);padding:1px 0 1px 12px;margin:12px 0 16px;line-height:1.55}#special{font-size:14px;font-weight:700;color:var(--white)}
+#garage,#tune{font-variant-numeric:tabular-nums}#menu .setup{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:8px}
+.setup .link{white-space:nowrap}.setup label{display:flex;align-items:center;gap:5px}.setup #tier{width:auto;padding:8px 10px;font-size:13px}
+input{accent-color:var(--amber)}#circuit{color:#dce5ec;display:block;font-size:10px;letter-spacing:.09em;margin-top:6px;text-shadow:0 2px 6px black}
+#station{display:block}#station .stripes{vertical-align:middle;margin-right:9px}
+#dialog article{max-height:93vh;overflow:auto}#controls p{margin:9px 0}
+@media(max-height:720px){#menu h1{font-size:66px;margin:12px 0}#menu p{font-size:14px;margin:5px 0 10px}#machine{margin:8px 0}main{padding:20px 5vw}}
+@media(max-width:840px){#station{display:none}}
+@media(max-width:530px){#menu .setup{flex-wrap:wrap;gap:6px}#menu .row{flex-wrap:wrap}#menu .row>*{min-width:115px}main{padding:22px 4vw;justify-content:safe center}.stamp{display:none}#info{flex-wrap:wrap}#objective{white-space:normal;width:86%}}
+#equipment{position:absolute;bottom:11%;left:50%;transform:translateX(-50%);padding:12px 16px;text-align:center;background:#0b1721ef;border-top:3px solid var(--amber);max-width:48vw;font-size:14px}
+#earthCaption{display:block;font-weight:600;line-height:1.5;margin-top:6px}#info #dig{color:#ffbb78}
+@media(max-width:1050px){#info{top:124px;right:15px;bottom:auto}#equipment{bottom:30%}}
+#eventSelect{display:flex;gap:12px;align-items:center;margin:12px 0 4px}
+#movementSelect{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px;margin:8px 0 4px;color:#d6dfe5}
+#movementSelect select{width:100%;padding:10px 12px}
+#event{min-width:200px;width:auto;border-color:#dd955e88;color:#ffb171;background:#0c1824e8;font-size:15px;font-weight:700;padding:8px 12px}
+#rules{min-height:48px;margin:7px 0 12px}#dialog article{max-height:95vh;overflow:auto}
+#yard{position:absolute;top:68px;right:22px;pointer-events:auto;display:flex;gap:4px}
+#yard button{font:600 11px ui-monospace,monospace;padding:7px 9px;background:#111f2be8}
+#equipment{pointer-events:none;max-width:min(620px,68vw)}
+#statusExtra{display:block;margin-top:5px;font-size:10px;letter-spacing:.05em;color:#ffc27b}
+@media(max-width:1080px){#yard{right:15px;top:171px}#objective{white-space:normal;width:min(95vw,440px)}}
+@media(max-width:640px){#yard{top:174px;flex-wrap:wrap}#yard button{font-size:10px}#info{top:126px}#menu{padding-bottom:10px}#rules{min-height:0}}
+/* Accessibility view options; verdict words and shapes remain visible in every palette. */
+:root{--cue-block:#ff9448;--cue-clear:#58ecd7;--cue-unproven:#f0e5c0}
+.access-palette{--cue-block:#e69f00;--cue-clear:#56b4e9}
+.verdict{display:inline-flex;align-items:center;gap:.5em;font:800 calc(14px * var(--access-text,1))/1.3 ui-monospace,monospace;color:var(--cue);margin:.28em 0;padding:.24em .4em;border:1px solid currentColor;border-radius:3px;background:#0d151d}
+.verdict::before{content:"";width:.92em;height:.92em;background:currentColor;display:inline-block;flex:none}
+.verdict[data-verdict="blocked"]{--cue:var(--cue-block)}
+.verdict[data-verdict="blocked"]::before{clip-path:polygon(29% 0,71% 0,100% 29%,100% 71%,71% 100%,29% 100%,0 71%,0 29%)}
+.verdict[data-verdict="clear"]{--cue:var(--cue-clear)}
+.verdict[data-verdict="clear"]::before{border-radius:50%}
+.verdict[data-verdict="not-proven"]{--cue:var(--cue-unproven)}
+.verdict[data-verdict="not-proven"]::before{clip-path:polygon(50% 0,100% 100%,0 100%)}
+.access-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#yardCue{position:absolute;left:50%;top:150px;transform:translateX(-50%);text-align:center;max-width:90vw}
+#caption{position:absolute;bottom:150px;left:50%;transform:translateX(-50%);width:max-content;max-width:85vw;padding:.55em .8em;border:1px solid var(--line);border-radius:5px;background:#0d151d;color:#fbf5e9;line-height:1.33;font-size:calc(15px * var(--access-text,1));text-align:center}
+.status,#earthCaption{font-size:calc(13px * var(--access-text,1))}
+#accessPanel{width:min(720px,94vw);max-height:92vh;background:#101c27;color:var(--white);border:1px solid #8294a2;border-radius:9px;padding:clamp(14px,4vw,28px)}
+#accessPanel::backdrop{background:#040a12df}
+#accessPanel h2{margin-top:0}
+.access-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+#accessPanel fieldset{min-width:0;margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:4px}
+#accessPanel p,#accessPanel .small{max-width:none}
+.access-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:10px 14px}
+.access-grid label{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+.access-grid input[type="range"]{max-width:42%;min-width:50px}
+#bindings{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:6px 11px}
+#bindings li{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+#bindings button{padding:6px 8px;min-width:58px}
+#bindingFeedback{min-height:2.3em;margin-bottom:5px}
+#accessPanel details summary{cursor:pointer;padding:.5em 0}
+#accessPanel :focus-visible{outline:2px solid #fef5cb;outline-offset:3px}
+#accessPanel .cue-row{display:flex;flex-wrap:wrap;gap:7px}
+.access-reduced button:active{transform:none}
+@media(max-width:1080px){#yardCue{top:112px}#caption{bottom:calc(110px + 1em)}}
+@media(max-width:640px){#caption{bottom:30%;width:85vw}#yardCue{left:10px;transform:none;top:114px}}
+/* The garage fits a 13-inch screen. Each venue has a persistent route selector. */
+#menu{width:min(92vw,468px)}#menu h1{font-size:clamp(56px,min(9.2vw,11vh),118px);margin:19px 0 22px}
+#venue{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#venue button{border-radius:5px;text-align:left;padding:11px 14px;position:relative;font-size:14px;letter-spacing:.075em}
+#venue button small{display:block;margin-top:5px;font:500 11px/1.4 ui-monospace,Menlo,monospace;color:#b7c6d0;letter-spacing:0}
+#venue [aria-pressed=true]{border-color:var(--amber);box-shadow:inset 3px 0 var(--amber);color:#ffb575;background:linear-gradient(105deg,#492e22ed,#191f24ec)}
+#venue [aria-pressed=true]::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--amber);position:absolute;right:13px;top:16px}
+#menu #eventSelect{margin-top:9px;display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#eventSelect #event{min-width:0;color:#f9f5ed;border-color:var(--line);font-size:14px}
+#menu #eventSelect select,#menu .row select{font-size:13px;padding:10px 8px;min-width:0;text-overflow:ellipsis}
+#eventSelect:has(#route[hidden]) #event{grid-column:span 2}
+#rules{font-size:14px;line-height:1.44;color:#e2e7e9;min-height:41px;margin:11px 0}
+#machine{margin:11px 0 15px}#menu .setup{gap:7px}#load{font-size:10px;padding:8px 0 0;min-height:23px}
+#menu .primary{background:#ffa158;border-color:#ffb37a}#menu .row button{white-space:nowrap}
+#lobby{justify-content:safe center;padding:22px clamp(24px,5vw,84px)}
+#yard{flex-wrap:wrap;max-width:330px;justify-content:flex-end}
+#yard button{backdrop-filter:blur(4px)}#yard #batch{color:var(--amber)}
+#stationLabel{font-size:13px}#station{background:#06111baf;border-radius:4px;padding:10px 13px;top:22px;left:22px}
+#station #circuit{max-width:310px;line-height:1.55}
+#objective{max-width:min(49vw,620px);white-space:normal;line-height:1.4}
+#paper{overflow:hidden}#tips{margin:10px 0}
+#yard #crossing,#yard #bay,#yard #transfer{color:#bcf3eb}
+#yard #trench,#yard #ladle,#yard #towerPick{color:#ffdaac}
+#yard button{white-space:nowrap}
+#equipment{bottom:8%}
+@media(max-height:720px){#menu h1{font-size:59px;margin:12px 0 15px}#machine{margin:8px 0}#menu #rules{margin:8px 0}#menu .row button{padding:10px 12px}}
+@media(max-width:1080px){#objective{max-width:70%}#station #circuit{max-width:170px}}
+@media(max-width:540px){#menu #eventSelect{grid-template-columns:1fr}#menu .row button{font-size:13px;padding-inline:10px}#venue button{font-size:12px}#venue button small{font-size:10px}}
+/*LOCKER_CSS*/
+#club{z-index:2;position:absolute;right:clamp(24px,5vw,84px);top:clamp(32px,9vh,98px);width:274px;padding:18px;border:1px solid #aac0c645;border-radius:8px;background:linear-gradient(139deg,#142535f7,#091722f8);color:#f5f1e6;box-shadow:0 8px 40px #05111b29}
+#club .eyebrow{font-size:10px;letter-spacing:.16em;justify-content:space-between;color:#f4aa65}
+#club h3{font-size:26px;letter-spacing:-.04em;margin:0 0 11px;font-weight:850}
+#club #crewPhoto{width:100%;height:180px;display:block;background:radial-gradient(ellipse at 50% 75%,#51606e73,transparent 71%);margin:0}
+#club .crewRow{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#club button,#club select{font-size:13px;width:100%;padding:10px 5px}
+#club .crewRow button{background:#273947;border-color:#7c98a959}
+#club label{display:flex;gap:8px;align-items:center;margin:13px 0 5px;font-size:13px;color:#e9e6df}
+#club label select{flex:1;font-weight:bold}
+#club small{display:block;color:#cad7de;line-height:1.45;font-size:12px}
+#club #nightOpen{margin-top:14px;border:1px solid #eda46065;background:#ffa04515;color:#ffd09d}
+#menu .setup{flex-wrap:wrap}#menu .setup .link{font-size:13px;padding:6px 0}#menu .setup #tier{max-width:113px}
+#nightPanel{width:min(750px,94vw);max-height:91vh;overflow:auto;color:#f4f1e8;background:#0c1822;border:1px solid #587080;border-radius:9px;padding:clamp(18px,3vw,34px);font-size:calc(15px * var(--access-text,1))}
+#nightPanel::backdrop{background:#030d16ca}
+#nightPanel h2{margin:8px 0 0;font-size:2.25em;letter-spacing:-.04em}
+#nightPanel p,#nightPanel small{color:#c6d1d9;font-size:.95em;line-height:1.45;max-width:none}
+.nightHead{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.nightGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:12px}
+.nightGrid section{padding:17px;background:#1a2a39;border:1px solid #8294a242;border-radius:6px}
+.nightGrid h3{font-size:1.16em;margin:0 0 6px}
+.nightGrid label,.nightGrid select{font-size:1em}.nightGrid select{display:block;width:100%;margin-top:6px}
+.nightGrid output{display:block;color:#ffc081;font-weight:bold;margin:1.1em 0 .45em;font-variant-numeric:tabular-nums}
+.nightGrid output[data-ready=true]{color:#96ebda}
+.nightBar{background:#485966;height:6px;position:relative;margin:0 0 17px;border-radius:3px}.nightBar:after{content:"";position:absolute;top:-4px;bottom:-4px;left:50%;border-left:2px solid white}
+.nightBar span{background:#ffac6a;height:100%;display:block;border-radius:3px}.nightGrid output[data-ready=true]+.nightBar span{background:#66ceba}
+#nightPanel summary{padding:16px 0;cursor:pointer}#nightRows>div{display:flex;justify-content:space-between;gap:6px;padding:8px 0;border-top:1px solid #354958;font-size:.9em}#nightRows span{text-align:right}
+@media(max-width:885px){#club{position:relative;inset:auto;width:min(92vw,468px);margin-top:18px}#club #crewPhoto{height:130px;width:126px;float:right}#club h3{margin-top:14px}#club label{clear:both}#lobby{justify-content:flex-start;gap:15px}.stamp{display:none}}
+@media(max-height:730px){#club{top:28px}#club #crewPhoto{height:117px}}
+@media(max-width:885px) and (max-height:730px){#club{top:auto}}
+</style></head><body>
+<canvas id="scene" tabindex="-1" aria-label="The Works and Crossdock 8 yard view"></canvas>
+<main id="lobby"><div id="shade"></div>
+<section id="menu">
+<div class="eyebrow"><span class="stripes"></span>MutinyBIM &nbsp; / &nbsp; Yard league &nbsp; / &nbsp; 04</div>
+<h1>Right<br><em>of Way</em></h1>
+<nav id="venue" aria-label="Select a map"><button id="works" aria-pressed="true">THE WORKS<small>48 ha · 7 districts</small></button><button id="crossdock" aria-pressed="false">CROSSDOCK 8<small>Close quarters · 4 bays</small></button></nav>
+<div id="eventSelect"><select id="event" aria-label="Game mode"><option value="prix">Grand Prix · Main Event</option><option value="toys">Works toys · The Forge Bell</option><option value="driven">Last Crew Rolling · Driven</option><option value="royale">Last Crew Rolling · Dispatch</option><option value="capture-the-beacon">Capture the Beacon</option><option value="relay">Watch bots · Cab relay</option><option value="yard-tag">Yard Tag · Classic</option><option value="infection">Yard Tag · Infection</option><option value="the-pour">The Pour</option><option value="certified-time-trial">Certified Time Trial</option><option value="commissioning">Commissioning · Practice</option></select><select id="route" aria-label="District or gate trip"></select></div>
+<label id="movementSelect">Movement <select id="movement" aria-label="Movement"><option value="classic">Classic</option><option value="surface">Surface physics · preview</option></select></label>
+<p id="rules">Stop in the gold ring for 0.7 seconds, then bring the Beacon back to your pad. First to three wins, or lead at the buzzer.</p>
+<div class="row"><select id="pick" aria-label="Amber crew"></select><select id="other" aria-label="Teal crew"></select></div>
+<div id="machine" class="small"><div id="special"></div><div id="garage"></div><div id="tune"></div></div>
+<div class="row"><button id="solo" class="primary" disabled>Drive solo ↗</button><button id="split" disabled>Split screen</button><button id="watch" disabled>Watch bots</button></div>
+<div class="setup"><button class="link" id="guide">Controls &amp; rules</button><button class="link" id="openAccess">Accessibility</button><button class="link" id="loadReplay" disabled>Open replay</button><input type="file" id="take" accept=".json,application/json" hidden><label class="small"><input id="rain" type="checkbox"> Rain</label><select id="tier" aria-label="Quality"><option value="standard">Standard</option><option value="constrained">Constrained</option></select></div>
+<div class="mono" id="load">Warming up the yard…</div>
+</section>
+<aside id="club" aria-label="Crew and site preparation">
+<div class="eyebrow"><span>CREW ROOM</span><span>01 / 08</span></div>
+<canvas id="crewPhoto" width="470" height="360" aria-label="Your crew member"></canvas>
+<h3 id="crewName">Your crew</h3>
+<div class="crewRow"><button id="crewEdit" disabled>Locker room</button><button id="crewTour" disabled>Walk garage</button></div>
+<label>Body rules<select id="bodyMode"><option value="ranked">Ranked</option><option value="casual">Casual</option></select></label>
+<small id="bodyRule"></small>
+<button id="nightOpen" hidden>△ Night readiness</button></aside>
+<div class="stamp mono"><span id="venueStamp">5.520 km of roads</span><br>04 × 04 &nbsp; / &nbsp; v0.4</div></main>
+<section id="hud" hidden><div id="divider" hidden></div><div id="station" class="eyebrow"><span class="stripes"></span><span id="stationLabel">Crossdock 8</span><span id="circuit"></span></div>
+<div id="score" class="tile"><span class="squad amber">Amber</span><b id="amber">0</b><span id="clock">05:00</span><b id="teal">0</b><span class="squad teal">Teal</span></div>
+<div id="objective"></div><div id="info"><button id="dig">Dig G</button><button id="sound">Sound on</button><button id="map">Plan M</button><button id="pause">Ⅱ &nbsp; Esc</button></div>
+<div id="yard"><button id="bridge">Bridge H</button><button id="lift">Lift J</button><button id="gate">Gate K</button><button id="shield">Trench box T</button><button id="crossing" hidden>Train X</button><button id="bay" hidden>Bays O</button><button id="batch" hidden>Mixer P</button><button id="transfer" hidden>Transfer T</button><button id="towerPick" hidden>Pick B</button><button id="ladle" hidden>Ladle Y</button><button id="forgePower" hidden>Power U</button><button id="trench" hidden>Cut G</button><button id="director" hidden>Director C</button></div>
+<div id="equipment" hidden><span id="equipmentName" class="mono amber">South pad &nbsp; / &nbsp; Excavator</span><span id="earthCaption"></span><span id="toolVerdict" class="verdict" hidden></span><span id="statusExtra"></span></div>
+<div id="signals" style="position:absolute;top:21%;left:50%;transform:translateX(-50%);background:#102331ec;color:#ffdd65;font:700 15px monospace;white-space:pre;padding:6px 12px" hidden></div><div id="panels"></div><div id="yardCue"><span class="verdict" id="liveVerdict" hidden></span></div><div id="caption" aria-hidden="true" hidden></div><div id="captionLive" class="access-sr" role="status" aria-live="polite" aria-atomic="true"></div><div id="center"></div></section>
+<section id="sheet" hidden><button id="closeplan" style="float:right">Close M</button><strong>Overwatch</strong> &nbsp; <span class="small">Click the plan to ping your crew · game-rule</span><div id="paper"></div></section>
+<div id="dialog" hidden><article><div class="eyebrow"><span class="stripes"></span>Right of Way</div><h2 id="title">Controls</h2>
+<div id="finishes" hidden></div><div id="controls" class="instruction">
+<p id="bindingHint" style="white-space:pre-line"></p>
+<p id="worksTips" class="small" hidden>Works operations include unloading at the west terminal, signalling the train, swinging the crane, cutting and backfilling the East Ring trench, running the Forge ladle, switching its power, folding the Crane Yard bays, and hauling and pouring mixer batches. Allow the belt to align and the ten-second charge to finish. The bridge adds 156 m to the trip when raised. Everyone can carry the Beacon. Stop and press E to leave, board at a free cab or ride beside a flatbed. Space tags. Choose a walker or chair in Crane Yard to ride the lift, or Forge to try the ramp. In Time Trial, drive through all ten gates and stop at the fifth to scan.</p>
+<div id="dockTips"><p class="small">Use mains and local tower switches. Aim down the cab. A survey hit holds a rival for 3 seconds and drops the Beacon. Use a switch near a bay, or sweep nearby foam with the broom. If power fails, hold Use at a door jamb to crank it open. Portable towers have their own switches.</p>
+<p class="small">Dig or backfill at the south pad. Allow 4.5 seconds per m³, a game rule at 4× speed. Place a trench box at the pad and follow the marked detour. The shed is east of the teal pad.</p></div>
+<p class="small">Use Bridge and Lift controls to move the equipment. Close both gates before moving the lift. The Director button toggles automatic cuts when watching bots.</p>
+<p id="dockMast" class="small">Stop before raising the mast or boom. The reach stacker belongs at the dock and cannot clear the rack. Walkers can ping and fire. Use the striped steps to reach the gallery. Every crew can carry the Beacon.</p>
+<div class="small">Certified calls come from Mutiny checkers. Sampled calls cover the routes tested. Scoring, holds and power switches are game rules. Light levels and glare are unverified.</div></div>
+<div class="row"><button id="resume" class="primary">Back</button><button id="restart">Garage</button><button id="save">Save replay</button><button id="findings">Findings</button></div><button id="pauseAccess" class="link">Accessibility</button>
+<div id="modelChecks" class="small" style="margin-top:14px" aria-live="polite">Checking the yard model…</div></article></div>
+<dialog id="accessPanel" aria-labelledby="accessTitle">
+<div class="access-head"><h2 id="accessTitle">Accessibility</h2><button id="closeAccess" autofocus>Done</button></div>
+<p class="small" id="accessPersistence">Settings stay on this device when browser storage is available. They never change match rules.</p>
+<fieldset><legend>Controls</legend><div class="access-grid">
+<label><input type="checkbox" id="toggleDrive"> Toggle driving and steering</label>
+<label><input type="checkbox" id="toggleCrank"> Toggle manual crank · Crossdock</label>
+</div><p class="small">Press again or press the opposite direction to release a driving toggle. Pause, map, or loss of focus also releases all toggles. Crank toggles switch off if you leave the jamb.</p>
+<details><summary>Change keyboard bindings</summary><p class="small">Bindings are physical keys. Escape cancels a key change; Tab moves between controls when you aren't picking a key. Settings and menus use native keyboard navigation.</p><p id="bindingFeedback" class="small" role="status" aria-live="polite"></p><ul id="bindings"></ul></details>
+</fieldset>
+<fieldset><legend>Camera comfort</legend><div class="access-grid">
+<label>Look X <input type="range" id="lookX"><output id="lookXValue" for="lookX"></output></label>
+<label>Look Y <input type="range" id="lookY"><output id="lookYValue" for="lookY"></output></label>
+<label>View angle <input type="range" id="fov"><output id="fovValue" for="fov"></output></label>
+<label><input type="checkbox" id="invertY"> Invert look Y</label>
+<label><input type="checkbox" id="reduceMotion"> Reduce decorative motion and auto cuts</label>
+</div><p class="small">Drag the yard view to look around without turning your machine or moving the survey laser. Double-click the yard to re-centre. Reduced motion keeps the ordinary following camera but disables tool cuts and spectator director cuts.</p></fieldset>
+<fieldset><legend>Signals</legend><div class="access-grid">
+<label><input type="checkbox" id="captions"> Captions for radio and alarms</label>
+<label><input type="checkbox" id="soundEnabled"> Game sound</label>
+<label><input type="checkbox" id="alternatePalette"> Orange / blue verdict colours</label>
+<label>Signal text <input type="range" id="textScale"><output id="textScaleValue" for="textScale"></output></label>
+</div><div class="cue-row" aria-label="Verdict key"><span class="verdict" data-verdict="clear">CLEAR</span><span class="verdict" data-verdict="blocked">BLOCKED</span><span class="verdict" data-verdict="not-proven">NOT PROVEN</span></div></fieldset>
+<button id="resetAccess">Restore defaults</button>
+</dialog>
+<script>/*APP*/</script></body></html>

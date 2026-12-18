@@ -1,0 +1,146 @@
+{
+  "product": "Chrome/159.0.8154.108",
+  "tape": {
+    "format": "signal-desk/1",
+    "count": 2,
+    "seed": 5308,
+    "enabled": [
+      "T01",
+      "T04",
+      "T05",
+      "T02",
+      "T06",
+      "T03"
+    ],
+    "tick": 2400,
+    "events": [
+      {
+        "tick": 0,
+        "kind": "call",
+        "order": {
+          "id": "T01",
+          "n": 1,
+          "at": 0,
+          "due": 480,
+          "epoch": 0,
+          "far": false,
+          "who": "amber-1"
+        }
+      },
+      {
+        "tick": 0,
+        "kind": "call",
+        "order": {
+          "id": "T03",
+          "n": 2,
+          "at": 0,
+          "due": 840,
+          "epoch": 1,
+          "far": false,
+          "who": "teal-1"
+        }
+      },
+      {
+        "tick": 0,
+        "kind": "call",
+        "order": {
+          "id": "T06",
+          "n": 3,
+          "at": 0,
+          "due": 300,
+          "epoch": 2,
+          "far": false,
+          "who": "teal-1"
+        }
+      },
+      {
+        "tick": 0,
+        "kind": "cancel",
+        "n": 3,
+        "reason": "withdrawn"
+      },
+      {
+        "tick": 479,
+        "kind": "ready",
+        "n": 1,
+        "witness": "5d4cf1bfd164b567c8276ad96a71a460f62b4a8249e7e9e19b84d17eca9cd257"
+      },
+      {
+        "tick": 779,
+        "kind": "release",
+        "n": 1,
+        "witness": "5d4cf1bfd164b567c8276ad96a71a460f62b4a8249e7e9e19b84d17eca9cd257"
+      },
+      {
+        "tick": 839,
+        "kind": "ready",
+        "n": 2,
+        "witness": "a5f04d76f83ab6727f8ea7305bdc01de263e6e7eff2d28e821626654b414b150"
+      },
+      {
+        "tick": 840,
+        "kind": "release",
+        "n": 2,
+        "witness": "a5f04d76f83ab6727f8ea7305bdc01de263e6e7eff2d28e821626654b414b150"
+      },
+      {
+        "tick": 960,
+        "kind": "call",
+        "order": {
+          "id": "T03",
+          "n": 4,
+          "at": 960,
+          "due": 1440,
+          "epoch": 2,
+          "far": false,
+          "who": "teal-1"
+        }
+      },
+      {
+        "tick": 960,
+        "kind": "dispatch",
+        "wait": true
+      },
+      {
+        "tick": 1439,
+        "kind": "ready",
+        "n": 4,
+        "witness": "4f8a97245310d6276a569477466b8998eb3b41139c8027a805b73be4a483caef"
+      },
+      {
+        "tick": 1440,
+        "kind": "release",
+        "n": 4,
+        "witness": "4f8a97245310d6276a569477466b8998eb3b41139c8027a805b73be4a483caef"
+      },
+      {
+        "tick": 1440,
+        "kind": "call",
+        "order": {
+          "id": "T03",
+          "n": 5,
+          "at": 1440,
+          "due": 1920,
+          "epoch": 3,
+          "far": false,
+          "who": "teal-1"
+        }
+      },
+      {
+        "tick": 1919,
+        "kind": "ready",
+        "n": 5,
+        "witness": "443a724cf2e2416b49f221de66eb10d9f91e83b726cf2165d4ab7d18c9919f0d"
+      },
+      {
+        "tick": 1920,
+        "kind": "release",
+        "n": 5,
+        "witness": "443a724cf2e2416b49f221de66eb10d9f91e83b726cf2165d4ab7d18c9919f0d"
+      }
+    ],
+    "stamp": 2503994395,
+    "head": "d6d6125e81945f0780e6d2afb4cf7f6130722443c91b31d69d97c8a1f0876d85",
+    "release": 107
+  }
+}

@@ -1,0 +1,520 @@
+diff --git a/checks/replay.ts b/checks/replay.ts
+index d3bf8df..d6b0adc 100644
+--- a/checks/replay.ts
++++ b/checks/replay.ts
+@@ -1,14 +1,17 @@
+ import assert from "node:assert/strict";
+ import {readFileSync,writeFileSync} from "node:fs";
+ import {gunzipSync} from "node:zlib";
++import {saveRecord} from "../spine/record";
+ import {newMatch} from "../spine/match";
+ import {decode,encode,digest,checkpoint,continuation} from "../spine/history";
+ import {roster} from "../spine/bots";
+ import {machine,walker} from "../garage";
++import {replayPhysics} from "../physics/surface";
+ async function run(){
+  const file=readFileSync(process.argv[2]);
+- const record=JSON.parse((file[0]===31&&file[1]===139?gunzipSync(file):file).toString("utf8"),decode);
+- assert.equal(record.format,"right-of-way/3");
++ const bytes=(file[0]===31&&file[1]===139?gunzipSync(file):file).toString("utf8");
++ const record=JSON.parse(bytes,decode);
++ replayPhysics(record.format,record.options?.physics);
+  if(process.argv[3])assert.equal(record.inputs.length,Number(process.argv[3]));
+  assert.equal(record.hashes.length,Math.floor(record.inputs.length/300));
+  const crews=roster();
+@@ -34,6 +37,11 @@ async function run(){
+   }
+   assert.deepEqual(g.m.hashes,record.hashes);assert.equal(digest(g.m.log),digest(record.events));
+   if(record.final)assert.deepEqual(checkpoint(g.m),record.final);
++  if(process.argv.includes("--exact-save-bytes")){
++   const replayBytes=JSON.stringify(saveRecord(g.m),encode);
++   assert.equal(replayBytes===bytes,true,"Fresh Save did not reproduce the input archive payload byte-for-byte");
++   console.log("Byte-exact Save payload",new TextEncoder().encode(bytes).length,"bytes");
++  }
+   console.log("Saved replay verified",record.roster.length,"crews",record.hashes.length,"checkpoints",record.events.length,"events",checkpoint(g.m));
+  }finally{g.close()}
+ }
+diff --git a/checks/surface-tape.ts b/checks/surface-tape.ts
+new file mode 100644
+index 0000000..9d5b8c6
+--- /dev/null
++++ b/checks/surface-tape.ts
+@@ -0,0 +1,33 @@
++import assert from "node:assert/strict";
++import {readFileSync} from "node:fs";
++import {gunzipSync} from "node:zlib";
++import {roster} from "../spine/bots";
++import {decode,digest,checkpoint} from "../spine/history";
++import {newMatch} from "../spine/match";
++import {saveRecord} from "../spine/record";
++import {machine,walker} from "../garage";
++import {SURF_REPLAY,SURF_VERSION} from "../physics/surface";
++
++async function main(){
++ const old=JSON.parse(gunzipSync(readFileSync(process.argv[2])).toString("utf8"),decode);
++ assert.equal(old.format,"right-of-way/3");assert.equal(old.inputs.length,18_000);
++ const crews=roster();assert.equal(crews.length,old.roster.length);
++ for(const [i,c] of crews.entries()){
++  const r=old.roster[i];assert.equal(c.id,r.id);c.human=r.human;c.def=r.type==="walker"?walker:machine(r.type);
++  c.mast=c.def.mast?.loweredTop??0;
++ }
++ assert.equal(old.worker.length,0,"different movement cannot reuse an old trap receipt");
++ const g=await newMatch(old.seed,crews,undefined,[],{...old.options,physics:SURF_VERSION});
++ try{
++  g.warmup();
++  for(const frame of old.inputs)await g.step(frame,true);
++  const out=saveRecord(g.m);assert.equal(out.format,SURF_REPLAY);
++  assert.equal(digest(out.inputs),digest(old.inputs));assert.equal(out.hashes.length,old.hashes.length);
++  const changes=out.hashes.filter((x,i)=>x.sha!==old.hashes[i].sha||x.continuation!==old.hashes[i].continuation);
++  console.log(JSON.stringify({scope:"same recorded inputs, not a different bot-generated match",
++   source:{hash:old.final,checkpoints:old.hashes.length,events:old.events.length},
++   candidate:{hash:checkpoint(g.m),archiveDigest:digest(out),checkpoints:out.hashes.length,events:out.events.length,scores:g.m.scores,
++    initialDifferentCheckpoint:changes[0]?.tick??null,differentCheckpoints:changes.length}},null,2));
++ }finally{g.close();}
++}
++main().catch(e=>{console.error(e);process.exitCode=1});
+diff --git a/checks/surface.ts b/checks/surface.ts
+new file mode 100644
+index 0000000..a2e1175
+--- /dev/null
++++ b/checks/surface.ts
+@@ -0,0 +1,93 @@
++import assert from "node:assert/strict";
++import {buildWorld} from "../world";
++import {machine} from "../garage";
++import {idle,newMatch} from "../spine/match";
++import {roster} from "../spine/bots";
++import {checkpoint,digest,encode} from "../spine/history";
++import {saveRecord} from "../spine/record";
++import {BENCH_SPEED,BRAKING_DISTANCE,LEGACY_REPLAY,RAIL_CAP,SURFACES,SURF_REPLAY,SURF_VERSION,replayPhysics,surfaceStep} from "../physics/surface";
++import {classifyYardSurface,lastSurface,readYardSurface} from "../physics/yard-surface";
++
++const base={type:"flatbed",surface:"sand" as const,grade:0,loaded:true,velocity:0,throttle:1,maxSpeed:11000,accel:5200};
++const loose=surfaceStep(base);
++assert.equal(loose.tractionShare,.1);
++assert.equal(loose.rr,.1);
++assert.equal(loose.velocity,0);
++assert.equal(loose.regime,"traction");assert(loose.spin>0);
++assert.equal(surfaceStep({...base,grade:.01}).velocity,0);
++assert(surfaceStep({...base,grade:-.01}).velocity>0);
++assert(surfaceStep({...base,loaded:false}).velocity>0);
++assert.equal(surfaceStep({...base,surface:"concrete"}).rr,.012);
++assert.equal(surfaceStep({...base,surface:"mud"}).rr,.20);
++assert.equal(surfaceStep({...base,type:"excavator",surface:"mud"}).rr,.08);
++assert.equal(surfaceStep({...base,type:"excavator",surface:"concrete"}).rr,0);
++assert.equal(SURFACES.concrete.rr.bias,.015);
++assert.equal(surfaceStep({...base,type:"reach",surface:"concrete",grade:.25}).regime,"grade");
++assert.notEqual(surfaceStep({...base,type:"reach",surface:"concrete",grade:.25,loaded:false}).regime,"grade");
++assert.equal(surfaceStep({...base,type:"tender",surface:"concrete",grade:.15}).regime,"grade");
++assert.match(surfaceStep({...base,type:"tender"}).basis,/game rule/);
++assert.notEqual(surfaceStep({...base,surface:"concrete",grade:.151,throttle:-1}).regime,"grade","reverse projects signed slope");
++assert.equal(surfaceStep({...base,type:"rail",rail:true,surface:"concrete",velocity:RAIL_CAP}).velocity,RAIL_CAP);
++assert.equal(surfaceStep({...base,velocity:1,throttle:-1}).velocity,0);
++assert.equal(surfaceStep({...base,throttle:0}).velocity,0);
++assert.equal(classifyYardSurface({x:30000,y:-23000,level:"yard"}).surface,"mud");
++assert.equal(classifyYardSurface({x:30000,y:-23000,level:"dock"}).surface,"concrete");
++assert.equal(classifyYardSurface({x:-33000,y:-25000,level:"yard"}).surface,"sand");
++assert.equal(classifyYardSurface({x:0,y:30000,level:"yard"}).surface,"gravel");
++assert.equal(classifyYardSurface({x:0,y:-24000,level:"yard"}).surface,"compacted");
++assert.equal(classifyYardSurface({x:35000,y:-23000,level:"yard"}).surface,"compacted");
++assert.throws(()=>replayPhysics(LEGACY_REPLAY,SURF_VERSION),/do not match/);
++assert.throws(()=>replayPhysics(SURF_REPLAY,undefined),/do not match/);
++assert.throws(()=>replayPhysics("right-of-way/99",SURF_VERSION),/do not match/);
++assert.equal(replayPhysics(SURF_REPLAY,SURF_VERSION),SURF_VERSION);
++assert.equal(replayPhysics(LEGACY_REPLAY,undefined),undefined);
++function braking(throttle:number){
++ let v=BENCH_SPEED,distance=0,ticks=0;
++ while(v>0&&ticks<1200){
++  v=surfaceStep({...base,surface:"concrete",velocity:v,throttle}).velocity;
++  distance+=v/60;ticks++;
++ }
++ assert.equal(v,0);return {ticks,metres:distance/1000};
++}
++const brakes={service:braking(0),secondary:braking(-1)};
++assert(brakes.service.metres>=BRAKING_DISTANCE.service/1000);
++assert(brakes.secondary.metres>=BRAKING_DISTANCE.secondary/1000);
++const model=buildWorld(),probe=roster()[0]!;
++probe.pose={x:0,y:26000,z:0,h:90,level:"yard"};
++const down=readYardSurface(model,probe,1);
++assert.equal(down.gradeBasis,"derived apron TIN");
++assert(Math.abs(down.grade+.025)<1e-10);
++probe.pose.h=270;
++const up=readYardSurface(model,probe,1);
++assert(Math.abs(up.grade-.025)<1e-10);
++assert(down.velocity>up.velocity);
++function crews(){
++ const [a,b]=[roster()[0]!,roster()[4]!];
++ a.human=true;b.human=true;a.def=machine("flatbed");a.pose={x:-33000,y:-24000,z:0,h:0,level:"yard"};
++ return [a,b];
++}
++async function checkRun(surface:boolean){
++ const cfg=surface?{physics:SURF_VERSION}:{},g=await newMatch(5308,crews(),undefined,undefined,cfg);
++ try{
++  g.warmup();const c=g.m.crews[0]!;
++  for(let t=0;t<360;t++)await g.step({[c.id]:{...idle,throttle:t<105?1:0},[g.m.crews[1]!.id]:idle});
++  const record=saveRecord(g.m),copy=await newMatch(record.seed,crews(),undefined,record.worker,record.options);
++  try{
++   for(const frame of record.inputs)await copy.step(frame,true);
++   assert.equal(JSON.stringify(saveRecord(copy.m),encode),JSON.stringify(record,encode));
++  }finally{copy.close()}
++  if(surface){
++   assert.equal(record.format,SURF_REPLAY);
++   assert.equal(lastSurface(c)?.surface,"sand");
++  }else{
++   assert.equal(record.format,LEGACY_REPLAY);
++   assert.equal("physics" in record.options,false);
++  }
++  return {format:record.format,pose:c.pose,hash:checkpoint(g.m),events:digest(g.m.log)};
++ }finally{g.close()}
++}
++(async()=>{
++ const legacy=await checkRun(false),surface=await checkRun(true);
++ assert.notDeepEqual(legacy.pose,surface.pose,"explicit movement rules should change the same controls on the yard");
++ console.log(JSON.stringify({loose,brakes,railCapMmPerS:RAIL_CAP,gradeTIN:{down:down.grade,up:up.grade},legacy,surface},null,2));
++})().catch(e=>{console.error(e);process.exitCode=1});
+diff --git a/checks/tournament.ts b/checks/tournament.ts
+index 06edf56..fbe0ef0 100644
+--- a/checks/tournament.ts
++++ b/checks/tournament.ts
+@@ -1,19 +1,24 @@
+ import assert from "node:assert/strict";
+ import {newMatch} from "../spine/match";
++import {SURF_VERSION} from "../physics/surface";
+ import {garage} from "../garage";
+ import type {CrewState} from "../spine/contract";
+ 
+ const pairs=garage.flatMap((a,i)=>garage.slice(i+1).map(b=>[a,b] as const));
+ const args=process.argv.slice(2), smoke=args.includes("--smoke");
+ const only=args.find(x=>x.startsWith("--pair="))?.slice(7);
+-const total=smoke?1:30, maxTicks=smoke?1200:18000;
++const explicitSeeds=args.find(x=>x.startsWith("--seeds="))?.slice(8);
++const total=smoke?1:explicitSeeds===undefined?30:Number(explicitSeeds), maxTicks=smoke?1200:18000;
++const surface=args.includes("--surface");
++assert(Number.isSafeInteger(total)&&total>=1&&total<=30,"--seeds must be 1–30");
++assert(!smoke||explicitSeeds===undefined,"--smoke uses a preset seed");
+ assert.equal(garage.length,5,"tournament must cover all five canonical machines");
+ assert.equal(new Set(garage.map(m=>m.type)).size,garage.length,"duplicate tournament machine type");
+ const makeCrew=(def:any,team:number,id:string,x:number,h:number):CrewState=>({id,team,def,human:false,zones:["yard"],pose:{x,y:-10000,z:0,h,level:"yard"},v:0,steer:0,mast:def.mast?.loweredTop??0,holdUntil:0,pinnedSince:null,carrying:false});
+ const avg=(a:number[])=>a.reduce((x,y)=>x+y,0)/(a.length||1);
+ async function race(a:any,b:any,seed:number,swap:boolean){
+  const left=swap?b:a,right=swap?a:b,crews=[makeCrew(left,0,"amber",-34000,0),makeCrew(right,1,"teal",34000,180)];
+- const g=await newMatch(seed,crews);let ticks=0;
++ const g=await newMatch(seed,crews,undefined,undefined,surface?{physics:SURF_VERSION}:{});let ticks=0;
+  try{
+   g.warmup();while(g.m.tick<maxTicks&&Math.max(...g.m.scores)<3){await g.step();ticks++}
+   assert.equal(ticks,g.m.tick,"race step counter diverged from match tick");
+@@ -32,7 +37,7 @@ async function main(){
+   for(let s=0;s<total;s++){const seed=smoke?5308:0x524f5700+pi*1000+s;rows.push(await race(a,b,seed,false));rows.push(await race(a,b,seed,true));}
+   const wins=rows.filter(r=>r.winner===(r.swap?2:1)).length,losses=rows.filter(r=>r.winner===(r.swap?1:2)).length,draws=rows.filter(r=>r.winner===0).length;
+   const deltas=Array.from({length:total},(_,i)=>{const x=rows[i*2]!,y=rows[i*2+1]!;return (x.deliveries[0]!-x.deliveries[1]!)+(y.deliveries[1]!-y.deliveries[0]!)});
+-  const mean=avg(deltas),sd=Math.sqrt(deltas.reduce((n,x)=>n+(x-mean)**2,0)/(total-1));
++  const mean=avg(deltas),sd=Math.sqrt(deltas.reduce((n,x)=>n+(x-mean)**2,0)/Math.max(1,total-1));
+   assert.equal(rows.length,total*2,`${key}: paired race count`);
+   assert.equal(wins+losses+draws,rows.length,`${key}: win/loss/draw accounting`);
+   for(let s=0;s<total;s++){
+@@ -44,7 +49,7 @@ async function main(){
+    assert.equal(y.winner,y.deliveries[0]===y.deliveries[1]?0:y.deliveries[0]!>y.deliveries[1]!?1:2,`${key}: swapped winner disagrees with score`);
+    if(smoke)assert.equal(x.seed,5308,`${key}: smoke seed`);
+   }
+-  result.push({pair:key,seeds:total,races:rows.length,wins,losses,draws,deliveriesA:rows.reduce((n,r)=>n+r.deliveries[r.swap?1:0]!,0),deliveriesB:rows.reduce((n,r)=>n+r.deliveries[r.swap?0:1]!,0),pairedMean:mean,paired95:smoke?null:[mean-1.96*sd/Math.sqrt(total),mean+1.96*sd/Math.sqrt(total)],rows});
++  result.push({pair:key,seeds:total,races:rows.length,wins,losses,draws,deliveriesA:rows.reduce((n,r)=>n+r.deliveries[r.swap?1:0]!,0),deliveriesB:rows.reduce((n,r)=>n+r.deliveries[r.swap?0:1]!,0),pairedMean:mean,paired95:total<2?null:[mean-1.96*sd/Math.sqrt(total),mean+1.96*sd/Math.sqrt(total)],rows});
+  }
+  assert(result.length>0,"Unknown pairing "+only);
+  assert.equal(result.length,only?1:pairs.length,"missing tournament pair result");
+@@ -52,7 +57,7 @@ async function main(){
+   assert.equal(total,1);assert.equal(maxTicks,1200);
+   assert(result.every(r=>r.races===2&&r.seeds===1&&r.paired95===null),"smoke mode must run one swapped pair only");
+  }
+- const output={mode:smoke?"smoke":"tournament",tickLimit:maxTicks,machines:garage.map(m=>m.type),results:result};
++ const output={mode:smoke?"smoke":total===30?"tournament":"bounded-tournament",movement:surface?SURF_VERSION:"classic",tickLimit:maxTicks,machines:garage.map(m=>m.type),results:result};
+  assert.equal(output.tickLimit,smoke?1200:18000);
+  assert.equal(output.machines.length,5);
+  console.log(JSON.stringify(output,null,2));
+diff --git a/physics/surface.ts b/physics/surface.ts
+new file mode 100644
+index 0000000..02aa23c
+--- /dev/null
++++ b/physics/surface.ts
+@@ -0,0 +1,72 @@
++// SURF/1: pure fixed-step movement for the synthetic yard, not vehicle/slope certification.
++export const SURF_VERSION="surface/1" as const;
++export const SURF_REPLAY="right-of-way/4-surface-1" as const;
++export const LEGACY_REPLAY="right-of-way/3" as const;
++export type SurfaceId="concrete"|"compacted"|"gravel"|"sand"|"mud";
++export type Gear="radial"|"bias"|"steel-track";
++type Surface = Readonly<{rr:Record<Gear,number>;mu:Record<Gear,number>;label:string}>;
++// RR: sourced Cat estimates. Game terrain-to-penetration mapping: judgement.
++// Grip: Muse secondary handbook table; selection and proxies: judgement.
++export const SURFACES:Readonly<Record<SurfaceId,Surface>>={
++ concrete: {rr:{radial:.012,bias:.015,"steel-track":0},mu:{radial:.8,bias:.8,"steel-track":.45},label:"Dry concrete"},
++ compacted:{rr:{radial:.025,bias:.03,"steel-track":0},mu:{radial:.6,bias:.6,"steel-track":.9},label:"Compacted fill"},
++ gravel:   {rr:{radial:.10,bias:.10,"steel-track":.02},mu:{radial:.35,bias:.35,"steel-track":.35},label:"Loose gravel"},
++ sand:     {rr:{radial:.10,bias:.10,"steel-track":.02},mu:{radial:.20,bias:.20,"steel-track":.30},label:"Loose sand"},
++ mud:      {rr:{radial:.20,bias:.20,"steel-track":.08},mu:{radial:.45,bias:.45,"steel-track":.70},label:"Soft mud"},
++};
++type Profile=Readonly<{gear:Gear;emptyDriven:number;loadedDriven:number;emptyGrade:number;loadedGrade:number;basis:string}>;
++const fallback:Profile={gear:"radial",emptyDriven:.60,loadedDriven:.55,emptyGrade:.18,loadedGrade:.12,basis:"grade and axle fractions: game rule"};
++export const SURF_PROFILES:Readonly<Record<string,Profile>>={
++ flatbed:{gear:"radial",emptyDriven:.55,loadedDriven:.50,emptyGrade:.20,loadedGrade:.15,basis:"Port yard-tractor launch/sustained proxy (judgement); axle fractions game rule"},
++ tender:{...fallback,emptyGrade:.20,loadedGrade:.14},
++ broom:{gear:"radial",emptyDriven:.62,loadedDriven:.62,emptyGrade:.25,loadedGrade:.25,basis:"25% game cap informed by unconfirmed spec-sheet listing; axle fractions game rule"},
++ reach:{gear:"radial",emptyDriven:.69,loadedDriven:.78,emptyGrade:.38,loadedGrade:.24,basis:"SANY type reference at 1 mph; axle fractions game rule"},
++ telehandler:{gear:"radial",emptyDriven:1,loadedDriven:1,emptyGrade:.554,loadedGrade:.324,basis:"Manitou type reference; ideal all-wheel driven fraction is game rule"},
++ mixer:{gear:"radial",emptyDriven:.67,loadedDriven:.61,emptyGrade:.26,loadedGrade:.26,basis:"6-speed reference applied as game cap; axle fractions game rule"},
++ excavator:{gear:"steel-track",emptyDriven:1,loadedDriven:1,emptyGrade:.70,loadedGrade:.70,basis:"tracked type climb reference, not working slope; axle fraction and cap game rule"},
++};
++export const G=9806.65; // mm/s², conventional standard gravity
++export const BENCH_SPEED=32/3.6*1000; // mm/s, reference example only
++export const BRAKING_DISTANCE={service:13_800,secondary:27_600}; // mm, ISO 3450:2011 table 3 “all other” at 32 km/h; historical 20.2 m used wrong term
++// End-of-tick velocity integration loses at most v/(2·60) of stop distance for constant deceleration.
++const brakeAt=(distance:number)=>BENCH_SPEED**2/(2*(distance+BENCH_SPEED/120));
++export const BRAKING_LIMIT={service:brakeAt(BRAKING_DISTANCE.service),secondary:brakeAt(BRAKING_DISTANCE.secondary)};
++export const RAIL_CAP=15*1609.344/3600*1000; // mm/s, Rule 105(b) number used as a game ceiling
++export function replayPhysics(format:unknown,physics:unknown){
++ if(format===LEGACY_REPLAY && physics===undefined)return undefined;
++ if(format===SURF_REPLAY && physics===SURF_VERSION)return SURF_VERSION;
++ throw Error("Replay format and movement rules do not match.");
++}
++type MotionInput=Readonly<{
++ type:string; surface:SurfaceId; grade:number; // rise/run along forward body heading
++ loaded:boolean; velocity:number; throttle:number; maxSpeed:number; accel:number;rail?:boolean;
++}>;
++export function surfaceStep(x:MotionInput){
++ const p=SURF_PROFILES[x.type]??fallback,s=SURFACES[x.surface];
++ const rr=s.rr[p.gear],mu=s.mu[p.gear],driven=x.loaded?p.loadedDriven:p.emptyDriven;
++ const gradeCap=x.loaded?p.loadedGrade:p.emptyGrade;
++ const throttle=Math.max(-1,Math.min(1,x.throttle));
++ const sign=Math.sign(x.velocity)||Math.sign(throttle);
++ const grade=x.grade*sign,normal=G/Math.sqrt(1+grade*grade);
++ const rolling=normal*(rr+grade),traction=normal*mu*driven;
++ const limit=Math.min(x.maxSpeed*(sign<0?.45:1),x.rail?RAIL_CAP:Infinity);
++ const speed=Math.abs(x.velocity), target=(Math.sign(throttle)===sign?Math.abs(throttle):0)*limit;
++ const gradeLimited=grade>gradeCap;
++ let regime:"hold"|"service"|"secondary"|"traction"|"grade"|"drive"="hold";
++ let acceleration=0,spin=0;
++ if(sign && target<speed){
++  const secondary=throttle!==0&&Math.sign(throttle)!==sign;
++  regime=secondary?"secondary":"service"; // opposite throttle selects the less capable backup ramp (game rule).
++  const brakingLimit=BRAKING_LIMIT[regime];
++  // Total effective deceleration capped, including rolling and slope terms.
++  acceleration=-Math.min((speed-target)*60,brakingLimit,Math.min(brakingLimit,normal*mu)+rolling);
++ }else if(sign && throttle!==0){
++  const wanted=Math.max(0,Math.min(x.accel,(target-speed)*60+rolling));
++  const push=gradeLimited?0:Math.min(wanted,traction);
++  spin=gradeLimited?0:Math.max(0,wanted-traction)/normal;
++  regime=gradeLimited?"grade":spin>0?"traction":"drive";
++  acceleration=push-rolling;
++ }
++ const next=sign*Math.max(0,Math.min(limit,speed+acceleration/60)); // game speed governor, not brake proof
++ return {velocity:next,regime,rr,mu,driven,grade,gradeCap,spin,limit,tractionShare:mu*driven,basis:p.basis};
++}
+diff --git a/physics/yard-surface.ts b/physics/yard-surface.ts
+new file mode 100644
+index 0000000..0a1bcce
+--- /dev/null
++++ b/physics/yard-surface.ts
+@@ -0,0 +1,45 @@
++import {gradingSurfaceQuery,readGradingSurfaces} from "../../../moves-answer/packages/bim-pack-civil/src/surfaces";
++import type {ModelState} from "../../../moves-answer/packages/bim-kernel/src/index";
++import type {CrewState} from "../spine/contract";
++import {SURFACES,surfaceStep,type SurfaceId} from "./surface";
++
++type SurfaceTag=Readonly<{id:string;surface:SurfaceId;x:[number,number];y:[number,number];colour:string}>;
++export const PAINTED_SURFACES:readonly SurfaceTag[]=[
++ // Synthetic v0.3 movement tags; not material imports or ground-support geometry.
++ {id:"wash-bay",surface:"mud",x:[27500,35000],y:[-28300,-19800],colour:"#a34c1f"},
++ {id:"sand-stockpile-edge",surface:"sand",x:[-36500,-28900],y:[-29500,-20000],colour:"#fed790"},
++ {id:"headland",surface:"gravel",x:[-38000,38000],y:[20000,32000],colour:"#819789"},
++ {id:"dock-apron",surface:"concrete",x:[-38000,38000],y:[-13000,20000],colour:"#99c4da"},
++ {id:"primary-haul-lane",surface:"concrete",x:[-38000,38000],y:[-19800,-13000],colour:"#99c4da"},
++ {id:"east-transfer",surface:"concrete",x:[38000,52800],y:[-3500,3500],colour:"#99c4da"},
++];
++const apronCache=new WeakMap<ModelState,ReturnType<typeof gradingSurfaceQuery>>();
++const snapshots=new WeakMap<CrewState,ReturnType<typeof readYardSurface>>();
++const rad=Math.PI/180;
++export function classifyYardSurface(p:{x:number;y:number;level:string}){
++ if(p.level!=="yard")return {id:"declared-slab",surface:"concrete" as const};
++ return PAINTED_SURFACES.find(s=>p.x>=s.x[0]&&p.x<s.x[1]&&p.y>=s.y[0]&&p.y<s.y[1])??{id:"yard-default",surface:"compacted" as const};
++}
++function apronOf(model:ModelState){
++ const known=apronCache.get(model);
++ if(known!==undefined)return known;
++ const matches=readGradingSurfaces(model.elements).surfaces.filter(s=>s.name==="Apron");
++ const evaluator=matches.length===1?gradingSurfaceQuery(model.elements[matches[0]!.id]!):null;
++ apronCache.set(model,evaluator);return evaluator;
++}
++export function readYardSurface(model:ModelState,c:CrewState,throttle:number){
++ const tile=classifyYardSurface(c.pose);
++ const slope=c.pose.level==="yard"?apronOf(model)?.slopeAt(c.pose.x,c.pose.y):null;
++ const h=c.pose.h*rad;
++ // No triangle means the existing flat yard datum (explicit game assumption).
++ const grade=slope?slope.riseX*Math.cos(h)+slope.riseY*Math.sin(h):0;
++ const motion=surfaceStep({type:c.def.type,surface:tile.surface,grade,loaded:c.carrying,
++  velocity:c.v,throttle,maxSpeed:c.def.maxSpeed,accel:c.def.accel,rail:c.def.type==="rail"});
++ return {zone:tile.id,surface:tile.surface,name:SURFACES[tile.surface].label,gradeBasis:slope?"derived apron TIN":"flat game datum",...motion};
++}
++export function stepYardSurface(model:ModelState,c:CrewState,throttle:number){
++ const sample=readYardSurface(model,c,throttle);
++ snapshots.set(c,sample);
++ return sample.velocity;
++}
++export const lastSurface=(c:CrewState)=>snapshots.get(c);
+diff --git a/spine/match.ts b/spine/match.ts
+index 27a1c10..bc1ef10 100644
+--- a/spine/match.ts
++++ b/spine/match.ts
+@@ -22,18 +22,20 @@ import {bot,roster} from "./bots";
+ import {drive,stand,shoot,foam,sight} from "./referee";
+ import {checkpoint} from "./history";
+ import {orderedLog} from "./events";
++import {SURF_VERSION} from "../physics/surface";
+ 
+ export const idle:Input={throttle:0,steer:0,buttons:0};
+-export type MatchOptions={mode?:ModeId; variant?:"classic"|"infection"};
++export type MatchOptions={mode?:ModeId; variant?:"classic"|"infection";physics?:typeof SURF_VERSION};
+ export async function newMatch(seed=5308,crews=roster(),dispatch?:TrapDispatch,replay?:Match["workerResults"],options:MatchOptions={}){
+  if(crews.length<2||crews.length>8||new Set(crews.map(c=>c.id)).size!==crews.length||new Set(crews.map(c=>c.team)).size!==2||crews.some(c=>![0,1].includes(c.team)))throw Error("Choose 2–8 unique crews on two teams");
++ if(options.physics!==undefined&&options.physics!==SURF_VERSION)throw Error("Unknown movement rules.");
+  const model=seedLivingYard(buildWorld()),sheet=createOverwatch(model);
+  const mode=options.mode??"capture-the-beacon",variant=options.variant??"classic";
+  const surveyor=crews.find(c=>c.human)??crews[0];
+  const crewInfo=crews.map(c=>({id:c.id,team:mode==="commissioning"?"0":String(c.team),machine:c.def.type,
+   ...(mode==="yard-tag"&&variant==="classic"&&c===surveyor?{role:"surveyor" as const}:{})}));
+  const modeState=createModeState(mode,seed,crewInfo,{beaconBoard:{pickup:PICKUP,pads:{"0":PADS[0],"1":PADS[1]}},variant,scanGate:5});
+- const state={policy:"common bim-sync features + documents:sheet_markups",options:{mode,variant},spawn:crews.map(c=>({...c.pose})),plan:sheet.state,beacon:initialBeacon(),pings:[],shots:[],foam:[],bots:{},blocked:{},ready:{},respawn:{},tags:[0,0]};
++ const state={policy:"common bim-sync features + documents:sheet_markups",options:{mode,variant,...(options.physics===SURF_VERSION?{physics:SURF_VERSION}:{})},spawn:crews.map(c=>({...c.pose})),plan:sheet.state,beacon:initialBeacon(),pings:[],shots:[],foam:[],bots:{},blocked:{},ready:{},respawn:{},tags:[0,0]};
+  const m:Match={seed,crews,model,tick:0,mech:new Map(),modeState,seq:0,log:orderedLog(state),scores:[0,0],rng:seed>>>0,last:{},inputs:[],hashes:[],workerResults:replay??[],replay:!!replay,state};
+  const hub=await connect(model,crews.map(c=>c.id));
+  const mechanics:Mechanic[]=[];
+diff --git a/spine/record.ts b/spine/record.ts
+index 69768c2..7dfb10a 100644
+--- a/spine/record.ts
++++ b/spine/record.ts
+@@ -1,9 +1,10 @@
+ import {checkpoint} from "./history";
+ import type {Match} from "./contract";
++import {LEGACY_REPLAY,SURF_REPLAY,SURF_VERSION} from "../physics/surface";
+ 
+ /** The save button and the Chrome endurance run use the very same wire format. */
+ export function saveRecord(m:Match){
+- return {format:"right-of-way/3",seed:m.seed,options:m.state.options,
++ return {format:m.state.options?.physics===SURF_VERSION?SURF_REPLAY:LEGACY_REPLAY,seed:m.seed,options:m.state.options,
+   roster:m.crews.map(c=>({id:c.id,human:c.human,type:c.def.type})),
+   inputs:m.inputs,worker:m.workerResults,hashes:m.hashes,events:m.log,
+   policy:m.state.policy,final:checkpoint(m)};
+diff --git a/spine/referee.ts b/spine/referee.ts
+index efd747c..995dcf3 100644
+--- a/spine/referee.ts
++++ b/spine/referee.ts
+@@ -7,6 +7,8 @@ import {heldAtDoor} from "../mech/door";
+ import {forceDrop} from "../mode-host";
+ import {portals} from "../mech/safety";
+ import {NO_GROUND} from "../mech/dig";
++import {SURF_VERSION} from "../physics/surface";
++import {stepYardSurface} from "../physics/yard-surface";
+ import type {CrewState,Match,Input,Mechanic,Point,Shot,Call} from "./contract";
+ 
+ const rad=Math.PI/180,clamp=(x:number,n=1)=>Math.max(-n,Math.min(x,n));
+@@ -20,7 +22,8 @@ export function drive(m:Match,c:CrewState,input:Input,vehicle:Vehicle,obs:readon
+  const travel=m.state.travel??={};delete travel[c.id];
+  const p=c.pose,foot=c.def.type==="walker",power=clamp(input.throttle);
+  const v=power*c.def.maxSpeed*(power<0?.45:1);
+- c.v+=clamp(v-c.v,c.def.accel*(c.v*power<=0?1.8:1)/60);
++ if(!foot&&m.state.options?.physics===SURF_VERSION)c.v=stepYardSurface(m.model,c,power);
++ else c.v+=clamp(v-c.v,c.def.accel*(c.v*power<=0?1.8:1)/60);
+  if(m.tick<c.holdUntil){c.v=0;return}
+  const lock=foot?0:(vehicle.maxSteerDeg-1)*(1-.45*Math.abs(c.v/c.def.maxSpeed));
+  c.steer+=clamp(clamp(input.steer)*lock-c.steer,2.1);
+diff --git a/template.html b/template.html
+index 899e068..caf938d 100644
+--- a/template.html
++++ b/template.html
+@@ -54,6 +54,7 @@ input{accent-color:var(--amber)}#circuit{color:#dce5ec;display:block;font-size:1
+ <div id="eventSelect"><label class="mono" for="event">Shift</label><select id="event"><option value="capture-the-beacon">Capture the Beacon</option><option value="yard-tag">Yard Tag · Classic</option><option value="infection">Yard Tag · Infection</option><option value="commissioning">Commissioning · Practice</option></select></div>
+ <p id="rules">Stop in the gold ring for 0.7 seconds, then bring the Beacon back to your pad. First to three wins, or lead at the buzzer.</p>
+ <div class="row"><select id="pick" aria-label="Amber crew"></select><select id="other" aria-label="Teal crew"></select></div>
++<label class="small">Movement <select id="motionRules"><option value="classic">Classic v0.3</option><option value="surface/1">Surface physics · preview</option></select></label>
+ <div id="machine" class="small"><div id="special"></div><div id="garage"></div><div id="tune"></div></div>
+ <div class="row"><button id="solo" class="primary" disabled>Drive solo ↗</button><button id="split" disabled>Split screen</button><button id="watch" disabled>Watch bots</button></div>
+ <div class="setup"><button class="link" id="guide">Controls &amp; rules</button><button class="link" id="loadReplay" disabled>Open replay</button><input type="file" id="take" accept=".json,application/json" hidden><label class="small"><input id="rain" type="checkbox"> Rain</label><select id="tier" aria-label="Quality"><option value="standard">Standard</option><option value="constrained">Constrained</option></select></div>
+diff --git a/ui.ts b/ui.ts
+index d60478d..5c3950d 100644
+--- a/ui.ts
++++ b/ui.ts
+@@ -10,6 +10,8 @@ import {portals} from "./mech/safety";
+ import {PADS} from "./game";
+ import {startingGrid} from "./seats";
+ import {saveRecord} from "./spine/record";
++import {replayPhysics,SURF_VERSION} from "./physics/surface";
++import {lastSurface,PAINTED_SURFACES} from "./physics/yard-surface";
+ import {YardRadio} from "./sound";
+ import {runAfterPaintModelChecks} from "./boot/after-paint";
+ import type {Survey} from "./earthwork";
+@@ -61,11 +63,13 @@ function stats(){
+  $("tune").textContent=(d.maxSpeed*.0036).toFixed(1)+" km/h  ·  "+(d.accel/1000).toFixed(1)+" m/s²  ·  game rule";
+ }
+ stats();select("tier").value=quality;
++const motionRules=select("motionRules");
++motionRules.value=query.get("physics")===SURF_VERSION?SURF_VERSION:"classic";
+ const rain=$("rain") as HTMLInputElement;
+ rain.checked=query.get("rain")==="1";
+ rain.onchange=()=>navigate("");
+ function navigate(mode:string){
+- const url=new URL(location.href);url.search=new URLSearchParams({mode,shift:shift.value,tier:select("tier").value,pick:select("pick").value,other:select("other").value,rain:rain.checked?"1":"0"}).toString();location.replace(url.href);
++ const url=new URL(location.href);url.search=new URLSearchParams({mode,shift:shift.value,tier:select("tier").value,pick:select("pick").value,other:select("other").value,rain:rain.checked?"1":"0",physics:motionRules.value,...(query.has("surfaceDebug")?{surfaceDebug:"1"}:{})}).toString();location.replace(url.href);
+ }
+ for(const id of ["solo","split","watch"])$(id).onclick=()=>navigate(id);
+ $("restart").onclick=()=>navigate("");
+@@ -76,7 +80,8 @@ fileInput.onchange=async()=>{
+  busy=true;
+  try{
+   const record=JSON.parse(await file.text(),decode),crews=roster();
+-  if(record.format!=="right-of-way/3"||!Number.isInteger(record.seed)||record.roster?.length!==crews.length||!record.inputs?.length||record.inputs.length>18000||!record.final||!Array.isArray(record.worker)||record.policy!==game.m.state.policy||!Array.isArray(record.events)||record.hashes?.length!==Math.floor(record.inputs.length/300))throw Error("Choose a v0.3 replay with at least one tick.");
++  replayPhysics(record.format,record.options?.physics);
++  if(!Number.isInteger(record.seed)||record.roster?.length!==crews.length||!record.inputs?.length||record.inputs.length>18000||!record.final||!Array.isArray(record.worker)||record.policy!==game.m.state.policy||!Array.isArray(record.events)||record.hashes?.length!==Math.floor(record.inputs.length/300))throw Error("Choose a supported replay with at least one tick.");
+   for(const [i,c] of crews.entries()){
+    const r=record.roster[i];if(r.id!==c.id)throw Error("The replay uses a different roster.");
+    c.def=r.type==="walker"?walker:machine(r.type);c.human=!!r.human;c.mast=c.def.mast?.loweredTop??0;
+@@ -228,14 +233,17 @@ function controls(c:CrewState,i:number):Input{
+ const panels:any[]=[];
+ function makePanels(){
+  $("panels").replaceChildren();panels.length=0;$("divider").hidden=ids.length<2;
+- for(const id of ids){const box=document.createElement("div");box.className="driver";box.innerHTML='<div class="tile"><span class="squad"></span><div><span class="speed"></span> <span class="mono">km/h</span></div><div class="status"></div><span class="badge"></span></div><canvas class="map" width="456" height="326"></canvas>';
+- $("panels").append(box);panels.push({name:box.querySelector(".squad"),speed:box.querySelector(".speed"),status:box.querySelector(".status"),basis:box.querySelector(".badge"),map:box.querySelector("canvas")!.getContext("2d")})}
++ for(const id of ids){const box=document.createElement("div");box.className="driver";box.innerHTML='<div class="tile"><span class="squad"></span><div><span class="speed"></span> <span class="mono">km/h</span></div><div class="status"></div><span class="badge"></span><div class="surfaceDebug small" hidden></div></div><canvas class="map" width="456" height="326"></canvas>';
++ $("panels").append(box);panels.push({name:box.querySelector(".squad"),speed:box.querySelector(".speed"),status:box.querySelector(".status"),basis:box.querySelector(".badge"),surface:box.querySelector(".surfaceDebug"),map:box.querySelector("canvas")!.getContext("2d")})}
+ }
+ function map(g:CanvasRenderingContext2D,m:Match,c:CrewState){
+  g.clearRect(0,0,456,326);g.save();
+  const east=c.pose.x>26000&&!!m.model.elements["shed-front"];
+  const scale=east ? .005 : .00565;
+  g.translate(east?228-35000*scale:228,131);g.scale(scale,-scale);
++ if(m.state.options.physics===SURF_VERSION&&query.has("surfaceDebug"))for(const s of PAINTED_SURFACES){
++  g.fillStyle=s.colour+"45";g.fillRect(s.x[0],s.y[0],s.x[1]-s.x[0],s.y[1]-s.y[0]);
++ }
+  for(const o of game.obstaclesFor(c)){
+   if(o.kind!=="box"||o.id.startsWith("[")||o.z[0]>4000)continue;
+   g.save();g.translate((o.x[0]+o.x[1])/2,(o.y[0]+o.y[1])/2);g.rotate((o.rotDeg??0)*Math.PI/180);
+@@ -290,7 +298,12 @@ function hud(m:Match){
+   const bearing=Math.atan2(dy,dx)-c.pose.h*Math.PI/180,turn=Math.atan2(Math.sin(bearing),Math.cos(bearing));
+   const arrow=Math.abs(turn)<.25?"↑":Math.abs(turn)>2.7?"↓":turn>0?"←":"→";
+   panel.status.textContent=hint??call?.text??(climb?use+"  ·  Dock stairs":near?use+"  ·  "+(game.m.state.doors[near.id].target?"Close":"Open")+" bay":foot?"Spot and ping for your team":arrow+"  "+Math.round(Math.hypot(dx,dy)/1000)+" m to Beacon");
+-  panel.basis.textContent=hint?"game rule":call?.basis?.replace("-"," ")??"game rule";map(panel.map,m,c);
++  panel.basis.textContent=hint?"game rule":call?.basis?.replace("-"," ")??"game rule";
++  const surf=lastSurface(c),debug=query.has("surfaceDebug");
++  const surfaceHint=surf?.regime==="grade"?"Climb limit":surf?.regime==="traction"&&Math.abs(c.v)<350?"Wheel slip":"";
++  panel.surface.hidden=!surf||(!debug&&(!surfaceHint||holding));
++  if(surf)panel.surface.textContent=debug?`SURF/1 · ${surf.name} · ${surf.regime} · RR ${(100*surf.rr).toFixed(1)}% · μ ${surf.mu.toFixed(2)} · slope ${(100*surf.grade).toFixed(1)}% (${surf.gradeBasis}) · game model`:`${surfaceHint} · ${surf.name} · game rule`;
++  map(panel.map,m,c);
+   if(!hint&&!call&&tag)panel.status.textContent=m.modeState.state.seekers.includes(id)?"Surveyor · line up a tag":"Runner · evade the Surveyors";
+   if(!hint&&!call&&commission)panel.status.textContent="Commissioning  ·  "+m.scores[0]+" stamps";
+  });
+@@ -354,7 +367,7 @@ async function boot(){
+  const types=mode==="split"?[select("pick").value,select("other").value]:mode==="solo"?[select("pick").value]:[];
+  const grid=startingGrid(types),crews=grid.crews;
+  if(grid.ids.length)ids=grid.ids;
+- game=await newMatch(5308,crews,workerDispatch(worker),undefined,shifts[shift.value].choice);game.warmup();
++ game=await newMatch(5308,crews,workerDispatch(worker),undefined,{...shifts[shift.value].choice,...(motionRules.value===SURF_VERSION?{physics:SURF_VERSION}:{})});game.warmup();
+  director=createDirectorState(ids[0],game.m.tick,game.m.log.length);
+  $("director").hidden=mode!=="watch";$("director").textContent=direct?"Auto · C":"Manual · C";
+  view=createView($("scene") as HTMLCanvasElement,quality,game.m);

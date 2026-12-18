@@ -1,0 +1,140 @@
+--- a/modes/tag.ts
++++ b/modes/tag.ts
+@@ -1,4 +1,5 @@
+ import {advance,clock,highest,HZ,open,roster,seed32,teamIds,validEvent,zeros,type Clock,type CrewInfo,type Mode} from "./contract";
++export const tagBasis={laser:"game rule",confinement:"certified"} as const;
+ type Variant="classic"|"infection";
+ interface Swap {readonly next:string;readonly at:number;}
+ export interface TagState extends Clock {
+@@ -36,7 +37,7 @@
+  },onEvent(s,e){
+   if(!validEvent(s,e))return s;
+   const n=age({...s,tick:e.tick,seq:e.seq});
+-  if(n.end||n.swap||e.kind!=="tag"||e.basis!=="certified"||!n.seekers.includes(e.by)||
++  if(n.end||n.swap||e.kind!=="tag"||(e.method!=="laser"&&e.method!=="confinement")||e.basis!==tagBasis[e.method]||!n.seekers.includes(e.by)||
+     n.seekers.includes(e.victim)||team(n,e.victim)===undefined||
+     (e.method==="laser" && !(Number.isFinite(e.transmission) && e.transmission!>=0.5 && e.transmission!<=1)))return n;
+   const by=team(n,e.by)!;
+@@ -48,7 +49,8 @@
+    end:seekers.length===n.crews.length?{over:true,winner:"surveyors",reason:"all runners tagged"}:null};
+  },onTick(s,tick){return advance(s,tick)?age({...s,tick}):s;},
+  score:s=>({...s.points}),result:s=>open(s,"surveyors chase runners"),rules:()=>[
+-  {rule:"Tags consume only accepted sight or confinement verdicts; laser transmission must be ≥ 0.5.",basis:"certified"},
++  {rule:"Laser tags use the game sight test at transmission ≥ 0.5.",basis:"game rule"},
++  {rule:"Confinement tags require an accepted native verdict.",basis:"certified"},
+   {rule:variant==="classic"?"Classic swaps It after a two-second hold; ten tags or the four-minute score decides; tied Classic gets 30 seconds.":"Infection converts runners immediately; all-infected or remaining runners at four minutes decides.",basis:"game rule"},
+   {rule:"Dark-yard breaker, work light/glare and cut-door behavior do not score.",basis:"pending"},
+   {rule:"Sampled Boxed In feedback never counts as a tag.",basis:"sampled"},
+--- a/spine/match.ts
++++ b/spine/match.ts
+@@ -29,6 +29,7 @@
+ import {setupWorks} from "../works-map";
+ import {worksMast} from "../works-equipment";
+ import {worksBeam} from "./referee";
++import {tagBasis} from "../modes/tag";
+ import {orderedLog} from "./events";
+ 
+ export const idle:Input={throttle:0,steer:0,buttons:0};
+@@ -148,7 +149,7 @@
+   if(button===Button.Laser){
+    shot=shoot(m,c,input,mechanics);
+    if(mode==="yard-tag"&&shot.tagged&&shot.hit&&shot.transmission>=.5)
+-    emitModeEvent(m,{kind:"tag",basis:"certified",method:"laser",by:c.id,victim:shot.hit,transmission:shot.transmission});
++    emitModeEvent(m,{kind:"tag",basis:tagBasis.laser,method:"laser",by:c.id,victim:shot.hit,transmission:shot.transmission});
+   }
+   if(button===Button.Foam){
+    if(works){call(c,"Foam is available at Crossdock");return}
+@@ -211,7 +212,7 @@
+     const c=crews.find(x=>x.id===e.tagOut!.victim)!;s.tags[1-c.team]++;c.v=0;c.holdUntil=t+240;s.respawn[c.id]=t+240;
+     if(mode==="capture-the-beacon")forceDrop(m,c,"tag-out");
+     if(mode==="yard-tag"&&s.boxed?.[c.id]?.lastVerdict?.tick===t&&s.boxed[c.id].lastVerdict.call.basis==="certified")
+-     emitModeEvent(m,{kind:"tag",basis:"certified",method:"confinement",by:e.tagOut.by,victim:e.tagOut.victim});
++     emitModeEvent(m,{kind:"tag",basis:tagBasis.confinement,method:"confinement",by:e.tagOut.by,victim:e.tagOut.victim});
+    }
+    if(e.stallDrop&&mode==="capture-the-beacon")forceDrop(m,crews.find(c=>c.id===e.stallDrop)!,"stall");
+    if(mode==="commissioning"&&e.crew&&e.challenge&&!m.modeState.state.stamps.includes(e.challenge.item))
+--- a/checks/works-play.ts
++++ b/checks/works-play.ts
+@@ -31,7 +31,7 @@
+   const accepted=m.log.find(e=>e.modeEvent?.kind==="tag");
+   assert(accepted?.modeEvent?.kind==="tag",JSON.stringify(m.log.slice(-2)).slice(0,700));
+   assert.equal(accepted.modeEvent.victim,victim.id);
+-  assert.equal(accepted.modeEvent.basis,"certified");assert.equal(m.scores[seeker.team],1);
++  assert.equal(accepted.modeEvent.basis,"game rule");assert.equal(m.log.find(e=>e.shot?.tagged)?.call?.basis,"game-rule");assert.equal(m.scores[seeker.team],1);
+   if(variant==="classic"){
+    for(let i=0;i<120;i++)await g.step({[seeker.id]:idle});
+    assert.deepEqual(m.modeState.state.seekers,[victim.id]);
+--- a/checks/modes.ts
++++ b/checks/modes.ts
+@@ -96,7 +96,7 @@
+  assert.equal(beacon.result(proof(beacon,crew,es,18000)).winner,A);
+ });
+ const classic=createYardTag("classic"),infection=createYardTag("infection");
+-const tagged=(i:number,tick:number,by:string,victim:string,transmission=.5,basis:Basis="certified") =>
++const tagged=(i:number,tick:number,by:string,victim:string,transmission=.5,basis:Basis="game rule") =>
+  event(i,tick,{kind:"tag",by,victim,method:"laser",transmission},basis);
+ check("Yard Tag Classic: two-second role lock, no sampled or subthreshold score, mirrored buzzer",()=>{
+  const c=crew.map(x=>({...x,role:x.id==="a"?"surveyor" as const:"runner" as const}));
+--- a/checks/shift.ts
++++ b/checks/shift.ts
+@@ -50,7 +50,8 @@
+   const [a,b]=game.m.crews;
+   await game.step({[a.id]:{...idle,buttons:Button.Laser,aimPitch:Math.atan2(1450-a.def.cab,19500)*180/Math.PI}});
+   const accepted=game.m.log.find(e=>e.modeEvent?.kind==="tag");
+-  assert.equal(accepted?.modeEvent?.basis,"certified","shot needs a verified sight line");
++  assert.equal(accepted?.modeEvent?.basis,"game rule","the sight label must survive scoring");
++  assert.equal(game.m.log.find(e=>e.shot?.tagged)?.call?.basis,"game-rule");
+   assert.equal(accepted?.ordinal,accepted?.modeEvent?.seq);
+   assert.equal(game.m.scores[0],1);
+   for(let i=0;i<120;i++)await game.step({[a.id]:idle});
+@@ -61,7 +62,7 @@
+    assert.deepEqual(checkpoint(replay.m),checkpoint(game.m));
+    assert.equal(digest(replay.m.log),digest(game.m.log));
+   }finally{replay.close()}
+-  console.log("Live sight receipt, ordinal, classic tag, 120-tick role change and replay verified.");
++  console.log("Live game-rule sight result, ordinal, classic tag, 120-tick role change and replay verified.");
+  }finally{game.close()}
+ }
+ async function shifts(){
+--- a/checks/replay.ts
++++ b/checks/replay.ts
+@@ -1,4 +1,6 @@
+ import assert from "node:assert/strict";
++import {execFileSync} from "node:child_process";
++import {resolve} from "node:path";
+ import {readFileSync,writeFileSync} from "node:fs";
+ import {gunzipSync} from "node:zlib";
+ import {newMatch} from "../spine/match";
+@@ -9,6 +11,13 @@
+ async function run(){
+  const file=readFileSync(process.argv[2]);
+  const record=JSON.parse((file[0]===31&&file[1]===139?gunzipSync(file):file).toString("utf8"),decode);
++ if(record.format==="right-of-way/3"){
++  // Preserve the entire old game (geometry, dispatcher, state hash and
++  // diagnostic spellings). No old tag is evidence for the v4 referee.
++  console.log("Archive v3 · historical scoring labels only. Laser tags used game sight rules.");
++  execFileSync(process.execPath,[resolve("checks/reference/replay-v3.cjs"),...process.argv.slice(2)],{stdio:"inherit"});
++  return;
++ }
+  assert.equal(record.format,"right-of-way/4");
+  if(process.argv[3])assert.equal(record.inputs.length,Number(process.argv[3]));
+  assert.equal(record.hashes.length,Math.floor(record.inputs.length/300));
+--- a/checks/rt4.ts
++++ b/checks/rt4.ts
+@@ -0,0 +1,16 @@
++import assert from "node:assert/strict";
++import {createYardTag,tagBasis} from "../modes/tag";
++import type {Basis} from "../modes/contract";
++const crews=Array.from({length:6},(_,i)=>({id:"r"+i,team:String(i%2),machine:"flatbed",role:i<2?"surveyor" as const:"runner" as const}));
++for(const variant of ["classic","infection"] as const){
++ const tag=createYardTag(variant),base=tag.init(5308,crews.map((c,i)=>({...c,role:i===0||variant==="infection"&&i===1?"surveyor":"runner"})));
++ const by=base.seekers[0],victim=crews.find(c=>!base.seekers.includes(c.id))!.id;
++ const apply=(method:"laser"|"confinement",basis:Basis,transmission=.51)=>tag.onEvent(base,
++ {seq:1,tick:2,kind:"tag",by,victim,transmission,basis,method});
++ for(const method of ["laser","confinement"] as const){
++  const added=(basis:Basis)=>Object.values(tag.score(apply(method,basis))).reduce((a,b)=>a+b,0);
++  for(const basis of ["certified","sampled","game rule","pending"] as const)assert.equal(added(basis),Number(tagBasis[method]===basis));
++ }
++ assert.deepEqual(tag.score(apply("laser","game rule",.49)),tag.score(base));
++ console.log(variant,"preserved laser and confinement basis. Mismatches and low transmission did not score.");
++}

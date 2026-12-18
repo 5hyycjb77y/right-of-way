@@ -1,0 +1,793 @@
+{
+  "schema": "night-noise-game/1",
+  "map": "BIG-3-v4",
+  "snapshot": "one instance of each specified fleet type, all mapped toys and generator sources on plus one proposed crusher; only one checked signal at a time; no in-game state changed",
+  "sourced": {
+    "ontario": "https://www.ontario.ca/laws/regulation/150381",
+    "ontario85": "85 dBA L_ex,8 occupational exposure limit; not a point screen",
+    "eu": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32003L0010",
+    "eu85": "85 dBA L_EX,8h upper action value (not 87 dBA limit); not a point screen",
+    "article12": "https://eur-lex.europa.eu/eli/dir/2000/14/2026-05-30",
+    "article12DoesNotMeasure": "guaranteed sound-power limits for listed equipment; not bystander or duty-cycle observations",
+    "exampleExcavatorPower": "https://www.jcb.com/en-GB/explore/knowledge/faqs/tracked-excavators/what-are-the-specs-on-a-jcb-220x/",
+    "exampleExcavatorLW": "https://www.jcb.com/globalassets/digizuite/71782-31728-x-series-220x-espec-fr-fr-lr/#page=5"
+  },
+  "derived": {
+    "levelFormula": "power: dBA at listener = LWA - 20 log10(distance) - 8; warning: subtract 20 log10(distance/1m) from pressure reference; sum incoherent energy",
+    "routeUpper": "sum each source's worst continuous proximity along the declared 3D line, not co-located maxima",
+    "checks": {
+      "excavator129kWLimitDerived": 103,
+      "hemispherical102dBLwAAt10_25_50mDerived": [
+        74.0,
+        66.04119982655925,
+        60.020599913279625
+      ],
+      "museCrusherPressureAt25mDerived": 71.94316062684439,
+      "sameScenarioFrom108LwAAt25mDerived": 72.04119982655925
+    }
+  },
+  "judgement": {
+    "pointSources": true,
+    "freeField": true,
+    "noBarriersReflectionsAbsorption": true,
+    "floorDbA": 45,
+    "minimumDistanceM": 1,
+    "groundSpread": "Q=2 equivalent approx -8 dB offset for calculated machine pressure",
+    "scope": "No barriers, reflections, absorption, temporal duty, wind, buildings, exact sources, octave masking, operator dose or jurisdiction applicable.",
+    "routeCoverage": "Declared rehearsal routes only. Two authored road water crossings, D13 crossing, Forge access and ten total declared checks; no exhaustive walking path proof."
+  },
+  "gameRule": {
+    "pointScreenDbA": 85,
+    "alertAboveBgDb": 5,
+    "note": "do not interpret either as occupational compliance"
+  },
+  "sources": [
+    {
+      "id": "toy-crossdock-scissor",
+      "title": "Dock scissor lift",
+      "xyz": [
+        -230,
+        8,
+        1.5
+      ],
+      "level": 98,
+      "basis": "judgement",
+      "note": "Uses published TfNSW guideline equipment example as a game proxy, not a manufacturer guarantee.",
+      "source": "https://www.transport.nsw.gov.au/system/files/media/documents/2024/EMF-NV-GD-0060-Construction-noise-and-vibration-guideline-public-transport-infrastructure.pdf#page=53",
+      "type": "power",
+      "position_basis": "sourced Works v4 toy x/y; judgement source height (toy z + 1.5 m)"
+    },
+    {
+      "id": "toy-lift-bridge",
+      "title": "Lift bridge power unit",
+      "xyz": [
+        -6,
+        10,
+        1.5
+      ],
+      "level": 96,
+      "basis": "game-rule",
+      "note": "Unpublished actual output; moving-state proxy only.",
+      "source": null,
+      "type": "power",
+      "position_basis": "sourced Works v4 toy x/y; judgement source height (toy z + 1.5 m)"
+    },
+    {
+      "id": "toy-forge-gantry",
+      "title": "Forge gantry and ladle",
+      "xyz": [
+        214,
+        5,
+        1.5
+      ],
+      "level": 101,
+      "basis": "game-rule",
+      "note": "One combined motion proxy; thermal/vent noise not measured.",
+      "source": null,
+      "type": "power",
+      "position_basis": "sourced Works v4 toy x/y; judgement source height (toy z + 1.5 m)"
+    },
+    {
+      "id": "toy-mixer-chute",
+      "title": "Mixer with chute",
+      "xyz": [
+        222,
+        -135,
+        1.5
+      ],
+      "level": 104,
+      "basis": "game-rule",
+      "note": "Article 12 not used for truck mixer; nominal play proxy.",
+      "source": null,
+      "type": "power",
+      "position_basis": "sourced Works v4 toy x/y; judgement source height (toy z + 1.5 m)"
+    },
+    {
+      "id": "toy-batch-belt",
+      "title": "Batch belt",
+      "xyz": [
+        224,
+        -125,
+        6.0
+      ],
+      "level": 99,
+      "basis": "game-rule",
+      "note": "Unpublished output; nominal play proxy.",
+      "source": null,
+      "type": "power",
+      "position_basis": "sourced Works v4 toy x/y; judgement source height (toy z + 1.5 m)"
+    },
+    {
+      "id": "toy-excavator",
+      "title": "Tracked excavator",
+      "xyz": [
+        220,
+        174,
+        1.5
+      ],
+      "level": 102,
+      "basis": "sourced",
+      "note": "Manufacturer external LWA example, not cab Lp; representative scenario only.",
+      "source": "https://www.jcb.com/globalassets/digizuite/71782-31728-x-series-220x-espec-fr-fr-lr/#page=5",
+      "type": "power",
+      "position_basis": "sourced Works v4 toy x/y; judgement source height (toy z + 1.5 m)"
+    },
+    {
+      "id": "toy-yard-tower-crane",
+      "title": "Yard tower crane",
+      "xyz": [
+        -224,
+        160,
+        1.5
+      ],
+      "level": 97,
+      "basis": "derived",
+      "note": "EU Article 12 Stage II 96+lg P; 30 kW is judgement, limit substituted for score not measurement.",
+      "source": "https://eur-lex.europa.eu/eli/dir/2000/14/2026-05-30",
+      "type": "power",
+      "position_basis": "sourced Works v4 toy x/y; judgement source height (toy z + 1.5 m)"
+    },
+    {
+      "id": "toy-road-train",
+      "title": "Rail shunter and consist",
+      "xyz": [
+        -233.0,
+        -164,
+        2.2
+      ],
+      "level": 108,
+      "basis": "game-rule",
+      "note": "Single powered source at native shunter home centre; no brake-squeal or distributed wagon sources.",
+      "source": null,
+      "type": "power",
+      "position_basis": "derived from Works v4 rail fit + 13 m shunter; judgement sound source at its represented centre"
+    },
+    {
+      "id": "example-flatbed",
+      "title": "Flatbed",
+      "xyz": [
+        -211,
+        -16,
+        1.5
+      ],
+      "level": 103,
+      "basis": "game-rule",
+      "note": "Unpublished basis; synthetic game proxy.",
+      "source": null,
+      "type": "power",
+      "position_basis": "judgement"
+    },
+    {
+      "id": "example-tender",
+      "title": "Tender",
+      "xyz": [
+        -193,
+        13,
+        1.5
+      ],
+      "level": 108,
+      "basis": "game-rule",
+      "note": "Unpublished basis; synthetic game proxy.",
+      "source": null,
+      "type": "power",
+      "position_basis": "judgement"
+    },
+    {
+      "id": "example-broom",
+      "title": "Broom",
+      "xyz": [
+        184,
+        159,
+        1.5
+      ],
+      "level": 103,
+      "basis": "game-rule",
+      "note": "Unpublished basis; synthetic game proxy.",
+      "source": null,
+      "type": "power",
+      "position_basis": "judgement"
+    },
+    {
+      "id": "example-reach",
+      "title": "Reach",
+      "xyz": [
+        -221,
+        -148,
+        1.5
+      ],
+      "level": 101,
+      "basis": "game-rule",
+      "note": "Unpublished basis; synthetic game proxy.",
+      "source": null,
+      "type": "power",
+      "position_basis": "judgement"
+    },
+    {
+      "id": "example-telehandler",
+      "title": "Telehandler",
+      "xyz": [
+        -223,
+        8,
+        1.5
+      ],
+      "level": 106,
+      "basis": "sourced",
+      "note": "Representative guaranteed LWA",
+      "source": "https://www.weidemann.com/world/products/telehandler/t7042/technical-data/tab",
+      "type": "power",
+      "position_basis": "judgement"
+    },
+    {
+      "id": "sp-tower-cd-w",
+      "title": "Tower generator",
+      "xyz": [
+        -231,
+        -9,
+        1
+      ],
+      "level": 97,
+      "basis": "derived",
+      "note": "EU Article 12 proxy classified as generator (judgement). 6 kW scenario input; specified electrical continuous rating is not proof of EU prime power.",
+      "source": "https://eur-lex.europa.eu/eli/dir/2000/14/2026-05-30",
+      "type": "power",
+      "position_basis": "sourced Works v4 x/y; judgement source height"
+    },
+    {
+      "id": "sp-tower-cd-e",
+      "title": "Tower generator",
+      "xyz": [
+        -217,
+        -9,
+        1
+      ],
+      "level": 97,
+      "basis": "derived",
+      "note": "EU Article 12 proxy classified as generator (judgement). 6 kW scenario input; specified electrical continuous rating is not proof of EU prime power.",
+      "source": "https://eur-lex.europa.eu/eli/dir/2000/14/2026-05-30",
+      "type": "power",
+      "position_basis": "sourced Works v4 x/y; judgement source height"
+    },
+    {
+      "id": "sp-tower-dig-1",
+      "title": "Tower generator",
+      "xyz": [
+        192,
+        170,
+        1
+      ],
+      "level": 97,
+      "basis": "derived",
+      "note": "EU Article 12 proxy classified as generator (judgement). 6 kW scenario input; specified electrical continuous rating is not proof of EU prime power.",
+      "source": "https://eur-lex.europa.eu/eli/dir/2000/14/2026-05-30",
+      "type": "power",
+      "position_basis": "sourced Works v4 x/y; judgement source height"
+    },
+    {
+      "id": "sp-tower-rail-1",
+      "title": "Tower generator",
+      "xyz": [
+        -228,
+        -138,
+        1
+      ],
+      "level": 97,
+      "basis": "derived",
+      "note": "EU Article 12 proxy classified as generator (judgement). 6 kW scenario input; specified electrical continuous rating is not proof of EU prime power.",
+      "source": "https://eur-lex.europa.eu/eli/dir/2000/14/2026-05-30",
+      "type": "power",
+      "position_basis": "sourced Works v4 x/y; judgement source height"
+    },
+    {
+      "id": "scenario-crusher",
+      "title": "Mobile crusher",
+      "xyz": [
+        -179,
+        -158,
+        1.5
+      ],
+      "level": 108,
+      "basis": "game-rule",
+      "note": "Muse supplied example LWA=108 from project report not independently retrievable here; retained as explicit scenario calibration, not generic crusher data.",
+      "source": "https://apps.planningportal.nsw.gov.au/prweb/PRRestService/DocMgmt/v1/PublicDocuments/DATA-WORKATTACH-FILE%20PEC-DPE-EP-WORK%20PAN-535468!20250522T013056.110%20GMT",
+      "type": "power",
+      "position_basis": "judgement"
+    }
+  ],
+  "signals": [
+    {
+      "id": "reversing alarm",
+      "title": "Reversing alarm",
+      "xyz": [
+        -212,
+        -158,
+        1.5
+      ],
+      "level": 102,
+      "basis": "judgement",
+      "note": "Manufacturer publishes 102 dB product rating; 1 m reference and A weighting for this exercise are declared assumptions.",
+      "source": "https://brigade-electronics.com/en-us/warning-systems/backup-and-warning-alarms/heavy-duty-white-sound-reversing-alarms/",
+      "type": "pressure-at-1m",
+      "position_basis": "judgement"
+    },
+    {
+      "id": "crossing bell",
+      "title": "Crossing bell",
+      "xyz": [
+        -224,
+        -158,
+        1.5
+      ],
+      "level": 102,
+      "basis": "game-rule",
+      "note": "Unpublished synthetic bell pressure at 1 m; separate from machine power.",
+      "source": null,
+      "type": "pressure-at-1m",
+      "position_basis": "judgement"
+    }
+  ],
+  "routes": [
+    {
+      "id": "crossdock-foot",
+      "label": "Crossdock foot transfer",
+      "headRouteM": [
+        [
+          -235.6,
+          4.4,
+          1.5
+        ],
+        [
+          -212.4,
+          4.4,
+          1.5
+        ]
+      ],
+      "geometryBasis": "sourced endpoints: Works v4 footForward; connecting line and 1.5 m receiver are judgement",
+      "sampledMaxDbADerived": 87.20207995021839,
+      "witnessXYZM": [
+        -223.2595744680851,
+        4.4,
+        1.5
+      ],
+      "samples": 48,
+      "modelUpperDbADerived": 87.80752947982945,
+      "screenDbAGameRule": 85,
+      "gameGate": "above-screen",
+      "realExposure": "unknown: no durations, dosimetry, or measured sound field"
+    },
+    {
+      "id": "crossdock-yard",
+      "label": "Crossdock yard walk",
+      "headRouteM": [
+        [
+          -231,
+          -14,
+          1.5
+        ],
+        [
+          -224,
+          -14,
+          1.5
+        ],
+        [
+          -217,
+          -14,
+          1.5
+        ]
+      ],
+      "geometryBasis": "judgement game route",
+      "sampledMaxDbADerived": 81.35532411651852,
+      "witnessXYZM": [
+        -217,
+        -14,
+        1.5
+      ],
+      "samples": 29,
+      "modelUpperDbADerived": 82.19942618214014,
+      "screenDbAGameRule": 85,
+      "gameGate": "not-above-in-model",
+      "realExposure": "unknown: no durations, dosimetry, or measured sound field"
+    },
+    {
+      "id": "north-bridge",
+      "label": "Lift bridge crossing",
+      "headRouteM": [
+        [
+          -28,
+          10,
+          1.5
+        ],
+        [
+          12,
+          10,
+          1.5
+        ]
+      ],
+      "geometryBasis": "sourced centerline y from lane-north-bridge; judgement cropped approaches; leaf assumed seated",
+      "sampledMaxDbADerived": 88.00785158926134,
+      "witnessXYZM": [
+        -7.0,
+        10.0,
+        1.5
+      ],
+      "samples": 81,
+      "modelUpperDbADerived": 88.0093209427521,
+      "screenDbAGameRule": 85,
+      "gameGate": "above-screen",
+      "realExposure": "unknown: no durations, dosimetry, or measured sound field"
+    },
+    {
+      "id": "south-culvert",
+      "label": "South culvert crossing",
+      "headRouteM": [
+        [
+          -28,
+          -68,
+          1.5
+        ],
+        [
+          12,
+          -68,
+          1.5
+        ]
+      ],
+      "geometryBasis": "sourced centerline y from lane-south-culvert; judgement cropped approaches",
+      "sampledMaxDbADerived": 61.691825020757676,
+      "witnessXYZM": [
+        -28.0,
+        -68.0,
+        1.5
+      ],
+      "samples": 81,
+      "modelUpperDbADerived": 61.86692852194334,
+      "screenDbAGameRule": 85,
+      "gameGate": "not-above-in-model",
+      "realExposure": "unknown: no durations, dosimetry, or measured sound field"
+    },
+    {
+      "id": "forge-ramp",
+      "label": "Forge step-free ramp",
+      "headRouteM": [
+        [
+          243.0,
+          6.475,
+          1.5
+        ],
+        [
+          243.0,
+          6.475,
+          1.5
+        ],
+        [
+          243.0,
+          13.795,
+          2.11
+        ],
+        [
+          243.0,
+          15.32,
+          2.11
+        ],
+        [
+          243.0,
+          22.64,
+          2.7199999999999998
+        ],
+        [
+          243.0,
+          24.165,
+          2.7199999999999998
+        ],
+        [
+          243.0,
+          32.0,
+          2.7199999999999998
+        ]
+      ],
+      "geometryBasis": "sourced Works v4 accessDesign profile; 1.5 m above route is judgement",
+      "sampledMaxDbADerived": 64.93969100814759,
+      "witnessXYZM": [
+        243.0,
+        6.475,
+        1.5
+      ],
+      "samples": 56,
+      "modelUpperDbADerived": 65.05820317379931,
+      "screenDbAGameRule": 85,
+      "gameGate": "not-above-in-model",
+      "realExposure": "unknown: no durations, dosimetry, or measured sound field"
+    },
+    {
+      "id": "batch-walk",
+      "label": "Batch apron walk",
+      "headRouteM": [
+        [
+          186,
+          -145,
+          1.5
+        ],
+        [
+          209,
+          -145,
+          1.5
+        ],
+        [
+          217,
+          -147,
+          1.5
+        ]
+      ],
+      "geometryBasis": "judgement game route",
+      "sampledMaxDbADerived": 74.19339411069714,
+      "witnessXYZM": [
+        217,
+        -147,
+        1.5
+      ],
+      "samples": 64,
+      "modelUpperDbADerived": 74.20042807389326,
+      "screenDbAGameRule": 85,
+      "gameGate": "not-above-in-model",
+      "realExposure": "unknown: no durations, dosimetry, or measured sound field"
+    },
+    {
+      "id": "dig-walk",
+      "label": "Dig perimeter walk",
+      "headRouteM": [
+        [
+          184,
+          152,
+          1.5
+        ],
+        [
+          184,
+          192,
+          1.5
+        ],
+        [
+          202,
+          192,
+          1.5
+        ]
+      ],
+      "geometryBasis": "judgement game route",
+      "sampledMaxDbADerived": 95.0094951181309,
+      "witnessXYZM": [
+        184.0,
+        160.0,
+        1.5
+      ],
+      "samples": 117,
+      "modelUpperDbADerived": 95.02281614248885,
+      "screenDbAGameRule": 85,
+      "gameGate": "above-screen",
+      "realExposure": "unknown: no durations, dosimetry, or measured sound field"
+    },
+    {
+      "id": "crane-walk",
+      "label": "Crane shed approach",
+      "headRouteM": [
+        [
+          -284,
+          138,
+          1.5
+        ],
+        [
+          -284,
+          168.25,
+          1.5
+        ]
+      ],
+      "geometryBasis": "sourced shed/lift anchors; judgement transit line",
+      "sampledMaxDbADerived": 61.678615744530426,
+      "witnessXYZM": [
+        -284.0,
+        138.0,
+        1.5
+      ],
+      "samples": 62,
+      "modelUpperDbADerived": 61.75536765041382,
+      "screenDbAGameRule": 85,
+      "gameGate": "not-above-in-model",
+      "realExposure": "unknown: no durations, dosimetry, or measured sound field"
+    },
+    {
+      "id": "rail-walk",
+      "label": "Rail apron walk",
+      "headRouteM": [
+        [
+          -234,
+          -152,
+          1.5
+        ],
+        [
+          -204,
+          -152,
+          1.5
+        ],
+        [
+          -204,
+          -158,
+          1.5
+        ]
+      ],
+      "geometryBasis": "judgement game route",
+      "sampledMaxDbADerived": 82.2829574477147,
+      "witnessXYZM": [
+        -221.0,
+        -152.0,
+        1.5
+      ],
+      "samples": 73,
+      "modelUpperDbADerived": 83.32383996524273,
+      "screenDbAGameRule": 85,
+      "gameGate": "not-above-in-model",
+      "realExposure": "unknown: no durations, dosimetry, or measured sound field"
+    },
+    {
+      "id": "d13-crossing",
+      "label": "D13 crossing",
+      "headRouteM": [
+        [
+          -204,
+          -158,
+          1.5
+        ],
+        [
+          -204,
+          -170,
+          1.5
+        ]
+      ],
+      "geometryBasis": "derived rail/road intersection; +/-6 m follows Works v4 crossing arm approach",
+      "sampledMaxDbADerived": 75.35031853567607,
+      "witnessXYZM": [
+        -204.0,
+        -158.0,
+        1.5
+      ],
+      "samples": 25,
+      "modelUpperDbADerived": 75.4116514454032,
+      "screenDbAGameRule": 85,
+      "gameGate": "not-above-in-model",
+      "realExposure": "unknown: no durations, dosimetry, or measured sound field"
+    }
+  ],
+  "warningChecks": [
+    {
+      "id": "reversing alarm",
+      "listenerXYZM": [
+        -204,
+        -158,
+        1.5
+      ],
+      "warningXYZM": [
+        -212,
+        -158,
+        1.5
+      ],
+      "distanceMDerived": 8.0,
+      "signalDbADerived": 83.93820026016112,
+      "backgroundDbADerived": 75.35031853567607,
+      "deltaDbADerived": 8.587881724485058,
+      "gameTargetDb": 5,
+      "gameGate": "pass",
+      "withSignalDbADerived": 84.50124121510582,
+      "scope": "scenario branches tested one warning at a time; not intelligibility or human audibility proof"
+    },
+    {
+      "id": "crossing bell",
+      "listenerXYZM": [
+        -204,
+        -158,
+        1.5
+      ],
+      "warningXYZM": [
+        -224,
+        -158,
+        1.5
+      ],
+      "distanceMDerived": 20.0,
+      "signalDbADerived": 75.97940008672037,
+      "backgroundDbADerived": 75.35031853567607,
+      "deltaDbADerived": 0.6290815510443082,
+      "gameTargetDb": 5,
+      "gameGate": "fail",
+      "withSignalDbADerived": 78.68653974007412,
+      "scope": "scenario branches tested one warning at a time; not intelligibility or human audibility proof"
+    }
+  ],
+  "event": {
+    "id": "hear-the-crossing",
+    "title": "The Bell You Can't Hear",
+    "type": "optional-lobby-rehearsal",
+    "onlyChange": "bell source position; constant output and background",
+    "before": {
+      "id": "crossing bell",
+      "listenerXYZM": [
+        -204,
+        -158,
+        1.5
+      ],
+      "warningXYZM": [
+        -224,
+        -158,
+        1.5
+      ],
+      "distanceMDerived": 20.0,
+      "signalDbADerived": 75.97940008672037,
+      "backgroundDbADerived": 75.35031853567607,
+      "deltaDbADerived": 0.6290815510443082,
+      "gameTargetDb": 5,
+      "gameGate": "fail",
+      "withSignalDbADerived": 78.68653974007412,
+      "scope": "scenario branches tested one warning at a time; not intelligibility or human audibility proof"
+    },
+    "after": {
+      "id": "crossing bell",
+      "listenerXYZM": [
+        -204,
+        -158,
+        1.5
+      ],
+      "warningXYZM": [
+        -212,
+        -158,
+        1.5
+      ],
+      "distanceMDerived": 8.0,
+      "signalDbADerived": 83.93820026016112,
+      "backgroundDbADerived": 75.35031853567607,
+      "deltaDbADerived": 8.587881724485058,
+      "gameTargetDb": 5,
+      "gameGate": "pass",
+      "withSignalDbADerived": 84.50124121510582,
+      "scope": "scenario branches tested one warning at a time; not intelligibility or human audibility proof"
+    },
+    "alternateReferenceSensitivity": {
+      "source": "https://www.transport.nsw.gov.au/system/files/media/documents/2024/EMF-NV-GD-0060-Construction-noise-and-vibration-guideline-public-transport-infrastructure.pdf#page=53",
+      "note": "TfNSW equipment screening value 118 is not the same unit of plant; scenario sensitivity only",
+      "changedCrusherLwA": 118,
+      "after": {
+        "id": "crossing bell",
+        "listenerXYZM": [
+          -204,
+          -158,
+          1.5
+        ],
+        "warningXYZM": [
+          -212,
+          -158,
+          1.5
+        ],
+        "distanceMDerived": 8.0,
+        "signalDbADerived": 83.93820026016112,
+        "backgroundDbADerived": 82.51100902644377,
+        "deltaDbADerived": 1.4271912337173518,
+        "gameTargetDb": 5,
+        "gameGate": "fail",
+        "withSignalDbADerived": 86.29326865380638,
+        "scope": "scenario branches tested one warning at a time; not intelligibility or human audibility proof"
+      }
+    }
+  }
+}

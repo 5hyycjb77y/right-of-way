@@ -1,0 +1,52 @@
+{
+  "product": "Chrome/159.0.8154.108",
+  "checks": [
+    "Works map is selected",
+    "Classic movement remains the lobby default",
+    "Lobby Accessibility opens with focus on Done",
+    "33 unique keyboard actions are exposed",
+    "A duplicate key is refused without overwriting the binding",
+    "Remapping updates the active guide",
+    "Camera, input, palette and signal preferences show their values",
+    "Settings persist on this device",
+    "Done restores focus to the lobby opener",
+    "The lobby choice keeps the versioned SURF URL and preferences",
+    "SURF/1 preview indicator is visible",
+    "Original W no longer moves after remapping",
+    "A one-tap toggle drives after keyup",
+    "Pause freezes ticks",
+    "Pause menu opens Accessibility",
+    "Resuming does not reapply latched driving",
+    "Crossdock loads the stored key settings",
+    "Crossdock preserves the remapped default-key behavior",
+    "Crossdock accepts the remapped movement key",
+    "A real reversal creates a named yard caption",
+    "A checker result uses CLEAR, a circle and its existing proof basis",
+    "Palette variants retain the word and circle",
+    "No uncaught browser exceptions or external requests"
+  ],
+  "verdict": {
+    "visible": true,
+    "word": "CLEAR",
+    "kind": "clear",
+    "shapeWidth": "21.8906px",
+    "shapeHeight": "21.8906px",
+    "shapeRadius": "50%",
+    "basis": "Bridge follows proved step   ·   certified"
+  },
+  "sha256": "31fd2d854189abdcc1314e0b635060b67029626d17aeb9bc0b5097ac2f1656d0",
+  "surf": {
+    "physics": "surface/1",
+    "url": "?mode=solo&map=works&bodies=ranked&physics=surface%2F1&route=&shift=capture-the-beacon&tier=constrained&pick=flatbed&other=broom&rain=0"
+  },
+  "screenshots": [
+    "access-surface-preview.png",
+    "access-reversal-caption.png",
+    "access-verdict-normal.png",
+    "access-verdict-greyscale.png",
+    "access-verdict-deuteranopia.png"
+  ],
+  "errors": [],
+  "externalRequests": [],
+  "chromeSessions": 5
+}

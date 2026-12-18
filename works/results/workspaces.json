@@ -1,0 +1,12 @@
+{
+  "ticks": 36,
+  "allDriversCompared": 6,
+  "held": [
+    "Bridge held by held/works-actor-24-parked-machine/deck-control/undercarriage/parked-machine/deck-control/undercarriage",
+    "Bridge held: movement not proven"
+  ],
+  "remoteLayers": 24,
+  "oneTickComparison": "driver selection, game calls, accepted obstacles, cumulative rig counts",
+  "realModelEditInvalidatedProjection": true,
+  "disagreements": 0
+}

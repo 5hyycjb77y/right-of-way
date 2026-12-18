@@ -1,0 +1,33 @@
+{
+  "basis": "derived",
+  "method": "WCAG 2.2 sRGB relative luminance formula as supplied in Muse Part H",
+  "remaining": "Not a browser screenshot or visual accessibility validation.",
+  "background": "#0d151d",
+  "swatches": {
+    "stockBlocked": {
+      "hex": "#ff9448",
+      "contrastOnInk": 8.3892
+    },
+    "stockClear": {
+      "hex": "#58ecd7",
+      "contrastOnInk": 12.6032
+    },
+    "notProven": {
+      "hex": "#f0e5c0",
+      "contrastOnInk": 14.5991
+    },
+    "alternateBlocked": {
+      "hex": "#e69f00",
+      "contrastOnInk": 8.1636
+    },
+    "alternateClear": {
+      "hex": "#56b4e9",
+      "contrastOnInk": 7.9684
+    }
+  },
+  "reportedByIntegrator": {
+    "basis": "reported, not independently rerun",
+    "deuteranopiaPairContrast": 1.27,
+    "greyscalePairContrast": 1.5
+  }
+}

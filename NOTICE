@@ -1,0 +1,29 @@
+Right of Way
+Copyright 2026 the Right of Way contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+That covers the code, the machine models, the documents and the audio in
+this repository.
+
+Right of Way is built on MutinyBIM (Apache-2.0,
+https://github.com/permitzip/mutinybim). The MutinyBIM name, logo, wordmark,
+icon and illustration are trademarks and artwork of their owner and are not
+licensed here; see MutinyBIM's TRADEMARKS.md.
+
+-------------------------------------------------------------------------------
+Third-party material included in this repository
+-------------------------------------------------------------------------------
+
+Crew meshes and motion clips (avatar/)
+  MakeHuman Community system assets (via MPFB) and Mesh2Motion human clips,
+  both CC0. See CREDITS.md.
+
+Prebuilt check bundles (checks/tournament.cjs, checks/reference/replay-v3.cjs)
+  These contain MutinyBIM code (Apache-2.0) and its npm dependencies,
+  including three.js (MIT, Copyright 2010-2026 three.js authors), zod (MIT)
+  and nanoid (MIT). Their licence texts are in licenses/. The full dependency
+  list is MutinyBIM's THIRD_PARTY_LICENSES.md at the engine commit named in
+  README.md.
+
+A built Right-of-Way.html bundles the same engine and dependencies; keep this
+NOTICE, LICENSE and licenses/ with any copy you share.

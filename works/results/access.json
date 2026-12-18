@@ -1,0 +1,972 @@
+{
+  "source": {
+    "wheelchairTsSha256": "f905c5422ee3ca6b180cf7081eb157a31da0158df7563d7a9514a9f86d0afb11",
+    "walkTsSha256": "0661031cf1df67da246b7eb4cae0489e0f741bc46e1383c10bbd9037a5456c43",
+    "wheelchairJsonSha256": "a0ffa4ef411a5025e2161db3da92fe0c30076347305db589ec017488c586e986",
+    "policy": "The used source logic is vendored in avatar/ so the Works zip imports nothing from outside the Works folder."
+  },
+  "avatarHull": {
+    "widthMm": 680,
+    "lengthMm": 1025,
+    "eyeHeightMm": 1282,
+    "xEnvelopeMm": [
+      -305,
+      720
+    ],
+    "yEnvelopeMm": [
+      -340,
+      340
+    ],
+    "rearOffsetFromDriveAxleMm": 305,
+    "frontOffsetFromDriveAxleMm": 720,
+    "centeredAxleOffsetMm": -207.5,
+    "casterSwingIncluded": true,
+    "basis": "source avatar wheelchair.json footprint bounds from drive axle: x [-305, 720] mm and y [-340, 340] mm"
+  },
+  "accessDesign": {
+    "slope": {
+      "ratio": "1:12",
+      "risePerRun": 0.08333333333333333,
+      "status": "pending Muse R15"
+    },
+    "ramp": {
+      "id": "ForgeStepFreeRamp",
+      "clearWidthMm": 1500,
+      "centerlineXmm": 243000,
+      "startYmm": 6475,
+      "endYmm": 28000,
+      "flights": [
+        {
+          "runMm": 7320,
+          "riseMm": 610
+        },
+        {
+          "runMm": 7320,
+          "riseMm": 610
+        }
+      ],
+      "landings": [
+        {
+          "lengthMm": 1525,
+          "elevationMm": 610
+        },
+        {
+          "lengthMm": 1525,
+          "elevationMm": 1220
+        }
+      ]
+    },
+    "route": {
+      "from": {
+        "xMm": 243000,
+        "yMm": 6475,
+        "elevationMm": 0
+      },
+      "to": {
+        "xMm": 243000,
+        "yMm": 32000,
+        "elevationMm": 1220
+      },
+      "galleryLevelId": "works-gallery",
+      "galleryElevationMm": 1220,
+      "opening": {
+        "wall": "control-pulpit south wall",
+        "type": "modeled wall void",
+        "clearWidthMm": 2000,
+        "centerXmm": 243000,
+        "yMm": 28000
+      },
+      "vehicleRoutesKeptClear": [
+        "lane-forge-spur along y=10000 mm from x=145000 to 190000 mm; it ends west of the ramp at x=243000 mm"
+      ]
+    },
+    "limitations": [
+      "The source ramp slope and 1,525 mm landings remain pending Muse R15; 1:12 and dimensions are the current game model.",
+      "The pulpit entrance is the existing 2,000 mm modeled wall void; there is no hosted door leaf in that void.",
+      "The Forge ramp grade is authored as a proposed TIN support surface; the avatar route referee checks plan movement and model obstructions, not chair traction, braking, cross-slope, or dynamic stability on the grade."
+    ]
+  },
+  "districtOffsetsMm": {
+    "forge": [
+      160000,
+      0
+    ],
+    "craneYard": [
+      -140000,
+      92000
+    ]
+  },
+  "model": {
+    "galleryLevelId": "works-gallery",
+    "galleryElevationMm": 1220,
+    "actualObstructionCount": 323,
+    "excludedGround": [
+      {
+        "id": "apron-zone-batch-0",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "apron-zone-crane-yard-0",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "apron-zone-crane-yard-1",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "apron-zone-crane-yard-2",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "apron-zone-crane-yard-3",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "apron-zone-dig-0",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "apron-zone-dig-1",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "apron-zone-dig-2",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "apron-zone-dig-3",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "apron-zone-forge-0",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "apron-zone-rail-spur-0",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "east-bank-north",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "east-bank-seat",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "east-bank-south",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "fixed-causeway",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "gs-forgestepfreeramp",
+        "kind": "civil.grading_surface",
+        "reason": "terrain support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "gs-worksdig",
+        "kind": "civil.grading_surface",
+        "reason": "terrain support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "pad-laydown-n",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "pad-laydown-ne",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "pad-laydown-nw",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "pad-laydown-s",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "pad-laydown-se",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "pad-laydown-sw",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-0",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-1",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-10",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-11",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-12",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-13",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-14",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-15",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-16",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-17",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-18",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-19",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-2",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-20",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-21",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-22",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-23",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-24",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-25",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-26",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-27",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-28",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-29",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-3",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-30",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-31",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-32",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-33",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-34",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-35",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-36",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-37",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-38",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-39",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-4",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-40",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-5",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-6",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-7",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-8",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "transit-slab-9",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "west-bank-north",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "west-bank-seat",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      },
+      {
+        "id": "west-bank-south",
+        "kind": "slab",
+        "reason": "level-zero pavement / ground slab; support is outside the obstacle-only vehicle check"
+      }
+    ],
+    "nonSolidReferences": [],
+    "unrecognizedUnknownSolidCount": 0,
+    "rampTinProfile": [
+      {
+        "yMm": 6475,
+        "zMm": 0,
+        "crossWidthConsistent": true
+      },
+      {
+        "yMm": 8000,
+        "zMm": 0,
+        "crossWidthConsistent": true
+      },
+      {
+        "yMm": 15320,
+        "zMm": 610,
+        "crossWidthConsistent": true
+      },
+      {
+        "yMm": 16845,
+        "zMm": 610,
+        "crossWidthConsistent": true
+      },
+      {
+        "yMm": 24165,
+        "zMm": 1220,
+        "crossWidthConsistent": true
+      },
+      {
+        "yMm": 25690,
+        "zMm": 1220,
+        "crossWidthConsistent": true
+      },
+      {
+        "yMm": 28000,
+        "zMm": 1220,
+        "crossWidthConsistent": true
+      }
+    ],
+    "excludedRouteSupportSlabs": [
+      "forge-ramp-mid-landing",
+      "forge-ramp-top-landing",
+      "forge-gallery-walkway",
+      "pulpit-floor",
+      "shed-loft"
+    ],
+    "pulpitSouthWallSegmentsMm": [
+      [
+        235000,
+        242000
+      ],
+      [
+        244000,
+        251000
+      ]
+    ],
+    "openingClearWidthMm": 2000
+  },
+  "rampRoute": {
+    "chairSlide": {
+      "state": "clear",
+      "startYmm": 4000,
+      "endYmm": 32000,
+      "finalYmm": 32000,
+      "steps": 112,
+      "stepMm": 250,
+      "contacts": []
+    },
+    "sweptPath": {
+      "state": "clear",
+      "startYmm": 4000,
+      "endYmm": 32000,
+      "finalYmm": 32000,
+      "steps": 112,
+      "stepMm": 250,
+      "contacts": []
+    }
+  },
+  "modelContactControl": {
+    "sweptPath": {
+      "state": "not-proven",
+      "obstacle": "control-pulpit-4",
+      "atMm": 1218.75
+    },
+    "chairSlide": {
+      "state": "blocked",
+      "startYmm": 26000,
+      "endYmm": 29000,
+      "finalYmm": 26000,
+      "steps": 0,
+      "stepMm": 3000,
+      "contacts": [
+        {
+          "step": 0,
+          "deltaMm": 1559
+        }
+      ]
+    }
+  },
+  "thresholds": {
+    "basis": "Mission ruling 32; upstream chairSlide kerb probe, exact 340 mm collision radius (half the specified 680 mm width).",
+    "cases": [
+      {
+        "heightMm": 10,
+        "movedMm": 2000,
+        "kerb": null
+      },
+      {
+        "heightMm": 13,
+        "movedMm": 2000,
+        "kerb": null
+      },
+      {
+        "heightMm": 14,
+        "movedMm": 0,
+        "kerb": {
+          "part": "torso and head",
+          "surfaceM": 0.014
+        }
+      },
+      {
+        "heightMm": 15,
+        "movedMm": 0,
+        "kerb": {
+          "part": "torso and head",
+          "surfaceM": 0.015
+        }
+      }
+    ]
+  },
+  "landingEvidence": [
+    {
+      "id": "mid-landing",
+      "yMm": 16083,
+      "designElevationMm": 610,
+      "tinElevationMm": 610
+    },
+    {
+      "id": "top-landing",
+      "yMm": 24928,
+      "designElevationMm": 1220,
+      "tinElevationMm": 1220
+    }
+  ],
+  "lift": {
+    "state": "clear",
+    "mechanism": "ScissorLift.rig.advance → checkStraightMove; 200 mm accepted steps",
+    "slot": {
+      "centerMm": [
+        -284000,
+        169750,
+        -100
+      ],
+      "platformSizeMm": [
+        1500,
+        2500,
+        200
+      ],
+      "longAxis": "Y",
+      "lowerGateCenterMm": [
+        -284000,
+        168375,
+        600
+      ],
+      "lowerGate": "south",
+      "upperGateCenterMm": [
+        -284000,
+        171125,
+        3800
+      ],
+      "upperGate": "north",
+      "upperStopMm": 3200,
+      "upperLandingElevationMm": 3200,
+      "chairAxleOffsetFromCenterMm": -207.5,
+      "centeredFootprintAxleYmm": 169542.5
+    },
+    "initialClosedGateObstacles": [
+      "d10-scissor-gate-mezz",
+      "d10-scissor-gate-yard"
+    ],
+    "closedGatesAfterLowerOpen": [
+      "d10-scissor-gate-mezz"
+    ],
+    "closedGatesAfterUpperOpen": [
+      "d10-scissor-gate-yard"
+    ],
+    "platformKind": "part",
+    "staticPlatformObstacleFound": true,
+    "fit": {
+      "fit": true,
+      "marginsMm": [
+        410,
+        737.5
+      ],
+      "basis": "game-rule"
+    },
+    "lowerGateOpen": true,
+    "lowerRiderPose": {
+      "position": [
+        -284000,
+        169542.5,
+        0
+      ],
+      "basis": "game-rule"
+    },
+    "lowerApproach": {
+      "chairSlide": {
+        "state": "clear",
+        "startYmm": 162000,
+        "endYmm": 169542.5,
+        "finalYmm": 169542.5,
+        "steps": 31,
+        "stepMm": 250,
+        "contacts": []
+      },
+      "sweptPath": {
+        "state": "clear",
+        "startYmm": 162000,
+        "endYmm": 169542.5,
+        "finalYmm": 169542.5,
+        "steps": 31,
+        "stepMm": 250,
+        "contacts": []
+      }
+    },
+    "upwardTravel": [
+      {
+        "tick": 1,
+        "fromMm": 0,
+        "toMm": 200,
+        "verdict": "Lift accepted a checked step",
+        "basis": "certified",
+        "state": "clear"
+      },
+      {
+        "tick": 2,
+        "fromMm": 200,
+        "toMm": 400,
+        "verdict": "Lift accepted a checked step",
+        "basis": "certified",
+        "state": "clear"
+      },
+      {
+        "tick": 3,
+        "fromMm": 400,
+        "toMm": 600,
+        "verdict": "Lift accepted a checked step",
+        "basis": "certified",
+        "state": "clear"
+      },
+      {
+        "tick": 4,
+        "fromMm": 600,
+        "toMm": 800,
+        "verdict": "Lift accepted a checked step",
+        "basis": "certified",
+        "state": "clear"
+      },
+      {
+        "tick": 5,
+        "fromMm": 800,
+        "toMm": 1000,
+        "verdict": "Lift accepted a checked step",
+        "basis": "certified",
+        "state": "clear"
+      },
+      {
+        "tick": 6,
+        "fromMm": 1000,
+        "toMm": 1200,
+        "verdict": "Lift accepted a checked step",
+        "basis": "certified",
+        "state": "clear"
+      },
+      {
+        "tick": 7,
+        "fromMm": 1200,
+        "toMm": 1400,
+        "verdict": "Lift accepted a checked step",
+        "basis": "certified",
+        "state": "clear"
+      },
+      {
+        "tick": 8,
+        "fromMm": 1400,
+        "toMm": 1600,
+        "verdict": "Lift accepted a checked step",
+        "basis": "certified",
+        "state": "clear"
+      },
+      {
+        "tick": 9,
+        "fromMm": 1600,
+        "toMm": 1800,
+        "verdict": "Lift accepted a checked step",
+        "basis": "certified",
+        "state": "clear"
+      },
+      {
+        "tick": 10,
+        "fromMm": 1800,
+        "toMm": 2000,
+        "verdict": "Lift accepted a checked step",
+        "basis": "certified",
+        "state": "clear"
+      },
+      {
+        "tick": 11,
+        "fromMm": 2000,
+        "toMm": 2200,
+        "verdict": "Lift accepted a checked step",
+        "basis": "certified",
+        "state": "clear"
+      },
+      {
+        "tick": 12,
+        "fromMm": 2200,
+        "toMm": 2400,
+        "verdict": "Lift accepted a checked step",
+        "basis": "certified",
+        "state": "clear"
+      },
+      {
+        "tick": 13,
+        "fromMm": 2400,
+        "toMm": 2600,
+        "verdict": "Lift accepted a checked step",
+        "basis": "certified",
+        "state": "clear"
+      },
+      {
+        "tick": 14,
+        "fromMm": 2600,
+        "toMm": 2800,
+        "verdict": "Lift accepted a checked step",
+        "basis": "certified",
+        "state": "clear"
+      },
+      {
+        "tick": 15,
+        "fromMm": 2800,
+        "toMm": 3000,
+        "verdict": "Lift accepted a checked step",
+        "basis": "certified",
+        "state": "clear"
+      },
+      {
+        "tick": 16,
+        "fromMm": 3000,
+        "toMm": 3200,
+        "verdict": "Lift accepted a checked step",
+        "basis": "certified",
+        "state": "clear"
+      }
+    ],
+    "upperGateOpen": true,
+    "upperRiderPose": {
+      "position": [
+        -284000,
+        169542.5,
+        3200
+      ],
+      "basis": "game-rule"
+    },
+    "upperApproach": {
+      "surfaceElevationMm": 3200,
+      "chairSlide": {
+        "state": "clear",
+        "startYmm": 169542.5,
+        "endYmm": 174500,
+        "finalYmm": 174500,
+        "steps": 20,
+        "stepMm": 250,
+        "contacts": []
+      },
+      "sweptPath": {
+        "state": "clear",
+        "startYmm": 169542.5,
+        "endYmm": 174500,
+        "finalYmm": 174500,
+        "steps": 20,
+        "stepMm": 250,
+        "contacts": []
+      }
+    },
+    "downwardTravel": [
+      {
+        "tick": 17,
+        "fromMm": 3200,
+        "toMm": 3000,
+        "verdict": "Lift accepted a checked step",
+        "basis": "certified",
+        "state": "clear"
+      },
+      {
+        "tick": 18,
+        "fromMm": 3000,
+        "toMm": 2800,
+        "verdict": "Lift accepted a checked step",
+        "basis": "certified",
+        "state": "clear"
+      },
+      {
+        "tick": 19,
+        "fromMm": 2800,
+        "toMm": 2600,
+        "verdict": "Lift accepted a checked step",
+        "basis": "certified",
+        "state": "clear"
+      },
+      {
+        "tick": 20,
+        "fromMm": 2600,
+        "toMm": 2400,
+        "verdict": "Lift accepted a checked step",
+        "basis": "certified",
+        "state": "clear"
+      },
+      {
+        "tick": 21,
+        "fromMm": 2400,
+        "toMm": 2200,
+        "verdict": "Lift accepted a checked step",
+        "basis": "certified",
+        "state": "clear"
+      },
+      {
+        "tick": 22,
+        "fromMm": 2200,
+        "toMm": 2000,
+        "verdict": "Lift accepted a checked step",
+        "basis": "certified",
+        "state": "clear"
+      },
+      {
+        "tick": 23,
+        "fromMm": 2000,
+        "toMm": 1800,
+        "verdict": "Lift accepted a checked step",
+        "basis": "certified",
+        "state": "clear"
+      },
+      {
+        "tick": 24,
+        "fromMm": 1800,
+        "toMm": 1600,
+        "verdict": "Lift accepted a checked step",
+        "basis": "certified",
+        "state": "clear"
+      },
+      {
+        "tick": 25,
+        "fromMm": 1600,
+        "toMm": 1400,
+        "verdict": "Lift accepted a checked step",
+        "basis": "certified",
+        "state": "clear"
+      },
+      {
+        "tick": 26,
+        "fromMm": 1400,
+        "toMm": 1200,
+        "verdict": "Lift accepted a checked step",
+        "basis": "certified",
+        "state": "clear"
+      },
+      {
+        "tick": 27,
+        "fromMm": 1200,
+        "toMm": 1000,
+        "verdict": "Lift accepted a checked step",
+        "basis": "certified",
+        "state": "clear"
+      },
+      {
+        "tick": 28,
+        "fromMm": 1000,
+        "toMm": 800,
+        "verdict": "Lift accepted a checked step",
+        "basis": "certified",
+        "state": "clear"
+      },
+      {
+        "tick": 29,
+        "fromMm": 800,
+        "toMm": 600,
+        "verdict": "Lift accepted a checked step",
+        "basis": "certified",
+        "state": "clear"
+      },
+      {
+        "tick": 30,
+        "fromMm": 600,
+        "toMm": 400,
+        "verdict": "Lift accepted a checked step",
+        "basis": "certified",
+        "state": "clear"
+      },
+      {
+        "tick": 31,
+        "fromMm": 400,
+        "toMm": 200,
+        "verdict": "Lift accepted a checked step",
+        "basis": "certified",
+        "state": "clear"
+      },
+      {
+        "tick": 32,
+        "fromMm": 200,
+        "toMm": 0,
+        "verdict": "Lift accepted a checked step",
+        "basis": "certified",
+        "state": "clear"
+      }
+    ],
+    "lowerRiderPoseAfterReturn": {
+      "position": [
+        -284000,
+        169542.5,
+        0
+      ],
+      "basis": "game-rule"
+    },
+    "failures": []
+  },
+  "limitations": [
+    "The 1:12 grade and landings remain pending Muse R15. The TIN profile supplies sampled floor elevation to the route check; chair traction, braking, cross-slope and dynamic stability are not simulated.",
+    "chairSlide is the upstream game controller's horizontal slide plus kerb probe. Its route is checked in 250 mm moves against actual model solids; the supplementary swept-path check uses the source avatar layers plus the 680 × 1,025 mm source footprint envelope.",
+    "The pulpit entrance is a real 2,000 mm void between the modelled wall segments, with no hosted door leaf; this test proves passage through that wall opening only.",
+    "The lift's riderPose is a game-rule UI attachment. The checker verifies the actual scissor mechanism's model-checked vertical steps and endpoint chair fit, not a coupled rider/contact proof while the platform is moving."
+  ],
+  "failures": []
+}

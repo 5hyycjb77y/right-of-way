@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "module": "preserve", "moduleResolution": "bundler",
+    "strict": true, "noEmit": true, "skipLibCheck": true, "resolveJsonModule": true,
+    "typeRoots": ["../../../moves-answer/node_modules/@types"], "types": ["node"],
+    "paths": {"three": ["../../../moves-answer/node_modules/@types/three/index.d.ts"]}
+  },
+  "include": ["**/*.ts", "../../../moves-answer/packages/bim-first-party/src/index.ts"]
+}

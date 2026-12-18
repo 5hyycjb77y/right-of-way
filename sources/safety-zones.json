@@ -1,0 +1,629 @@
+[
+  {
+    "topic": "standards",
+    "item": "ISO 21815-1 CAS intervention type",
+    "value": "speed reduction or motion inhibit; not automatic steering",
+    "unit": "qualitative",
+    "jurisdiction": "International",
+    "basis": "sourced",
+    "source": {
+      "title": "ISO 21815-1:2022 Collision warning and avoidance Part 1",
+      "url": "https://www.iso.org/standard/77302.html",
+      "accessed": "2026-12-18",
+      "year": 2022
+    },
+    "note": "Paywalled full text not publicly readable; abstract only. Operator remains responsible."
+  },
+  {
+    "topic": "standards",
+    "item": "ISO 21815-3 forward/reverse CAS",
+    "value": "reduce speed, stop, or inhibit motion",
+    "unit": "qualitative",
+    "jurisdiction": "International",
+    "basis": "sourced",
+    "source": {
+      "title": "ISO 21815-3:2023 Risk area forward/reverse",
+      "url": "https://www.iso.org/standard/77266.html",
+      "accessed": "2026-12-18",
+      "year": 2023
+    },
+    "note": "Risk areas/levels; abstract only."
+  },
+  {
+    "topic": "standards",
+    "item": "ISO 21815-4 swing CAS",
+    "value": "warning or motion inhibition before swing; not automatic braking",
+    "unit": "qualitative",
+    "jurisdiction": "International",
+    "basis": "sourced",
+    "source": {
+      "title": "ISO 21815-4:2026 Risk area swing/rotation",
+      "url": "https://www.iso.org/standard/81597.html",
+      "accessed": "2026-12-18",
+      "year": 2026
+    },
+    "note": "Excludes boom/arm height; abstract only."
+  },
+  {
+    "topic": "standards",
+    "item": "ISO 16001 ODS/VA scope",
+    "value": "people detection in detection zone, warnings, operational reliability",
+    "unit": "qualitative",
+    "jurisdiction": "International",
+    "basis": "sourced",
+    "source": {
+      "title": "ISO 16001:2017 Object detection systems and visibility aids [pre-2018]",
+      "url": "https://www.iso.org/standard/63688.html?browse=ics",
+      "accessed": "2026-12-18",
+      "year": 2017
+    },
+    "note": "[pre-2018]; confirmed 2023."
+  },
+  {
+    "topic": "standards",
+    "item": "ISO 5006 visibility test circle",
+    "value": 12,
+    "unit": "m diameter (as stated: 12 m VTC)",
+    "jurisdiction": "International",
+    "basis": "sourced",
+    "source": {
+      "title": "ISO 5006:2017 Operator field of view [pre-2018]",
+      "url": "https://committee.iso.org/standard/45609.html?browse=tc",
+      "accessed": "2026-12-18",
+      "year": 2017
+    },
+    "note": "[pre-2018]; test geometry, not exclusion radius."
+  },
+  {
+    "topic": "standards",
+    "item": "HSE pedestrian segregation",
+    "value": "separate routes where possible; barriers/markings/crossings",
+    "unit": "qualitative",
+    "jurisdiction": "UK",
+    "basis": "sourced",
+    "source": {
+      "title": "HSE Separating pedestrians and vehicles",
+      "url": "https://www.hse.gov.uk/WORKPLACETRANSPORT/separating.htm",
+      "accessed": "2026-12-18",
+      "year": null
+    },
+    "note": "Goal-setting, no universal metre distance."
+  },
+  {
+    "topic": "standards",
+    "item": "HSE reversing deaths share",
+    "value": "nearly a quarter",
+    "unit": "fraction of workplace-transport deaths",
+    "jurisdiction": "UK",
+    "basis": "sourced",
+    "source": {
+      "title": "HSE Reversing",
+      "url": "https://www.hse.gov.uk/WORKPLACETRANSPORT/information/reversing.htm",
+      "accessed": "2026-12-18",
+      "year": null
+    },
+    "note": "Minimise reversing; marked reversing areas; banksman."
+  },
+  {
+    "topic": "standards",
+    "item": "OSHA crane swing radius",
+    "value": "barrier/mark hazard area; no rotation until out-of-view person confirmed safe",
+    "unit": "qualitative",
+    "jurisdiction": "US",
+    "basis": "sourced",
+    "source": {
+      "title": "OSHA 1926.1424 Work area control [pre-2018]",
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1424",
+      "accessed": "2026-12-18",
+      "year": 2010
+    },
+    "note": "[pre-2018]"
+  },
+  {
+    "topic": "standards",
+    "item": "OSHA earthmoving reversing",
+    "value": "reverse alarm or signal employee if rear view obstructed",
+    "unit": "qualitative",
+    "jurisdiction": "US",
+    "basis": "sourced",
+    "source": {
+      "title": "OSHA 1926.602 Material handling equipment [pre-2018]",
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.602",
+      "accessed": "2026-12-18",
+      "year": 1979
+    },
+    "note": "[pre-2018]"
+  },
+  {
+    "topic": "standards",
+    "item": "Ontario reversing/signaller",
+    "value": "avoid/minimise reversing; signaller if view obstructed or person could be endangered",
+    "unit": "qualitative",
+    "jurisdiction": "Canada-Ontario",
+    "basis": "sourced",
+    "source": {
+      "title": "Ontario Alert: Operating construction equipment in reverse, O. Reg. 213/91 s.104 [pre-2018, updated 2026]",
+      "url": "https://www.ontario.ca/page/alert-operating-construction-equipment-reverse",
+      "accessed": "2026-12-18",
+      "year": 2001
+    },
+    "note": "[pre-2018] alert updated 2026; includes excavating machines/cranes."
+  },
+  {
+    "topic": "exclusion",
+    "item": "Cat 320 operating weight",
+    "value": 22600,
+    "unit": "kg",
+    "jurisdiction": "International (manufacturer spec)",
+    "basis": "sourced",
+    "source": {
+      "title": "Toromont Cat 320 specifications",
+      "url": "https://www.toromontcat.com/new-attachments/medium-excavators/126532-320",
+      "accessed": "2026-12-18",
+      "year": null
+    },
+    "note": "Reference 20-25t class machine."
+  },
+  {
+    "topic": "exclusion",
+    "item": "Cat 320 tail swing radius",
+    "value": 2.83,
+    "unit": "m",
+    "jurisdiction": "International (manufacturer spec)",
+    "basis": "sourced",
+    "source": {
+      "title": "Toromont Cat 320 specifications",
+      "url": "https://www.toromontcat.com/new-attachments/medium-excavators/126532-320",
+      "accessed": "2026-12-18",
+      "year": null
+    },
+    "note": "Hard swept circle radius."
+  },
+  {
+    "topic": "exclusion",
+    "item": "Cat 320 max reach at ground level",
+    "value": 9.86,
+    "unit": "m",
+    "jurisdiction": "International (manufacturer spec)",
+    "basis": "sourced",
+    "source": {
+      "title": "Toromont Cat 320 specifications",
+      "url": "https://www.toromontcat.com/new-attachments/medium-excavators/126532-320",
+      "accessed": "2026-12-18",
+      "year": null
+    },
+    "note": "Full-reach envelope input."
+  },
+  {
+    "topic": "exclusion",
+    "item": "HSE slew obstruction clearance",
+    "value": 0.5,
+    "unit": "m (over)",
+    "jurisdiction": "UK",
+    "basis": "sourced",
+    "source": {
+      "title": "HSE Excavators: Overview",
+      "url": "https://www.hse.gov.uk/Construction/safetytopics/excavators-overview.htm",
+      "accessed": "2026-12-18",
+      "year": null
+    },
+    "note": "Machine-to-obstruction, not pedestrian margin."
+  },
+  {
+    "topic": "exclusion",
+    "item": "Excavator tail exclusion playable",
+    "value": 3.83,
+    "unit": "m radius",
+    "jurisdiction": "Game",
+    "basis": "derived",
+    "source": {
+      "title": "Toromont Cat 320 specifications",
+      "url": "https://www.toromontcat.com/new-attachments/medium-excavators/126532-320",
+      "accessed": "2026-12-18",
+      "year": null
+    },
+    "note": "2.83 + 1.0 judgement margin = 3.83."
+  },
+  {
+    "topic": "exclusion",
+    "item": "Excavator tail minimum bound",
+    "value": 3.33,
+    "unit": "m radius",
+    "jurisdiction": "Game",
+    "basis": "derived",
+    "source": {
+      "title": "HSE Excavators: Overview",
+      "url": "https://www.hse.gov.uk/Construction/safetytopics/excavators-overview.htm",
+      "accessed": "2026-12-18",
+      "year": null
+    },
+    "note": "2.83 + 0.5 HSE obstruction clearance = 3.33."
+  },
+  {
+    "topic": "exclusion",
+    "item": "Excavator full-reach exclusion",
+    "value": 10.86,
+    "unit": "m radius",
+    "jurisdiction": "Game",
+    "basis": "derived",
+    "source": {
+      "title": "Toromont Cat 320 specifications",
+      "url": "https://www.toromontcat.com/new-attachments/medium-excavators/126532-320",
+      "accessed": "2026-12-18",
+      "year": null
+    },
+    "note": "9.86 + 1.0 judgement margin = 10.86; use swept sector where possible."
+  },
+  {
+    "topic": "exclusion",
+    "item": "Crane/telehandler fall-zone dilation",
+    "value": 1.0,
+    "unit": "m beyond load footprint/path",
+    "jurisdiction": "Game",
+    "basis": "judgement",
+    "source": {
+      "title": "29 CFR 1926.1425 Keeping clear of the load (CFR 2025 edition)",
+      "url": "https://www.govinfo.gov/content/pkg/CFR-2025-title29-vol8/pdf/CFR-2025-title29-vol8-sec1926-1426.pdf",
+      "accessed": "2026-12-18",
+      "year": 2025
+    },
+    "note": "OSHA requires keeping clear of fall zone with narrow exceptions; no universal metre value sourced."
+  },
+  {
+    "topic": "exclusion",
+    "item": "Reversing stopping buffer example at 5 km/h",
+    "value": 1.87,
+    "unit": "m beyond swept path",
+    "jurisdiction": "Game",
+    "basis": "derived",
+    "source": {
+      "title": "HSE Reversing",
+      "url": "https://www.hse.gov.uk/WORKPLACETRANSPORT/information/reversing.htm",
+      "accessed": "2026-12-18",
+      "year": null
+    },
+    "note": "5 km/h=1.39 m/s; 1.0s reaction judgement=1.39m; braking v^2/(2a), a=2 m/s2 judgement=0.48m; total 1.87m."
+  },
+  {
+    "topic": "exclusion",
+    "item": "Mixer/pump exclusion",
+    "value": "truck swept path + chute swing sector dilated 1.0 m",
+    "unit": "qualitative + m",
+    "jurisdiction": "Game/Australia guidance",
+    "basis": "judgement",
+    "source": {
+      "title": "WorkSafe Queensland Delivering concrete for pumping",
+      "url": "https://www.worksafe.qld.gov.au/news-and-events/alerts/workplace-health-and-safety-alerts/2024/delivering-concrete-for-pumping",
+      "accessed": "2026-12-18",
+      "year": 2024
+    },
+    "note": "Regulator requires exclusion zone/spotter/stop-if-lost/no-one-between/chute-after-stop; no metre value in alert."
+  },
+  {
+    "topic": "exclusion",
+    "item": "Rail position of safety <=160 km/h",
+    "value": 1.25,
+    "unit": "m from nearest line",
+    "jurisdiction": "UK",
+    "basis": "sourced",
+    "source": {
+      "title": "RSSB GE/RT8000/HB1 Handbook 1 [pre-2018]",
+      "url": "https://www.tectraining.co.uk/doc/1-General-Duties-and-track-safety-for-track-workers.pdf",
+      "accessed": "2026-12-18",
+      "year": 2015
+    },
+    "note": "[pre-2018]"
+  },
+  {
+    "topic": "exclusion",
+    "item": "Rail position of safety >160 km/h",
+    "value": 2.0,
+    "unit": "m from nearest line",
+    "jurisdiction": "UK",
+    "basis": "sourced",
+    "source": {
+      "title": "RSSB GE/RT8000/HB1 Handbook 1 [pre-2018]",
+      "url": "https://www.tectraining.co.uk/doc/1-General-Duties-and-track-safety-for-track-workers.pdf",
+      "accessed": "2026-12-18",
+      "year": 2015
+    },
+    "note": "[pre-2018]"
+  },
+  {
+    "topic": "exclusion",
+    "item": "Rail on or near line",
+    "value": 3.0,
+    "unit": "m from line without permanent fence/structure",
+    "jurisdiction": "UK",
+    "basis": "sourced",
+    "source": {
+      "title": "RSSB GE/RT8000/HB1 Handbook 1 [pre-2018]",
+      "url": "https://www.tectraining.co.uk/doc/1-General-Duties-and-track-safety-for-track-workers.pdf",
+      "accessed": "2026-12-18",
+      "year": 2015
+    },
+    "note": "[pre-2018]; Canada primary distance unverified in this pass."
+  },
+  {
+    "topic": "proximity",
+    "item": "UWB practical range",
+    "value": 15,
+    "unit": "m approx",
+    "jurisdiction": "Germany field study",
+    "basis": "sourced",
+    "source": {
+      "title": "UWB-Based Real-Time Worker Localization and Proximity Warning System, Safety 2026",
+      "url": "https://www.mdpi.com/2313-576X/12/6/163",
+      "accessed": "2026-12-18",
+      "year": 2026
+    },
+    "note": "80h field; 11.2 meas/s; ~80ms delay; 3-4cm only favourable."
+  },
+  {
+    "topic": "proximity",
+    "item": "UWB reliability rate",
+    "value": null,
+    "unit": "rate",
+    "jurisdiction": "Germany field study",
+    "basis": "sourced",
+    "source": {
+      "title": "UWB-Based Real-Time Worker Localization and Proximity Warning System, Safety 2026",
+      "url": "https://www.mdpi.com/2313-576X/12/6/163",
+      "accessed": "2026-12-18",
+      "year": 2026
+    },
+    "note": "No solid rate: no independent ground truth; occasional false activations, worse lateral/rear."
+  },
+  {
+    "topic": "proximity",
+    "item": "BLE smart-glasses detection",
+    "value": 10,
+    "unit": "m at least; 40/40 trials at >=10m",
+    "jurisdiction": "Korea field study",
+    "basis": "sourced",
+    "source": {
+      "title": "Smart Glasses-Based Personnel Proximity Warning System, IJERPH 2020",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7068505/",
+      "accessed": "2026-12-18",
+      "year": 2020
+    },
+    "note": "Small trial count; not a failure probability."
+  },
+  {
+    "topic": "proximity",
+    "item": "RCSS UWB warning zone setting",
+    "value": 10,
+    "unit": "m",
+    "jurisdiction": "Korea field/lab study",
+    "basis": "sourced",
+    "source": {
+      "title": "Robust Construction Safety System, Sensors 2019",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6412663/",
+      "accessed": "2026-12-18",
+      "year": 2019
+    },
+    "note": "Beyond 10m frequent alarms/fatigue; could warn and automatically halt."
+  },
+  {
+    "topic": "proximity",
+    "item": "Game warn/slow vs stop mapping",
+    "value": "outer zone warn/slow; inner swept zone stop/Blocked",
+    "unit": "qualitative",
+    "jurisdiction": "Game",
+    "basis": "judgement",
+    "source": {
+      "title": "ISO 21815-3:2023 Risk area forward/reverse",
+      "url": "https://www.iso.org/standard/77266.html",
+      "accessed": "2026-12-18",
+      "year": 2023
+    },
+    "note": "Consistent with ISO 21815-3 slow/stop/inhibit and 21815-4 inhibit-before-swing."
+  },
+  {
+    "topic": "zone_schema",
+    "item": "proposed_site_safety_zone_object",
+    "value": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "title": "SiteSafetyZone",
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "geometry",
+        "margin_m",
+        "applies_to",
+        "active_when",
+        "time_window",
+        "rule",
+        "source",
+        "owner",
+        "version"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "exclusion",
+            "pedestrian_route",
+            "swing_radius",
+            "fall_zone",
+            "reversing_path",
+            "rail_position_of_safety"
+          ]
+        },
+        "geometry": {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "enum": [
+                "polygon",
+                "circle",
+                "sector",
+                "polyline_buffer"
+              ]
+            },
+            "coordinates_m": {
+              "type": "array"
+            },
+            "centre_ref": {
+              "type": "string"
+            },
+            "radius_m": {
+              "type": "number",
+              "minimum": 0
+            },
+            "azimuth_deg": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "width_m": {
+              "type": "number",
+              "minimum": 0
+            },
+            "z_min_m": {
+              "type": "number"
+            },
+            "z_max_m": {
+              "type": "number"
+            }
+          }
+        },
+        "margin_m": {
+          "type": "number",
+          "minimum": 0
+        },
+        "applies_to": {
+          "type": "object",
+          "properties": {
+            "roles": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "machines": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "loads": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "active_when": {
+          "type": "object",
+          "properties": {
+            "machine_state": {
+              "enum": [
+                "parked",
+                "idling",
+                "moving",
+                "slewing",
+                "reversing",
+                "lifting",
+                "discharging",
+                "any"
+              ]
+            },
+            "motion": {
+              "type": "string"
+            }
+          }
+        },
+        "time_window": {
+          "type": "object",
+          "properties": {
+            "start": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "end": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "recurrence": {
+              "type": "string"
+            }
+          }
+        },
+        "rule": {
+          "type": "object",
+          "properties": {
+            "blocked_if_person_inside": {
+              "type": "boolean"
+            },
+            "warn_if_inside": {
+              "type": "boolean"
+            },
+            "exceptions": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "source": {
+          "type": "object",
+          "required": [
+            "title",
+            "url",
+            "accessed",
+            "year",
+            "basis"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            },
+            "accessed": {
+              "type": "string"
+            },
+            "year": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "basis": {
+              "enum": [
+                "sourced",
+                "derived",
+                "judgement"
+              ]
+            }
+          }
+        },
+        "owner": {
+          "type": "string"
+        },
+        "verified_by": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      }
+    },
+    "unit": "JSON Schema (draft 2020-12 sketch)",
+    "jurisdiction": "Game/MutinyBIM proposal",
+    "basis": "judgement",
+    "source": null,
+    "note": "Geometry+margin checkable; machine_state/time_window prevent permanent blocking; applies_to/exceptions encode signaller/rigger/receiver; source/basis prevents judgement masquerading as law."
+  }
+]

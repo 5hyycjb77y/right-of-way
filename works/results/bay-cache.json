@@ -1,0 +1,26 @@
+{
+  "warmup": {
+    "warmedDirectedSteps": 352,
+    "modelInvalidations": 1,
+    "installMs": 362.627
+  },
+  "steadyState": {
+    "ticks": 352,
+    "remoteMovingCrews": 8,
+    "staticCacheHits": 352,
+    "liveRechecks": 0,
+    "uncachedChecks": 0,
+    "p95Ms": 0.0107,
+    "maxMs": 0.4427,
+    "budgetMs": 4
+  },
+  "controls": {
+    "baselineAnswerMatches": true,
+    "liveCrewBlocked": true,
+    "movedCrewRefusalCleared": true,
+    "changedModelRewarmed": true,
+    "newStaticCollisionDetected": true,
+    "tinyStepCap": true,
+    "fullPrecisionStepKeys": true
+  }
+}

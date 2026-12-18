@@ -1,0 +1,1673 @@
+{
+  "levelSlabs": 65,
+  "mappedAprons": 104,
+  "checkedTurns": 624,
+  "extraMarginMm": 1,
+  "uncoveredAreaMm2": 0,
+  "aprons": {
+    "junction-01-0-to-270": {
+      "boundsMm": [
+        -151261,
+        135038,
+        -134170,
+        152962
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-01-180-to-270": {
+      "boundsMm": [
+        -155830,
+        135038,
+        -138739,
+        152962
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-01-270-to-0": {
+      "boundsMm": [
+        -147962,
+        139170,
+        -130038,
+        156261
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-01-270-to-180": {
+      "boundsMm": [
+        -159962,
+        139170,
+        -142038,
+        156261
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-02-0-to-270": {
+      "boundsMm": [
+        138739,
+        135038,
+        155830,
+        152962
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-02-180-to-270": {
+      "boundsMm": [
+        134170,
+        135038,
+        151261,
+        152962
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-02-270-to-0": {
+      "boundsMm": [
+        142038,
+        139170,
+        159962,
+        156261
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-02-270-to-180": {
+      "boundsMm": [
+        130038,
+        139170,
+        147962,
+        156261
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-03-0-to-90": {
+      "boundsMm": [
+        138739,
+        -152962,
+        155830,
+        -135038
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-03-90-to-0": {
+      "boundsMm": [
+        142038,
+        -156261,
+        159962,
+        -139170
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-03-90-to-180": {
+      "boundsMm": [
+        130038,
+        -156261,
+        147962,
+        -139170
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-03-180-to-90": {
+      "boundsMm": [
+        134170,
+        -152962,
+        151261,
+        -135038
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-04-0-to-90": {
+      "boundsMm": [
+        -151261,
+        -152962,
+        -134170,
+        -135038
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-04-90-to-0": {
+      "boundsMm": [
+        -147962,
+        -156261,
+        -130038,
+        -139170
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-04-90-to-180": {
+      "boundsMm": [
+        -159962,
+        -156261,
+        -142038,
+        -139170
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-04-180-to-90": {
+      "boundsMm": [
+        -155830,
+        -152962,
+        -138739,
+        -135038
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-05-0-to-90": {
+      "boundsMm": [
+        -151261,
+        7038,
+        -134170,
+        24962
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-05-0-to-270": {
+      "boundsMm": [
+        -151261,
+        -4962,
+        -134170,
+        12962
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-05-90-to-0": {
+      "boundsMm": [
+        -147962,
+        3739,
+        -130038,
+        20830
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-05-90-to-180": {
+      "boundsMm": [
+        -159962,
+        3739,
+        -142038,
+        20830
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-05-180-to-90": {
+      "boundsMm": [
+        -155830,
+        7038,
+        -138739,
+        24962
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-05-180-to-270": {
+      "boundsMm": [
+        -155830,
+        -4962,
+        -138739,
+        12962
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-05-270-to-0": {
+      "boundsMm": [
+        -147962,
+        -830,
+        -130038,
+        16261
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-05-270-to-180": {
+      "boundsMm": [
+        -159962,
+        -830,
+        -142038,
+        16261
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-06-0-to-90": {
+      "boundsMm": [
+        138739,
+        7038,
+        155830,
+        24962
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-06-0-to-270": {
+      "boundsMm": [
+        138739,
+        -4962,
+        155830,
+        12962
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-06-90-to-0": {
+      "boundsMm": [
+        142038,
+        3739,
+        159962,
+        20830
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-06-90-to-180": {
+      "boundsMm": [
+        130038,
+        3739,
+        147962,
+        20830
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-06-180-to-90": {
+      "boundsMm": [
+        134170,
+        7038,
+        151261,
+        24962
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-06-180-to-270": {
+      "boundsMm": [
+        134170,
+        -4962,
+        151261,
+        12962
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-06-270-to-0": {
+      "boundsMm": [
+        142038,
+        -830,
+        159962,
+        16261
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-06-270-to-180": {
+      "boundsMm": [
+        130038,
+        -830,
+        147962,
+        16261
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-07-0-to-90": {
+      "boundsMm": [
+        -151261,
+        -70962,
+        -134170,
+        -53038
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-07-0-to-270": {
+      "boundsMm": [
+        -151261,
+        -82962,
+        -134170,
+        -65038
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-07-90-to-0": {
+      "boundsMm": [
+        -147962,
+        -74261,
+        -130038,
+        -57170
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-07-270-to-0": {
+      "boundsMm": [
+        -147962,
+        -78830,
+        -130038,
+        -61739
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-08-90-to-180": {
+      "boundsMm": [
+        130038,
+        -74261,
+        147962,
+        -57170
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-08-180-to-90": {
+      "boundsMm": [
+        134170,
+        -70962,
+        151261,
+        -53038
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-08-180-to-270": {
+      "boundsMm": [
+        134170,
+        -82962,
+        151261,
+        -65038
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-08-270-to-180": {
+      "boundsMm": [
+        130038,
+        -78830,
+        147962,
+        -61739
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-09-90-to-180": {
+      "boundsMm": [
+        -159962,
+        -96261,
+        -142038,
+        -79170
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-09-180-to-90": {
+      "boundsMm": [
+        -155830,
+        -92962,
+        -138739,
+        -75038
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-09-180-to-270": {
+      "boundsMm": [
+        -155830,
+        -104962,
+        -138739,
+        -87038
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-09-270-to-180": {
+      "boundsMm": [
+        -159962,
+        -100830,
+        -142038,
+        -83739
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-10-0-to-90": {
+      "boundsMm": [
+        -351261,
+        -92962,
+        -334170,
+        -75038
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-10-0-to-270": {
+      "boundsMm": [
+        -351261,
+        -104962,
+        -334170,
+        -87038
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-10-90-to-0": {
+      "boundsMm": [
+        -347962,
+        -96261,
+        -330038,
+        -79170
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-10-270-to-0": {
+      "boundsMm": [
+        -347962,
+        -100830,
+        -330038,
+        -83739
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-11-0-to-90": {
+      "boundsMm": [
+        138739,
+        -92962,
+        155830,
+        -75038
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-11-0-to-270": {
+      "boundsMm": [
+        138739,
+        -104962,
+        155830,
+        -87038
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-11-90-to-0": {
+      "boundsMm": [
+        142038,
+        -96261,
+        159962,
+        -79170
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-11-270-to-0": {
+      "boundsMm": [
+        142038,
+        -100830,
+        159962,
+        -83739
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-12-90-to-180": {
+      "boundsMm": [
+        330038,
+        -96261,
+        347962,
+        -79170
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-12-180-to-90": {
+      "boundsMm": [
+        334170,
+        -92962,
+        351261,
+        -75038
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-12-180-to-270": {
+      "boundsMm": [
+        334170,
+        -104962,
+        351261,
+        -87038
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-12-270-to-180": {
+      "boundsMm": [
+        330038,
+        -100830,
+        347962,
+        -83739
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-13-0-to-90": {
+      "boundsMm": [
+        -6261,
+        147038,
+        10830,
+        164962
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-13-90-to-0": {
+      "boundsMm": [
+        -2962,
+        143739,
+        14962,
+        160830
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-13-90-to-180": {
+      "boundsMm": [
+        -14962,
+        143739,
+        2962,
+        160830
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-13-180-to-90": {
+      "boundsMm": [
+        -10830,
+        147038,
+        6261,
+        164962
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-14-0-to-270": {
+      "boundsMm": [
+        -6261,
+        230038,
+        10830,
+        247962
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-14-180-to-270": {
+      "boundsMm": [
+        -10830,
+        230038,
+        6261,
+        247962
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-14-270-to-0": {
+      "boundsMm": [
+        -2962,
+        234170,
+        14962,
+        251261
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-14-270-to-180": {
+      "boundsMm": [
+        -14962,
+        234170,
+        2962,
+        251261
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-15-0-to-270": {
+      "boundsMm": [
+        -6261,
+        -164962,
+        10830,
+        -147038
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-15-180-to-270": {
+      "boundsMm": [
+        -10830,
+        -164962,
+        6261,
+        -147038
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-15-270-to-0": {
+      "boundsMm": [
+        -2962,
+        -160830,
+        14962,
+        -143739
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-15-270-to-180": {
+      "boundsMm": [
+        -14962,
+        -160830,
+        2962,
+        -143739
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-16-0-to-90": {
+      "boundsMm": [
+        -6261,
+        -247962,
+        10830,
+        -230038
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-16-90-to-0": {
+      "boundsMm": [
+        -2962,
+        -251261,
+        14962,
+        -234170
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-16-90-to-180": {
+      "boundsMm": [
+        -14962,
+        -251261,
+        2962,
+        -234170
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-16-180-to-90": {
+      "boundsMm": [
+        -10830,
+        -247962,
+        6261,
+        -230038
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-17-0-to-90": {
+      "boundsMm": [
+        -351261,
+        7038,
+        -334170,
+        24962
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-17-0-to-270": {
+      "boundsMm": [
+        -351261,
+        -4962,
+        -334170,
+        12962
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-17-90-to-0": {
+      "boundsMm": [
+        -347962,
+        3739,
+        -330038,
+        20830
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-17-270-to-0": {
+      "boundsMm": [
+        -347962,
+        -830,
+        -330038,
+        16261
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-18-0-to-90": {
+      "boundsMm": [
+        -210261,
+        -92962,
+        -193170,
+        -75038
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-18-0-to-270": {
+      "boundsMm": [
+        -210261,
+        -104962,
+        -193170,
+        -87038
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-18-90-to-0": {
+      "boundsMm": [
+        -206962,
+        -96261,
+        -189038,
+        -79170
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-18-90-to-180": {
+      "boundsMm": [
+        -218962,
+        -96261,
+        -201038,
+        -79170
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-18-180-to-90": {
+      "boundsMm": [
+        -214830,
+        -92962,
+        -197739,
+        -75038
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-18-180-to-270": {
+      "boundsMm": [
+        -214830,
+        -104962,
+        -197739,
+        -87038
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-18-270-to-0": {
+      "boundsMm": [
+        -206962,
+        -100830,
+        -189038,
+        -83739
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-18-270-to-180": {
+      "boundsMm": [
+        -218962,
+        -100830,
+        -201038,
+        -83739
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-19-0-to-90": {
+      "boundsMm": [
+        207739,
+        -92962,
+        224830,
+        -75038
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-19-0-to-270": {
+      "boundsMm": [
+        207739,
+        -104962,
+        224830,
+        -87038
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-19-90-to-0": {
+      "boundsMm": [
+        211038,
+        -96261,
+        228962,
+        -79170
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-19-90-to-180": {
+      "boundsMm": [
+        199038,
+        -96261,
+        216962,
+        -79170
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-19-180-to-90": {
+      "boundsMm": [
+        203170,
+        -92962,
+        220261,
+        -75038
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-19-180-to-270": {
+      "boundsMm": [
+        203170,
+        -104962,
+        220261,
+        -87038
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-19-270-to-0": {
+      "boundsMm": [
+        211038,
+        -100830,
+        228962,
+        -83739
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "junction-19-270-to-180": {
+      "boundsMm": [
+        199038,
+        -100830,
+        216962,
+        -83739
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "lane-perimeter-bend-0-forward": {
+      "boundsMm": [
+        -347962,
+        234170,
+        -330038,
+        251261
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "lane-perimeter-bend-0-reverse": {
+      "boundsMm": [
+        -351261,
+        230038,
+        -334170,
+        247962
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "lane-perimeter-bend-1-forward": {
+      "boundsMm": [
+        334170,
+        230038,
+        351261,
+        247962
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "lane-perimeter-bend-1-reverse": {
+      "boundsMm": [
+        330038,
+        234170,
+        347962,
+        251261
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "lane-perimeter-bend-2-forward": {
+      "boundsMm": [
+        330038,
+        -251261,
+        347962,
+        -234170
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "lane-perimeter-bend-2-reverse": {
+      "boundsMm": [
+        334170,
+        -247962,
+        351261,
+        -230038
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "lane-perimeter-bend-3-forward": {
+      "boundsMm": [
+        -351261,
+        -247962,
+        -334170,
+        -230038
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "lane-perimeter-bend-3-reverse": {
+      "boundsMm": [
+        -347962,
+        -251261,
+        -330038,
+        -234170
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "lane-crossdock-rail-bend-1-forward": {
+      "boundsMm": [
+        -226962,
+        -64261,
+        -209038,
+        -47170
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "lane-crossdock-rail-bend-1-reverse": {
+      "boundsMm": [
+        -230261,
+        -60962,
+        -213170,
+        -43038
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "lane-crossdock-rail-bend-2-forward": {
+      "boundsMm": [
+        -214830,
+        -72962,
+        -197739,
+        -55038
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    },
+    "lane-crossdock-rail-bend-2-reverse": {
+      "boundsMm": [
+        -218962,
+        -68830,
+        -201038,
+        -51739
+      ],
+      "vehicles": [
+        "flatbed",
+        "tender",
+        "broom",
+        "reach",
+        "telehandler",
+        "broom-wide"
+      ]
+    }
+  }
+}

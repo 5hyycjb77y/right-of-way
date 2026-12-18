@@ -1,0 +1,213 @@
+{
+ "pass": true,
+ "rule": {
+  "seatedSpread": 1.124,
+  "suitM": 0.005,
+  "clearanceM": 0.005,
+  "tyreInnerM": 0.25,
+  "limitM": 0.245,
+  "note": "seated hip half-breadth = hipMaxBreadth/2 x seatedSpread + suitM must stay <= tyreInnerM - clearanceM"
+ },
+ "sampled": {
+  "bodies": 16740,
+  "evaluations": 33480,
+  "crossTyre": 0,
+  "inClearance": 0,
+  "noBuildFits": 0,
+  "maxFittedHipHalfM": 0.245,
+  "worst": {
+   "statureMm": 1840,
+   "form": -0.25,
+   "muscle": 0,
+   "proportions": 1,
+   "ageBand": "30-44",
+   "build": 4,
+   "fittedBuild": 1.07,
+   "hipHalfM": 0.245
+  }
+ },
+ "negativeControl": {
+  "uncappedBodiesCrossingAtBuild4": 10024,
+  "note": "the same bodies with no cap: the check would fail without it"
+ },
+ "caps": {
+  "min": -0.97,
+  "p10": 0.03,
+  "median": 2.84,
+  "p90": 4,
+  "max": 4,
+  "uncappedShare": 0.2738
+ },
+ "capTable": [
+  {
+   "statureMm": 1480,
+   "caps": [
+    {
+     "form": -1,
+     "cap": 4
+    },
+    {
+     "form": -0.5,
+     "cap": 4
+    },
+    {
+     "form": 0,
+     "cap": 4
+    },
+    {
+     "form": 0.5,
+     "cap": 4
+    },
+    {
+     "form": 1,
+     "cap": 4
+    }
+   ]
+  },
+  {
+   "statureMm": 1600,
+   "caps": [
+    {
+     "form": -1,
+     "cap": 3.88
+    },
+    {
+     "form": -0.5,
+     "cap": 4
+    },
+    {
+     "form": 0,
+     "cap": 4
+    },
+    {
+     "form": 0.5,
+     "cap": 4
+    },
+    {
+     "form": 1,
+     "cap": 4
+    }
+   ]
+  },
+  {
+   "statureMm": 1700,
+   "caps": [
+    {
+     "form": -1,
+     "cap": 2.58
+    },
+    {
+     "form": -0.5,
+     "cap": 3
+    },
+    {
+     "form": 0,
+     "cap": 3.2
+    },
+    {
+     "form": 0.5,
+     "cap": 3.2
+    },
+    {
+     "form": 1,
+     "cap": 3.17
+    }
+   ]
+  },
+  {
+   "statureMm": 1800,
+   "caps": [
+    {
+     "form": -1,
+     "cap": 0.94
+    },
+    {
+     "form": -0.5,
+     "cap": 1.33
+    },
+    {
+     "form": 0,
+     "cap": 1.71
+    },
+    {
+     "form": 0.5,
+     "cap": 1.96
+    },
+    {
+     "form": 1,
+     "cap": 2.22
+    }
+   ]
+  },
+  {
+   "statureMm": 1930,
+   "caps": [
+    {
+     "form": -1,
+     "cap": -0.41
+    },
+    {
+     "form": -0.5,
+     "cap": -0.26
+    },
+    {
+     "form": 0,
+     "cap": -0.11
+    },
+    {
+     "form": 0.5,
+     "cap": -0.02
+    },
+    {
+     "form": 1,
+     "cap": 0.18
+    }
+   ]
+  }
+ ],
+ "sam": {
+  "name": "SAM",
+  "build": 0.2,
+  "drawnBuild": 0.2,
+  "buildCap": 3.19,
+  "hipHalfM": 0.2212,
+  "label": "Chair fit: build up to 3.19"
+ },
+ "walkerAtBuild4SwitchesToChair": {
+  "build": 4,
+  "drawnBuild": 3.19,
+  "label": "Chair fit: build up to 3.19"
+ },
+ "walkers": [
+  {
+   "name": "DEV",
+   "build": 0.1,
+   "drawnBuild": 0.1,
+   "applies": false
+  },
+  {
+   "name": "ALIX",
+   "build": -0.2,
+   "drawnBuild": -0.2,
+   "applies": false
+  },
+  {
+   "name": "JUNE",
+   "build": 0.6,
+   "drawnBuild": 0.6,
+   "applies": false
+  },
+  {
+   "name": "NOOR",
+   "build": 0.3,
+   "drawnBuild": 0.3,
+   "applies": false
+  },
+  {
+   "name": "RIO",
+   "build": -0.5,
+   "drawnBuild": -0.5,
+   "applies": false
+  }
+ ]
+}

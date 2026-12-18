@@ -1,0 +1,779 @@
+{
+  "schema": "night-light-game/1",
+  "map": "BIG-3-v4",
+  "scope": "Game scenario only. Not an installation layout, measurement, real glare rating or compliance check.",
+  "sourced": {
+    "representativeTower": {
+      "lm": 192000,
+      "heightM": 7.0,
+      "fluxSource": "https://www.wackerneuson.com/us/products/lighting/ltt",
+      "mastSource": "https://www.wackerneuson.com/us/products/lighting/ltt/technical-data/tab"
+    },
+    "hardWiredNotCalculated": [
+      {
+        "id": "hw-crane-yard",
+        "zoneId": "zone-crane-yard",
+        "panel": "LP-C",
+        "circuit": "C-SHED",
+        "voltageV": 347,
+        "fixtures": 6,
+        "cutByBreaker": true,
+        "emergencyFallbackLx": 10
+      },
+      {
+        "id": "hw-cd-west-bay",
+        "zoneId": "zone-crossdock8",
+        "panel": "LP-Y",
+        "circuit": "Y-BAY-W",
+        "voltageV": 347,
+        "fixtures": 12,
+        "cutByBreaker": true,
+        "emergencyFallbackLx": 10
+      },
+      {
+        "id": "hw-cd-east-bay",
+        "zoneId": "zone-crossdock8",
+        "panel": "LP-Y",
+        "circuit": "Y-BAY-E",
+        "voltageV": 347,
+        "fixtures": 12,
+        "cutByBreaker": true,
+        "emergencyFallbackLx": 10
+      },
+      {
+        "id": "hw-cd-office",
+        "zoneId": "zone-crossdock8",
+        "panel": "LP-Y",
+        "circuit": "Y-OFFICE",
+        "voltageV": 120,
+        "fixtures": 8,
+        "cutByBreaker": true,
+        "emergencyFallbackLx": 10
+      },
+      {
+        "id": "hw-cd-poles-s",
+        "zoneId": "zone-crossdock8",
+        "panel": "LP-Y",
+        "circuit": "Y-YARD-S",
+        "voltageV": 347,
+        "fixtures": 6,
+        "cutByBreaker": true,
+        "emergencyFallbackLx": 0
+      },
+      {
+        "id": "hw-forge-highbay",
+        "zoneId": "zone-forge",
+        "panel": "LP-F",
+        "circuit": "F-BAY-MAIN",
+        "voltageV": 347,
+        "fixtures": 24,
+        "cutByBreaker": true,
+        "emergencyFallbackLx": 10
+      },
+      {
+        "id": "hw-batch-poles",
+        "zoneId": "zone-batch",
+        "panel": "LP-B",
+        "circuit": "B-APRON",
+        "voltageV": 347,
+        "fixtures": 8,
+        "cutByBreaker": true,
+        "emergencyFallbackLx": 1
+      },
+      {
+        "id": "hw-bridge-deck",
+        "zoneId": "zone-channel",
+        "panel": "LP-F",
+        "circuit": "F-BRIDGE",
+        "voltageV": 277,
+        "fixtures": 4,
+        "cutByBreaker": true,
+        "emergencyFallbackLx": 10
+      }
+    ],
+    "osha": {
+      "primary": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.56",
+      "footCandles": {
+        "listed access/loading or excavation row": 3,
+        "general construction area lighting": 5,
+        "general construction plant and shops": 10
+      }
+    }
+  },
+  "derived": {
+    "luxPerFootCandle": 10.7639104167,
+    "oshaExampleLux": [
+      32.2917312501,
+      53.8195520835,
+      107.639104167
+    ],
+    "idealModel": "E = (flux * UF / 2pi)*h / (dx^2+dy^2+h^2)^(3/2); mean via rectangular solid-angle integral. Per-tower closest/farthest point sums bound this model only.",
+    "singleTowerUsableLm": 96000.0
+  },
+  "judgement": {
+    "UF": 0.5,
+    "parallelHeadingScreenDeg": 15,
+    "glareInspirationPrimary": "https://www.hse.gov.uk/workplacetransport/lighting.htm",
+    "sectionPlaneM": 0,
+    "unmodeled": "dark adapted eye, CIE GR, mirrors, shadows, multiple floors, actual beam, maintained illuminance, circuit bands",
+    "overlayUsesAllTowersForHeatGrid": "zone rows use only declared tower allocation; overlapping zones are never summed",
+    "legacyWorks v4CdNumbers": "game values; not a manufacturer intensity distribution and not used"
+  },
+  "gameRule": {
+    "source": "Muse Part G task bands; EN 12464-2:2014 secondary context only; independent full standard not accessed",
+    "secondaryContextLink": "https://infrastructure.planninginspectorate.gov.uk/wp-content/ipc/uploads/projects/EN010097/EN010097-000222-5.6%20-%20VPI%20OCGT%20-%20Lighting%20Strategy.pdf",
+    "passGate": "allocated heads and conditional lower >= target and no aligned heading"
+  },
+  "towers": [
+    {
+      "id": "sp-tower-cd-w",
+      "xy": [
+        -231,
+        -9
+      ],
+      "heading_deg": 70,
+      "basis": "sourced: Works v4 map position; judgement: aim",
+      "mast_m": 7.0,
+      "enabled": true
+    },
+    {
+      "id": "sp-tower-cd-e",
+      "xy": [
+        -217,
+        -9
+      ],
+      "heading_deg": 110,
+      "basis": "sourced: Works v4 map position; judgement: aim",
+      "mast_m": 7.0,
+      "enabled": true
+    },
+    {
+      "id": "sp-tower-dig-1",
+      "xy": [
+        192,
+        170
+      ],
+      "heading_deg": 30,
+      "basis": "sourced: Works v4 map position; judgement: aim",
+      "mast_m": 7.0,
+      "enabled": true
+    },
+    {
+      "id": "sp-tower-rail-1",
+      "xy": [
+        -228,
+        -138
+      ],
+      "heading_deg": -90,
+      "basis": "sourced: Works v4 map position; judgement: aim",
+      "mast_m": 7.0,
+      "enabled": true
+    }
+  ],
+  "zones": [
+    {
+      "id": "zone-crossdock8",
+      "label": "CROSSDOCK 8",
+      "rectM": [
+        -262,
+        -32,
+        -186,
+        32
+      ],
+      "geometryBasis": "sourced: Works v4 authored rectangle",
+      "task": "loading",
+      "targetLuxGameRule": 50,
+      "areaM2Derived": 4864,
+      "idealTowerMeanLuxDerived": 31.893149513053736,
+      "idealTowerLowerLuxDerived": 0.9296179230866953,
+      "idealTowerUpperLuxDerived": 623.6275321151818,
+      "allocatedFluxCeilingMeanLuxDerived": 39.473684210526315,
+      "glareHeadsJudgement": [],
+      "declaredHeadIds": [
+        "sp-tower-cd-w",
+        "sp-tower-cd-e"
+      ],
+      "driverHeadingDegJudgement": 0,
+      "gameGate": "fail",
+      "reasons": [
+        "ideal-model lower bound below target"
+      ],
+      "fieldPointMinimum": "unknown: no luminaire photometry, obstructions or measurements"
+    },
+    {
+      "id": "zone-channel",
+      "label": "Drainage Channel & Lift Bridge",
+      "rectM": [
+        -34,
+        -110,
+        14,
+        110
+      ],
+      "geometryBasis": "sourced: Works v4 authored rectangle",
+      "task": "traffic / rail",
+      "targetLuxGameRule": 20,
+      "areaM2Derived": 10560,
+      "idealTowerMeanLuxDerived": null,
+      "idealTowerLowerLuxDerived": null,
+      "idealTowerUpperLuxDerived": null,
+      "allocatedFluxCeilingMeanLuxDerived": null,
+      "glareHeadsJudgement": [],
+      "declaredHeadIds": [],
+      "driverHeadingDegJudgement": 0,
+      "gameGate": "not-assessed",
+      "reasons": [
+        "no-allocated-tower; hardwired coverage unknown"
+      ],
+      "fieldPointMinimum": "unknown: no luminaire photometry, obstructions or measurements"
+    },
+    {
+      "id": "zone-forge",
+      "label": "Forge Bay",
+      "rectM": [
+        174,
+        -30,
+        256,
+        40
+      ],
+      "geometryBasis": "sourced: Works v4 authored rectangle",
+      "task": "detail work",
+      "targetLuxGameRule": 100,
+      "areaM2Derived": 5740,
+      "idealTowerMeanLuxDerived": null,
+      "idealTowerLowerLuxDerived": null,
+      "idealTowerUpperLuxDerived": null,
+      "allocatedFluxCeilingMeanLuxDerived": null,
+      "glareHeadsJudgement": [],
+      "declaredHeadIds": [],
+      "driverHeadingDegJudgement": null,
+      "gameGate": "not-assessed",
+      "reasons": [
+        "no-allocated-tower; hardwired coverage unknown"
+      ],
+      "fieldPointMinimum": "unknown: no luminaire photometry, obstructions or measurements"
+    },
+    {
+      "id": "zone-batch",
+      "label": "Batch Plant",
+      "rectM": [
+        174,
+        -183,
+        270,
+        -103
+      ],
+      "geometryBasis": "sourced: Works v4 authored rectangle",
+      "task": "loading",
+      "targetLuxGameRule": 50,
+      "areaM2Derived": 7680,
+      "idealTowerMeanLuxDerived": null,
+      "idealTowerLowerLuxDerived": null,
+      "idealTowerUpperLuxDerived": null,
+      "allocatedFluxCeilingMeanLuxDerived": null,
+      "glareHeadsJudgement": [],
+      "declaredHeadIds": [],
+      "driverHeadingDegJudgement": 0,
+      "gameGate": "not-assessed",
+      "reasons": [
+        "no-allocated-tower; hardwired coverage unknown"
+      ],
+      "fieldPointMinimum": "unknown: no luminaire photometry, obstructions or measurements"
+    },
+    {
+      "id": "zone-dig",
+      "label": "The Dig Site",
+      "rectM": [
+        174,
+        140,
+        270,
+        210
+      ],
+      "geometryBasis": "sourced: Works v4 authored rectangle",
+      "task": "traffic / rail",
+      "targetLuxGameRule": 20,
+      "areaM2Derived": 6720,
+      "idealTowerMeanLuxDerived": 11.372145671426848,
+      "idealTowerLowerLuxDerived": 0.15727778689183491,
+      "idealTowerUpperLuxDerived": 311.8137660575909,
+      "allocatedFluxCeilingMeanLuxDerived": 14.285714285714286,
+      "glareHeadsJudgement": [],
+      "declaredHeadIds": [
+        "sp-tower-dig-1"
+      ],
+      "driverHeadingDegJudgement": 0,
+      "gameGate": "fail",
+      "reasons": [
+        "ideal-model lower bound below target"
+      ],
+      "fieldPointMinimum": "unknown: no luminaire photometry, obstructions or measurements"
+    },
+    {
+      "id": "zone-crane-yard",
+      "label": "Crane Yard & Shed",
+      "rectM": [
+        -300,
+        114,
+        -174,
+        202
+      ],
+      "geometryBasis": "sourced: Works v4 authored rectangle",
+      "task": "loading",
+      "targetLuxGameRule": 50,
+      "areaM2Derived": 11088,
+      "idealTowerMeanLuxDerived": null,
+      "idealTowerLowerLuxDerived": null,
+      "idealTowerUpperLuxDerived": null,
+      "allocatedFluxCeilingMeanLuxDerived": null,
+      "glareHeadsJudgement": [],
+      "declaredHeadIds": [],
+      "driverHeadingDegJudgement": 0,
+      "gameGate": "not-assessed",
+      "reasons": [
+        "no-allocated-tower; hardwired coverage unknown"
+      ],
+      "fieldPointMinimum": "unknown: no luminaire photometry, obstructions or measurements"
+    },
+    {
+      "id": "zone-rail-spur",
+      "label": "Rail Spur & Freight Apron",
+      "rectM": [
+        -300,
+        -186,
+        -132,
+        -118
+      ],
+      "geometryBasis": "sourced: Works v4 authored rectangle",
+      "task": "traffic / rail",
+      "targetLuxGameRule": 20,
+      "areaM2Derived": 11424,
+      "idealTowerMeanLuxDerived": 7.025773982315101,
+      "idealTowerLowerLuxDerived": 0.08594995884765581,
+      "idealTowerUpperLuxDerived": 311.8137660575909,
+      "allocatedFluxCeilingMeanLuxDerived": 8.403361344537815,
+      "glareHeadsJudgement": [],
+      "declaredHeadIds": [
+        "sp-tower-rail-1"
+      ],
+      "driverHeadingDegJudgement": 0,
+      "gameGate": "fail",
+      "reasons": [
+        "ideal-model lower bound below target"
+      ],
+      "fieldPointMinimum": "unknown: no luminaire photometry, obstructions or measurements"
+    },
+    {
+      "id": "laydown-nw",
+      "label": "Northwest stacks",
+      "rectM": [
+        -388,
+        204,
+        -302,
+        286
+      ],
+      "geometryBasis": "sourced: Works v4 authored rectangle",
+      "task": "loading",
+      "targetLuxGameRule": 50,
+      "areaM2Derived": 7052,
+      "idealTowerMeanLuxDerived": null,
+      "idealTowerLowerLuxDerived": null,
+      "idealTowerUpperLuxDerived": null,
+      "allocatedFluxCeilingMeanLuxDerived": null,
+      "glareHeadsJudgement": [],
+      "declaredHeadIds": [],
+      "driverHeadingDegJudgement": 0,
+      "gameGate": "not-assessed",
+      "reasons": [
+        "no-allocated-tower; hardwired coverage unknown"
+      ],
+      "fieldPointMinimum": "unknown: no luminaire photometry, obstructions or measurements"
+    },
+    {
+      "id": "laydown-n",
+      "label": "North transfer",
+      "rectM": [
+        -69,
+        204,
+        69,
+        286
+      ],
+      "geometryBasis": "sourced: Works v4 authored rectangle",
+      "task": "loading",
+      "targetLuxGameRule": 50,
+      "areaM2Derived": 11316,
+      "idealTowerMeanLuxDerived": null,
+      "idealTowerLowerLuxDerived": null,
+      "idealTowerUpperLuxDerived": null,
+      "allocatedFluxCeilingMeanLuxDerived": null,
+      "glareHeadsJudgement": [],
+      "declaredHeadIds": [],
+      "driverHeadingDegJudgement": 0,
+      "gameGate": "not-assessed",
+      "reasons": [
+        "no-allocated-tower; hardwired coverage unknown"
+      ],
+      "fieldPointMinimum": "unknown: no luminaire photometry, obstructions or measurements"
+    },
+    {
+      "id": "laydown-ne",
+      "label": "Northeast stores",
+      "rectM": [
+        302,
+        204,
+        388,
+        286
+      ],
+      "geometryBasis": "sourced: Works v4 authored rectangle",
+      "task": "loading",
+      "targetLuxGameRule": 50,
+      "areaM2Derived": 7052,
+      "idealTowerMeanLuxDerived": null,
+      "idealTowerLowerLuxDerived": null,
+      "idealTowerUpperLuxDerived": null,
+      "allocatedFluxCeilingMeanLuxDerived": null,
+      "glareHeadsJudgement": [],
+      "declaredHeadIds": [],
+      "driverHeadingDegJudgement": 0,
+      "gameGate": "not-assessed",
+      "reasons": [
+        "no-allocated-tower; hardwired coverage unknown"
+      ],
+      "fieldPointMinimum": "unknown: no luminaire photometry, obstructions or measurements"
+    },
+    {
+      "id": "laydown-sw",
+      "label": "Southwest fleet",
+      "rectM": [
+        -388,
+        -286,
+        -302,
+        -204
+      ],
+      "geometryBasis": "sourced: Works v4 authored rectangle",
+      "task": "loading",
+      "targetLuxGameRule": 50,
+      "areaM2Derived": 7052,
+      "idealTowerMeanLuxDerived": null,
+      "idealTowerLowerLuxDerived": null,
+      "idealTowerUpperLuxDerived": null,
+      "allocatedFluxCeilingMeanLuxDerived": null,
+      "glareHeadsJudgement": [],
+      "declaredHeadIds": [],
+      "driverHeadingDegJudgement": 0,
+      "gameGate": "not-assessed",
+      "reasons": [
+        "no-allocated-tower; hardwired coverage unknown"
+      ],
+      "fieldPointMinimum": "unknown: no luminaire photometry, obstructions or measurements"
+    },
+    {
+      "id": "laydown-s",
+      "label": "South transfer",
+      "rectM": [
+        -69,
+        -286,
+        69,
+        -204
+      ],
+      "geometryBasis": "sourced: Works v4 authored rectangle",
+      "task": "loading",
+      "targetLuxGameRule": 50,
+      "areaM2Derived": 11316,
+      "idealTowerMeanLuxDerived": null,
+      "idealTowerLowerLuxDerived": null,
+      "idealTowerUpperLuxDerived": null,
+      "allocatedFluxCeilingMeanLuxDerived": null,
+      "glareHeadsJudgement": [],
+      "declaredHeadIds": [],
+      "driverHeadingDegJudgement": 0,
+      "gameGate": "not-assessed",
+      "reasons": [
+        "no-allocated-tower; hardwired coverage unknown"
+      ],
+      "fieldPointMinimum": "unknown: no luminaire photometry, obstructions or measurements"
+    },
+    {
+      "id": "laydown-se",
+      "label": "Southeast freight",
+      "rectM": [
+        302,
+        -286,
+        388,
+        -204
+      ],
+      "geometryBasis": "sourced: Works v4 authored rectangle",
+      "task": "loading",
+      "targetLuxGameRule": 50,
+      "areaM2Derived": 7052,
+      "idealTowerMeanLuxDerived": null,
+      "idealTowerLowerLuxDerived": null,
+      "idealTowerUpperLuxDerived": null,
+      "allocatedFluxCeilingMeanLuxDerived": null,
+      "glareHeadsJudgement": [],
+      "declaredHeadIds": [],
+      "driverHeadingDegJudgement": 0,
+      "gameGate": "not-assessed",
+      "reasons": [
+        "no-allocated-tower; hardwired coverage unknown"
+      ],
+      "fieldPointMinimum": "unknown: no luminaire photometry, obstructions or measurements"
+    },
+    {
+      "id": "dock-ped",
+      "label": "Crossdock foot transfer",
+      "rectM": [
+        -236,
+        3,
+        -212,
+        6
+      ],
+      "geometryBasis": "judgement: bounded subzone around Works v4 foot spawns",
+      "task": "pedestrian",
+      "targetLuxGameRule": 10,
+      "areaM2Derived": 72,
+      "idealTowerMeanLuxDerived": 42.55897296032792,
+      "idealTowerLowerLuxDerived": 13.367765313769654,
+      "idealTowerUpperLuxDerived": 79.77805369660442,
+      "allocatedFluxCeilingMeanLuxDerived": 2666.6666666666665,
+      "glareHeadsJudgement": [],
+      "declaredHeadIds": [
+        "sp-tower-cd-w",
+        "sp-tower-cd-e"
+      ],
+      "driverHeadingDegJudgement": null,
+      "gameGate": "pass",
+      "reasons": [],
+      "fieldPointMinimum": "unknown: no luminaire photometry, obstructions or measurements"
+    },
+    {
+      "id": "dock-load",
+      "label": "Crossdock loading rehearsal",
+      "rectM": [
+        -238,
+        -9,
+        -210,
+        -3
+      ],
+      "geometryBasis": "judgement: rehearsal rectangle; not a built loading layout",
+      "task": "loading",
+      "targetLuxGameRule": 50,
+      "areaM2Derived": 168,
+      "idealTowerMeanLuxDerived": 208.01524930387214,
+      "idealTowerLowerLuxDerived": 17.731308424109262,
+      "idealTowerUpperLuxDerived": 623.6275321151818,
+      "allocatedFluxCeilingMeanLuxDerived": 1142.857142857143,
+      "glareHeadsJudgement": [],
+      "declaredHeadIds": [
+        "sp-tower-cd-w",
+        "sp-tower-cd-e"
+      ],
+      "driverHeadingDegJudgement": 0,
+      "gameGate": "fail",
+      "reasons": [
+        "ideal-model lower bound below target"
+      ],
+      "fieldPointMinimum": "unknown: no luminaire photometry, obstructions or measurements"
+    },
+    {
+      "id": "bridge-deck",
+      "label": "Lift bridge main deck",
+      "rectM": [
+        -16,
+        4.4,
+        4,
+        15.6
+      ],
+      "geometryBasis": "sourced: Works v4 bridge leaf bounds; actual deck illumination unknown",
+      "task": "traffic / rail",
+      "targetLuxGameRule": 20,
+      "areaM2Derived": 224.0,
+      "idealTowerMeanLuxDerived": null,
+      "idealTowerLowerLuxDerived": null,
+      "idealTowerUpperLuxDerived": null,
+      "allocatedFluxCeilingMeanLuxDerived": null,
+      "glareHeadsJudgement": [],
+      "declaredHeadIds": [],
+      "driverHeadingDegJudgement": 0,
+      "gameGate": "not-assessed",
+      "reasons": [
+        "no-allocated-tower; hardwired coverage unknown"
+      ],
+      "fieldPointMinimum": "unknown: no luminaire photometry, obstructions or measurements"
+    },
+    {
+      "id": "rail-coupling",
+      "label": "Night coupling pocket",
+      "rectM": [
+        -233,
+        -155,
+        -223,
+        -147
+      ],
+      "geometryBasis": "judgement: small apron pocket north of Works v4 track; game only",
+      "task": "coupling",
+      "targetLuxGameRule": 30,
+      "areaM2Derived": 80,
+      "idealTowerMeanLuxDerived": 34.67312553949032,
+      "idealTowerLowerLuxDerived": 15.464271547017459,
+      "idealTowerUpperLuxDerived": 72.15632005349205,
+      "allocatedFluxCeilingMeanLuxDerived": 1200.0,
+      "glareHeadsJudgement": [],
+      "declaredHeadIds": [
+        "sp-tower-rail-1"
+      ],
+      "driverHeadingDegJudgement": 0,
+      "gameGate": "fail",
+      "reasons": [
+        "ideal-model lower bound below target"
+      ],
+      "fieldPointMinimum": "unknown: no luminaire photometry, obstructions or measurements"
+    },
+    {
+      "id": "forge-detail",
+      "label": "Forge ladle detail",
+      "rectM": [
+        196,
+        -12,
+        232,
+        22
+      ],
+      "geometryBasis": "sourced: Works v4 carrier work envelope as plan rectangle",
+      "task": "detail work",
+      "targetLuxGameRule": 200,
+      "areaM2Derived": 1224,
+      "idealTowerMeanLuxDerived": null,
+      "idealTowerLowerLuxDerived": null,
+      "idealTowerUpperLuxDerived": null,
+      "allocatedFluxCeilingMeanLuxDerived": null,
+      "glareHeadsJudgement": [],
+      "declaredHeadIds": [],
+      "driverHeadingDegJudgement": null,
+      "gameGate": "not-assessed",
+      "reasons": [
+        "no-allocated-tower; hardwired coverage unknown"
+      ],
+      "fieldPointMinimum": "unknown: no luminaire photometry, obstructions or measurements"
+    }
+  ],
+  "event": {
+    "id": "borrow-light",
+    "title": "Borrow a Pool of Light",
+    "type": "optional-lobby-rehearsal",
+    "changedGeometry": "move and re-aim only the rail tower in the scenario, not Works v4",
+    "proposedTowerXYM": [
+      -235,
+      -151
+    ],
+    "proposedHeadingDegJudgement": 35,
+    "before": {
+      "id": "rail-coupling",
+      "label": "Night coupling pocket",
+      "rectM": [
+        -233,
+        -155,
+        -223,
+        -147
+      ],
+      "geometryBasis": "judgement: small apron pocket north of Works v4 track; game only",
+      "task": "coupling",
+      "targetLuxGameRule": 30,
+      "areaM2Derived": 80,
+      "idealTowerMeanLuxDerived": 34.67312553949032,
+      "idealTowerLowerLuxDerived": 15.464271547017459,
+      "idealTowerUpperLuxDerived": 72.15632005349205,
+      "allocatedFluxCeilingMeanLuxDerived": 1200.0,
+      "glareHeadsJudgement": [],
+      "declaredHeadIds": [
+        "sp-tower-rail-1"
+      ],
+      "driverHeadingDegJudgement": 0,
+      "gameGate": "fail",
+      "reasons": [
+        "ideal-model lower bound below target"
+      ],
+      "fieldPointMinimum": "unknown: no luminaire photometry, obstructions or measurements"
+    },
+    "after": {
+      "id": "rail-coupling",
+      "label": "Night coupling pocket",
+      "rectM": [
+        -233,
+        -155,
+        -223,
+        -147
+      ],
+      "geometryBasis": "judgement: small apron pocket north of Works v4 track; game only",
+      "task": "coupling",
+      "targetLuxGameRule": 30,
+      "areaM2Derived": 80,
+      "idealTowerMeanLuxDerived": 116.947064938809,
+      "idealTowerLowerLuxDerived": 35.397286871293645,
+      "idealTowerUpperLuxDerived": 277.188750191583,
+      "allocatedFluxCeilingMeanLuxDerived": 1200.0,
+      "glareHeadsJudgement": [],
+      "declaredHeadIds": [
+        "sp-tower-rail-1"
+      ],
+      "driverHeadingDegJudgement": 0,
+      "gameGate": "pass",
+      "reasons": [],
+      "fieldPointMinimum": "unknown: no luminaire photometry, obstructions or measurements"
+    },
+    "headingOnly": {
+      "id": "rail-coupling",
+      "label": "Night coupling pocket",
+      "rectM": [
+        -233,
+        -155,
+        -223,
+        -147
+      ],
+      "geometryBasis": "judgement: small apron pocket north of Works v4 track; game only",
+      "task": "coupling",
+      "targetLuxGameRule": 30,
+      "areaM2Derived": 80,
+      "idealTowerMeanLuxDerived": 34.67312553949032,
+      "idealTowerLowerLuxDerived": 15.464271547017459,
+      "idealTowerUpperLuxDerived": 72.15632005349205,
+      "allocatedFluxCeilingMeanLuxDerived": 1200.0,
+      "glareHeadsJudgement": [],
+      "declaredHeadIds": [
+        "sp-tower-rail-1"
+      ],
+      "driverHeadingDegJudgement": 0,
+      "gameGate": "fail",
+      "reasons": [
+        "ideal-model lower bound below target"
+      ],
+      "fieldPointMinimum": "unknown: no luminaire photometry, obstructions or measurements"
+    }
+  },
+  "glareControl": {
+    "id": "rail-coupling",
+    "label": "Night coupling pocket",
+    "rectM": [
+      -233,
+      -155,
+      -223,
+      -147
+    ],
+    "geometryBasis": "judgement: small apron pocket north of Works v4 track; game only",
+    "task": "coupling",
+    "targetLuxGameRule": 30,
+    "areaM2Derived": 80,
+    "idealTowerMeanLuxDerived": 116.947064938809,
+    "idealTowerLowerLuxDerived": 35.397286871293645,
+    "idealTowerUpperLuxDerived": 277.188750191583,
+    "allocatedFluxCeilingMeanLuxDerived": 1200.0,
+    "glareHeadsJudgement": [
+      "sp-tower-rail-1"
+    ],
+    "declaredHeadIds": [
+      "sp-tower-rail-1"
+    ],
+    "driverHeadingDegJudgement": 0,
+    "gameGate": "fail",
+    "reasons": [
+      "declared head aligned with driver/reverser"
+    ],
+    "fieldPointMinimum": "unknown: no luminaire photometry, obstructions or measurements"
+  }
+}

@@ -1,0 +1,1743 @@
+{
+  "gatePolicy": "Measure to the east threshold of CROSSDOCK, the west approach to the permanent Channel causeway, and the signed approach inside each other district. The two extra dock ports are independent entrances. The host interior is never a public road shortcut.",
+  "centerlineM": [
+    {
+      "id": "lane-ring",
+      "m": 1180
+    },
+    {
+      "id": "lane-perimeter",
+      "m": 2360
+    },
+    {
+      "id": "lane-north-bridge",
+      "m": 290
+    },
+    {
+      "id": "lane-south-culvert",
+      "m": 290
+    },
+    {
+      "id": "lane-crane-spur",
+      "m": 45
+    },
+    {
+      "id": "lane-dig-spur",
+      "m": 45
+    },
+    {
+      "id": "lane-rail-spur",
+      "m": 45
+    },
+    {
+      "id": "lane-batch-spur",
+      "m": 45
+    },
+    {
+      "id": "lane-forge-spur",
+      "m": 45
+    },
+    {
+      "id": "lane-dock-east-spur",
+      "m": 41
+    },
+    {
+      "id": "lane-service-west",
+      "m": 200
+    },
+    {
+      "id": "lane-service-east",
+      "m": 200
+    },
+    {
+      "id": "lane-service-north",
+      "m": 95
+    },
+    {
+      "id": "lane-service-south",
+      "m": 95
+    },
+    {
+      "id": "lane-dock-west",
+      "m": 83
+    },
+    {
+      "id": "lane-crossdock-rail",
+      "m": 168
+    },
+    {
+      "id": "lane-forge-batch",
+      "m": 138
+    }
+  ],
+  "totalM": 5365,
+  "gatesM": {
+    "zone-crossdock8": [
+      -186,
+      10
+    ],
+    "zone-channel": [
+      -28,
+      -68
+    ],
+    "zone-forge": [
+      190,
+      10
+    ],
+    "zone-batch": [
+      190,
+      -150
+    ],
+    "zone-dig": [
+      190,
+      150
+    ],
+    "zone-crane-yard": [
+      -190,
+      150
+    ],
+    "zone-rail-spur": [
+      -190,
+      -150
+    ]
+  },
+  "down": {
+    "bridgeDown": true,
+    "speed": 11,
+    "vertices": 37,
+    "segments": 43,
+    "pairs": 21,
+    "medianM": 380,
+    "medianSec": 34.54545454545455,
+    "longestM": 680,
+    "longestSec": 61.81818181818182,
+    "trips": [
+      {
+        "from": "zone-crossdock8",
+        "to": "zone-channel",
+        "lengthM": 236,
+        "seconds": 21.454545454545453,
+        "pathM": [
+          [
+            -186,
+            10
+          ],
+          [
+            -145,
+            10
+          ],
+          [
+            -145,
+            -68
+          ],
+          [
+            -28,
+            -68
+          ]
+        ],
+        "route": [
+          "lane-dock-east-spur",
+          "lane-ring",
+          "lane-south-culvert"
+        ]
+      },
+      {
+        "from": "zone-crossdock8",
+        "to": "zone-forge",
+        "lengthM": 376,
+        "seconds": 34.18181818181818,
+        "pathM": [
+          [
+            -186,
+            10
+          ],
+          [
+            -145,
+            10
+          ],
+          [
+            145,
+            10
+          ],
+          [
+            190,
+            10
+          ]
+        ],
+        "route": [
+          "lane-dock-east-spur",
+          "lane-north-bridge",
+          "lane-forge-spur"
+        ]
+      },
+      {
+        "from": "zone-crossdock8",
+        "to": "zone-batch",
+        "lengthM": 536,
+        "seconds": 48.72727272727273,
+        "pathM": [
+          [
+            -186,
+            10
+          ],
+          [
+            -145,
+            10
+          ],
+          [
+            -145,
+            -68
+          ],
+          [
+            -145,
+            -90
+          ],
+          [
+            -145,
+            -150
+          ],
+          [
+            0,
+            -150
+          ],
+          [
+            145,
+            -150
+          ],
+          [
+            190,
+            -150
+          ]
+        ],
+        "route": [
+          "lane-dock-east-spur",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-batch-spur"
+        ]
+      },
+      {
+        "from": "zone-crossdock8",
+        "to": "zone-dig",
+        "lengthM": 516,
+        "seconds": 46.90909090909091,
+        "pathM": [
+          [
+            -186,
+            10
+          ],
+          [
+            -145,
+            10
+          ],
+          [
+            -145,
+            150
+          ],
+          [
+            0,
+            150
+          ],
+          [
+            145,
+            150
+          ],
+          [
+            190,
+            150
+          ]
+        ],
+        "route": [
+          "lane-dock-east-spur",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-dig-spur"
+        ]
+      },
+      {
+        "from": "zone-crossdock8",
+        "to": "zone-crane-yard",
+        "lengthM": 226,
+        "seconds": 20.545454545454547,
+        "pathM": [
+          [
+            -186,
+            10
+          ],
+          [
+            -145,
+            10
+          ],
+          [
+            -145,
+            150
+          ],
+          [
+            -190,
+            150
+          ]
+        ],
+        "route": [
+          "lane-dock-east-spur",
+          "lane-ring",
+          "lane-crane-spur"
+        ]
+      },
+      {
+        "from": "zone-crossdock8",
+        "to": "zone-rail-spur",
+        "lengthM": 246,
+        "seconds": 22.363636363636363,
+        "pathM": [
+          [
+            -186,
+            10
+          ],
+          [
+            -145,
+            10
+          ],
+          [
+            -145,
+            -68
+          ],
+          [
+            -145,
+            -90
+          ],
+          [
+            -145,
+            -150
+          ],
+          [
+            -190,
+            -150
+          ]
+        ],
+        "route": [
+          "lane-dock-east-spur",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-rail-spur"
+        ]
+      },
+      {
+        "from": "zone-channel",
+        "to": "zone-forge",
+        "lengthM": 296,
+        "seconds": 26.90909090909091,
+        "pathM": [
+          [
+            -28,
+            -68
+          ],
+          [
+            145,
+            -68
+          ],
+          [
+            145,
+            10
+          ],
+          [
+            190,
+            10
+          ]
+        ],
+        "route": [
+          "lane-south-culvert",
+          "lane-ring",
+          "lane-forge-spur"
+        ]
+      },
+      {
+        "from": "zone-channel",
+        "to": "zone-batch",
+        "lengthM": 300,
+        "seconds": 27.272727272727273,
+        "pathM": [
+          [
+            -28,
+            -68
+          ],
+          [
+            145,
+            -68
+          ],
+          [
+            145,
+            -90
+          ],
+          [
+            145,
+            -150
+          ],
+          [
+            190,
+            -150
+          ]
+        ],
+        "route": [
+          "lane-south-culvert",
+          "lane-ring",
+          "lane-ring",
+          "lane-batch-spur"
+        ]
+      },
+      {
+        "from": "zone-channel",
+        "to": "zone-dig",
+        "lengthM": 436,
+        "seconds": 39.63636363636363,
+        "pathM": [
+          [
+            -28,
+            -68
+          ],
+          [
+            145,
+            -68
+          ],
+          [
+            145,
+            10
+          ],
+          [
+            145,
+            150
+          ],
+          [
+            190,
+            150
+          ]
+        ],
+        "route": [
+          "lane-south-culvert",
+          "lane-ring",
+          "lane-ring",
+          "lane-dig-spur"
+        ]
+      },
+      {
+        "from": "zone-channel",
+        "to": "zone-crane-yard",
+        "lengthM": 380,
+        "seconds": 34.54545454545455,
+        "pathM": [
+          [
+            -28,
+            -68
+          ],
+          [
+            -145,
+            -68
+          ],
+          [
+            -145,
+            10
+          ],
+          [
+            -145,
+            150
+          ],
+          [
+            -190,
+            150
+          ]
+        ],
+        "route": [
+          "lane-south-culvert",
+          "lane-ring",
+          "lane-ring",
+          "lane-crane-spur"
+        ]
+      },
+      {
+        "from": "zone-channel",
+        "to": "zone-rail-spur",
+        "lengthM": 244,
+        "seconds": 22.181818181818183,
+        "pathM": [
+          [
+            -28,
+            -68
+          ],
+          [
+            -145,
+            -68
+          ],
+          [
+            -145,
+            -90
+          ],
+          [
+            -145,
+            -150
+          ],
+          [
+            -190,
+            -150
+          ]
+        ],
+        "route": [
+          "lane-south-culvert",
+          "lane-ring",
+          "lane-ring",
+          "lane-rail-spur"
+        ]
+      },
+      {
+        "from": "zone-forge",
+        "to": "zone-batch",
+        "lengthM": 250,
+        "seconds": 22.727272727272727,
+        "pathM": [
+          [
+            190,
+            10
+          ],
+          [
+            145,
+            10
+          ],
+          [
+            145,
+            -68
+          ],
+          [
+            145,
+            -90
+          ],
+          [
+            145,
+            -150
+          ],
+          [
+            190,
+            -150
+          ]
+        ],
+        "route": [
+          "lane-forge-spur",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-batch-spur"
+        ]
+      },
+      {
+        "from": "zone-forge",
+        "to": "zone-dig",
+        "lengthM": 230,
+        "seconds": 20.90909090909091,
+        "pathM": [
+          [
+            190,
+            10
+          ],
+          [
+            145,
+            10
+          ],
+          [
+            145,
+            150
+          ],
+          [
+            190,
+            150
+          ]
+        ],
+        "route": [
+          "lane-forge-spur",
+          "lane-ring",
+          "lane-dig-spur"
+        ]
+      },
+      {
+        "from": "zone-forge",
+        "to": "zone-crane-yard",
+        "lengthM": 520,
+        "seconds": 47.27272727272727,
+        "pathM": [
+          [
+            190,
+            10
+          ],
+          [
+            145,
+            10
+          ],
+          [
+            145,
+            150
+          ],
+          [
+            0,
+            150
+          ],
+          [
+            -145,
+            150
+          ],
+          [
+            -190,
+            150
+          ]
+        ],
+        "route": [
+          "lane-forge-spur",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-crane-spur"
+        ]
+      },
+      {
+        "from": "zone-forge",
+        "to": "zone-rail-spur",
+        "lengthM": 540,
+        "seconds": 49.09090909090909,
+        "pathM": [
+          [
+            190,
+            10
+          ],
+          [
+            145,
+            10
+          ],
+          [
+            145,
+            -68
+          ],
+          [
+            145,
+            -90
+          ],
+          [
+            145,
+            -150
+          ],
+          [
+            0,
+            -150
+          ],
+          [
+            -145,
+            -150
+          ],
+          [
+            -190,
+            -150
+          ]
+        ],
+        "route": [
+          "lane-forge-spur",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-rail-spur"
+        ]
+      },
+      {
+        "from": "zone-batch",
+        "to": "zone-dig",
+        "lengthM": 390,
+        "seconds": 35.45454545454545,
+        "pathM": [
+          [
+            190,
+            -150
+          ],
+          [
+            145,
+            -150
+          ],
+          [
+            145,
+            -90
+          ],
+          [
+            145,
+            -68
+          ],
+          [
+            145,
+            10
+          ],
+          [
+            145,
+            150
+          ],
+          [
+            190,
+            150
+          ]
+        ],
+        "route": [
+          "lane-batch-spur",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-dig-spur"
+        ]
+      },
+      {
+        "from": "zone-batch",
+        "to": "zone-crane-yard",
+        "lengthM": 680,
+        "seconds": 61.81818181818182,
+        "pathM": [
+          [
+            190,
+            -150
+          ],
+          [
+            145,
+            -150
+          ],
+          [
+            145,
+            -90
+          ],
+          [
+            145,
+            -68
+          ],
+          [
+            145,
+            10
+          ],
+          [
+            145,
+            150
+          ],
+          [
+            0,
+            150
+          ],
+          [
+            -145,
+            150
+          ],
+          [
+            -190,
+            150
+          ]
+        ],
+        "route": [
+          "lane-batch-spur",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-crane-spur"
+        ]
+      },
+      {
+        "from": "zone-batch",
+        "to": "zone-rail-spur",
+        "lengthM": 380,
+        "seconds": 34.54545454545455,
+        "pathM": [
+          [
+            190,
+            -150
+          ],
+          [
+            145,
+            -150
+          ],
+          [
+            0,
+            -150
+          ],
+          [
+            -145,
+            -150
+          ],
+          [
+            -190,
+            -150
+          ]
+        ],
+        "route": [
+          "lane-batch-spur",
+          "lane-ring",
+          "lane-ring",
+          "lane-rail-spur"
+        ]
+      },
+      {
+        "from": "zone-dig",
+        "to": "zone-crane-yard",
+        "lengthM": 380,
+        "seconds": 34.54545454545455,
+        "pathM": [
+          [
+            190,
+            150
+          ],
+          [
+            145,
+            150
+          ],
+          [
+            0,
+            150
+          ],
+          [
+            -145,
+            150
+          ],
+          [
+            -190,
+            150
+          ]
+        ],
+        "route": [
+          "lane-dig-spur",
+          "lane-ring",
+          "lane-ring",
+          "lane-crane-spur"
+        ]
+      },
+      {
+        "from": "zone-dig",
+        "to": "zone-rail-spur",
+        "lengthM": 680,
+        "seconds": 61.81818181818182,
+        "pathM": [
+          [
+            190,
+            150
+          ],
+          [
+            145,
+            150
+          ],
+          [
+            145,
+            10
+          ],
+          [
+            145,
+            -68
+          ],
+          [
+            145,
+            -90
+          ],
+          [
+            145,
+            -150
+          ],
+          [
+            0,
+            -150
+          ],
+          [
+            -145,
+            -150
+          ],
+          [
+            -190,
+            -150
+          ]
+        ],
+        "route": [
+          "lane-dig-spur",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-rail-spur"
+        ]
+      },
+      {
+        "from": "zone-crane-yard",
+        "to": "zone-rail-spur",
+        "lengthM": 390,
+        "seconds": 35.45454545454545,
+        "pathM": [
+          [
+            -190,
+            150
+          ],
+          [
+            -145,
+            150
+          ],
+          [
+            -145,
+            10
+          ],
+          [
+            -145,
+            -68
+          ],
+          [
+            -145,
+            -90
+          ],
+          [
+            -145,
+            -150
+          ],
+          [
+            -190,
+            -150
+          ]
+        ],
+        "route": [
+          "lane-crane-spur",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-rail-spur"
+        ]
+      }
+    ]
+  },
+  "raised": {
+    "bridgeDown": false,
+    "speed": 11,
+    "vertices": 37,
+    "segments": 42,
+    "pairs": 21,
+    "medianM": 380,
+    "medianSec": 34.54545454545455,
+    "longestM": 680,
+    "longestSec": 61.81818181818182,
+    "trips": [
+      {
+        "from": "zone-crossdock8",
+        "to": "zone-channel",
+        "lengthM": 236,
+        "seconds": 21.454545454545453,
+        "pathM": [
+          [
+            -186,
+            10
+          ],
+          [
+            -145,
+            10
+          ],
+          [
+            -145,
+            -68
+          ],
+          [
+            -28,
+            -68
+          ]
+        ],
+        "route": [
+          "lane-dock-east-spur",
+          "lane-ring",
+          "lane-south-culvert"
+        ]
+      },
+      {
+        "from": "zone-crossdock8",
+        "to": "zone-forge",
+        "lengthM": 532,
+        "seconds": 48.36363636363637,
+        "pathM": [
+          [
+            -186,
+            10
+          ],
+          [
+            -145,
+            10
+          ],
+          [
+            -145,
+            -68
+          ],
+          [
+            -28,
+            -68
+          ],
+          [
+            145,
+            -68
+          ],
+          [
+            145,
+            10
+          ],
+          [
+            190,
+            10
+          ]
+        ],
+        "route": [
+          "lane-dock-east-spur",
+          "lane-ring",
+          "lane-south-culvert",
+          "lane-south-culvert",
+          "lane-ring",
+          "lane-forge-spur"
+        ]
+      },
+      {
+        "from": "zone-crossdock8",
+        "to": "zone-batch",
+        "lengthM": 536,
+        "seconds": 48.72727272727273,
+        "pathM": [
+          [
+            -186,
+            10
+          ],
+          [
+            -145,
+            10
+          ],
+          [
+            -145,
+            -68
+          ],
+          [
+            -145,
+            -90
+          ],
+          [
+            -145,
+            -150
+          ],
+          [
+            0,
+            -150
+          ],
+          [
+            145,
+            -150
+          ],
+          [
+            190,
+            -150
+          ]
+        ],
+        "route": [
+          "lane-dock-east-spur",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-batch-spur"
+        ]
+      },
+      {
+        "from": "zone-crossdock8",
+        "to": "zone-dig",
+        "lengthM": 516,
+        "seconds": 46.90909090909091,
+        "pathM": [
+          [
+            -186,
+            10
+          ],
+          [
+            -145,
+            10
+          ],
+          [
+            -145,
+            150
+          ],
+          [
+            0,
+            150
+          ],
+          [
+            145,
+            150
+          ],
+          [
+            190,
+            150
+          ]
+        ],
+        "route": [
+          "lane-dock-east-spur",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-dig-spur"
+        ]
+      },
+      {
+        "from": "zone-crossdock8",
+        "to": "zone-crane-yard",
+        "lengthM": 226,
+        "seconds": 20.545454545454547,
+        "pathM": [
+          [
+            -186,
+            10
+          ],
+          [
+            -145,
+            10
+          ],
+          [
+            -145,
+            150
+          ],
+          [
+            -190,
+            150
+          ]
+        ],
+        "route": [
+          "lane-dock-east-spur",
+          "lane-ring",
+          "lane-crane-spur"
+        ]
+      },
+      {
+        "from": "zone-crossdock8",
+        "to": "zone-rail-spur",
+        "lengthM": 246,
+        "seconds": 22.363636363636363,
+        "pathM": [
+          [
+            -186,
+            10
+          ],
+          [
+            -145,
+            10
+          ],
+          [
+            -145,
+            -68
+          ],
+          [
+            -145,
+            -90
+          ],
+          [
+            -145,
+            -150
+          ],
+          [
+            -190,
+            -150
+          ]
+        ],
+        "route": [
+          "lane-dock-east-spur",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-rail-spur"
+        ]
+      },
+      {
+        "from": "zone-channel",
+        "to": "zone-forge",
+        "lengthM": 296,
+        "seconds": 26.90909090909091,
+        "pathM": [
+          [
+            -28,
+            -68
+          ],
+          [
+            145,
+            -68
+          ],
+          [
+            145,
+            10
+          ],
+          [
+            190,
+            10
+          ]
+        ],
+        "route": [
+          "lane-south-culvert",
+          "lane-ring",
+          "lane-forge-spur"
+        ]
+      },
+      {
+        "from": "zone-channel",
+        "to": "zone-batch",
+        "lengthM": 300,
+        "seconds": 27.272727272727273,
+        "pathM": [
+          [
+            -28,
+            -68
+          ],
+          [
+            145,
+            -68
+          ],
+          [
+            145,
+            -90
+          ],
+          [
+            145,
+            -150
+          ],
+          [
+            190,
+            -150
+          ]
+        ],
+        "route": [
+          "lane-south-culvert",
+          "lane-ring",
+          "lane-ring",
+          "lane-batch-spur"
+        ]
+      },
+      {
+        "from": "zone-channel",
+        "to": "zone-dig",
+        "lengthM": 436,
+        "seconds": 39.63636363636363,
+        "pathM": [
+          [
+            -28,
+            -68
+          ],
+          [
+            145,
+            -68
+          ],
+          [
+            145,
+            10
+          ],
+          [
+            145,
+            150
+          ],
+          [
+            190,
+            150
+          ]
+        ],
+        "route": [
+          "lane-south-culvert",
+          "lane-ring",
+          "lane-ring",
+          "lane-dig-spur"
+        ]
+      },
+      {
+        "from": "zone-channel",
+        "to": "zone-crane-yard",
+        "lengthM": 380,
+        "seconds": 34.54545454545455,
+        "pathM": [
+          [
+            -28,
+            -68
+          ],
+          [
+            -145,
+            -68
+          ],
+          [
+            -145,
+            10
+          ],
+          [
+            -145,
+            150
+          ],
+          [
+            -190,
+            150
+          ]
+        ],
+        "route": [
+          "lane-south-culvert",
+          "lane-ring",
+          "lane-ring",
+          "lane-crane-spur"
+        ]
+      },
+      {
+        "from": "zone-channel",
+        "to": "zone-rail-spur",
+        "lengthM": 244,
+        "seconds": 22.181818181818183,
+        "pathM": [
+          [
+            -28,
+            -68
+          ],
+          [
+            -145,
+            -68
+          ],
+          [
+            -145,
+            -90
+          ],
+          [
+            -145,
+            -150
+          ],
+          [
+            -190,
+            -150
+          ]
+        ],
+        "route": [
+          "lane-south-culvert",
+          "lane-ring",
+          "lane-ring",
+          "lane-rail-spur"
+        ]
+      },
+      {
+        "from": "zone-forge",
+        "to": "zone-batch",
+        "lengthM": 250,
+        "seconds": 22.727272727272727,
+        "pathM": [
+          [
+            190,
+            10
+          ],
+          [
+            145,
+            10
+          ],
+          [
+            145,
+            -68
+          ],
+          [
+            145,
+            -90
+          ],
+          [
+            145,
+            -150
+          ],
+          [
+            190,
+            -150
+          ]
+        ],
+        "route": [
+          "lane-forge-spur",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-batch-spur"
+        ]
+      },
+      {
+        "from": "zone-forge",
+        "to": "zone-dig",
+        "lengthM": 230,
+        "seconds": 20.90909090909091,
+        "pathM": [
+          [
+            190,
+            10
+          ],
+          [
+            145,
+            10
+          ],
+          [
+            145,
+            150
+          ],
+          [
+            190,
+            150
+          ]
+        ],
+        "route": [
+          "lane-forge-spur",
+          "lane-ring",
+          "lane-dig-spur"
+        ]
+      },
+      {
+        "from": "zone-forge",
+        "to": "zone-crane-yard",
+        "lengthM": 520,
+        "seconds": 47.27272727272727,
+        "pathM": [
+          [
+            190,
+            10
+          ],
+          [
+            145,
+            10
+          ],
+          [
+            145,
+            150
+          ],
+          [
+            0,
+            150
+          ],
+          [
+            -145,
+            150
+          ],
+          [
+            -190,
+            150
+          ]
+        ],
+        "route": [
+          "lane-forge-spur",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-crane-spur"
+        ]
+      },
+      {
+        "from": "zone-forge",
+        "to": "zone-rail-spur",
+        "lengthM": 540,
+        "seconds": 49.09090909090909,
+        "pathM": [
+          [
+            190,
+            10
+          ],
+          [
+            145,
+            10
+          ],
+          [
+            145,
+            -68
+          ],
+          [
+            145,
+            -90
+          ],
+          [
+            145,
+            -150
+          ],
+          [
+            0,
+            -150
+          ],
+          [
+            -145,
+            -150
+          ],
+          [
+            -190,
+            -150
+          ]
+        ],
+        "route": [
+          "lane-forge-spur",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-rail-spur"
+        ]
+      },
+      {
+        "from": "zone-batch",
+        "to": "zone-dig",
+        "lengthM": 390,
+        "seconds": 35.45454545454545,
+        "pathM": [
+          [
+            190,
+            -150
+          ],
+          [
+            145,
+            -150
+          ],
+          [
+            145,
+            -90
+          ],
+          [
+            145,
+            -68
+          ],
+          [
+            145,
+            10
+          ],
+          [
+            145,
+            150
+          ],
+          [
+            190,
+            150
+          ]
+        ],
+        "route": [
+          "lane-batch-spur",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-dig-spur"
+        ]
+      },
+      {
+        "from": "zone-batch",
+        "to": "zone-crane-yard",
+        "lengthM": 680,
+        "seconds": 61.81818181818182,
+        "pathM": [
+          [
+            190,
+            -150
+          ],
+          [
+            145,
+            -150
+          ],
+          [
+            145,
+            -90
+          ],
+          [
+            145,
+            -68
+          ],
+          [
+            145,
+            10
+          ],
+          [
+            145,
+            150
+          ],
+          [
+            0,
+            150
+          ],
+          [
+            -145,
+            150
+          ],
+          [
+            -190,
+            150
+          ]
+        ],
+        "route": [
+          "lane-batch-spur",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-crane-spur"
+        ]
+      },
+      {
+        "from": "zone-batch",
+        "to": "zone-rail-spur",
+        "lengthM": 380,
+        "seconds": 34.54545454545455,
+        "pathM": [
+          [
+            190,
+            -150
+          ],
+          [
+            145,
+            -150
+          ],
+          [
+            0,
+            -150
+          ],
+          [
+            -145,
+            -150
+          ],
+          [
+            -190,
+            -150
+          ]
+        ],
+        "route": [
+          "lane-batch-spur",
+          "lane-ring",
+          "lane-ring",
+          "lane-rail-spur"
+        ]
+      },
+      {
+        "from": "zone-dig",
+        "to": "zone-crane-yard",
+        "lengthM": 380,
+        "seconds": 34.54545454545455,
+        "pathM": [
+          [
+            190,
+            150
+          ],
+          [
+            145,
+            150
+          ],
+          [
+            0,
+            150
+          ],
+          [
+            -145,
+            150
+          ],
+          [
+            -190,
+            150
+          ]
+        ],
+        "route": [
+          "lane-dig-spur",
+          "lane-ring",
+          "lane-ring",
+          "lane-crane-spur"
+        ]
+      },
+      {
+        "from": "zone-dig",
+        "to": "zone-rail-spur",
+        "lengthM": 680,
+        "seconds": 61.81818181818182,
+        "pathM": [
+          [
+            190,
+            150
+          ],
+          [
+            145,
+            150
+          ],
+          [
+            145,
+            10
+          ],
+          [
+            145,
+            -68
+          ],
+          [
+            145,
+            -90
+          ],
+          [
+            145,
+            -150
+          ],
+          [
+            0,
+            -150
+          ],
+          [
+            -145,
+            -150
+          ],
+          [
+            -190,
+            -150
+          ]
+        ],
+        "route": [
+          "lane-dig-spur",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-rail-spur"
+        ]
+      },
+      {
+        "from": "zone-crane-yard",
+        "to": "zone-rail-spur",
+        "lengthM": 390,
+        "seconds": 35.45454545454545,
+        "pathM": [
+          [
+            -190,
+            150
+          ],
+          [
+            -145,
+            150
+          ],
+          [
+            -145,
+            10
+          ],
+          [
+            -145,
+            -68
+          ],
+          [
+            -145,
+            -90
+          ],
+          [
+            -145,
+            -150
+          ],
+          [
+            -190,
+            -150
+          ]
+        ],
+        "route": [
+          "lane-crane-spur",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-ring",
+          "lane-rail-spur"
+        ]
+      }
+    ]
+  }
+}

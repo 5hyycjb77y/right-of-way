@@ -1,0 +1,143 @@
+{
+  "format": "row-match/1",
+  "seed": 7719,
+  "map": "THE-WORKS:zone-batch,zone-forge,zone-channel,zone-dig",
+  "crews": [
+    {
+      "id": "amber-1",
+      "team": "amber",
+      "machine": "flatbed",
+      "attachments": { "beacon": "standard", "rack": "none", "guard": "rail" },
+      "spawn": { "x": 26000, "y": -68000, "headingDeg": 0, "level": "yard" }
+    },
+    {
+      "id": "amber-2",
+      "team": "amber",
+      "machine": "telehandler",
+      "attachments": { "beacon": "standard", "rack": "none", "guard": "none", "boom": "low", "bucket": "standard" },
+      "spawn": { "x": 26000, "y": -76000, "headingDeg": 0, "level": "yard" }
+    },
+    {
+      "id": "amber-3",
+      "team": "amber",
+      "machine": "broom",
+      "attachments": { "beacon": "standard", "rack": "none", "guard": "none", "brush": "narrow" },
+      "spawn": { "x": 24000, "y": -18000, "headingDeg": 0, "level": "yard" }
+    },
+    {
+      "id": "amber-4",
+      "team": "amber",
+      "machine": "walker",
+      "attachments": {},
+      "spawn": { "x": 24000, "y": -10000, "headingDeg": 0, "level": "yard" }
+    },
+    {
+      "id": "teal-1",
+      "team": "teal",
+      "machine": "tender",
+      "attachments": { "beacon": "standard", "rack": "ladder", "guard": "rail" },
+      "spawn": { "x": 86000, "y": 22000, "headingDeg": 180, "level": "yard" }
+    },
+    {
+      "id": "teal-2",
+      "team": "teal",
+      "machine": "broom",
+      "attachments": { "beacon": "standard", "rack": "none", "guard": "none", "brush": "wide" },
+      "spawn": { "x": 96000, "y": -68000, "headingDeg": 180, "level": "yard" }
+    },
+    {
+      "id": "teal-3",
+      "team": "teal",
+      "machine": "reach",
+      "attachments": { "beacon": "standard", "rack": "none", "guard": "none", "mast": "lowered" },
+      "spawn": { "x": 98000, "y": 92000, "headingDeg": 180, "level": "yard" }
+    },
+    {
+      "id": "teal-4",
+      "team": "teal",
+      "machine": "walker",
+      "attachments": {},
+      "spawn": { "x": 8000, "y": 14000, "headingDeg": 180, "level": "yard" }
+    }
+  ],
+  "intents": [
+    { "crew": "amber-1", "start": { "tick": 0 }, "goal": "use", "target": { "element": "toy-mixer-chute" } },
+    { "crew": "teal-4", "start": { "tick": 0 }, "goal": "goto", "target": { "x": 56000, "y": 70000, "level": "yard" } },
+    { "crew": "amber-4", "start": { "tick": 0 }, "goal": "goto", "target": { "x": 38000, "y": 8000, "level": "gallery" } },
+    { "crew": "amber-3", "start": { "tick": 0 }, "goal": "escort", "target": { "crew": "amber-1" }, "via": ["lane-forge-batch"] },
+    { "crew": "teal-1", "start": { "tick": 0 }, "goal": "hold", "target": { "x": 62000, "y": -10000, "level": "yard" } },
+    { "crew": "teal-2", "start": { "tick": 0 }, "goal": "goto", "target": { "x": 54000, "y": -32000, "level": "yard" }, "via": ["lane-forge-batch"] },
+
+    { "crew": "amber-1", "start": { "after": "b1-chute-load" }, "goal": "goto", "target": { "x": 54000, "y": 5000, "level": "yard" }, "via": ["lane-forge-batch"] },
+    { "crew": "amber-2", "start": { "tick": 2400 }, "goal": "goto", "target": { "x": 40000, "y": 56000, "level": "yard" }, "via": ["lane-forge-dig"] },
+    { "crew": "teal-3", "start": { "tick": 3000 }, "goal": "use", "target": { "element": "toy-excavator" } },
+
+    { "crew": "teal-4", "start": { "tick": 5400 }, "goal": "use", "target": { "element": "toy-lift-bridge" } },
+    { "crew": "amber-2", "start": { "tick": 9000 }, "goal": "hold", "target": { "x": 2000, "y": 10000, "level": "yard" }, "via": ["lane-north-bridge"] },
+    { "crew": "teal-1", "start": { "tick": 9000 }, "goal": "hold", "target": { "x": 54000, "y": 5000, "level": "yard" } },
+
+    { "crew": "amber-2", "start": { "tick": 12600 }, "goal": "chase", "target": { "crew": "teal-1" }, "via": ["lane-crossdock-forge"] },
+    { "crew": "amber-3", "start": { "tick": 12600 }, "goal": "goto", "target": { "x": 62000, "y": -62000, "level": "yard" }, "via": ["lane-forge-batch"] },
+    { "crew": "teal-2", "start": { "tick": 12600 }, "goal": "hold", "target": { "x": 62000, "y": -60000, "level": "yard" } },
+    { "crew": "amber-1", "start": { "tick": 16200 }, "goal": "goto", "target": { "x": 24000, "y": -68000, "level": "yard" }, "via": ["lane-south-culvert"] },
+    { "crew": "amber-1", "start": { "tick": 19200 }, "goal": "goto", "target": { "x": 54000, "y": 5000, "level": "yard" }, "via": ["lane-forge-batch"] }
+  ],
+  "beats": [
+    {
+      "id": "b1-chute-load",
+      "window": [0, 2400],
+      "expect": { "kind": "verdict", "crew": "amber-1", "against": "toy-mixer-chute", "is": "Clear" },
+      "basis": "certified",
+      "note": "Batch Plant 11-yard mixer chute clears yaw + slide with latch interlock released for Pour #1."
+    },
+    {
+      "id": "b1-wheelchair-ramp-pending",
+      "window": [0, 2400],
+      "expect": { "kind": "reaches", "crew": "amber-4", "target": { "x": 38000, "y": 8000, "level": "gallery" }, "withinMm": 1500 },
+      "basis": "pending",
+      "note": "amber-4 runs as walker until A3 wheelchair vehicle integrates into match spine and R15 confirms ramp slope."
+    },
+    {
+      "id": "b2-pour-one",
+      "window": [2400, 5400],
+      "expect": { "kind": "score", "team": "amber", "min": 1 },
+      "basis": "game rule",
+      "note": "Amber completes Pour #1 in Forge Bay before ladle 2 s heat-hold and 6.0 m pour exclusion trigger."
+    },
+    {
+      "id": "b3-trench-dig",
+      "window": [5400, 9000],
+      "expect": { "kind": "state", "element": "toy-excavator", "cutVolumeM3Min": 4.8 },
+      "basis": "pending",
+      "note": "Excavator cuts blocking trench on Dig Site soft-soil pad (respecting 1.0 m utility corridor), forcing undiggable bypass."
+    },
+    {
+      "id": "b4-lift-bridge-block",
+      "window": [9000, 12600],
+      "expect": { "kind": "verdict", "crew": "amber-2", "against": "toy-lift-bridge", "is": "Blocked" },
+      "basis": "pending",
+      "note": "Dot D10 counterweight lift bridge refuses descent onto amber-2 telehandler prism under east apron."
+    },
+    {
+      "id": "b5-ladle-gantry-refusal",
+      "window": [12600, 16200],
+      "expect": { "kind": "verdict", "crew": "teal-1", "against": "toy-forge-gantry", "is": "Blocked" },
+      "basis": "certified",
+      "note": "Teal crash tender parks in Forge Gantry swept strip; crane refuses crossing over occupied vehicle (AS6 held/ contact)."
+    },
+    {
+      "id": "b6-chute-cab-block",
+      "window": [16200, 19200],
+      "expect": { "kind": "verdict", "crew": "teal-2", "against": "toy-mixer-chute", "is": "Blocked" },
+      "basis": "certified",
+      "note": "Teal wide broom crowds Batch Plant chute causing certified chute-swing refusal (AS6 held/ contact)."
+    },
+    {
+      "id": "b7-final-pour",
+      "window": [19200, 21600],
+      "expect": { "kind": "score", "team": "amber", "min": 3 },
+      "basis": "game rule",
+      "note": "Amber routes via fixed concrete lane-south-culvert and completes Pour #3 for a 3-0 win."
+    }
+  ]
+}

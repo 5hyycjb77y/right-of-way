@@ -1,0 +1,145 @@
+{
+  "format": "row-match/1",
+  "seed": 1845,
+  "map": "CROSSDOCK-8",
+  "crews": [
+    {
+      "id": "amber-1",
+      "team": "amber",
+      "machine": "flatbed",
+      "attachments": { "beacon": "standard", "rack": "none", "guard": "none" },
+      "spawn": { "x": -34000, "y": -6000, "headingDeg": 0, "level": "yard" }
+    },
+    {
+      "id": "amber-2",
+      "team": "amber",
+      "machine": "telehandler",
+      "attachments": { "beacon": "standard", "rack": "none", "guard": "none", "boom": "low", "bucket": "standard" },
+      "spawn": { "x": -34000, "y": -12000, "headingDeg": 0, "level": "yard" }
+    },
+    {
+      "id": "amber-3",
+      "team": "amber",
+      "machine": "broom",
+      "attachments": { "beacon": "standard", "rack": "none", "guard": "none", "brush": "narrow" },
+      "spawn": { "x": -34000, "y": -18500, "headingDeg": 0, "level": "yard" }
+    },
+    {
+      "id": "amber-4",
+      "team": "amber",
+      "machine": "walker",
+      "attachments": {},
+      "spawn": { "x": -10400, "y": 4400, "headingDeg": 0, "level": "yard" }
+    },
+    {
+      "id": "teal-1",
+      "team": "teal",
+      "machine": "tender",
+      "attachments": { "beacon": "standard", "rack": "none", "guard": "rail" },
+      "spawn": { "x": 33000, "y": -18000, "headingDeg": 180, "level": "yard" }
+    },
+    {
+      "id": "teal-2",
+      "team": "teal",
+      "machine": "flatbed",
+      "attachments": { "beacon": "standard", "rack": "none", "guard": "none" },
+      "spawn": { "x": 33500, "y": -6000, "headingDeg": 180, "level": "yard" }
+    },
+    {
+      "id": "teal-3",
+      "team": "teal",
+      "machine": "reach",
+      "attachments": { "beacon": "standard", "rack": "none", "guard": "none", "mast": "lowered" },
+      "spawn": { "x": 33500, "y": 2000, "headingDeg": 180, "level": "yard" }
+    },
+    {
+      "id": "teal-4",
+      "team": "teal",
+      "machine": "walker",
+      "attachments": {},
+      "spawn": { "x": 10400, "y": 4400, "headingDeg": 180, "level": "yard" }
+    }
+  ],
+  "intents": [
+    { "crew": "amber-1", "start": { "tick": 0 }, "goal": "pickup", "target": { "x": 0, "y": -4000, "level": "yard" } },
+    { "crew": "amber-2", "start": { "tick": 0 }, "goal": "use", "target": { "element": "wl-w" } },
+    { "crew": "amber-3", "start": { "tick": 0 }, "goal": "hold", "target": { "x": -16000, "y": -10000, "level": "yard" } },
+    { "crew": "amber-4", "start": { "tick": 0 }, "goal": "goto", "target": { "x": -4000, "y": 4000, "level": "dock" } },
+    { "crew": "teal-1", "start": { "tick": 0 }, "goal": "hold", "target": { "x": 4000, "y": -8000, "level": "yard" } },
+    { "crew": "teal-2", "start": { "tick": 0 }, "goal": "goto", "target": { "x": -13000, "y": -8000, "level": "yard" } },
+    { "crew": "teal-3", "start": { "tick": 0 }, "goal": "goto", "target": { "x": 0, "y": 16700, "level": "yard" } },
+    { "crew": "teal-4", "start": { "tick": 0 }, "goal": "goto", "target": { "x": 4000, "y": 3800, "level": "dock" } },
+
+    { "crew": "teal-2", "start": { "tick": 2400 }, "goal": "use", "target": { "element": "bay-w-south-switch" } },
+    { "crew": "amber-1", "start": { "tick": 2460 }, "goal": "home", "target": { "x": -32000, "y": 0, "level": "yard" } },
+
+    { "crew": "teal-4", "start": { "tick": 5400 }, "goal": "goto", "target": { "x": 0, "y": 10500, "level": "dock" } },
+    { "crew": "teal-2", "start": { "tick": 5400 }, "goal": "pickup", "target": { "x": 0, "y": -4000, "level": "yard" } },
+    { "crew": "teal-2", "start": { "tick": 6600 }, "goal": "home", "target": { "x": 32000, "y": 0, "level": "yard" } },
+
+    { "crew": "amber-2", "start": { "tick": 8400 }, "goal": "use", "target": { "element": "wl-w" } },
+    { "crew": "teal-4", "start": { "tick": 8400 }, "goal": "goto", "target": { "x": 2400, "y": 3800, "level": "dock" } },
+    { "crew": "amber-4", "start": { "tick": 8400 }, "goal": "goto", "target": { "x": -13800, "y": 8000, "level": "yard" } },
+    { "crew": "amber-3", "start": { "tick": 8400 }, "goal": "escort", "target": { "crew": "amber-4" } },
+
+    { "crew": "amber-4", "start": { "tick": 11400 }, "goal": "use", "target": { "element": "bay-w-north-switch" } },
+    { "crew": "teal-3", "start": { "tick": 11400 }, "goal": "goto", "target": { "x": -16000, "y": 15000, "level": "yard" } },
+    { "crew": "amber-2", "start": { "tick": 12240 }, "goal": "home", "target": { "x": -32000, "y": 0, "level": "yard" } },
+
+    { "crew": "teal-4", "start": { "tick": 14400 }, "goal": "use", "target": { "element": "wl-w" } },
+    { "crew": "teal-2", "start": { "tick": 14400 }, "goal": "use", "target": { "element": "bay-e-south-switch" } },
+    { "crew": "amber-1", "start": { "tick": 15600 }, "goal": "pickup", "target": { "x": 0, "y": -4000, "level": "yard" } },
+    { "crew": "amber-1", "start": { "tick": 16500 }, "goal": "home", "target": { "x": -32000, "y": 0, "level": "yard" } }
+  ],
+  "beats": [
+    {
+      "id": "b1-twilight-glare-fail",
+      "window": [0, 2400],
+      "expect": { "kind": "illuminance", "element": "wl-w", "targetCrew": "teal-4", "glareRatingMax": 54 },
+      "basis": "pending",
+      "note": "Twilight ambient 450 lx keeps WL-W CIE GR below 55; awaits Dot D5 pointIlluminance."
+    },
+    {
+      "id": "b2-photo-eye-reversal",
+      "window": [2400, 5400],
+      "expect": { "kind": "event", "element": "bay-w-south", "textContains": "Safety reverse" },
+      "basis": "game rule",
+      "note": "Amber-1 flatbed trips bay-w-south 150/1200 mm photo-eye beam; leaves reverse to full open within 2.0 s."
+    },
+    {
+      "id": "b2-amber-score",
+      "window": [2400, 5400],
+      "expect": { "kind": "score", "team": "amber", "min": 1 },
+      "basis": "game rule",
+      "note": "Amber-1 threads the reversed bay door and scores 1-0."
+    },
+    {
+      "id": "b3-breaker-blackout",
+      "window": [5400, 8400],
+      "expect": { "kind": "state", "element": "lp-y", "breaker": "Y-BAY-W", "is": "open" },
+      "basis": "pending",
+      "note": "Teal-4 trips LP-Y normal circuits; 10 lx emergency floor and self-powered WL-W/E stay on (awaits D4+D5)."
+    },
+    {
+      "id": "b4-night-glare-washout",
+      "window": [8400, 11400],
+      "expect": { "kind": "illuminance", "element": "wl-w", "targetCrew": "teal-4", "glareRatingMin": 75 },
+      "basis": "pending",
+      "note": "At 20 lx night ambient the same WL-W tower hits CIE GR >= 75 and washes out teal-4 (awaits D5)."
+    },
+    {
+      "id": "b5-manual-hand-crank",
+      "window": [11400, 14400],
+      "expect": { "kind": "event", "crew": "amber-4", "textContains": "Manual chain" },
+      "basis": "game rule",
+      "note": "With bay-w-north motor unpowered, amber-4 hand-cranks at 0.09 m/s while teal-3 approaches via real north corridor (0,16700)."
+    },
+    {
+      "id": "b6-tower-switch-and-finish",
+      "window": [14400, 18000],
+      "expect": { "kind": "state", "element": "wl-w", "powered": false },
+      "basis": "pending",
+      "note": "Teal-4 exits via exterior panic door (awaits D6+D7) to kill self-powered WL-W at its on-tower switch (Ruling 1)."
+    }
+  ]
+}

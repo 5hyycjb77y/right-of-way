@@ -1,0 +1,1275 @@
+{
+  "status": "passed",
+  "contract": "Independent BIG-W evaluators vs canonical Dot D12 zones on the same immutable Works fixtures",
+  "summary": {
+    "comparisons": 56,
+    "agreements": 56,
+    "disagreements": 0
+  },
+  "expectedFailures": [],
+  "historicalSHA256": "5d2a21d0169911011e94cd293c8a807fdd00a6ce70c6b1f1522f10abb11f07be",
+  "observedBeforeFix": [
+    {
+      "id": "utility-square-endcap-corner",
+      "bigW": {
+        "allowed": true,
+        "reason": "Outside every located utility corridor"
+      },
+      "dotD12": {
+        "allowed": false,
+        "reason": "located utility corridor"
+      },
+      "compactAfter": {
+        "allowed": false,
+        "reason": "Machine digging is inside the 1.0 m utility corridor for r14-utility-water"
+      },
+      "after": {
+        "allowed": false,
+        "reason": "Machine digging is inside the 1.0 m utility corridor for r14-utility-water"
+      },
+      "evidence": {
+        "point": {
+          "x": 231800,
+          "y": 176800
+        },
+        "expectedAllowed": false
+      }
+    },
+    {
+      "id": "utility-missing-declared-locate-holds",
+      "bigW": {
+        "allowed": true,
+        "reason": "Outside every located utility corridor"
+      },
+      "dotD12": {
+        "allowed": false,
+        "reason": "unknown registry held: Error: Missing usable model box r14-utility-water"
+      },
+      "compactAfter": {
+        "allowed": false,
+        "reason": "Located utility registry is incomplete; digging held"
+      },
+      "after": {
+        "allowed": false,
+        "reason": "Located utility registry is incomplete; digging held"
+      },
+      "evidence": {
+        "missingPart": "r14-utility-water"
+      }
+    },
+    {
+      "id": "spoil-lip-1000",
+      "bigW": {
+        "allowed": true,
+        "reason": "Trench depth protection, spoil setback and barricade rules are satisfied"
+      },
+      "dotD12": {
+        "allowed": false
+      },
+      "compactAfter": {
+        "allowed": false,
+        "reason": "Spoil touches the closed 1.0 m lip band"
+      },
+      "after": {
+        "allowed": false,
+        "reason": "Spoil touches the closed 1.0 m lip band"
+      },
+      "evidence": {
+        "lipClearanceMm": 1000,
+        "d12Bands": 4
+      }
+    },
+    {
+      "id": "ladle-travel-boundary-3000",
+      "bigW": {
+        "allowed": true,
+        "reason": "Outside the 3.0 m ladle travel exclusion cylinder"
+      },
+      "dotD12": {
+        "allowed": false,
+        "reason": "Hold outside the moving load zone."
+      },
+      "compactAfter": {
+        "allowed": false,
+        "reason": "Point enters the 3.0 m travel load cylinder"
+      },
+      "after": {
+        "allowed": false,
+        "reason": "Point enters the 3.0 m travel load cylinder"
+      },
+      "evidence": {
+        "point": {
+          "x": 217000,
+          "y": 5000,
+          "z": 1000
+        },
+        "hook": {
+          "x": 214000,
+          "y": 5000,
+          "z": 11150
+        },
+        "runwayMm": [
+          {
+            "x": 196000,
+            "y": 5000
+          },
+          {
+            "x": 232000,
+            "y": 5000
+          }
+        ]
+      }
+    },
+    {
+      "id": "ladle-pour-boundary-6000",
+      "bigW": {
+        "allowed": true,
+        "reason": "Outside the 6.0 m ladle pour exclusion cylinder"
+      },
+      "dotD12": {
+        "allowed": false,
+        "reason": "Hold outside the moving load zone."
+      },
+      "compactAfter": {
+        "allowed": false,
+        "reason": "Point enters the 6.0 m pour load cylinder"
+      },
+      "after": {
+        "allowed": false,
+        "reason": "Point enters the 6.0 m pour load cylinder"
+      },
+      "evidence": {
+        "point": {
+          "x": 220000,
+          "y": 5000,
+          "z": 1000
+        },
+        "hook": {
+          "x": 214000,
+          "y": 5000,
+          "z": 11150
+        },
+        "runwayMm": [
+          {
+            "x": 196000,
+            "y": 5000
+          },
+          {
+            "x": 232000,
+            "y": 5000
+          }
+        ]
+      }
+    },
+    {
+      "id": "wet-route-boundary-10000",
+      "bigW": {
+        "allowed": true,
+        "reason": "Outside the 3.0 m ladle travel exclusion cylinder"
+      },
+      "dotD12": {
+        "allowed": false,
+        "reason": "Wet route lockout; hold the ladle."
+      },
+      "compactAfter": {
+        "allowed": false,
+        "reason": "Wet route creates the D12 10.0 m hook lockout"
+      },
+      "after": {
+        "allowed": false,
+        "reason": "Wet route creates the D12 10.0 m hook lockout"
+      },
+      "evidence": {
+        "waterMovedOnRoute": true,
+        "point": {
+          "x": 224000,
+          "y": 5000,
+          "z": 1000
+        },
+        "hook": {
+          "x": 214000,
+          "y": 5000,
+          "z": 11150
+        }
+      }
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "utility-midline",
+      "bigW": {
+        "allowed": false,
+        "reason": "Machine digging is inside the 1.0 m utility corridor for r14-utility-water"
+      },
+      "dotD12": {
+        "allowed": false,
+        "reason": "located utility corridor"
+      },
+      "agree": true,
+      "evidence": {
+        "point": {
+          "x": 222000,
+          "y": 176000
+        },
+        "expectedAllowed": false
+      }
+    },
+    {
+      "id": "utility-hand-daylight",
+      "bigW": {
+        "allowed": true,
+        "reason": "Hand daylighting only inside the 1.0 m utility corridor for r14-utility-water"
+      },
+      "dotD12": {
+        "allowed": true,
+        "reason": "located utility corridor"
+      },
+      "agree": true,
+      "evidence": {
+        "point": {
+          "x": 217000,
+          "y": 176000
+        },
+        "expectedAllowed": true
+      }
+    },
+    {
+      "id": "utility-width-boundary-1000",
+      "bigW": {
+        "allowed": false,
+        "reason": "Machine digging is inside the 1.0 m utility corridor for r14-utility-water"
+      },
+      "dotD12": {
+        "allowed": false,
+        "reason": "located utility corridor"
+      },
+      "agree": true,
+      "evidence": {
+        "point": {
+          "x": 222000,
+          "y": 177000
+        },
+        "expectedAllowed": false
+      }
+    },
+    {
+      "id": "utility-width-outside-1001",
+      "bigW": {
+        "allowed": true,
+        "reason": "Outside every located utility corridor"
+      },
+      "dotD12": {
+        "allowed": true,
+        "reason": "clear"
+      },
+      "agree": true,
+      "evidence": {
+        "point": {
+          "x": 222000,
+          "y": 177001
+        },
+        "expectedAllowed": true
+      }
+    },
+    {
+      "id": "utility-endcap-boundary-1000",
+      "bigW": {
+        "allowed": false,
+        "reason": "Machine digging is inside the 1.0 m utility corridor for r14-utility-water"
+      },
+      "dotD12": {
+        "allowed": false,
+        "reason": "located utility corridor"
+      },
+      "agree": true,
+      "evidence": {
+        "point": {
+          "x": 232000,
+          "y": 176000
+        },
+        "expectedAllowed": false
+      }
+    },
+    {
+      "id": "utility-endcap-outside-1001",
+      "bigW": {
+        "allowed": true,
+        "reason": "Outside every located utility corridor"
+      },
+      "dotD12": {
+        "allowed": true,
+        "reason": "clear"
+      },
+      "agree": true,
+      "evidence": {
+        "point": {
+          "x": 232001,
+          "y": 176000
+        },
+        "expectedAllowed": true
+      }
+    },
+    {
+      "id": "utility-square-endcap-corner",
+      "bigW": {
+        "allowed": false,
+        "reason": "Machine digging is inside the 1.0 m utility corridor for r14-utility-water"
+      },
+      "dotD12": {
+        "allowed": false,
+        "reason": "located utility corridor"
+      },
+      "agree": true,
+      "evidence": {
+        "point": {
+          "x": 231800,
+          "y": 176800
+        },
+        "expectedAllowed": false
+      }
+    },
+    {
+      "id": "utility-after-move",
+      "bigW": {
+        "allowed": false,
+        "reason": "Machine digging is inside the 1.0 m utility corridor for r14-utility-water"
+      },
+      "dotD12": {
+        "allowed": false,
+        "reason": "located utility corridor"
+      },
+      "agree": true,
+      "evidence": {
+        "movedPart": "r14-utility-water",
+        "point": {
+          "x": 222000,
+          "y": 181000
+        }
+      }
+    },
+    {
+      "id": "utility-old-position-clears",
+      "bigW": {
+        "allowed": true,
+        "reason": "Outside every located utility corridor"
+      },
+      "dotD12": {
+        "allowed": true,
+        "reason": "clear"
+      },
+      "agree": true,
+      "evidence": {
+        "movedPart": "r14-utility-water",
+        "point": {
+          "x": 222000,
+          "y": 176000
+        }
+      }
+    },
+    {
+      "id": "utility-missing-declared-locate-holds",
+      "bigW": {
+        "allowed": false,
+        "reason": "Located utility registry is incomplete; digging held"
+      },
+      "dotD12": {
+        "allowed": false,
+        "reason": "unknown registry held: Error: Missing usable model box r14-utility-water"
+      },
+      "agree": true,
+      "evidence": {
+        "missingPart": "r14-utility-water"
+      }
+    },
+    {
+      "id": "trench-1199-staged",
+      "bigW": {
+        "allowed": true,
+        "reason": "Trench depth protection, spoil setback and barricade rules are satisfied"
+      },
+      "dotD12": {
+        "allowed": true
+      },
+      "agree": true,
+      "evidence": {
+        "depthMm": 1199,
+        "placedBox": false,
+        "unsloped": true
+      }
+    },
+    {
+      "id": "trench-1200-staged",
+      "bigW": {
+        "allowed": false,
+        "reason": "A placed trench-box assembly must enclose the cut at depths of 1.2 m or more"
+      },
+      "dotD12": {
+        "allowed": false
+      },
+      "agree": true,
+      "evidence": {
+        "depthMm": 1200,
+        "placedBox": false,
+        "unsloped": true
+      }
+    },
+    {
+      "id": "trench-1200-protected",
+      "bigW": {
+        "allowed": true,
+        "reason": "Trench depth protection, spoil setback and barricade rules are satisfied"
+      },
+      "dotD12": {
+        "allowed": true
+      },
+      "agree": true,
+      "evidence": {
+        "depthMm": 1200,
+        "placedBox": true,
+        "unsloped": true
+      }
+    },
+    {
+      "id": "trench-2400-boundary",
+      "bigW": {
+        "allowed": true,
+        "reason": "Trench depth protection, spoil setback and barricade rules are satisfied"
+      },
+      "dotD12": {
+        "allowed": true
+      },
+      "agree": true,
+      "evidence": {
+        "depthMm": 2400,
+        "placedBox": true,
+        "unsloped": true
+      }
+    },
+    {
+      "id": "trench-2401-barricade-placed",
+      "bigW": {
+        "allowed": true,
+        "reason": "Trench depth protection, spoil setback and barricade rules are satisfied"
+      },
+      "dotD12": {
+        "allowed": true
+      },
+      "agree": true,
+      "evidence": {
+        "depthMm": 2401,
+        "placedBox": true,
+        "unsloped": true
+      }
+    },
+    {
+      "id": "trench-2401-sloped",
+      "bigW": {
+        "allowed": true,
+        "reason": "Trench depth protection, spoil setback and barricade rules are satisfied"
+      },
+      "dotD12": {
+        "allowed": true
+      },
+      "agree": true,
+      "evidence": {
+        "depthMm": 2401,
+        "placedBox": true,
+        "unsloped": false
+      }
+    },
+    {
+      "id": "trench-2401-one-barricade-rail-missing",
+      "bigW": {
+        "allowed": false,
+        "reason": "An unsloped cut deeper than 2.4 m needs a 1.1 m barricade"
+      },
+      "dotD12": {
+        "allowed": false
+      },
+      "agree": true,
+      "evidence": {
+        "missingRail": "r14-trench-rail-north"
+      }
+    },
+    {
+      "id": "trench-2401-barricade-1099",
+      "bigW": {
+        "allowed": false,
+        "reason": "An unsloped cut deeper than 2.4 m needs a 1.1 m barricade"
+      },
+      "dotD12": {
+        "allowed": false
+      },
+      "agree": true,
+      "evidence": {
+        "physicalRailHeightMm": 1099
+      }
+    },
+    {
+      "id": "trench-2401-barricade-1100",
+      "bigW": {
+        "allowed": true,
+        "reason": "Trench depth protection, spoil setback and barricade rules are satisfied"
+      },
+      "dotD12": {
+        "allowed": true
+      },
+      "agree": true,
+      "evidence": {
+        "physicalRailHeightMm": 1100
+      }
+    },
+    {
+      "id": "spoil-lip-999",
+      "bigW": {
+        "allowed": false,
+        "reason": "Spoil touches the closed 1.0 m lip band"
+      },
+      "dotD12": {
+        "allowed": false
+      },
+      "agree": true,
+      "evidence": {
+        "lipClearanceMm": 999,
+        "d12Bands": 4
+      }
+    },
+    {
+      "id": "spoil-lip-1000",
+      "bigW": {
+        "allowed": false,
+        "reason": "Spoil touches the closed 1.0 m lip band"
+      },
+      "dotD12": {
+        "allowed": false
+      },
+      "agree": true,
+      "evidence": {
+        "lipClearanceMm": 1000,
+        "d12Bands": 4
+      }
+    },
+    {
+      "id": "spoil-lip-1001",
+      "bigW": {
+        "allowed": true,
+        "reason": "Spoil is outside the 1.0 m trench-lip band"
+      },
+      "dotD12": {
+        "allowed": true
+      },
+      "agree": true,
+      "evidence": {
+        "lipClearanceMm": 1001,
+        "d12Bands": 4
+      }
+    },
+    {
+      "id": "pace-ruling-26-4.8m3",
+      "bigW": 21.599999999999998,
+      "dotD12": 21.599999999999998,
+      "agree": true,
+      "evidence": {
+        "sourcePaceSeconds": 86.39999999999999,
+        "matchLabel": "game rule · 4× compressed from sourced 18 s/m³",
+        "source": "Muse R14 ruling 23, modified by ruling 26"
+      }
+    },
+    {
+      "id": "ladle-travel-center",
+      "bigW": {
+        "allowed": false,
+        "reason": "Point enters the 3.0 m travel load cylinder"
+      },
+      "dotD12": {
+        "allowed": false,
+        "reason": "Hold outside the moving load zone."
+      },
+      "agree": true,
+      "evidence": {
+        "point": {
+          "x": 214000,
+          "y": 5000,
+          "z": 1000
+        },
+        "hook": {
+          "x": 214000,
+          "y": 5000,
+          "z": 11150
+        },
+        "runwayMm": [
+          {
+            "x": 196000,
+            "y": 5000
+          },
+          {
+            "x": 232000,
+            "y": 5000
+          }
+        ]
+      }
+    },
+    {
+      "id": "ladle-travel-boundary-3000",
+      "bigW": {
+        "allowed": false,
+        "reason": "Point enters the 3.0 m travel load cylinder"
+      },
+      "dotD12": {
+        "allowed": false,
+        "reason": "Hold outside the moving load zone."
+      },
+      "agree": true,
+      "evidence": {
+        "point": {
+          "x": 217000,
+          "y": 5000,
+          "z": 1000
+        },
+        "hook": {
+          "x": 214000,
+          "y": 5000,
+          "z": 11150
+        },
+        "runwayMm": [
+          {
+            "x": 196000,
+            "y": 5000
+          },
+          {
+            "x": 232000,
+            "y": 5000
+          }
+        ]
+      }
+    },
+    {
+      "id": "ladle-travel-outside-3001",
+      "bigW": {
+        "allowed": true,
+        "reason": "Point is outside the active ladle load cylinder"
+      },
+      "dotD12": {
+        "allowed": true,
+        "reason": "clear"
+      },
+      "agree": true,
+      "evidence": {
+        "point": {
+          "x": 217001,
+          "y": 5000,
+          "z": 1000
+        },
+        "hook": {
+          "x": 214000,
+          "y": 5000,
+          "z": 11150
+        },
+        "runwayMm": [
+          {
+            "x": 196000,
+            "y": 5000
+          },
+          {
+            "x": 232000,
+            "y": 5000
+          }
+        ]
+      }
+    },
+    {
+      "id": "ladle-pour-boundary-6000",
+      "bigW": {
+        "allowed": false,
+        "reason": "Point enters the 6.0 m pour load cylinder"
+      },
+      "dotD12": {
+        "allowed": false,
+        "reason": "Hold outside the moving load zone."
+      },
+      "agree": true,
+      "evidence": {
+        "point": {
+          "x": 220000,
+          "y": 5000,
+          "z": 1000
+        },
+        "hook": {
+          "x": 214000,
+          "y": 5000,
+          "z": 11150
+        },
+        "runwayMm": [
+          {
+            "x": 196000,
+            "y": 5000
+          },
+          {
+            "x": 232000,
+            "y": 5000
+          }
+        ]
+      }
+    },
+    {
+      "id": "ladle-pour-outside-6001",
+      "bigW": {
+        "allowed": true,
+        "reason": "Point is outside the active ladle load cylinder"
+      },
+      "dotD12": {
+        "allowed": true,
+        "reason": "clear"
+      },
+      "agree": true,
+      "evidence": {
+        "point": {
+          "x": 220001,
+          "y": 5000,
+          "z": 1000
+        },
+        "hook": {
+          "x": 214000,
+          "y": 5000,
+          "z": 11150
+        },
+        "runwayMm": [
+          {
+            "x": 196000,
+            "y": 5000
+          },
+          {
+            "x": 232000,
+            "y": 5000
+          }
+        ]
+      }
+    },
+    {
+      "id": "ladle-above-hook",
+      "bigW": {
+        "allowed": true,
+        "reason": "Point is outside the modeled ladle load height band"
+      },
+      "dotD12": {
+        "allowed": true,
+        "reason": "clear"
+      },
+      "agree": true,
+      "evidence": {
+        "point": {
+          "x": 214000,
+          "y": 5000,
+          "z": 11151
+        },
+        "hook": {
+          "x": 214000,
+          "y": 5000,
+          "z": 11150
+        },
+        "runwayMm": [
+          {
+            "x": 196000,
+            "y": 5000
+          },
+          {
+            "x": 232000,
+            "y": 5000
+          }
+        ]
+      }
+    },
+    {
+      "id": "wet-route-hook-zone",
+      "bigW": {
+        "allowed": false,
+        "reason": "Wet route creates the D12 10.0 m hook lockout"
+      },
+      "dotD12": {
+        "allowed": false,
+        "reason": "Wet route lockout; hold the ladle."
+      },
+      "agree": true,
+      "evidence": {
+        "waterMovedOnRoute": true,
+        "point": {
+          "x": 223999,
+          "y": 5000,
+          "z": 1000
+        },
+        "hook": {
+          "x": 214000,
+          "y": 5000,
+          "z": 11150
+        }
+      }
+    },
+    {
+      "id": "wet-route-boundary-10000",
+      "bigW": {
+        "allowed": false,
+        "reason": "Wet route creates the D12 10.0 m hook lockout"
+      },
+      "dotD12": {
+        "allowed": false,
+        "reason": "Wet route lockout; hold the ladle."
+      },
+      "agree": true,
+      "evidence": {
+        "waterMovedOnRoute": true,
+        "point": {
+          "x": 224000,
+          "y": 5000,
+          "z": 1000
+        },
+        "hook": {
+          "x": 214000,
+          "y": 5000,
+          "z": 11150
+        }
+      }
+    },
+    {
+      "id": "wet-route-outside-10001",
+      "bigW": {
+        "allowed": true,
+        "reason": "Point is outside the active ladle load cylinder"
+      },
+      "dotD12": {
+        "allowed": true,
+        "reason": "clear"
+      },
+      "agree": true,
+      "evidence": {
+        "waterMovedOnRoute": true,
+        "point": {
+          "x": 224001,
+          "y": 5000,
+          "z": 1000
+        },
+        "hook": {
+          "x": 214000,
+          "y": 5000,
+          "z": 11150
+        }
+      }
+    },
+    {
+      "id": "wet-route-dispatch-blocks",
+      "bigW": {
+        "allowed": false,
+        "reason": "Wet route lockout; ladle dispatch held"
+      },
+      "dotD12": {
+        "allowed": false
+      },
+      "agree": true,
+      "evidence": {
+        "waterMovedOnRoute": true,
+        "route": [
+          {
+            "x": 196000,
+            "y": 5000
+          },
+          {
+            "x": 232000,
+            "y": 5000
+          }
+        ]
+      }
+    },
+    {
+      "id": "wet-route-broom-clears-after-4s",
+      "bigW": {
+        "active": false,
+        "clearedBy": "4 s broom dry-sweep"
+      },
+      "dotD12": {
+        "activeWetZones": false
+      },
+      "agree": true,
+      "evidence": {
+        "timer": {
+          "active": false,
+          "remainingSeconds": 0,
+          "clearedBy": "4 s broom dry-sweep",
+          "basis": "game rule",
+          "source": "Mission ruling 27"
+        },
+        "basis": "game rule"
+      }
+    },
+    {
+      "id": "wet-route-evaporates-after-45s",
+      "bigW": {
+        "active": false,
+        "clearedBy": "45 s evaporation"
+      },
+      "dotD12": {
+        "activeWetZones": false
+      },
+      "agree": true,
+      "evidence": {
+        "timer": {
+          "active": false,
+          "remainingSeconds": 0,
+          "clearedBy": "45 s evaporation",
+          "basis": "game rule",
+          "source": "Mission ruling 27"
+        },
+        "basis": "game rule"
+      }
+    },
+    {
+      "id": "mixer-rear-boundary-unlatched",
+      "bigW": {
+        "allowed": false,
+        "reason": "Keep clear of the 5.0 m, 180° rear chute sweep while it is unlatched or slewing"
+      },
+      "dotD12": {
+        "allowed": false,
+        "reason": "Keep clear of unlatched or moving chute."
+      },
+      "agree": true,
+      "evidence": {
+        "state": "unlatched",
+        "point": {
+          "x": 217000,
+          "y": -135000
+        },
+        "headingDeg": 0
+      }
+    },
+    {
+      "id": "mixer-rear-boundary-slewing",
+      "bigW": {
+        "allowed": false,
+        "reason": "Keep clear of the 5.0 m, 180° rear chute sweep while it is unlatched or slewing"
+      },
+      "dotD12": {
+        "allowed": false,
+        "reason": "Keep clear of unlatched or moving chute."
+      },
+      "agree": true,
+      "evidence": {
+        "state": "slewing",
+        "point": {
+          "x": 217000,
+          "y": -135000
+        },
+        "headingDeg": 0
+      }
+    },
+    {
+      "id": "mixer-rear-boundary-latched",
+      "bigW": {
+        "allowed": true,
+        "reason": "Latched chute has no active rear sweep sector"
+      },
+      "dotD12": {
+        "allowed": true,
+        "reason": "clear"
+      },
+      "agree": true,
+      "evidence": {
+        "state": "latched",
+        "point": {
+          "x": 217000,
+          "y": -135000
+        },
+        "headingDeg": 0
+      }
+    },
+    {
+      "id": "mixer-rear-outside-5001",
+      "bigW": {
+        "allowed": true,
+        "reason": "Outside the 5.0 m, 180° rear chute sweep sector"
+      },
+      "dotD12": {
+        "allowed": true,
+        "reason": "clear"
+      },
+      "agree": true,
+      "evidence": {
+        "point": {
+          "x": 216999,
+          "y": -135000
+        },
+        "state": "unlatched"
+      }
+    },
+    {
+      "id": "mixer-front-plane",
+      "bigW": {
+        "allowed": true,
+        "reason": "Outside the 5.0 m, 180° rear chute sweep sector"
+      },
+      "dotD12": {
+        "allowed": true,
+        "reason": "clear"
+      },
+      "agree": true,
+      "evidence": {
+        "point": {
+          "x": 222001,
+          "y": -135000
+        },
+        "state": "unlatched"
+      }
+    },
+    {
+      "id": "mixer-rear-plane",
+      "bigW": {
+        "allowed": false,
+        "reason": "Keep clear of the 5.0 m, 180° rear chute sweep while it is unlatched or slewing"
+      },
+      "dotD12": {
+        "allowed": false,
+        "reason": "Keep clear of unlatched or moving chute."
+      },
+      "agree": true,
+      "evidence": {
+        "point": {
+          "x": 222000,
+          "y": -135000
+        },
+        "state": "unlatched"
+      }
+    },
+    {
+      "id": "mixer-rotated-rear-boundary",
+      "bigW": {
+        "allowed": false,
+        "reason": "Keep clear of the 5.0 m, 180° rear chute sweep while it is unlatched or slewing"
+      },
+      "dotD12": {
+        "allowed": false,
+        "reason": "Keep clear of unlatched or moving chute."
+      },
+      "agree": true,
+      "evidence": {
+        "point": {
+          "x": 222000,
+          "y": -140000
+        },
+        "headingDeg": 90
+      }
+    },
+    {
+      "id": "mixer-drive-latched",
+      "bigW": {
+        "allowed": true,
+        "reason": "Mixer chute is latched"
+      },
+      "dotD12": {
+        "allowed": true,
+        "reason": "Drive held until the modeled keeper is seated and chute is still."
+      },
+      "agree": true,
+      "evidence": {
+        "state": "latched"
+      }
+    },
+    {
+      "id": "mixer-drive-unlatched",
+      "bigW": {
+        "allowed": false,
+        "reason": "Mixer travel is interlocked while the chute is unlatched or slewing"
+      },
+      "dotD12": {
+        "allowed": false,
+        "reason": "Drive held until the modeled keeper is seated and chute is still."
+      },
+      "agree": true,
+      "evidence": {
+        "state": "unlatched"
+      }
+    },
+    {
+      "id": "mixer-drive-slewing",
+      "bigW": {
+        "allowed": false,
+        "reason": "Mixer travel is interlocked while the chute is unlatched or slewing"
+      },
+      "dotD12": {
+        "allowed": false,
+        "reason": "Drive held until the modeled keeper is seated and chute is still."
+      },
+      "agree": true,
+      "evidence": {
+        "state": "slewing"
+      }
+    },
+    {
+      "id": "mixer-stowing-free",
+      "bigW": {
+        "allowed": true,
+        "reason": "Stowing/latching is free; check its Moves sweep separately"
+      },
+      "dotD12": {
+        "allowed": true,
+        "reason": "clear"
+      },
+      "agree": true,
+      "evidence": {
+        "targetState": "latched",
+        "movesSweep": "separate certified contact check"
+      }
+    },
+    {
+      "id": "washout-initial",
+      "bigW": {
+        "allowed": true,
+        "reason": "Lined washout clears the nearest storm drain by 43196 mm"
+      },
+      "dotD12": {
+        "allowed": true,
+        "reason": "Washout held outside a modeled lined zone with the declared drain separation."
+      },
+      "agree": true,
+      "evidence": {
+        "mutation": "washout-initial"
+      }
+    },
+    {
+      "id": "washout-curb-touch-1mm",
+      "bigW": {
+        "allowed": true,
+        "reason": "Lined washout clears the nearest storm drain by 43196 mm"
+      },
+      "dotD12": {
+        "allowed": true,
+        "reason": "Washout held outside a modeled lined zone with the declared drain separation."
+      },
+      "agree": true,
+      "evidence": {
+        "mutation": "washout-curb-touch-1mm"
+      }
+    },
+    {
+      "id": "washout-curb-gap-2mm",
+      "bigW": {
+        "allowed": false,
+        "reason": "Washout requires a modeled floor and four continuous liner curbs"
+      },
+      "dotD12": {
+        "allowed": false,
+        "reason": "Washout held outside a modeled lined zone with the declared drain separation."
+      },
+      "agree": true,
+      "evidence": {
+        "mutation": "washout-curb-gap-2mm"
+      }
+    },
+    {
+      "id": "washout-water-contained-boundary",
+      "bigW": {
+        "allowed": true,
+        "reason": "Lined washout clears the nearest storm drain by 43196 mm"
+      },
+      "dotD12": {
+        "allowed": true,
+        "reason": "Washout held outside a modeled lined zone with the declared drain separation."
+      },
+      "agree": true,
+      "evidence": {
+        "mutation": "washout-water-contained-boundary"
+      }
+    },
+    {
+      "id": "washout-water-outside-1mm",
+      "bigW": {
+        "allowed": false,
+        "reason": "Washout water must remain inside its lined basin"
+      },
+      "dotD12": {
+        "allowed": false,
+        "reason": "Washout held outside a modeled lined zone with the declared drain separation."
+      },
+      "agree": true,
+      "evidence": {
+        "mutation": "washout-water-outside-1mm"
+      }
+    },
+    {
+      "id": "washout-curb-moved-250mm",
+      "bigW": {
+        "allowed": false,
+        "reason": "Washout requires a modeled floor and four continuous liner curbs"
+      },
+      "dotD12": {
+        "allowed": false,
+        "reason": "Washout held outside a modeled lined zone with the declared drain separation."
+      },
+      "agree": true,
+      "evidence": {
+        "mutation": "washout-curb-moved-250mm"
+      }
+    },
+    {
+      "id": "washout-curb-missing",
+      "bigW": {
+        "allowed": false,
+        "reason": "Washout requires a modeled floor and four continuous liner curbs"
+      },
+      "dotD12": {
+        "allowed": false,
+        "reason": "Washout held outside a modeled lined zone with the declared drain separation."
+      },
+      "agree": true,
+      "evidence": {
+        "mutation": "washout-curb-missing"
+      }
+    },
+    {
+      "id": "washout-drain-clearance-14999",
+      "bigW": {
+        "allowed": false,
+        "reason": "Lined washout is 14999 mm from the nearest storm drain; 15,000 mm is required"
+      },
+      "dotD12": {
+        "allowed": false,
+        "reason": "Washout held outside a modeled lined zone with the declared drain separation."
+      },
+      "agree": true,
+      "evidence": {
+        "nearestDrainEdgeClearanceMm": 14999,
+        "registeredDrainCount": 3
+      }
+    },
+    {
+      "id": "washout-drain-clearance-15000",
+      "bigW": {
+        "allowed": true,
+        "reason": "Lined washout clears the nearest storm drain by 15000 mm"
+      },
+      "dotD12": {
+        "allowed": true,
+        "reason": "Washout held outside a modeled lined zone with the declared drain separation."
+      },
+      "agree": true,
+      "evidence": {
+        "nearestDrainEdgeClearanceMm": 15000,
+        "registeredDrainCount": 3
+      }
+    },
+    {
+      "id": "washout-drain-clearance-15001",
+      "bigW": {
+        "allowed": true,
+        "reason": "Lined washout clears the nearest storm drain by 15001 mm"
+      },
+      "dotD12": {
+        "allowed": true,
+        "reason": "Washout held outside a modeled lined zone with the declared drain separation."
+      },
+      "agree": true,
+      "evidence": {
+        "nearestDrainEdgeClearanceMm": 15001,
+        "registeredDrainCount": 3
+      }
+    }
+  ],
+  "disagreements": []
+}

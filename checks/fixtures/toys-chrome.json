@@ -1,0 +1,1190 @@
+{
+  "product": "Chrome/159.0.8154.108",
+  "build": "1209a44e73a357fd3f0461077730f20cb934795d09cf808d1879a1005ca3dcf0",
+  "results": [
+    {
+      "count": 2,
+      "seed": 5308,
+      "baseline": {
+        "n": 120,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0,
+        "limit": 4,
+        "miss": 0
+      },
+      "availability": [
+        3,
+        2,
+        23,
+        45,
+        3,
+        43,
+        38,
+        39
+      ],
+      "events": [
+        [
+          120,
+          "call",
+          {
+            "id": "T01",
+            "n": 1,
+            "at": 120,
+            "due": 600,
+            "epoch": 0,
+            "far": false,
+            "who": "amber-1"
+          }
+        ],
+        [
+          120,
+          "withdrawn",
+          1
+        ],
+        [
+          120,
+          "call",
+          {
+            "id": "T04",
+            "n": 2,
+            "at": 120,
+            "due": 1620,
+            "epoch": 0,
+            "far": false,
+            "who": "amber-1"
+          }
+        ],
+        [
+          120,
+          "withdrawn",
+          2
+        ],
+        [
+          120,
+          "call",
+          {
+            "id": "T05",
+            "n": 3,
+            "at": 120,
+            "due": 690,
+            "epoch": 0,
+            "far": false,
+            "who": "amber-1"
+          }
+        ],
+        [
+          120,
+          "withdrawn",
+          3
+        ],
+        [
+          120,
+          "call",
+          {
+            "id": "T02",
+            "n": 4,
+            "at": 120,
+            "due": 600,
+            "epoch": 0,
+            "far": false,
+            "who": "amber-1"
+          }
+        ],
+        [
+          120,
+          "withdrawn",
+          4
+        ],
+        [
+          120,
+          "call",
+          {
+            "id": "T06",
+            "n": 5,
+            "at": 120,
+            "due": 420,
+            "epoch": 0,
+            "far": false,
+            "who": "teal-1"
+          }
+        ],
+        [
+          120,
+          "withdrawn",
+          5
+        ],
+        [
+          120,
+          "call",
+          {
+            "id": "T03",
+            "n": 6,
+            "at": 120,
+            "due": 600,
+            "epoch": 0,
+            "far": false,
+            "who": "teal-1"
+          }
+        ],
+        [
+          120,
+          "withdrawn",
+          6
+        ],
+        [
+          120,
+          "call",
+          {
+            "id": "T01",
+            "n": 7,
+            "at": 120,
+            "due": 600,
+            "epoch": 0,
+            "far": false,
+            "who": "amber-1"
+          }
+        ],
+        [
+          120,
+          "call",
+          {
+            "id": "T04",
+            "n": 8,
+            "at": 120,
+            "due": 1620,
+            "epoch": 1,
+            "far": false,
+            "who": "amber-1"
+          }
+        ],
+        [
+          120,
+          "call",
+          {
+            "id": "T05",
+            "n": 9,
+            "at": 120,
+            "due": 690,
+            "epoch": 2,
+            "far": false,
+            "who": "amber-1"
+          }
+        ],
+        [
+          120,
+          "call",
+          {
+            "id": "T02",
+            "n": 10,
+            "at": 120,
+            "due": 600,
+            "epoch": 3,
+            "far": false,
+            "who": "amber-1"
+          }
+        ],
+        [
+          120,
+          "withdrawn",
+          10
+        ],
+        [
+          120,
+          "call",
+          {
+            "id": "T02",
+            "n": 11,
+            "at": 120,
+            "due": 600,
+            "epoch": 3,
+            "far": false,
+            "who": "amber-1"
+          }
+        ],
+        [
+          123,
+          "rejected",
+          10
+        ],
+        [
+          123,
+          "rejected",
+          7
+        ],
+        [
+          123,
+          "rejected",
+          7
+        ],
+        [
+          123,
+          "ready",
+          7,
+          "5d4cf1bfd164b567c8276ad96a71a460f62b4a8249e7e9e19b84d17eca9cd257"
+        ],
+        [
+          600,
+          "arm",
+          7,
+          0
+        ],
+        [
+          644,
+          "power",
+          false,
+          true,
+          false
+        ],
+        [
+          663,
+          "power",
+          true,
+          true,
+          false
+        ],
+        [
+          678,
+          "brake",
+          true,
+          false,
+          false
+        ],
+        [
+          933,
+          "release",
+          7,
+          104,
+          "5d4cf1bfd164b567c8276ad96a71a460f62b4a8249e7e9e19b84d17eca9cd257",
+          "open",
+          230,
+          0
+        ],
+        [
+          935,
+          "ready",
+          8,
+          "b9450ad0dde456eb8dcafc3bbf56d91c634446478273db45a2d73766dbe7be88"
+        ],
+        [
+          935,
+          "reserve",
+          true,
+          false,
+          true
+        ],
+        [
+          1621,
+          "reserve",
+          true,
+          false,
+          false
+        ],
+        [
+          1622,
+          "arm",
+          8,
+          1
+        ],
+        [
+          1797,
+          "release",
+          8,
+          135,
+          "b9450ad0dde456eb8dcafc3bbf56d91c634446478273db45a2d73766dbe7be88",
+          "open",
+          230,
+          0
+        ],
+        [
+          1820,
+          "ready",
+          9,
+          "1c897a218b70444bdb738e458d14f8671a3276c40bb1a798a9d881b0989bbbc6"
+        ],
+        [
+          1821,
+          "arm",
+          9,
+          2
+        ],
+        [
+          4869,
+          "release",
+          9,
+          1474,
+          "1c897a218b70444bdb738e458d14f8671a3276c40bb1a798a9d881b0989bbbc6",
+          "open",
+          230,
+          0
+        ],
+        [
+          4914,
+          "ready",
+          11,
+          "af26530d43b9e703830a855cc8a5881ddc51eca426849b35d2baa3ba3c3bc05c"
+        ],
+        [
+          4915,
+          "arm",
+          11,
+          3
+        ],
+        [
+          5698,
+          "release",
+          11,
+          1574,
+          "af26530d43b9e703830a855cc8a5881ddc51eca426849b35d2baa3ba3c3bc05c",
+          "open",
+          230,
+          0
+        ],
+        [
+          5698,
+          "call",
+          {
+            "id": "T06",
+            "n": 12,
+            "at": 5698,
+            "due": 5998,
+            "epoch": 4,
+            "far": false,
+            "who": "teal-1"
+          }
+        ],
+        [
+          5701,
+          "ready",
+          12,
+          "e306873d434f2598f7a1f85f73f40048bec7b2b6572716e547c83821a698be5b"
+        ],
+        [
+          5998,
+          "arm",
+          12,
+          4
+        ],
+        [
+          6181,
+          "release",
+          12,
+          1608,
+          "e306873d434f2598f7a1f85f73f40048bec7b2b6572716e547c83821a698be5b",
+          "open",
+          230,
+          0
+        ],
+        [
+          6181,
+          "call",
+          {
+            "id": "T03",
+            "n": 13,
+            "at": 6181,
+            "due": 6661,
+            "epoch": 5,
+            "far": false,
+            "who": "teal-1"
+          }
+        ],
+        [
+          6224,
+          "ready",
+          13,
+          "ebfc6ae753e9290b5343ea50e078105f79aa2fc9c56f78ee15b03fd5dbdc8801"
+        ],
+        [
+          6665,
+          "arm",
+          13,
+          5
+        ],
+        [
+          6665,
+          "release",
+          13,
+          1609,
+          "ebfc6ae753e9290b5343ea50e078105f79aa2fc9c56f78ee15b03fd5dbdc8801",
+          "cut",
+          810,
+          0
+        ],
+        [
+          6665,
+          "call",
+          {
+            "id": "T03",
+            "n": 14,
+            "at": 6665,
+            "due": 7145,
+            "epoch": 6,
+            "far": false,
+            "who": "teal-1"
+          }
+        ],
+        [
+          6665,
+          "dispatch",
+          "HOLD",
+          {
+            "from": "zone-forge",
+            "to": "zone-dig",
+            "lengthM": 810,
+            "pathM": [
+              [
+                190,
+                10
+              ],
+              [
+                145,
+                10
+              ],
+              [
+                -145,
+                10
+              ],
+              [
+                -145,
+                150
+              ],
+              [
+                0,
+                150
+              ],
+              [
+                145,
+                150
+              ],
+              [
+                190,
+                150
+              ]
+            ],
+            "route": [
+              "lane-forge-spur",
+              "lane-north-bridge",
+              "lane-ring",
+              "lane-ring",
+              "lane-ring",
+              "lane-dig-spur"
+            ]
+          },
+          0
+        ],
+        [
+          6703,
+          "ready",
+          14,
+          "78f784070b6962b0f71adc0e567602e7c59602cddabe3ee1c4fa522626a6a7e6"
+        ],
+        [
+          7149,
+          "arm",
+          14,
+          6
+        ],
+        [
+          7149,
+          "release",
+          14,
+          1610,
+          "78f784070b6962b0f71adc0e567602e7c59602cddabe3ee1c4fa522626a6a7e6",
+          "boxed",
+          810,
+          0
+        ],
+        [
+          7149,
+          "call",
+          {
+            "id": "T03",
+            "n": 15,
+            "at": 7149,
+            "due": 7629,
+            "epoch": 7,
+            "far": false,
+            "who": "teal-1"
+          }
+        ],
+        [
+          7188,
+          "ready",
+          15,
+          "b45ac17a8086747060e401437ab8bd08005c1d43a6d12b4b8fdc1ca7168a58c8"
+        ],
+        [
+          7633,
+          "arm",
+          15,
+          7
+        ],
+        [
+          7633,
+          "release",
+          15,
+          1611,
+          "b45ac17a8086747060e401437ab8bd08005c1d43a6d12b4b8fdc1ca7168a58c8",
+          "open",
+          230,
+          2
+        ]
+      ],
+      "hash": "c7a474254ca08a7ca40461c44b81f9a8d7e30bbe5a51e37f5e70736d735a6644",
+      "ticks": 7633,
+      "high": 1,
+      "nativeOnTick": 0,
+      "peak": 4,
+      "stale": 3,
+      "held": 2049,
+      "motions": 1611,
+      "prep": {
+        "n": 8,
+        "p50": 375.5,
+        "p95": 740.8000000119209,
+        "p99": 740.8000000119209,
+        "max": 740.8000000119209,
+        "limit": 3000,
+        "miss": 0
+      },
+      "accept": {
+        "n": 8,
+        "p50": 0.10000002384185791,
+        "p95": 8.800000011920929,
+        "p99": 8.800000011920929,
+        "max": 8.800000011920929,
+        "limit": 0.25,
+        "miss": 3
+      },
+      "workerSteps": {
+        "n": 4493,
+        "p50": 0,
+        "p95": 0.5,
+        "p99": 7.400000035762787,
+        "max": 61.799999952316284,
+        "limit": 0.65,
+        "miss": 130
+      },
+      "cold": {
+        "n": 120,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0.10000002384185791,
+        "limit": 4,
+        "miss": 0
+      },
+      "warm": {
+        "n": 7393,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0.10000002384185791,
+        "limit": 4,
+        "miss": 0
+      },
+      "swap": {
+        "n": 1611,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0.10000002384185791,
+        "limit": 0.25,
+        "miss": 0
+      }
+    },
+    {
+      "count": 8,
+      "seed": 5319,
+      "baseline": {
+        "n": 120,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0.09999996423721313,
+        "limit": 4,
+        "miss": 0
+      },
+      "availability": [
+        3,
+        3,
+        22,
+        47,
+        4,
+        54,
+        45,
+        43
+      ],
+      "events": [
+        [
+          120,
+          "call",
+          {
+            "id": "T01",
+            "n": 1,
+            "at": 120,
+            "due": 600,
+            "epoch": 0,
+            "far": false,
+            "who": "amber-1"
+          }
+        ],
+        [
+          120,
+          "withdrawn",
+          1
+        ],
+        [
+          120,
+          "call",
+          {
+            "id": "T04",
+            "n": 2,
+            "at": 120,
+            "due": 1620,
+            "epoch": 0,
+            "far": false,
+            "who": "amber-1"
+          }
+        ],
+        [
+          120,
+          "withdrawn",
+          2
+        ],
+        [
+          120,
+          "call",
+          {
+            "id": "T05",
+            "n": 3,
+            "at": 120,
+            "due": 690,
+            "epoch": 0,
+            "far": false,
+            "who": "amber-1"
+          }
+        ],
+        [
+          120,
+          "withdrawn",
+          3
+        ],
+        [
+          120,
+          "call",
+          {
+            "id": "T02",
+            "n": 4,
+            "at": 120,
+            "due": 600,
+            "epoch": 0,
+            "far": false,
+            "who": "amber-1"
+          }
+        ],
+        [
+          120,
+          "withdrawn",
+          4
+        ],
+        [
+          120,
+          "call",
+          {
+            "id": "T06",
+            "n": 5,
+            "at": 120,
+            "due": 420,
+            "epoch": 0,
+            "far": false,
+            "who": "amber-2"
+          }
+        ],
+        [
+          120,
+          "withdrawn",
+          5
+        ],
+        [
+          120,
+          "call",
+          {
+            "id": "T03",
+            "n": 6,
+            "at": 120,
+            "due": 600,
+            "epoch": 0,
+            "far": false,
+            "who": "amber-2"
+          }
+        ],
+        [
+          120,
+          "withdrawn",
+          6
+        ],
+        [
+          120,
+          "call",
+          {
+            "id": "T01",
+            "n": 7,
+            "at": 120,
+            "due": 600,
+            "epoch": 0,
+            "far": false,
+            "who": "amber-1"
+          }
+        ],
+        [
+          120,
+          "call",
+          {
+            "id": "T04",
+            "n": 8,
+            "at": 120,
+            "due": 1620,
+            "epoch": 1,
+            "far": false,
+            "who": "amber-1"
+          }
+        ],
+        [
+          120,
+          "call",
+          {
+            "id": "T05",
+            "n": 9,
+            "at": 120,
+            "due": 690,
+            "epoch": 2,
+            "far": false,
+            "who": "amber-1"
+          }
+        ],
+        [
+          120,
+          "call",
+          {
+            "id": "T02",
+            "n": 10,
+            "at": 120,
+            "due": 600,
+            "epoch": 3,
+            "far": false,
+            "who": "amber-1"
+          }
+        ],
+        [
+          120,
+          "withdrawn",
+          10
+        ],
+        [
+          120,
+          "call",
+          {
+            "id": "T02",
+            "n": 11,
+            "at": 120,
+            "due": 600,
+            "epoch": 3,
+            "far": false,
+            "who": "amber-1"
+          }
+        ],
+        [
+          123,
+          "rejected",
+          10
+        ],
+        [
+          123,
+          "rejected",
+          7
+        ],
+        [
+          123,
+          "rejected",
+          7
+        ],
+        [
+          123,
+          "ready",
+          7,
+          "5d4cf1bfd164b567c8276ad96a71a460f62b4a8249e7e9e19b84d17eca9cd257"
+        ],
+        [
+          600,
+          "arm",
+          7,
+          0
+        ],
+        [
+          644,
+          "power",
+          false,
+          true,
+          false
+        ],
+        [
+          663,
+          "power",
+          true,
+          true,
+          false
+        ],
+        [
+          678,
+          "brake",
+          true,
+          false,
+          false
+        ],
+        [
+          933,
+          "release",
+          7,
+          104,
+          "5d4cf1bfd164b567c8276ad96a71a460f62b4a8249e7e9e19b84d17eca9cd257",
+          "open",
+          230,
+          0
+        ],
+        [
+          936,
+          "ready",
+          8,
+          "fda3d46e7fbde6e62e07c0fe34c5646c62955c634d4e5d9071bbd4e24ef6729b"
+        ],
+        [
+          936,
+          "reserve",
+          true,
+          false,
+          true
+        ],
+        [
+          1621,
+          "reserve",
+          true,
+          false,
+          false
+        ],
+        [
+          1622,
+          "arm",
+          8,
+          1
+        ],
+        [
+          1797,
+          "release",
+          8,
+          135,
+          "fda3d46e7fbde6e62e07c0fe34c5646c62955c634d4e5d9071bbd4e24ef6729b",
+          "open",
+          230,
+          0
+        ],
+        [
+          1819,
+          "ready",
+          9,
+          "1c897a218b70444bdb738e458d14f8671a3276c40bb1a798a9d881b0989bbbc6"
+        ],
+        [
+          1820,
+          "arm",
+          9,
+          2
+        ],
+        [
+          4868,
+          "release",
+          9,
+          1474,
+          "1c897a218b70444bdb738e458d14f8671a3276c40bb1a798a9d881b0989bbbc6",
+          "open",
+          230,
+          0
+        ],
+        [
+          4915,
+          "ready",
+          11,
+          "6d7411c5ca4a6d470a9b42def8b29f40c6ec5ad7b5b1a36b5c1fe39f56265299"
+        ],
+        [
+          4916,
+          "arm",
+          11,
+          3
+        ],
+        [
+          5699,
+          "release",
+          11,
+          1574,
+          "6d7411c5ca4a6d470a9b42def8b29f40c6ec5ad7b5b1a36b5c1fe39f56265299",
+          "open",
+          230,
+          0
+        ],
+        [
+          5699,
+          "call",
+          {
+            "id": "T06",
+            "n": 12,
+            "at": 5699,
+            "due": 5999,
+            "epoch": 4,
+            "far": false,
+            "who": "amber-2"
+          }
+        ],
+        [
+          5703,
+          "ready",
+          12,
+          "67c81d20f801586cd6d5d0baae0d0cec6d4331fdcc08c8a93d06857b810ded0a"
+        ],
+        [
+          5999,
+          "arm",
+          12,
+          4
+        ],
+        [
+          6182,
+          "release",
+          12,
+          1608,
+          "67c81d20f801586cd6d5d0baae0d0cec6d4331fdcc08c8a93d06857b810ded0a",
+          "open",
+          230,
+          0
+        ],
+        [
+          6182,
+          "call",
+          {
+            "id": "T03",
+            "n": 13,
+            "at": 6182,
+            "due": 6662,
+            "epoch": 5,
+            "far": false,
+            "who": "amber-2"
+          }
+        ],
+        [
+          6236,
+          "ready",
+          13,
+          "ebfc6ae753e9290b5343ea50e078105f79aa2fc9c56f78ee15b03fd5dbdc8801"
+        ],
+        [
+          6666,
+          "arm",
+          13,
+          5
+        ],
+        [
+          6666,
+          "release",
+          13,
+          1609,
+          "ebfc6ae753e9290b5343ea50e078105f79aa2fc9c56f78ee15b03fd5dbdc8801",
+          "cut",
+          810,
+          0
+        ],
+        [
+          6666,
+          "call",
+          {
+            "id": "T03",
+            "n": 14,
+            "at": 6666,
+            "due": 7146,
+            "epoch": 6,
+            "far": false,
+            "who": "amber-2"
+          }
+        ],
+        [
+          6666,
+          "dispatch",
+          "HOLD",
+          {
+            "from": "zone-forge",
+            "to": "zone-dig",
+            "lengthM": 810,
+            "pathM": [
+              [
+                190,
+                10
+              ],
+              [
+                145,
+                10
+              ],
+              [
+                -145,
+                10
+              ],
+              [
+                -145,
+                150
+              ],
+              [
+                0,
+                150
+              ],
+              [
+                145,
+                150
+              ],
+              [
+                190,
+                150
+              ]
+            ],
+            "route": [
+              "lane-forge-spur",
+              "lane-north-bridge",
+              "lane-ring",
+              "lane-ring",
+              "lane-ring",
+              "lane-dig-spur"
+            ]
+          },
+          0
+        ],
+        [
+          6711,
+          "ready",
+          14,
+          "78f784070b6962b0f71adc0e567602e7c59602cddabe3ee1c4fa522626a6a7e6"
+        ],
+        [
+          7150,
+          "arm",
+          14,
+          6
+        ],
+        [
+          7150,
+          "release",
+          14,
+          1610,
+          "78f784070b6962b0f71adc0e567602e7c59602cddabe3ee1c4fa522626a6a7e6",
+          "boxed",
+          810,
+          0
+        ],
+        [
+          7150,
+          "call",
+          {
+            "id": "T03",
+            "n": 15,
+            "at": 7150,
+            "due": 7630,
+            "epoch": 7,
+            "far": false,
+            "who": "amber-2"
+          }
+        ],
+        [
+          7193,
+          "ready",
+          15,
+          "b45ac17a8086747060e401437ab8bd08005c1d43a6d12b4b8fdc1ca7168a58c8"
+        ],
+        [
+          7634,
+          "arm",
+          15,
+          7
+        ],
+        [
+          7634,
+          "release",
+          15,
+          1611,
+          "b45ac17a8086747060e401437ab8bd08005c1d43a6d12b4b8fdc1ca7168a58c8",
+          "open",
+          230,
+          2
+        ]
+      ],
+      "hash": "7de24139d0ddce09ad1db157d6da1b00f7d9bc7030fc5777053e4f089d45c134",
+      "ticks": 7634,
+      "high": 1,
+      "nativeOnTick": 0,
+      "peak": 4,
+      "stale": 3,
+      "held": 2026,
+      "motions": 1611,
+      "prep": {
+        "n": 8,
+        "p50": 362,
+        "p95": 889.5999999642372,
+        "p99": 889.5999999642372,
+        "max": 889.5999999642372,
+        "limit": 3000,
+        "miss": 0
+      },
+      "accept": {
+        "n": 8,
+        "p50": 0,
+        "p95": 8.199999988079071,
+        "p99": 8.199999988079071,
+        "max": 8.199999988079071,
+        "limit": 0.25,
+        "miss": 3
+      },
+      "workerSteps": {
+        "n": 4493,
+        "p50": 0,
+        "p95": 0.5,
+        "p99": 7.600000023841858,
+        "max": 62,
+        "limit": 0.65,
+        "miss": 176
+      },
+      "cold": {
+        "n": 120,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0,
+        "limit": 4,
+        "miss": 0
+      },
+      "warm": {
+        "n": 7394,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0.10000002384185791,
+        "limit": 4,
+        "miss": 0
+      },
+      "swap": {
+        "n": 1611,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0.10000002384185791,
+        "limit": 0.25,
+        "miss": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,184 @@
+{
+  "format": "row-match/1",
+  "seed": 5308,
+  "map": "CROSSDOCK-8",
+  "crews": [
+    {
+      "id": "amber-1",
+      "team": "amber",
+      "machine": "flatbed",
+      "attachments": { "beacon": "bar", "rack": "none", "guard": "none" },
+      "spawn": { "x": -34000, "y": -6000, "headingDeg": 0, "level": "yard" }
+    },
+    {
+      "id": "amber-2",
+      "team": "amber",
+      "machine": "telehandler",
+      "attachments": { "beacon": "standard", "rack": "none", "guard": "none", "boom": "low", "bucket": "standard" },
+      "spawn": { "x": -34000, "y": -12000, "headingDeg": 0, "level": "yard" }
+    },
+    {
+      "id": "amber-3",
+      "team": "amber",
+      "machine": "broom",
+      "attachments": { "beacon": "standard", "rack": "none", "guard": "none", "brush": "narrow" },
+      "spawn": { "x": -34000, "y": -18500, "headingDeg": 0, "level": "yard" }
+    },
+    {
+      "id": "amber-4",
+      "team": "amber",
+      "machine": "walker",
+      "attachments": {},
+      "spawn": { "x": -10400, "y": 4400, "headingDeg": 0, "level": "yard" }
+    },
+    {
+      "id": "teal-1",
+      "team": "teal",
+      "machine": "tender",
+      "attachments": { "beacon": "bar", "rack": "none", "guard": "rail" },
+      "spawn": { "x": 33000, "y": -18000, "headingDeg": 180, "level": "yard" }
+    },
+    {
+      "id": "teal-2",
+      "team": "teal",
+      "machine": "broom",
+      "attachments": { "beacon": "standard", "rack": "none", "guard": "none", "brush": "narrow" },
+      "spawn": { "x": 33500, "y": -10000, "headingDeg": 180, "level": "yard" }
+    },
+    {
+      "id": "teal-3",
+      "team": "teal",
+      "machine": "reach",
+      "attachments": { "beacon": "standard", "rack": "none", "guard": "none", "mast": "lowered" },
+      "spawn": { "x": 33500, "y": 2000, "headingDeg": 180, "level": "yard" }
+    },
+    {
+      "id": "teal-4",
+      "team": "teal",
+      "machine": "walker",
+      "attachments": {},
+      "spawn": { "x": 10400, "y": 4400, "headingDeg": 180, "level": "yard" }
+    }
+  ],
+  "intents": [
+    { "crew": "amber-4", "start": { "tick": 0 }, "goal": "goto", "target": { "x": -7500, "y": 6700, "level": "dock" } },
+    { "crew": "teal-4", "start": { "tick": 0 }, "goal": "goto", "target": { "x": 3000, "y": 6700, "level": "dock" } },
+    { "crew": "amber-1", "start": { "tick": 0 }, "goal": "pickup", "target": { "x": 0, "y": -4000, "level": "yard" } },
+    { "crew": "amber-2", "start": { "tick": 0 }, "goal": "goto", "target": { "x": -8000, "y": -18000, "level": "yard" } },
+    { "crew": "amber-3", "start": { "tick": 0 }, "goal": "goto", "target": { "x": -16000, "y": -8000, "level": "yard" } },
+    { "crew": "teal-1", "start": { "tick": 0 }, "goal": "goto", "target": { "x": 14000, "y": -18000, "level": "yard" } },
+    { "crew": "teal-2", "start": { "tick": 0 }, "goal": "goto", "target": { "x": 16000, "y": -8000, "level": "yard" } },
+    { "crew": "teal-3", "start": { "tick": 0 }, "goal": "goto", "target": { "x": 14000, "y": 15000, "level": "yard" } },
+
+    { "crew": "amber-1", "start": { "after": "b1-pickup" }, "goal": "home", "target": { "x": -32000, "y": 0, "level": "yard" } },
+    { "crew": "amber-3", "start": { "tick": 1500 }, "goal": "use", "target": { "element": "bay-w-south-switch" } },
+    { "crew": "amber-3", "start": { "tick": 2700 }, "goal": "use", "target": { "element": "wl-w" } },
+    { "crew": "amber-2", "start": { "tick": 2700 }, "goal": "pickup", "target": { "x": 0, "y": -4000, "level": "yard" } },
+
+    { "crew": "teal-1", "start": { "tick": 4320 }, "goal": "goto", "target": { "x": 4000, "y": -18000, "level": "yard" } },
+    { "crew": "amber-2", "start": { "tick": 4500 }, "goal": "goto", "target": { "x": 0, "y": -18000, "level": "yard" } },
+    { "crew": "teal-2", "start": { "tick": 6000 }, "goal": "use", "target": { "element": "bay-w-south-switch" } },
+    { "crew": "amber-1", "start": { "tick": 6120 }, "goal": "goto", "target": { "x": -16000, "y": -6000, "level": "yard" } },
+
+    { "crew": "teal-2", "start": { "tick": 7800 }, "goal": "goto", "target": { "x": 16000, "y": 2000, "level": "yard" } },
+    { "crew": "teal-4", "start": { "tick": 7800 }, "goal": "goto", "target": { "x": 0, "y": 10500, "level": "dock" } },
+    { "crew": "amber-4", "start": { "tick": 9480 }, "goal": "goto", "target": { "x": -7500, "y": 6700, "level": "dock" } },
+    { "crew": "teal-4", "start": { "tick": 9480 }, "goal": "goto", "target": { "x": 7500, "y": 6700, "level": "dock" } },
+
+    { "crew": "teal-3", "start": { "tick": 9480 }, "goal": "goto", "target": { "x": 0, "y": 16700, "level": "yard" } },
+    { "crew": "amber-1", "start": { "tick": 11100 }, "goal": "chase", "target": { "crew": "teal-3" } },
+    { "crew": "amber-3", "start": { "tick": 11100 }, "goal": "escort", "target": { "crew": "amber-1" } },
+    { "crew": "teal-1", "start": { "tick": 12720 }, "goal": "goto", "target": { "x": 8000, "y": -18000, "level": "yard" } },
+
+    { "crew": "amber-2", "start": { "tick": 14280 }, "goal": "hold", "target": { "x": -4000, "y": -8000, "level": "yard" } },
+    { "crew": "teal-2", "start": { "tick": 15900 }, "goal": "pickup", "target": { "x": 0, "y": -4000, "level": "yard" } },
+    { "crew": "teal-2", "start": { "after": "b10-teal-pickup" }, "goal": "home", "target": { "x": 32000, "y": 0, "level": "yard" } },
+    { "crew": "amber-1", "start": { "tick": 16500 }, "goal": "chase", "target": { "crew": "teal-2" } }
+  ],
+  "beats": [
+    {
+      "id": "b1-two-pane-shot",
+      "window": [0, 1200],
+      "expect": { "kind": "event", "crew": "teal-4", "textContains": "Through glass (61 %)", "transmittanceMin": 0.5 },
+      "basis": "certified",
+      "note": "Real 2-pane sightline across office-w + partition/third-pane (T=0.6084 >= 0.5) tags amber-4."
+    },
+    {
+      "id": "b1-pickup",
+      "window": [0, 1200],
+      "expect": { "kind": "event", "crew": "amber-1", "textContains": "picked up the Beacon" },
+      "basis": "game rule",
+      "note": "Amber flatbed holds <1.5 m/s in the central ring for 0.7 s to claim the Beacon."
+    },
+    {
+      "id": "b2-amber-score",
+      "window": [1200, 2700],
+      "expect": { "kind": "score", "team": "amber", "min": 1 },
+      "basis": "game rule",
+      "note": "Amber-1 returns to Amber pad (-32000, 0) for 1-0."
+    },
+    {
+      "id": "b3-tower-pending",
+      "window": [2700, 4320],
+      "expect": { "kind": "illuminance", "element": "wl-w", "targetCrew": "teal-4", "glareRatingMin": 75 },
+      "basis": "pending",
+      "note": "Self-powered tower WL-W wash-out waits for Dot D5 pointIlluminance + CIE GR rule."
+    },
+    {
+      "id": "b4-rack-block",
+      "window": [4320, 14280],
+      "expect": { "kind": "verdict", "crew": "teal-1", "against": "row-low-bridge-pipe-rack-east", "is": "Blocked" },
+      "basis": "certified",
+      "note": "Tender body z=[450,3600] + 200 mm beacon bar = 3800 mm meets 3600 mm east pipe rack (closed z-overlap)."
+    },
+    {
+      "id": "b4-telehandler-clear",
+      "window": [4320, 6000],
+      "expect": { "kind": "verdict", "crew": "amber-2", "against": "row-low-bridge-pipe-rack", "is": "Clear" },
+      "basis": "certified",
+      "note": "Telehandler with boom low (2530 mm) clears 3600 mm pipe rack on flat Low Bridge pad."
+    },
+    {
+      "id": "b5-door-photo-eye",
+      "window": [6000, 7800],
+      "expect": { "kind": "event", "element": "bay-w-south", "textContains": "Safety reverse" },
+      "basis": "game rule",
+      "note": "Amber-1 breaks bay-w-south 150/1200 mm photo-eye beam; UL 325 reversal opens leaves within 2 s (never pins)."
+    },
+    {
+      "id": "b6-narrow-broom-bay",
+      "window": [7800, 9480],
+      "expect": { "kind": "verdict", "crew": "teal-2", "against": "bay-e-south", "is": "Clear" },
+      "basis": "certified",
+      "note": "R2 broom with narrow 3800 mm brush (spec.ts:131-132) checked against real folded four-fold leaves."
+    },
+    {
+      "id": "b7-breaker-pending",
+      "window": [7800, 11100],
+      "expect": { "kind": "state", "element": "lp-y", "breaker": "Y-BAY-W", "is": "open" },
+      "basis": "pending",
+      "note": "Electrical room breaker trip + emergency 10 lx fallback wait for Dot D4 and D5."
+    },
+    {
+      "id": "b8-three-pane-stop",
+      "window": [9480, 11100],
+      "expect": { "kind": "event", "crew": "amber-4", "transmittanceMax": 0.49 },
+      "basis": "certified",
+      "note": "West exterior (-7500,6700) to east exterior (7500,6700) crosses office-w + partition + office-e (T=0.4746 < 0.50)."
+    },
+    {
+      "id": "b9-north-corridor-reach",
+      "window": [11100, 14280],
+      "expect": { "kind": "reaches", "crew": "teal-3", "target": { "x": 0, "y": 16700, "level": "yard" }, "withinMm": 2500 },
+      "basis": "certified",
+      "note": "Reach stacker traverses the real 5840 mm north corridor between foundation (y=14100) and guardrail (y=19940)."
+    },
+    {
+      "id": "b10-teal-pickup",
+      "window": [15900, 17500],
+      "expect": { "kind": "event", "crew": "teal-2", "textContains": "picked up the Beacon" },
+      "basis": "game rule",
+      "note": "Teal narrow broom claims late Beacon to threaten equalizer before buzzer."
+    }
+  ]
+}

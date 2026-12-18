@@ -1,0 +1,280 @@
+{
+  "schemaVersion": "row-works-map/3",
+  "id": "the-works-v3",
+  "source": "Neon N3 works-map.json, Part B. Metres, Z up. Corrected local game design.",
+  "parentMapId": "the-works-v2",
+  "scope": "Use the v3 maneuver definitions for actual turns. Polylines retain the straight survey legs. The native model holds static geometry. The live equipment factory supplies the moving assemblies. The return records the measured checks.",
+  "corrections": [
+    ["bridge-leaf", "The 11 m leaf gave the wide broom only 55.098 mm edge clearance on the outbound S. Extend the leaf by 0.1 m on each side inside the same 12 m slot. The continuous approach now clears the 60 mm rule."],
+    ["bridge-seat", "A mid-depth pivot struck the bearings. Put the pivot at the west top edge, lower the hinge support, cut horizontal joints of 5 mm and 12 mm, and reserve the full 20 m raised height."],
+    ["shed-scissor-lift", "The earlier 42 m northing missed the built loft. Use its actual southern entry at x=-144 m and stop at +3.2 m. Cut the yard and mezzanine edges for the moving platform."],
+    ["ramp-forge", "The original x=18..34 m ramp crossed the east relief road and missed the pulpit entrance. Use the opening at x=83 m. The provisional slope and landing profile live in access.ts pending Muse R15."],
+    ["r14-ladle-run", "Align the overhead datum east-west with the actual AS6 transfer and raise its underside to 11 m to clear the trolley."],
+    ["lane-north-bridge", "The NW diagonal entered the empty dock. Turn on the west bank and approach the deck squarely. The east approach passes through Forge to the Dig Site."],
+    ["lane-crossdock-forge", "The old port at y=10 met CROSSDOCK's guardrail. Offset the port to y=0 and turn on the west bank."],
+    ["lane-crossdock-crane", "The original route began inside the dock and ran through the north apron. Turn outside the west port, using the unused strip west of the dock."],
+    ["lane-crossdock-rail", "Trim the dock-side approach to its south boundary. BIG-2 owns the internal connection."],
+    ["lane-forge-dig", "The original endpoint placed a lane edge in the soil. End before the flat concrete haul loop, on its south approach."],
+    ["northTerrain", "Constant uphill grades could not join two zero-height yards. Crown each transit strip at 2.5 percent up and down, carve its slab out and keep fights on separate flat pads."],
+    ["lane-forge-batch", "Straighten the haul road at x=54, ending beside the mixer rather than steering into its swept area."],
+    ["batch-bins", "The first placement of the third aggregate bin at x=49..59 m obstructed the haul road in the sweep. Move it east to x=92..102 m."],
+    ["sp-tower-dig-1", "Move the portable tower off the diggable TIN to the west concrete verge."],
+    ["hw-crane-yard", "Part B specifies hard-wired shed and yard lights but the JSON omitted the circuit. Add a local game circuit."],
+    ["districtCoverage", "Unused margins remain outside play. Extend the west bypass apron to Rail Spur so the north can reach the fixed causeway with the bridge up and the dock absent."],
+    ["lane-west-relief", "A new flat western link keeps Crane Yard connected to Rail Spur without driving through the dock slot."],
+    ["lane-east-relief", "Keep the east bank branch of the bridge approach open for Dig to Forge traffic even when the deck is raised. This also bypasses the eastern grade."],
+    ["slots", "The bridge and rail need machine-readable openings and a hinge or track datum. The southern causeway stays fixed."],
+    ["flatPadsM", "Make the flat combat and concrete bypass areas explicit so the soil and slopes can be tested for disjointness."],
+    ["fleet", "Allow the five R2 stowed rigs and the wide brush on each trunk. Narrow brush is the default. Apply R-A heights and the chassis band."]
+  ],
+  "turningAnalysis": {
+    "method": "Check every maneuver with checkTurnMove using the complete stowed clearance hull. Minimum rear-axle steering radius is wheelbaseMm / tan(maxSteerDeg), from the R2 machine records.",
+    "sideClearanceMm": 60,
+    "groundSupport": "Level-zero pavement slabs and identified grading surfaces are support, following drive.ts; all other exact or unknown model solids remain in the turn check.",
+    "junctions": [
+      {"id":"junction-west-bridge-t","atM":[-26,10],"kind":"T","armHeadingsDeg":[0,90,270],"reason":"The lane-crossdock-forge south branch meets the lane-north-bridge approach and shared eastbound leg. Certify each of the four mapped left/right branch turns."},
+      {"id":"junction-east-bridge-cross","atM":[26,10],"kind":"cross","armHeadingsDeg":[0,90,180,270],"reason":"The east relief north/south segment crosses the eastbound lane-crossdock-forge centerline at x=26 m; the bridge route also turns north at this point. Certify all eight left/right movements through the four actual approach arms."}
+    ],
+    "controls": [
+      {"id":"control-open-60","atM":[130,60],"fromHeadingDeg":0,"turnDeg":60,"reason":"Clear open-space control; checks angle sign, pivot frame, and all six complete stowed hulls away from mapped junctions."}
+    ],
+    "apronPolicy": "Each shared design apron encloses the union of all six full-hull swept XY bounds plus 60 mm side clearance and 1 mm for numerical enclosure. Exact test rails meet the apron edge. Fixed obstacles are tested independently. The resulting rectangles are space reservations. Pavement, grades, host gate swings and locked support are separate checks.",
+    "portAdjustments": [
+      {"id":"lane-crossdock-forge-east-port-s","fromM":[-34,0],"toM":[-16,10],"radiusM":10,"turnDeg":[60,-60],"entryStraightM":0.339746,"exitStraightM":0.339746,"reason":"Replace the nominal 10 m north leg between two 90-degree bends. A 10 m radius paired 60-degree S uses 17.320508 m east and 10 m north; 0.339746 m straight at each end reaches the 18 m by 10 m port-to-hinge datum. The mapped 90-degree pair cannot fit the tender's two 7.17 m tangent reserves in 10 m."},
+      {"id":"lane-crossdock-crane-west-port","fromM":[-110,0],"bendM":[-119,0],"widthM":9,"reason":"The west port has a 9 m centerline approach before its first 90-degree bend. The swept tender overhang reaches through the port while turning; certify the interior path and retain host gate-swing/overhang clearance as an explicit integration dependency."}
+    ],
+    "bridgeClearance": {"slotRectM":[-16,4,4,16],"baselineClearWidthM":11,"baselineWideBroomLowerMm":55.098,"requiredClearWidthM":11.2,"widenedClearWidthM":11.2,"widenedYRangeM":[4.4,15.6],"reason":"The outbound wide broom's swept hull had a 55.098 mm lower bound to the north deck edge against the 60 mm target. Widen the 11.0 m leaf to 11.2 m within the 12 m bridge slot; keep the west-bank seam at 5 mm and the east-bank seam at 12 mm for the host assembly check."}
+  },
+  "fleet": {"types":["flatbed","tender","broom","reach","telehandler"],"broomDefault":"narrow","wideBrushAllowed":true,"sideMarginMm":60,"stowedHeightMm":{"reach":4600,"telehandler":2500}},
+  "slots": {
+    "crossdock":{"originM":[-72,-10,0],"rectM":[-110,-42,-34,22],"portsM":[[-110,0],[-34,0],[-72,-42]]},
+    "bridge":{"rectM":[-16,4,4,16],"hingeM":[[-16,4,0],[-16,16,0]],"downOnly":["lane-north-bridge","lane-crossdock-forge"],"leafM":[-16,4.4,4,15.6],"seatJointsMm":[5,12]},
+    "shedLift":{"centerM":[-144,77.75],"platformM":[1.5,2.5],"stopsM":[0,3.2],"jointsMm":5},
+    "forgeRamp":{"centerXM":83,"entryYM":6.475,"openingYM":28,"galleryM":1.22,"profile":"access.ts","status":"pending Muse R15"},
+    "foldingBay":{"centerM":[-144,101],"heightM":4.2672,"drivers":2,"reason":"Freestanding training bay on the concrete north of the shed. Its folding panels leave the crew lift approach clear."},
+    "rigWorkspacesM": {
+      "foldingBay":[-149,98,-139,104],
+      "lift":[-145,76,-143,79.5],
+      "bridge":[-16.5,4.39,5,15.61],
+      "carrier":[36,-12,72,22],
+      "chute":[56,-67,68,-57]
+    },
+    "rail":{"rectM":[-148,-91,-44,-85],"trackM":[[-148,-88,0],[-44,-88,0]],"gaugeM":1.435}
+  },
+  "westAnnexM":[-140,-42,-110,22],
+  "soilM":[38,58,86,92],
+  "northTerrain":[
+    {"name":"WorksWest","lane":"lane-crossdock-crane","x":[-123.5,-114.5],"profile":[[4,0],[16,0.3],[28,0]]},
+    {"name":"WorksEast","lane":"lane-forge-dig","x":[49.75,58.25],"profile":[[24,0],[35,0.275],[46,0]]}
+  ],
+  "flatPadsM":{
+    "zone-channel":[-33,-74,13,-62],
+    "zone-forge":[18,-26,92,-16],
+    "zone-batch":[18,-82,105,-72],
+    "zone-dig":[18,46,105,56],
+    "zone-crane-yard":[-151,53,-38,63],
+    "zone-rail-spur":[-151,-80,-38,-68]
+  },
+  "bypasses":{
+    "zone-crossdock8":"lane-crossdock-rail",
+    "zone-crane-yard":"lane-west-relief",
+    "zone-channel":"lane-south-culvert",
+    "zone-forge":"lane-forge-batch",
+    "zone-batch":"lane-south-culvert",
+    "zone-dig":"lane-east-relief",
+    "zone-rail-spur":"lane-south-culvert"
+  },
+  "name": "The Works",
+  "units": "metres",
+  "origin": "site-center",
+  "boundsM": { "x": [-160, 160], "y": [-110, 110], "z": [-3, 32] },
+  "sizeJudgement": {
+    "dimensionsM": [320, 220],
+    "flatbedFullCrossSec": 29.1,
+    "activeSliceCrossSec": 16.5,
+    "basis": "judgement",
+    "rationale": "320x220m gives full crane-cab and drone scale inside the 300m shadow far plane (viewer.ts:634) while keeping any 2-3 district match slice to 14-20s end-to-end so the middle of a 5-minute match never becomes empty driving."
+  },
+  "maxLiveToysPerMatch": 8,
+  "toyScheduling": {
+    "tickHz": 60,
+    "driversPerTick": 1,
+    "minimumBusyHz": 10,
+    "maximumBusy": 6,
+    "idleConsumesSlot": false,
+    "assessedDrivers": ["bay-left", "bay-right", "forge-carrier", "mixer-chute", "lift-bridge", "shed-scissor-lift"],
+    "scope": "District toy records include reserved host slots. Only the six named drivers run in the combined Works benchmark."
+  },
+  "partitioning": {
+    "schema": "interestSchema",
+    "sourceRef": "bim-kernel/src/partition.ts:83",
+    "zoneCount": 7,
+    "maxSupportedAreas": 200
+  },
+  "districts": [
+    {
+      "zoneId": "zone-crossdock8",
+      "name": "CROSSDOCK 8",
+      "boundsM": { "x": [-110, -34], "y": [-42, 22] },
+      "levelsM": [
+        { "id": "yard", "z": 0.0, "flatCombatPad": true },
+        { "id": "dock", "z": 1.22, "flatCombatPad": false, "stepFreeAccess": "ramp-w-1to12 and scissor-lift-dock" },
+        { "id": "mezzanine", "z": 5.2, "flatCombatPad": false, "stepFreeAccess": "scissor-lift-mezz (L4)" }
+      ],
+      "spawns": {
+        "amber": [[-106, -18, 0], [-106, -13, 0], [-106, -7, 0], [-106, -2, 0]],
+        "teal": [[-38, -18, 0], [-38, -13, 0], [-38, -7, 0], [-38, -2, 0]],
+        "footForward": [[-83.6, -5.6, 0], [-60.4, -5.6, 0]]
+      },
+      "toys": [
+        { "id": "toy-crossdock-scissor", "kind": "scissor-lift", "posM": [-78, -2, 0], "envelopeM": { "x": [-79.2, -76.8], "y": [-3.4, -0.6], "z": [0, 5.4] }, "purpose": "Step-free dock/mezzanine lift for wheelchair & foot crews" }
+      ],
+      "mechanics": ["#1 Boxed In", "#11 Bay Door (4x 4.27m four-fold + UL 325 photo-eyes)", "#23 Low Bridge (2x 3.20m actual / 3.0m posted pipe racks)", "#32 Glass Office (1145mm panes, 55mm piers)", "#34 Work Light (CIE GR)", "#56 Exit-Only Panic Door (north exterior discharge)", "#73 Breaker Panel (LP-Y)", "#94 Redline Ping"]
+    },
+    {
+      "zoneId": "zone-channel",
+      "name": "Drainage Channel & Lift Bridge",
+      "boundsM": { "x": [-34, 14], "y": [-110, 110] },
+      "levelsM": [
+        { "id": "channel-bed", "z": -3.0, "flatCombatPad": false, "note": "Not proven ground; guardrail edges" },
+        { "id": "yard", "z": 0.0, "flatCombatPad": true }
+      ],
+      "spawns": { "neutral": [[-24, 10, 0], [8, 10, 0]] },
+      "toys": [
+        { "id": "toy-lift-bridge", "kind": "counterweight-bridge", "posM": [-6, 10, 0], "envelopeM": { "x": [-16, 4.003], "y": [4.4, 15.6], "z": [-0.3, 20] }, "purpose": "Raising the deck closes the two northern crossings. The causeway remains fixed." }
+      ],
+      "mechanics": ["L4 Counterweight Lift Bridge (certified lower block)", "#11 Bay/Gate Interlock", "#94 Redline Ping"]
+    },
+    {
+      "zoneId": "zone-forge",
+      "name": "Forge Bay",
+      "boundsM": { "x": [14, 96], "y": [-30, 40] },
+      "levelsM": [
+        { "id": "yard", "z": 0.0, "flatCombatPad": true },
+        { "id": "gallery", "z": 1.22, "flatCombatPad": false, "stepFreeAccess": "ramp-forge" }
+      ],
+      "spawns": {
+        "amber": [[24, -18, 0], [24, -10, 0]],
+        "teal": [[86, 22, 0], [86, 14, 0]]
+      },
+      "toys": [
+        { "id": "toy-forge-gantry", "kind": "gantry-crane-ladle", "posM": [54, 5, 0], "envelopeM": { "x": [36, 72], "y": [-12, 22], "z": [0, 11.5] }, "purpose": "L2 The Pour: carried ladle refuses travel over occupied lane (certified); 2s heat-hold pour keep-out (game rule)" }
+      ],
+      "mechanics": ["L2 Forge Gantry & Trunnion Ladle (certified carried/turn refusal)", "#73 Breaker Panel (LP-F forge bay high-bays)", "#32 Glazed Control Pulpit", "#56 Exterior Exit-Only Panic Door"]
+    },
+    {
+      "zoneId": "zone-batch",
+      "name": "Batch Plant",
+      "boundsM": { "x": [14, 110], "y": [-110, -30] },
+      "levelsM": [
+        { "id": "yard", "z": 0.0, "flatCombatPad": true }
+      ],
+      "spawns": {
+        "amber": [[26, -68, 0], [26, -76, 0]],
+        "teal": [[96, -68, 0], [96, -76, 0]]
+      },
+      "toys": [
+        { "id": "toy-mixer-chute", "kind": "eleven-yards-mixer", "posM": [62, -62, 0], "envelopeM": { "x": [56, 68], "y": [-67, -57], "z": [0, 4.5] }, "purpose": "AS6 mixer chute yaw and keeper slide, including the 4.412 m fixed rear lip." }
+      ],
+      "mechanics": ["L2 Mixer Chute Swing", "#23 Low Bridge (silo hopper gantry 3.60m actual / 3.40m posted)", "#1 Boxed In (aggregate bin pockets)"]
+    },
+    {
+      "zoneId": "zone-dig",
+      "name": "The Dig Site",
+      "boundsM": { "x": [14, 110], "y": [40, 110] },
+      "levelsM": [
+        { "id": "yard", "z": 0.0, "flatCombatPad": true, "note": "Concrete perimeter haul loop undiggable; central 48x34m soft-soil pad diggable via civil.build_grading_surface" }
+      ],
+      "spawns": {
+        "amber": [[24, 52, 0], [24, 60, 0]],
+        "teal": [[98, 92, 0], [98, 84, 0]]
+      },
+      "toys": [
+        { "id": "toy-excavator", "kind": "excavator", "posM": [60, 74, 0], "envelopeM": { "x": [50, 70], "y": [64, 84], "z": [-2.8, 7.2] }, "purpose": "L3 checkPaveMove dig envelope; composites trench patch onto TIN (Not proven ground); respects L5 located utility keep-outs" }
+      ],
+      "mechanics": ["L3 Live Trench Dig & Earthwork Cut/Fill Balance", "L5 Call Before You Dig (Overwatch utility locates)", "#94 Redline Ping"]
+    },
+    {
+      "zoneId": "zone-crane-yard",
+      "name": "Crane Yard & Shed",
+      "boundsM": { "x": [-160, -34], "y": [22, 110] },
+      "levelsM": [
+        { "id": "yard", "z": 0.0, "flatCombatPad": true },
+        { "id": "shed-mezz", "z": 3.2, "flatCombatPad": false, "stepFreeAccess": "shed-scissor-lift" }
+      ],
+      "spawns": {
+        "lobbyShed": [[-144, 46, 0]],
+        "amber": [[-120, 62, 0], [-120, 70, 0]],
+        "teal": [[-46, 86, 0], [-46, 78, 0]]
+      },
+      "toys": [
+        { "id": "toy-yard-tower-crane", "kind": "tower-crane", "posM": [-84, 68, 0], "envelopeM": { "x": [-114, -54], "y": [38, 98], "z": [0, 28.0] }, "purpose": "Slewing overhead load transfers & commissioning lift; refuses swing over occupied exclusion zone (certified)" }
+      ],
+      "mechanics": ["Shed Bifold Drive-Out (6.0m)", "Commissioning Crane Lift", "#1 Boxed In (precast stacks)"]
+    },
+    {
+      "zoneId": "zone-rail-spur",
+      "name": "Rail Spur & Freight Apron",
+      "boundsM": { "x": [-160, -34], "y": [-110, -42] },
+      "levelsM": [
+        { "id": "yard", "z": 0.0, "flatCombatPad": true }
+      ],
+      "spawns": {
+        "amber": [[-136, -66, 0], [-136, -74, 0]],
+        "teal": [[-48, -66, 0], [-48, -74, 0]]
+      },
+      "toys": [
+        { "id": "toy-road-train", "kind": "road-train", "posM": [-96, -88, 0], "envelopeM": { "x": [-148, -44], "y": [-91, -85], "z": [0, 3.8] }, "purpose": "Periodic siding transit cutting south lanes on schedule; certified halt on occupied track" }
+      ],
+      "mechanics": ["#23 Low Bridge (rail gantry 3.20m actual / 3.0m posted)", "Time-Trial Certified Gates", "#34 Work Light"]
+    }
+  ],
+  "lanes": [
+    { "id":"lane-west-relief", "from":"zone-crane-yard", "to":"zone-rail-spur", "widthM":9, "gradePct":0, "combatAllowed":true, "polylineM":[[-132,48],[-132,-70]], "note":"Flat outside link via the concrete west annex, independent of dock and bridge" },
+    { "id":"lane-east-relief", "from":"zone-forge", "to":"zone-dig", "widthM":10, "gradePct":0, "combatAllowed":true, "polylineM":[[26,-21],[26,50]], "note":"Flat east bank bypass shared with the bridge approach" },
+    { "id": "lane-north-bridge", "from": "zone-crane-yard", "to": "zone-dig", "widthM": 10, "gradePct": 0, "combatAllowed": true, "polylineM": [[-50,36],[-26,36],[-26,10],[26,10],[26,50]], "note": "Requires lowered bridge. East bank connects via Forge." },
+    { "id": "lane-crossdock-forge", "from": "zone-crossdock8", "to": "zone-forge", "widthM": 10, "gradePct": 0, "combatAllowed": true, "polylineM": [[-34,0],[-26,0],[-26,10],[36,10]], "note": "East port to Forge when the bridge is down" },
+    { "id": "lane-south-culvert", "from": "zone-rail-spur", "to": "zone-batch", "widthM": 12.0, "gradePct": 0.0, "combatAllowed": true, "polylineM": [[-44, -68], [-16, -68], [4, -68], [24, -68]], "note": "Fixed concrete causeway; never cut by lift bridge or digging" },
+    { "id": "lane-forge-batch", "from": "zone-forge", "to": "zone-batch", "widthM": 9, "gradePct": 0, "combatAllowed": true, "polylineM": [[54,-12],[54,-56]], "note": "Batch haul road" },
+    { "id": "lane-forge-dig", "from": "zone-forge", "to": "zone-dig", "widthM": 8.5, "gradePct": 2.5, "combatAllowed": false, "polylineM": [[54,24],[54,50]], "note": "Transit only across the crown to the undiggable perimeter" },
+    { "id": "lane-crossdock-crane", "from": "zone-crossdock8", "to": "zone-crane-yard", "widthM": 9, "gradePct": 2.5, "combatAllowed": false, "polylineM": [[-110,0],[-119,0],[-119,36],[-100,36]], "note": "Transit only on west bypass" },
+    { "id": "lane-crossdock-rail", "from": "zone-crossdock8", "to": "zone-rail-spur", "widthM": 9, "gradePct": 0, "combatAllowed": true, "polylineM": [[-72,-42],[-72,-74]], "note": "Dock south port to rail" }
+  ],
+  "observerCameras": {
+    "fixed": [
+      { "id": "cam-crane-cab", "kind": "crane-cab", "posM": [-84, 68, 24.5], "lookAtM": [-60, 0, 2], "fovDeg": 42, "note": "High isometric command over Crane Yard, CROSSDOCK 8 & Lift Bridge" },
+      { "id": "cam-bridge-deck", "kind": "bridge-deck", "posM": [-6, 17.5, 4.2], "lookAtM": [-6, 10, 1.5], "fovDeg": 52, "note": "Drama angle watching the counterweight bridge split a chase" },
+      { "id": "cam-high-mast", "kind": "high-mast-light", "posM": [18, -32, 22.0], "lookAtM": [54, -18, 2], "fovDeg": 45, "note": "Sweeps Forge Bay gantry & Batch Plant pour road" }
+    ],
+    "dronePath": {
+      "id": "works-drone-loop",
+      "fps": 30,
+      "loop": true,
+      "keyframes": [
+        { "timeSec": 0, "eyeM": [-72, -48, 16], "targetM": [-72, -10, 2], "fovDeg": 46, "label": "crossdock-pass" },
+        { "timeSec": 8, "eyeM": [-6, -24, 14], "targetM": [-6, 10, 3], "fovDeg": 44, "label": "lift-bridge" },
+        { "timeSec": 16, "eyeM": [48, -46, 12], "targetM": [54, 4, 4], "fovDeg": 42, "label": "forge-pour" },
+        { "timeSec": 24, "eyeM": [64, 52, 15], "targetM": [60, 74, 0], "fovDeg": 46, "label": "dig-site" },
+        { "timeSec": 32, "eyeM": [-72, -48, 16], "targetM": [-72, -10, 2], "fovDeg": 46, "label": "loop-close" }
+      ]
+    }
+  },
+  "lightSources": {
+    "hardWired": [
+      { "id": "hw-crane-yard", "zoneId": "zone-crane-yard", "panel": "LP-C", "circuit": "C-SHED", "voltageV": 347, "fixtures": 6, "cutByBreaker": true, "emergencyFallbackLx": 10 },
+      { "id": "hw-cd-west-bay", "zoneId": "zone-crossdock8", "panel": "LP-Y", "circuit": "Y-BAY-W", "voltageV": 347, "fixtures": 12, "cutByBreaker": true, "emergencyFallbackLx": 10 },
+      { "id": "hw-cd-east-bay", "zoneId": "zone-crossdock8", "panel": "LP-Y", "circuit": "Y-BAY-E", "voltageV": 347, "fixtures": 12, "cutByBreaker": true, "emergencyFallbackLx": 10 },
+      { "id": "hw-cd-office", "zoneId": "zone-crossdock8", "panel": "LP-Y", "circuit": "Y-OFFICE", "voltageV": 120, "fixtures": 8, "cutByBreaker": true, "emergencyFallbackLx": 10 },
+      { "id": "hw-cd-poles-s", "zoneId": "zone-crossdock8", "panel": "LP-Y", "circuit": "Y-YARD-S", "voltageV": 347, "fixtures": 6, "cutByBreaker": true, "emergencyFallbackLx": 0 },
+      { "id": "hw-forge-highbay", "zoneId": "zone-forge", "panel": "LP-F", "circuit": "F-BAY-MAIN", "voltageV": 347, "fixtures": 24, "cutByBreaker": true, "emergencyFallbackLx": 10 },
+      { "id": "hw-batch-poles", "zoneId": "zone-batch", "panel": "LP-B", "circuit": "B-APRON", "voltageV": 347, "fixtures": 8, "cutByBreaker": true, "emergencyFallbackLx": 1 },
+      { "id": "hw-bridge-deck", "zoneId": "zone-channel", "panel": "LP-F", "circuit": "F-BRIDGE", "voltageV": 277, "fixtures": 4, "cutByBreaker": true, "emergencyFallbackLx": 10 }
+    ],
+    "selfPowered": [
+      { "id": "sp-tower-cd-w", "zoneId": "zone-crossdock8", "posM": [-79, -19, 0], "serviceLink": null, "standInPowerMode": "generator_circuit", "peakCd": 40000, "bankCd": 120000, "cutByBreaker": false, "offBy": "on-tower switch (game rule) or tow away" },
+      { "id": "sp-tower-cd-e", "zoneId": "zone-crossdock8", "posM": [-65, -19, 0], "serviceLink": null, "standInPowerMode": "generator_circuit", "peakCd": 40000, "bankCd": 120000, "cutByBreaker": false, "offBy": "on-tower switch (game rule) or tow away" },
+      { "id": "sp-tower-dig-1", "zoneId": "zone-dig", "posM": [32, 70, 0], "serviceLink": null, "standInPowerMode": "generator_circuit", "peakCd": 40000, "bankCd": 120000, "cutByBreaker": false, "offBy": "on-tower switch (game rule) or tow away" },
+      { "id": "sp-tower-rail-1", "zoneId": "zone-rail-spur", "posM": [-88, -62, 0], "serviceLink": null, "standInPowerMode": "generator_circuit", "peakCd": 40000, "bankCd": 120000, "cutByBreaker": false, "offBy": "on-tower switch (game rule) or tow away" }
+    ]
+  }
+}

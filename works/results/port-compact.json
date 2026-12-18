@@ -1,0 +1,1692 @@
+{
+  "spare": 339.7459621556136,
+  "oldLeafWidthMm": 11000,
+  "leafWidthMm": 11200,
+  "minimumEdgeMm": 155.07462072692866,
+  "rows": [
+    {
+      "id": "flatbed",
+      "outbound": true,
+      "state": "clear",
+      "edge": 3036.9772275931773,
+      "initialEdge": 2937.0010873964798,
+      "hit": null,
+      "possible": [],
+      "arcs": [
+        {
+          "x": -33660.25403784439,
+          "y": 0,
+          "heading": 0,
+          "angle": 60,
+          "radius": 10000,
+          "state": "clear",
+          "spans": [
+            {
+              "fromDeg": 0,
+              "toDeg": 60,
+              "state": "clear"
+            }
+          ],
+          "closest": {
+            "lowerMm": 4888.218785861585,
+            "upperMm": 4888.225317058659,
+            "atDeg": 60,
+            "obstacleId": "bridge-hinge"
+          },
+          "issues": []
+        },
+        {
+          "x": -25000,
+          "y": 4999.999999999999,
+          "heading": 60,
+          "angle": -60,
+          "radius": 10000,
+          "state": "clear",
+          "spans": [
+            {
+              "fromDeg": 0,
+              "toDeg": -15,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -15,
+              "toDeg": -16.875,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -16.875,
+              "toDeg": -18.75,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -18.75,
+              "toDeg": -22.5,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -22.5,
+              "toDeg": -30,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -30,
+              "toDeg": -45,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -45,
+              "toDeg": -52.5,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -52.5,
+              "toDeg": -56.25,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -56.25,
+              "toDeg": -58.125,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -58.125,
+              "toDeg": -58.59375,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -58.59375,
+              "toDeg": -58.828125,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -58.828125,
+              "toDeg": -59.0625,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -59.0625,
+              "toDeg": -59.53125,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -59.53125,
+              "toDeg": -60,
+              "state": "clear"
+            }
+          ],
+          "closest": {
+            "lowerMm": 449.9999999965303,
+            "upperMm": 450.0000000031026,
+            "atDeg": -30,
+            "obstacleId": "bridge-hinge"
+          },
+          "issues": []
+        }
+      ],
+      "end": {
+        "x": [
+          35999.99999999988,
+          36000.000000000065
+        ],
+        "y": [
+          9999.999999999884,
+          10000.000000000098
+        ],
+        "h": [
+          -1.332267629550188e-15,
+          1.332267629550188e-15
+        ],
+        "c": [
+          0.9999999999999991,
+          1
+        ],
+        "s": [
+          -1.3322676295503912e-15,
+          1.3322676295503912e-15
+        ]
+      }
+    },
+    {
+      "id": "flatbed",
+      "outbound": false,
+      "state": "clear",
+      "edge": 4210.609143914215,
+      "initialEdge": 4110.633003717521,
+      "hit": null,
+      "possible": [],
+      "arcs": [
+        {
+          "x": -16339.745962155612,
+          "y": 10000.000000000007,
+          "heading": 180,
+          "angle": 60,
+          "radius": 10000,
+          "state": "clear",
+          "spans": [
+            {
+              "fromDeg": 0,
+              "toDeg": 0.46875,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 0.46875,
+              "toDeg": 0.9375,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 0.9375,
+              "toDeg": 1.171875,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 1.171875,
+              "toDeg": 1.40625,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 1.40625,
+              "toDeg": 1.875,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 1.875,
+              "toDeg": 3.75,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 3.75,
+              "toDeg": 7.5,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 7.5,
+              "toDeg": 15,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 15,
+              "toDeg": 30,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 30,
+              "toDeg": 37.5,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 37.5,
+              "toDeg": 41.25,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 41.25,
+              "toDeg": 43.125,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 43.125,
+              "toDeg": 45,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 45,
+              "toDeg": 60,
+              "state": "clear"
+            }
+          ],
+          "closest": {
+            "lowerMm": 449.9999999960925,
+            "upperMm": 450.0000000028035,
+            "atDeg": 0,
+            "obstacleId": "bridge-hinge"
+          },
+          "issues": []
+        },
+        {
+          "x": -25000,
+          "y": 5000.000000000012,
+          "heading": 240,
+          "angle": -60,
+          "radius": 10000,
+          "state": "clear",
+          "spans": [
+            {
+              "fromDeg": 0,
+              "toDeg": -60,
+              "state": "clear"
+            }
+          ],
+          "closest": {
+            "lowerMm": 6782.407468514605,
+            "upperMm": 6782.413025670476,
+            "atDeg": 0,
+            "obstacleId": "bridge-hinge"
+          },
+          "issues": []
+        }
+      ],
+      "end": {
+        "x": [
+          -34000.00000000014,
+          -33999.99999999982
+        ],
+        "y": [
+          -1.5683988476561406e-10,
+          1.8784591838690904e-10
+        ],
+        "h": [
+          3.141592653589789,
+          3.141592653589797
+        ],
+        "c": [
+          -1,
+          -0.9999999999999991
+        ],
+        "s": [
+          -3.8743382087360335e-15,
+          4.1192675685655046e-15
+        ]
+      }
+    },
+    {
+      "id": "tender",
+      "outbound": true,
+      "state": "clear",
+      "edge": 1982.392316049784,
+      "initialEdge": 1882.4161758530872,
+      "hit": null,
+      "possible": [],
+      "arcs": [
+        {
+          "x": -33660.25403784439,
+          "y": 0,
+          "heading": 0,
+          "angle": 60,
+          "radius": 10000,
+          "state": "clear",
+          "spans": [
+            {
+              "fromDeg": 0,
+              "toDeg": 60,
+              "state": "clear"
+            }
+          ],
+          "closest": {
+            "lowerMm": 3815.575043569798,
+            "upperMm": 3815.5760880561866,
+            "atDeg": 57.59765625,
+            "obstacleId": "bridge-hinge"
+          },
+          "issues": []
+        },
+        {
+          "x": -25000,
+          "y": 4999.999999999999,
+          "heading": 60,
+          "angle": -60,
+          "radius": 10000,
+          "state": "clear",
+          "spans": [
+            {
+              "fromDeg": 0,
+              "toDeg": -15,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -15,
+              "toDeg": -16.875,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -16.875,
+              "toDeg": -18.75,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -18.75,
+              "toDeg": -22.5,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -22.5,
+              "toDeg": -30,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -30,
+              "toDeg": -45,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -45,
+              "toDeg": -52.5,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -52.5,
+              "toDeg": -56.25,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -56.25,
+              "toDeg": -58.125,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -58.125,
+              "toDeg": -58.59375,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -58.59375,
+              "toDeg": -58.828125,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -58.828125,
+              "toDeg": -59.0625,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -59.0625,
+              "toDeg": -59.296875,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -59.296875,
+              "toDeg": -59.53125,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -59.53125,
+              "toDeg": -60,
+              "state": "clear"
+            }
+          ],
+          "closest": {
+            "lowerMm": 449.99999999656603,
+            "upperMm": 450.00000000320887,
+            "atDeg": -22.5,
+            "obstacleId": "bridge-hinge"
+          },
+          "issues": []
+        }
+      ],
+      "end": {
+        "x": [
+          35999.99999999988,
+          36000.000000000065
+        ],
+        "y": [
+          9999.999999999884,
+          10000.000000000098
+        ],
+        "h": [
+          -1.332267629550188e-15,
+          1.332267629550188e-15
+        ],
+        "c": [
+          0.9999999999999991,
+          1
+        ],
+        "s": [
+          -1.3322676295503912e-15,
+          1.3322676295503912e-15
+        ]
+      }
+    },
+    {
+      "id": "tender",
+      "outbound": false,
+      "state": "clear",
+      "edge": 3553.387955668108,
+      "initialEdge": 3453.4118154714133,
+      "hit": null,
+      "possible": [],
+      "arcs": [
+        {
+          "x": -16339.745962155612,
+          "y": 10000.000000000007,
+          "heading": 180,
+          "angle": 60,
+          "radius": 10000,
+          "state": "clear",
+          "spans": [
+            {
+              "fromDeg": 0,
+              "toDeg": 0.46875,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 0.46875,
+              "toDeg": 0.703125,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 0.703125,
+              "toDeg": 0.9375,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 0.9375,
+              "toDeg": 1.171875,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 1.171875,
+              "toDeg": 1.40625,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 1.40625,
+              "toDeg": 1.875,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 1.875,
+              "toDeg": 3.75,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 3.75,
+              "toDeg": 7.5,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 7.5,
+              "toDeg": 15,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 15,
+              "toDeg": 30,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 30,
+              "toDeg": 37.5,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 37.5,
+              "toDeg": 41.25,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 41.25,
+              "toDeg": 43.125,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 43.125,
+              "toDeg": 45,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 45,
+              "toDeg": 60,
+              "state": "clear"
+            }
+          ],
+          "closest": {
+            "lowerMm": 449.999999996962,
+            "upperMm": 450.0000000029891,
+            "atDeg": 0,
+            "obstacleId": "bridge-hinge"
+          },
+          "issues": []
+        },
+        {
+          "x": -25000,
+          "y": 5000.000000000012,
+          "heading": 240,
+          "angle": -60,
+          "radius": 10000,
+          "state": "clear",
+          "spans": [
+            {
+              "fromDeg": 0,
+              "toDeg": -60,
+              "state": "clear"
+            }
+          ],
+          "closest": {
+            "lowerMm": 5668.844749991123,
+            "upperMm": 5668.850882775069,
+            "atDeg": 0,
+            "obstacleId": "bridge-hinge"
+          },
+          "issues": []
+        }
+      ],
+      "end": {
+        "x": [
+          -34000.00000000014,
+          -33999.99999999982
+        ],
+        "y": [
+          -1.5683988476561406e-10,
+          1.8784591838690904e-10
+        ],
+        "h": [
+          3.141592653589789,
+          3.141592653589797
+        ],
+        "c": [
+          -1,
+          -0.9999999999999991
+        ],
+        "s": [
+          -3.8743382087360335e-15,
+          4.1192675685655046e-15
+        ]
+      }
+    },
+    {
+      "id": "broom",
+      "outbound": true,
+      "state": "clear",
+      "edge": 979.7462009969939,
+      "initialEdge": 879.7700608002967,
+      "hit": null,
+      "possible": [],
+      "arcs": [
+        {
+          "x": -33660.25403784439,
+          "y": 0,
+          "heading": 0,
+          "angle": 60,
+          "radius": 10000,
+          "state": "clear",
+          "spans": [
+            {
+              "fromDeg": 0,
+              "toDeg": 60,
+              "state": "clear"
+            }
+          ],
+          "closest": {
+            "lowerMm": 2814.8609159546363,
+            "upperMm": 2814.868338516298,
+            "atDeg": 54.43359375,
+            "obstacleId": "bridge-hinge"
+          },
+          "issues": []
+        },
+        {
+          "x": -25000,
+          "y": 4999.999999999999,
+          "heading": 60,
+          "angle": -60,
+          "radius": 10000,
+          "state": "clear",
+          "spans": [
+            {
+              "fromDeg": 0,
+              "toDeg": -15,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -15,
+              "toDeg": -16.875,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -16.875,
+              "toDeg": -18.75,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -18.75,
+              "toDeg": -22.5,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -22.5,
+              "toDeg": -30,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -30,
+              "toDeg": -45,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -45,
+              "toDeg": -52.5,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -52.5,
+              "toDeg": -56.25,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -56.25,
+              "toDeg": -58.125,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -58.125,
+              "toDeg": -58.59375,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -58.59375,
+              "toDeg": -58.828125,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -58.828125,
+              "toDeg": -59.0625,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -59.0625,
+              "toDeg": -59.296875,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -59.296875,
+              "toDeg": -59.53125,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -59.53125,
+              "toDeg": -60,
+              "state": "clear"
+            }
+          ],
+          "closest": {
+            "lowerMm": 399.99999999680745,
+            "upperMm": 400.0000000029729,
+            "atDeg": -15,
+            "obstacleId": "bridge-hinge"
+          },
+          "issues": []
+        }
+      ],
+      "end": {
+        "x": [
+          35999.99999999988,
+          36000.000000000065
+        ],
+        "y": [
+          9999.999999999884,
+          10000.000000000098
+        ],
+        "h": [
+          -1.332267629550188e-15,
+          1.332267629550188e-15
+        ],
+        "c": [
+          0.9999999999999991,
+          1
+        ],
+        "s": [
+          -1.3322676295503912e-15,
+          1.3322676295503912e-15
+        ]
+      }
+    },
+    {
+      "id": "broom",
+      "outbound": false,
+      "state": "clear",
+      "edge": 3699.9999999998913,
+      "initialEdge": 3599.9999999998913,
+      "hit": null,
+      "possible": [],
+      "arcs": [
+        {
+          "x": -16339.745962155612,
+          "y": 10000.000000000007,
+          "heading": 180,
+          "angle": 60,
+          "radius": 10000,
+          "state": "clear",
+          "spans": [
+            {
+              "fromDeg": 0,
+              "toDeg": 0.46875,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 0.46875,
+              "toDeg": 0.9375,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 0.9375,
+              "toDeg": 1.171875,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 1.171875,
+              "toDeg": 1.40625,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 1.40625,
+              "toDeg": 1.875,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 1.875,
+              "toDeg": 3.75,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 3.75,
+              "toDeg": 7.5,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 7.5,
+              "toDeg": 15,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 15,
+              "toDeg": 30,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 30,
+              "toDeg": 37.5,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 37.5,
+              "toDeg": 41.25,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 41.25,
+              "toDeg": 43.125,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 43.125,
+              "toDeg": 45,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 45,
+              "toDeg": 60,
+              "state": "clear"
+            }
+          ],
+          "closest": {
+            "lowerMm": 449.99999999709,
+            "upperMm": 450.0000000028669,
+            "atDeg": 0,
+            "obstacleId": "bridge-hinge"
+          },
+          "issues": []
+        },
+        {
+          "x": -25000,
+          "y": 5000.000000000012,
+          "heading": 240,
+          "angle": -60,
+          "radius": 10000,
+          "state": "clear",
+          "spans": [
+            {
+              "fromDeg": 0,
+              "toDeg": -60,
+              "state": "clear"
+            }
+          ],
+          "closest": {
+            "lowerMm": 6439.9027527022545,
+            "upperMm": 6439.908487219587,
+            "atDeg": 0,
+            "obstacleId": "bridge-hinge"
+          },
+          "issues": []
+        }
+      ],
+      "end": {
+        "x": [
+          -34000.00000000014,
+          -33999.99999999982
+        ],
+        "y": [
+          -1.5683988476561406e-10,
+          1.8784591838690904e-10
+        ],
+        "h": [
+          3.141592653589789,
+          3.141592653589797
+        ],
+        "c": [
+          -1,
+          -0.9999999999999991
+        ],
+        "s": [
+          -3.8743382087360335e-15,
+          4.1192675685655046e-15
+        ]
+      }
+    },
+    {
+      "id": "reach",
+      "outbound": true,
+      "state": "clear",
+      "edge": 1840.5236492949066,
+      "initialEdge": 1740.5475090982118,
+      "hit": null,
+      "possible": [],
+      "arcs": [
+        {
+          "x": -33660.25403784439,
+          "y": 0,
+          "heading": 0,
+          "angle": 60,
+          "radius": 10000,
+          "state": "clear",
+          "spans": [
+            {
+              "fromDeg": 0,
+              "toDeg": 60,
+              "state": "clear"
+            }
+          ],
+          "closest": {
+            "lowerMm": 4430.5656416458905,
+            "upperMm": 4430.572405905167,
+            "atDeg": 60,
+            "obstacleId": "bridge-hinge"
+          },
+          "issues": []
+        },
+        {
+          "x": -25000,
+          "y": 4999.999999999999,
+          "heading": 60,
+          "angle": -60,
+          "radius": 10000,
+          "state": "clear",
+          "spans": [
+            {
+              "fromDeg": 0,
+              "toDeg": -15,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -15,
+              "toDeg": -16.875,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -16.875,
+              "toDeg": -18.75,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -18.75,
+              "toDeg": -22.5,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -22.5,
+              "toDeg": -30,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -30,
+              "toDeg": -45,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -45,
+              "toDeg": -52.5,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -52.5,
+              "toDeg": -56.25,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -56.25,
+              "toDeg": -58.125,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -58.125,
+              "toDeg": -58.59375,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -58.59375,
+              "toDeg": -58.828125,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -58.828125,
+              "toDeg": -59.0625,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -59.0625,
+              "toDeg": -59.296875,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -59.296875,
+              "toDeg": -59.53125,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -59.53125,
+              "toDeg": -60,
+              "state": "clear"
+            }
+          ],
+          "closest": {
+            "lowerMm": 449.99999999659025,
+            "upperMm": 450.00000000315794,
+            "atDeg": -30,
+            "obstacleId": "bridge-hinge"
+          },
+          "issues": []
+        }
+      ],
+      "end": {
+        "x": [
+          35999.99999999988,
+          36000.000000000065
+        ],
+        "y": [
+          9999.999999999884,
+          10000.000000000098
+        ],
+        "h": [
+          -1.332267629550188e-15,
+          1.332267629550188e-15
+        ],
+        "c": [
+          0.9999999999999991,
+          1
+        ],
+        "s": [
+          -1.3322676295503912e-15,
+          1.3322676295503912e-15
+        ]
+      }
+    },
+    {
+      "id": "reach",
+      "outbound": false,
+      "state": "clear",
+      "edge": 3549.9999999998913,
+      "initialEdge": 3449.9999999998913,
+      "hit": null,
+      "possible": [],
+      "arcs": [
+        {
+          "x": -16339.745962155612,
+          "y": 10000.000000000007,
+          "heading": 180,
+          "angle": 60,
+          "radius": 10000,
+          "state": "clear",
+          "spans": [
+            {
+              "fromDeg": 0,
+              "toDeg": 0.46875,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 0.46875,
+              "toDeg": 0.9375,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 0.9375,
+              "toDeg": 1.171875,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 1.171875,
+              "toDeg": 1.40625,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 1.40625,
+              "toDeg": 1.875,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 1.875,
+              "toDeg": 3.75,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 3.75,
+              "toDeg": 7.5,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 7.5,
+              "toDeg": 15,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 15,
+              "toDeg": 30,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 30,
+              "toDeg": 37.5,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 37.5,
+              "toDeg": 41.25,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 41.25,
+              "toDeg": 43.125,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 43.125,
+              "toDeg": 45,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 45,
+              "toDeg": 60,
+              "state": "clear"
+            }
+          ],
+          "closest": {
+            "lowerMm": 449.9975013670661,
+            "upperMm": 450.00000000285957,
+            "atDeg": 0,
+            "obstacleId": "bridge-hinge"
+          },
+          "issues": []
+        },
+        {
+          "x": -25000,
+          "y": 5000.000000000012,
+          "heading": 240,
+          "angle": -60,
+          "radius": 10000,
+          "state": "clear",
+          "spans": [
+            {
+              "fromDeg": 0,
+              "toDeg": -60,
+              "state": "clear"
+            }
+          ],
+          "closest": {
+            "lowerMm": 6243.891731727627,
+            "upperMm": 6243.897568781891,
+            "atDeg": 0,
+            "obstacleId": "bridge-hinge"
+          },
+          "issues": []
+        }
+      ],
+      "end": {
+        "x": [
+          -34000.00000000014,
+          -33999.99999999982
+        ],
+        "y": [
+          -1.5683988476561406e-10,
+          1.8784591838690904e-10
+        ],
+        "h": [
+          3.141592653589789,
+          3.141592653589797
+        ],
+        "c": [
+          -1,
+          -0.9999999999999991
+        ],
+        "s": [
+          -3.8743382087360335e-15,
+          4.1192675685655046e-15
+        ]
+      }
+    },
+    {
+      "id": "telehandler",
+      "outbound": true,
+      "state": "clear",
+      "edge": 3589.2703295945394,
+      "initialEdge": 3489.294189397843,
+      "hit": null,
+      "possible": [],
+      "arcs": [
+        {
+          "x": -33660.25403784439,
+          "y": 0,
+          "heading": 0,
+          "angle": 60,
+          "radius": 10000,
+          "state": "clear",
+          "spans": [
+            {
+              "fromDeg": 0,
+              "toDeg": 60,
+              "state": "clear"
+            }
+          ],
+          "closest": {
+            "lowerMm": 5494.318128893749,
+            "upperMm": 5494.324333151965,
+            "atDeg": 60,
+            "obstacleId": "bridge-hinge"
+          },
+          "issues": []
+        },
+        {
+          "x": -25000,
+          "y": 4999.999999999999,
+          "heading": 60,
+          "angle": -60,
+          "radius": 10000,
+          "state": "clear",
+          "spans": [
+            {
+              "fromDeg": 0,
+              "toDeg": -15,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -15,
+              "toDeg": -30,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -30,
+              "toDeg": -45,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -45,
+              "toDeg": -52.5,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -52.5,
+              "toDeg": -56.25,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -56.25,
+              "toDeg": -58.125,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -58.125,
+              "toDeg": -58.59375,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -58.59375,
+              "toDeg": -59.0625,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -59.0625,
+              "toDeg": -60,
+              "state": "clear"
+            }
+          ],
+          "closest": {
+            "lowerMm": 449.9999999964484,
+            "upperMm": 450.0000000030755,
+            "atDeg": -45,
+            "obstacleId": "bridge-hinge"
+          },
+          "issues": []
+        }
+      ],
+      "end": {
+        "x": [
+          35999.99999999988,
+          36000.000000000065
+        ],
+        "y": [
+          9999.999999999884,
+          10000.000000000098
+        ],
+        "h": [
+          -1.332267629550188e-15,
+          1.332267629550188e-15
+        ],
+        "c": [
+          0.9999999999999991,
+          1
+        ],
+        "s": [
+          -1.3322676295503912e-15,
+          1.3322676295503912e-15
+        ]
+      }
+    },
+    {
+      "id": "telehandler",
+      "outbound": false,
+      "state": "clear",
+      "edge": 4359.923098857058,
+      "initialEdge": 4259.946958660364,
+      "hit": null,
+      "possible": [],
+      "arcs": [
+        {
+          "x": -16339.745962155612,
+          "y": 10000.000000000007,
+          "heading": 180,
+          "angle": 60,
+          "radius": 10000,
+          "state": "clear",
+          "spans": [
+            {
+              "fromDeg": 0,
+              "toDeg": 0.9375,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 0.9375,
+              "toDeg": 1.875,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 1.875,
+              "toDeg": 3.75,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 3.75,
+              "toDeg": 7.5,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 7.5,
+              "toDeg": 15,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 15,
+              "toDeg": 30,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 30,
+              "toDeg": 37.5,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 37.5,
+              "toDeg": 41.25,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 41.25,
+              "toDeg": 45,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 45,
+              "toDeg": 60,
+              "state": "clear"
+            }
+          ],
+          "closest": {
+            "lowerMm": 449.999999994807,
+            "upperMm": 450.000000002661,
+            "atDeg": 0,
+            "obstacleId": "bridge-hinge"
+          },
+          "issues": []
+        },
+        {
+          "x": -25000,
+          "y": 5000.000000000012,
+          "heading": 240,
+          "angle": -60,
+          "radius": 10000,
+          "state": "clear",
+          "spans": [
+            {
+              "fromDeg": 0,
+              "toDeg": -60,
+              "state": "clear"
+            }
+          ],
+          "closest": {
+            "lowerMm": 7074.731118038829,
+            "upperMm": 7074.736523357362,
+            "atDeg": 0,
+            "obstacleId": "bridge-hinge"
+          },
+          "issues": []
+        }
+      ],
+      "end": {
+        "x": [
+          -34000.00000000014,
+          -33999.99999999982
+        ],
+        "y": [
+          -1.5683988476561406e-10,
+          1.8784591838690904e-10
+        ],
+        "h": [
+          3.141592653589789,
+          3.141592653589797
+        ],
+        "c": [
+          -1,
+          -0.9999999999999991
+        ],
+        "s": [
+          -3.8743382087360335e-15,
+          4.1192675685655046e-15
+        ]
+      }
+    },
+    {
+      "id": "broom-wide",
+      "outbound": true,
+      "state": "clear",
+      "edge": 155.07462072692866,
+      "initialEdge": 55.09848053023142,
+      "hit": null,
+      "possible": [],
+      "arcs": [
+        {
+          "x": -33660.25403784439,
+          "y": 0,
+          "heading": 0,
+          "angle": 60,
+          "radius": 10000,
+          "state": "clear",
+          "spans": [
+            {
+              "fromDeg": 0,
+              "toDeg": 60,
+              "state": "clear"
+            }
+          ],
+          "closest": {
+            "lowerMm": 2001.9880415599025,
+            "upperMm": 2001.997206996633,
+            "atDeg": 56.6015625,
+            "obstacleId": "bridge-hinge"
+          },
+          "issues": []
+        },
+        {
+          "x": -25000,
+          "y": 4999.999999999999,
+          "heading": 60,
+          "angle": -60,
+          "radius": 10000,
+          "state": "clear",
+          "spans": [
+            {
+              "fromDeg": 0,
+              "toDeg": -15,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -15,
+              "toDeg": -16.875,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -16.875,
+              "toDeg": -18.75,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -18.75,
+              "toDeg": -22.5,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -22.5,
+              "toDeg": -30,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -30,
+              "toDeg": -45,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -45,
+              "toDeg": -52.5,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -52.5,
+              "toDeg": -56.25,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -56.25,
+              "toDeg": -58.125,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -58.125,
+              "toDeg": -58.59375,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -58.59375,
+              "toDeg": -58.828125,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -58.828125,
+              "toDeg": -59.0625,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -59.0625,
+              "toDeg": -59.296875,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -59.296875,
+              "toDeg": -59.53125,
+              "state": "clear"
+            },
+            {
+              "fromDeg": -59.53125,
+              "toDeg": -60,
+              "state": "clear"
+            }
+          ],
+          "closest": {
+            "lowerMm": 399.99999999681165,
+            "upperMm": 400.0000000030862,
+            "atDeg": -15,
+            "obstacleId": "bridge-hinge"
+          },
+          "issues": []
+        }
+      ],
+      "end": {
+        "x": [
+          35999.99999999988,
+          36000.000000000065
+        ],
+        "y": [
+          9999.999999999884,
+          10000.000000000098
+        ],
+        "h": [
+          -1.332267629550188e-15,
+          1.332267629550188e-15
+        ],
+        "c": [
+          0.9999999999999991,
+          1
+        ],
+        "s": [
+          -1.3322676295503912e-15,
+          1.3322676295503912e-15
+        ]
+      }
+    },
+    {
+      "id": "broom-wide",
+      "outbound": false,
+      "state": "clear",
+      "edge": 2699.9999999998913,
+      "initialEdge": 2599.9999999998913,
+      "hit": null,
+      "possible": [],
+      "arcs": [
+        {
+          "x": -16339.745962155612,
+          "y": 10000.000000000007,
+          "heading": 180,
+          "angle": 60,
+          "radius": 10000,
+          "state": "clear",
+          "spans": [
+            {
+              "fromDeg": 0,
+              "toDeg": 0.46875,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 0.46875,
+              "toDeg": 0.9375,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 0.9375,
+              "toDeg": 1.171875,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 1.171875,
+              "toDeg": 1.40625,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 1.40625,
+              "toDeg": 1.875,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 1.875,
+              "toDeg": 3.75,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 3.75,
+              "toDeg": 7.5,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 7.5,
+              "toDeg": 15,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 15,
+              "toDeg": 30,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 30,
+              "toDeg": 37.5,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 37.5,
+              "toDeg": 41.25,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 41.25,
+              "toDeg": 43.125,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 43.125,
+              "toDeg": 45,
+              "state": "clear"
+            },
+            {
+              "fromDeg": 45,
+              "toDeg": 60,
+              "state": "clear"
+            }
+          ],
+          "closest": {
+            "lowerMm": 449.99999999709,
+            "upperMm": 450.0000000028669,
+            "atDeg": 0,
+            "obstacleId": "bridge-hinge"
+          },
+          "issues": []
+        },
+        {
+          "x": -25000,
+          "y": 5000.000000000012,
+          "heading": 240,
+          "angle": -60,
+          "radius": 10000,
+          "state": "clear",
+          "spans": [
+            {
+              "fromDeg": 0,
+              "toDeg": -60,
+              "state": "clear"
+            }
+          ],
+          "closest": {
+            "lowerMm": 6439.9027527022545,
+            "upperMm": 6439.908487219587,
+            "atDeg": 0,
+            "obstacleId": "bridge-hinge"
+          },
+          "issues": []
+        }
+      ],
+      "end": {
+        "x": [
+          -34000.00000000014,
+          -33999.99999999982
+        ],
+        "y": [
+          -1.5683988476561406e-10,
+          1.8784591838690904e-10
+        ],
+        "h": [
+          3.141592653589789,
+          3.141592653589797
+        ],
+        "c": [
+          -1,
+          -0.9999999999999991
+        ],
+        "s": [
+          -3.8743382087360335e-15,
+          4.1192675685655046e-15
+        ]
+      }
+    }
+  ]
+}

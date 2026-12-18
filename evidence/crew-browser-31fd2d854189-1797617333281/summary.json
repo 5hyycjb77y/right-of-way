@@ -1,0 +1,804 @@
+{
+  "ok": true,
+  "build": {
+    "file": "Right-of-Way.html",
+    "sha256": "31fd2d854189abdcc1314e0b635060b67029626d17aeb9bc0b5097ac2f1656d0",
+    "bytes": 21712210
+  },
+  "viewport": {
+    "width": 1280,
+    "height": 800,
+    "dpr": 1
+  },
+  "samplingMode": "4 × 15 s in four fresh Chrome sessions per view; independent windows, not uninterrupted",
+  "evidenceDir": "evidence/crew-browser-31fd2d854189-1797617333281",
+  "browser": "Chrome/159.0.8154.108",
+  "browserSessions": [
+    "Chrome/159.0.8154.108",
+    "Chrome/159.0.8154.108",
+    "Chrome/159.0.8154.108",
+    "Chrome/159.0.8154.108",
+    "Chrome/159.0.8154.108",
+    "Chrome/159.0.8154.108",
+    "Chrome/159.0.8154.108",
+    "Chrome/159.0.8154.108",
+    "Chrome/159.0.8154.108",
+    "Chrome/159.0.8154.108",
+    "Chrome/159.0.8154.108"
+  ],
+  "night": {
+    "towerReadings": [
+      "△ Review   ·   15.5 lx",
+      "△ Review   ·   15.5 lx",
+      "◆ Target met   ·   35.4 lx",
+      "△ Review   ·   35.4 lx"
+    ],
+    "bellReadings": [
+      {
+        "reading": "△ Review   ·   +0.6 dB",
+        "caption": "← West · Crossing bell masked. Wait or reroute via the south road."
+      },
+      {
+        "reading": "◆ Target met   ·   +8.6 dB",
+        "caption": "← West · Crossing bell audible. Wait for the arms to open."
+      },
+      {
+        "reading": "△ Review   ·   +1.4 dB",
+        "caption": "← West · Crossing bell masked. Wait or reroute via the south road."
+      }
+    ],
+    "maskedCaption": "← West · Crossing bell masked. Wait or reroute via the south road.",
+    "signal": "△ Night readiness · review"
+  },
+  "lobbyPaint": {
+    "stats": {
+      "firstLitMs": 1790,
+      "bodyMode": "ranked",
+      "physics": "classic",
+      "map": "works",
+      "mode": "capture-the-beacon",
+      "scores": [
+        0,
+        0
+      ],
+      "tick": 0,
+      "crews": 8,
+      "pings": 0,
+      "review": "",
+      "frames": 4,
+      "quality": "standard",
+      "postLines": [],
+      "post": true,
+      "shadow": 1024,
+      "reflections": 0,
+      "draws": 1,
+      "triangles": 1,
+      "skinnedCrews": 8,
+      "duplicateLeaves": 0,
+      "projectedLeaves": 0,
+      "instancedModelParts": 280,
+      "individualModelParts": 51,
+      "worksDistricts": 7,
+      "worksRoads": 18,
+      "logarithmicDepth": true
+    },
+    "paints": [
+      {
+        "name": "first-paint",
+        "startTime": 108,
+        "duration": 0
+      },
+      {
+        "name": "first-contentful-paint",
+        "startTime": 108,
+        "duration": 0
+      }
+    ],
+    "firstLitMs": 1790,
+    "performanceNowMs": 2009.9000000357628,
+    "devicePixelRatio": 1,
+    "readyObservedMs": 2008.1000000238419,
+    "readyTimingSource": "observed-after-ready",
+    "firstPaintMs": 108,
+    "firstContentfulPaintMs": 108
+  },
+  "locker": {
+    "fields": true,
+    "mobility": "Manual Wheelchair",
+    "fit": "Chair fit: build up to 2.61",
+    "layout": {
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "dialog": {
+        "left": 50,
+        "right": 1230,
+        "top": 24,
+        "bottom": 776,
+        "width": 1180,
+        "height": 752
+      },
+      "editor": {
+        "left": 545.75,
+        "right": 1229,
+        "top": 139.296875,
+        "bottom": 806.1875,
+        "width": 683.25,
+        "height": 666.890625
+      },
+      "preview": {
+        "left": 76,
+        "right": 523.75,
+        "top": 194.296875,
+        "bottom": 578.296875,
+        "width": 447.75,
+        "height": 384
+      }
+    }
+  },
+  "garageWalk": {
+    "accessCard": "ACCESSIBILITY  /  R1\nCrew room\n\nYard door · 940 mm\nClear on width · 815 mm reference (read).\n\nCrew door · 890 mm\nClear on width · 815 mm reference (read).\n\nInto the crew room\nClear · straight chair sweep with a 10 mm margin (ran).\n\nMezzanine · Blocked\nNo step-free route. First contact at stair · riser 1 (ran).\n\nWalking · 638 mm wide · 1.67 m eye height · free roam",
+    "wheelchair": "Manual Wheelchair",
+    "chairBody": "Chair · 680 × 1,025 mm · 1.30 m eye height · free roam",
+    "chairEntry": {
+      "body": "Chair · 680 × 1,025 mm · 1.30 m eye height · free roam",
+      "call": "Clear · E opens the locker"
+    }
+  },
+  "benchmarks": {
+    "single-standard": {
+      "query": {
+        "mode": "watch",
+        "map": "works",
+        "tier": "standard"
+      },
+      "samplingMode": "4 independent 15 s Chrome sessions; aggregate is not uninterrupted",
+      "targetTotalMs": 60000,
+      "overall": {
+        "count": 3600,
+        "medianFrameMs": 16.69999999999891,
+        "p95FrameMs": 16.700000000000728,
+        "p99FrameMs": 16.800000000000182,
+        "worstFrameMs": 16.80000000000291,
+        "over50ms": 0
+      },
+      "windows": [
+        {
+          "index": 1,
+          "chrome": "Chrome/159.0.8154.108",
+          "elapsedMs": 15008.799999952316,
+          "sessionElapsedMs": 16927,
+          "paint": {
+            "stats": {
+              "firstLitMs": 1270.8999999761581,
+              "bodyMode": "ranked",
+              "physics": "classic",
+              "map": "works",
+              "mode": "capture-the-beacon",
+              "scores": [
+                0,
+                0
+              ],
+              "tick": 0,
+              "crews": 8,
+              "pings": 0,
+              "review": "",
+              "frames": 4,
+              "quality": "standard",
+              "postLines": [],
+              "post": true,
+              "shadow": 1024,
+              "reflections": 0,
+              "draws": 1,
+              "triangles": 1,
+              "skinnedCrews": 8,
+              "duplicateLeaves": 0,
+              "projectedLeaves": 0,
+              "instancedModelParts": 280,
+              "individualModelParts": 51,
+              "worksDistricts": 7,
+              "worksRoads": 18,
+              "logarithmicDepth": true
+            },
+            "paints": [
+              {
+                "name": "first-paint",
+                "startTime": 72,
+                "duration": 0
+              },
+              {
+                "name": "first-contentful-paint",
+                "startTime": 72,
+                "duration": 0
+              }
+            ],
+            "firstLitMs": 1270.8999999761581,
+            "performanceNowMs": 1459.699999988079,
+            "devicePixelRatio": 1,
+            "readyObservedMs": 1457,
+            "readyTimingSource": "observed-after-ready",
+            "firstPaintMs": 72,
+            "firstContentfulPaintMs": 72
+          },
+          "firstLitMs": 1270.8999999761581,
+          "skinnedCrews": 8,
+          "tickStart": 0,
+          "tickEnd": 680,
+          "count": 900,
+          "medianFrameMs": 16.69999999999891,
+          "p95FrameMs": 16.700000000000728,
+          "p99FrameMs": 16.800000000000182,
+          "worstFrameMs": 16.80000000000291,
+          "over50ms": 0
+        },
+        {
+          "index": 2,
+          "chrome": "Chrome/159.0.8154.108",
+          "elapsedMs": 15015.899999976158,
+          "sessionElapsedMs": 16723,
+          "paint": {
+            "stats": {
+              "firstLitMs": 1251.9000000357628,
+              "bodyMode": "ranked",
+              "physics": "classic",
+              "map": "works",
+              "mode": "capture-the-beacon",
+              "scores": [
+                0,
+                0
+              ],
+              "tick": 0,
+              "crews": 8,
+              "pings": 0,
+              "review": "",
+              "frames": 5,
+              "quality": "standard",
+              "postLines": [],
+              "post": true,
+              "shadow": 1024,
+              "reflections": 0,
+              "draws": 1,
+              "triangles": 1,
+              "skinnedCrews": 8,
+              "duplicateLeaves": 0,
+              "projectedLeaves": 0,
+              "instancedModelParts": 280,
+              "individualModelParts": 51,
+              "worksDistricts": 7,
+              "worksRoads": 18,
+              "logarithmicDepth": true
+            },
+            "paints": [
+              {
+                "name": "first-paint",
+                "startTime": 72,
+                "duration": 0
+              },
+              {
+                "name": "first-contentful-paint",
+                "startTime": 72,
+                "duration": 0
+              }
+            ],
+            "firstLitMs": 1251.9000000357628,
+            "performanceNowMs": 1436.800000011921,
+            "devicePixelRatio": 1,
+            "readyObservedMs": 1430.9000000357628,
+            "readyTimingSource": "observed-after-ready",
+            "firstPaintMs": 72,
+            "firstContentfulPaintMs": 72
+          },
+          "firstLitMs": 1251.9000000357628,
+          "skinnedCrews": 8,
+          "tickStart": 0,
+          "tickEnd": 671,
+          "count": 900,
+          "medianFrameMs": 16.69999999999891,
+          "p95FrameMs": 16.700000000000728,
+          "p99FrameMs": 16.80000000000109,
+          "worstFrameMs": 16.80000000000109,
+          "over50ms": 0
+        },
+        {
+          "index": 3,
+          "chrome": "Chrome/159.0.8154.108",
+          "elapsedMs": 15011.699999988079,
+          "sessionElapsedMs": 16704,
+          "paint": {
+            "stats": {
+              "firstLitMs": 1231,
+              "bodyMode": "ranked",
+              "physics": "classic",
+              "map": "works",
+              "mode": "capture-the-beacon",
+              "scores": [
+                0,
+                0
+              ],
+              "tick": 0,
+              "crews": 8,
+              "pings": 0,
+              "review": "",
+              "frames": 5,
+              "quality": "standard",
+              "postLines": [],
+              "post": true,
+              "shadow": 1024,
+              "reflections": 0,
+              "draws": 1,
+              "triangles": 1,
+              "skinnedCrews": 8,
+              "duplicateLeaves": 0,
+              "projectedLeaves": 0,
+              "instancedModelParts": 280,
+              "individualModelParts": 51,
+              "worksDistricts": 7,
+              "worksRoads": 18,
+              "logarithmicDepth": true
+            },
+            "paints": [
+              {
+                "name": "first-paint",
+                "startTime": 64,
+                "duration": 0
+              },
+              {
+                "name": "first-contentful-paint",
+                "startTime": 64,
+                "duration": 0
+              }
+            ],
+            "firstLitMs": 1231,
+            "performanceNowMs": 1407,
+            "devicePixelRatio": 1,
+            "readyObservedMs": 1401.199999988079,
+            "readyTimingSource": "observed-after-ready",
+            "firstPaintMs": 64,
+            "firstContentfulPaintMs": 64
+          },
+          "firstLitMs": 1231,
+          "skinnedCrews": 8,
+          "tickStart": 0,
+          "tickEnd": 672,
+          "count": 900,
+          "medianFrameMs": 16.69999999999891,
+          "p95FrameMs": 16.799999999999272,
+          "p99FrameMs": 16.800000000000182,
+          "worstFrameMs": 16.80000000000109,
+          "over50ms": 0
+        },
+        {
+          "index": 4,
+          "chrome": "Chrome/159.0.8154.108",
+          "elapsedMs": 15011.5,
+          "sessionElapsedMs": 16705,
+          "paint": {
+            "stats": {
+              "firstLitMs": 1226.5999999642372,
+              "bodyMode": "ranked",
+              "physics": "classic",
+              "map": "works",
+              "mode": "capture-the-beacon",
+              "scores": [
+                0,
+                0
+              ],
+              "tick": 0,
+              "crews": 8,
+              "pings": 0,
+              "review": "",
+              "frames": 4,
+              "quality": "standard",
+              "postLines": [],
+              "post": true,
+              "shadow": 1024,
+              "reflections": 0,
+              "draws": 1,
+              "triangles": 1,
+              "skinnedCrews": 8,
+              "duplicateLeaves": 0,
+              "projectedLeaves": 0,
+              "instancedModelParts": 280,
+              "individualModelParts": 51,
+              "worksDistricts": 7,
+              "worksRoads": 18,
+              "logarithmicDepth": true
+            },
+            "paints": [
+              {
+                "name": "first-paint",
+                "startTime": 68,
+                "duration": 0
+              },
+              {
+                "name": "first-contentful-paint",
+                "startTime": 68,
+                "duration": 0
+              }
+            ],
+            "firstLitMs": 1226.5999999642372,
+            "performanceNowMs": 1405.699999988079,
+            "devicePixelRatio": 1,
+            "readyObservedMs": 1403.0999999642372,
+            "readyTimingSource": "observed-after-ready",
+            "firstPaintMs": 68,
+            "firstContentfulPaintMs": 68
+          },
+          "firstLitMs": 1226.5999999642372,
+          "skinnedCrews": 8,
+          "tickStart": 0,
+          "tickEnd": 671,
+          "count": 900,
+          "medianFrameMs": 16.69999999999891,
+          "p95FrameMs": 16.700000000000728,
+          "p99FrameMs": 16.800000000000182,
+          "worstFrameMs": 16.80000000000109,
+          "over50ms": 0
+        }
+      ]
+    },
+    "split-constrained": {
+      "query": {
+        "mode": "split",
+        "map": "works",
+        "tier": "constrained"
+      },
+      "samplingMode": "4 independent 15 s Chrome sessions; aggregate is not uninterrupted",
+      "targetTotalMs": 60000,
+      "overall": {
+        "count": 3601,
+        "medianFrameMs": 16.69999999999891,
+        "p95FrameMs": 16.700000000000728,
+        "p99FrameMs": 16.800000000000182,
+        "worstFrameMs": 16.80000000000109,
+        "over50ms": 0
+      },
+      "windows": [
+        {
+          "index": 1,
+          "chrome": "Chrome/159.0.8154.108",
+          "elapsedMs": 15022.899999976158,
+          "sessionElapsedMs": 16858,
+          "paint": {
+            "stats": {
+              "firstLitMs": 1233.199999988079,
+              "bodyMode": "ranked",
+              "physics": "classic",
+              "map": "works",
+              "mode": "capture-the-beacon",
+              "scores": [
+                0,
+                0
+              ],
+              "tick": 0,
+              "crews": 8,
+              "pings": 0,
+              "review": "",
+              "frames": 4,
+              "quality": "constrained",
+              "postLines": [],
+              "post": false,
+              "shadow": 512,
+              "reflections": 0,
+              "draws": 233,
+              "triangles": 50928,
+              "skinnedCrews": 8,
+              "duplicateLeaves": 0,
+              "projectedLeaves": 0,
+              "instancedModelParts": 280,
+              "individualModelParts": 51,
+              "worksDistricts": 7,
+              "worksRoads": 18,
+              "logarithmicDepth": true
+            },
+            "paints": [
+              {
+                "name": "first-paint",
+                "startTime": 72,
+                "duration": 0
+              },
+              {
+                "name": "first-contentful-paint",
+                "startTime": 72,
+                "duration": 0
+              }
+            ],
+            "firstLitMs": 1233.199999988079,
+            "performanceNowMs": 1409.199999988079,
+            "devicePixelRatio": 1,
+            "readyObservedMs": 1407.199999988079,
+            "readyTimingSource": "observed-after-ready",
+            "firstPaintMs": 72,
+            "firstContentfulPaintMs": 72
+          },
+          "firstLitMs": 1233.199999988079,
+          "skinnedCrews": 8,
+          "tickStart": 0,
+          "tickEnd": 681,
+          "count": 901,
+          "medianFrameMs": 16.69999999999891,
+          "p95FrameMs": 16.700000000000728,
+          "p99FrameMs": 16.800000000000182,
+          "worstFrameMs": 16.80000000000109,
+          "over50ms": 0
+        },
+        {
+          "index": 2,
+          "chrome": "Chrome/159.0.8154.108",
+          "elapsedMs": 15008.300000011921,
+          "sessionElapsedMs": 16678,
+          "paint": {
+            "stats": {
+              "firstLitMs": 1222.300000011921,
+              "bodyMode": "ranked",
+              "physics": "classic",
+              "map": "works",
+              "mode": "capture-the-beacon",
+              "scores": [
+                0,
+                0
+              ],
+              "tick": 0,
+              "crews": 8,
+              "pings": 0,
+              "review": "",
+              "frames": 4,
+              "quality": "constrained",
+              "postLines": [],
+              "post": false,
+              "shadow": 512,
+              "reflections": 0,
+              "draws": 233,
+              "triangles": 50928,
+              "skinnedCrews": 8,
+              "duplicateLeaves": 0,
+              "projectedLeaves": 0,
+              "instancedModelParts": 280,
+              "individualModelParts": 51,
+              "worksDistricts": 7,
+              "worksRoads": 18,
+              "logarithmicDepth": true
+            },
+            "paints": [
+              {
+                "name": "first-paint",
+                "startTime": 72,
+                "duration": 0
+              },
+              {
+                "name": "first-contentful-paint",
+                "startTime": 72,
+                "duration": 0
+              }
+            ],
+            "firstLitMs": 1222.300000011921,
+            "performanceNowMs": 1397.6000000238419,
+            "devicePixelRatio": 1,
+            "readyObservedMs": 1395.7000000476837,
+            "readyTimingSource": "observed-after-ready",
+            "firstPaintMs": 72,
+            "firstContentfulPaintMs": 72
+          },
+          "firstLitMs": 1222.300000011921,
+          "skinnedCrews": 8,
+          "tickStart": 0,
+          "tickEnd": 672,
+          "count": 900,
+          "medianFrameMs": 16.69999999999891,
+          "p95FrameMs": 16.700000000000728,
+          "p99FrameMs": 16.800000000000182,
+          "worstFrameMs": 16.80000000000109,
+          "over50ms": 0
+        },
+        {
+          "index": 3,
+          "chrome": "Chrome/159.0.8154.108",
+          "elapsedMs": 15014.300000011921,
+          "sessionElapsedMs": 16716,
+          "paint": {
+            "stats": {
+              "firstLitMs": 1243.5,
+              "bodyMode": "ranked",
+              "physics": "classic",
+              "map": "works",
+              "mode": "capture-the-beacon",
+              "scores": [
+                0,
+                0
+              ],
+              "tick": 0,
+              "crews": 8,
+              "pings": 0,
+              "review": "",
+              "frames": 5,
+              "quality": "constrained",
+              "postLines": [],
+              "post": false,
+              "shadow": 512,
+              "reflections": 0,
+              "draws": 233,
+              "triangles": 50928,
+              "skinnedCrews": 8,
+              "duplicateLeaves": 0,
+              "projectedLeaves": 0,
+              "instancedModelParts": 280,
+              "individualModelParts": 51,
+              "worksDistricts": 7,
+              "worksRoads": 18,
+              "logarithmicDepth": true
+            },
+            "paints": [
+              {
+                "name": "first-paint",
+                "startTime": 72,
+                "duration": 0
+              },
+              {
+                "name": "first-contentful-paint",
+                "startTime": 72,
+                "duration": 0
+              }
+            ],
+            "firstLitMs": 1243.5,
+            "performanceNowMs": 1419.699999988079,
+            "devicePixelRatio": 1,
+            "readyObservedMs": 1414.300000011921,
+            "readyTimingSource": "observed-after-ready",
+            "firstPaintMs": 72,
+            "firstContentfulPaintMs": 72
+          },
+          "firstLitMs": 1243.5,
+          "skinnedCrews": 8,
+          "tickStart": 0,
+          "tickEnd": 671,
+          "count": 900,
+          "medianFrameMs": 16.69999999999891,
+          "p95FrameMs": 16.700000000000728,
+          "p99FrameMs": 16.800000000000182,
+          "worstFrameMs": 16.80000000000109,
+          "over50ms": 0
+        },
+        {
+          "index": 4,
+          "chrome": "Chrome/159.0.8154.108",
+          "elapsedMs": 15008.399999976158,
+          "sessionElapsedMs": 16717,
+          "paint": {
+            "stats": {
+              "firstLitMs": 1233.8999999761581,
+              "bodyMode": "ranked",
+              "physics": "classic",
+              "map": "works",
+              "mode": "capture-the-beacon",
+              "scores": [
+                0,
+                0
+              ],
+              "tick": 0,
+              "crews": 8,
+              "pings": 0,
+              "review": "",
+              "frames": 4,
+              "quality": "constrained",
+              "postLines": [],
+              "post": false,
+              "shadow": 512,
+              "reflections": 0,
+              "draws": 233,
+              "triangles": 50928,
+              "skinnedCrews": 8,
+              "duplicateLeaves": 0,
+              "projectedLeaves": 0,
+              "instancedModelParts": 280,
+              "individualModelParts": 51,
+              "worksDistricts": 7,
+              "worksRoads": 18,
+              "logarithmicDepth": true
+            },
+            "paints": [
+              {
+                "name": "first-paint",
+                "startTime": 72,
+                "duration": 0
+              },
+              {
+                "name": "first-contentful-paint",
+                "startTime": 72,
+                "duration": 0
+              }
+            ],
+            "firstLitMs": 1233.8999999761581,
+            "performanceNowMs": 1409.199999988079,
+            "devicePixelRatio": 1,
+            "readyObservedMs": 1406.6000000238419,
+            "readyTimingSource": "observed-after-ready",
+            "firstPaintMs": 72,
+            "firstContentfulPaintMs": 72
+          },
+          "firstLitMs": 1233.8999999761581,
+          "skinnedCrews": 8,
+          "tickStart": 0,
+          "tickEnd": 671,
+          "count": 900,
+          "medianFrameMs": 16.699999999999363,
+          "p95FrameMs": 16.700000000000728,
+          "p99FrameMs": 16.800000000000182,
+          "worstFrameMs": 16.80000000000109,
+          "over50ms": 0
+        }
+      ]
+    }
+  },
+  "sessionDurations": [
+    {
+      "label": "night lobby",
+      "elapsedMs": 2886,
+      "limitMs": 28000
+    },
+    {
+      "label": "locker lobby",
+      "elapsedMs": 2122,
+      "limitMs": 28000
+    },
+    {
+      "label": "garage walk lobby",
+      "elapsedMs": 5889,
+      "limitMs": 28000
+    },
+    {
+      "label": "single-standard-window-1",
+      "elapsedMs": 16927,
+      "limitMs": 28000
+    },
+    {
+      "label": "single-standard-window-2",
+      "elapsedMs": 16724,
+      "limitMs": 28000
+    },
+    {
+      "label": "single-standard-window-3",
+      "elapsedMs": 16704,
+      "limitMs": 28000
+    },
+    {
+      "label": "single-standard-window-4",
+      "elapsedMs": 16705,
+      "limitMs": 28000
+    },
+    {
+      "label": "split-constrained-window-1",
+      "elapsedMs": 16858,
+      "limitMs": 28000
+    },
+    {
+      "label": "split-constrained-window-2",
+      "elapsedMs": 16678,
+      "limitMs": 28000
+    },
+    {
+      "label": "split-constrained-window-3",
+      "elapsedMs": 16717,
+      "limitMs": 28000
+    },
+    {
+      "label": "split-constrained-window-4",
+      "elapsedMs": 16717,
+      "limitMs": 28000
+    }
+  ],
+  "externalRequests": [],
+  "errors": {
+    "night-lobby": [],
+    "locker-lobby": [],
+    "walk-lobby": [],
+    "single-standard-window-1": [],
+    "single-standard-window-2": [],
+    "single-standard-window-3": [],
+    "single-standard-window-4": [],
+    "split-constrained-window-1": [],
+    "split-constrained-window-2": [],
+    "split-constrained-window-3": [],
+    "split-constrained-window-4": []
+  }
+}

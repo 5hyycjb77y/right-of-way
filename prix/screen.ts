@@ -1,0 +1,347 @@
+import {itemHud} from "../items/visual";
+import {itemSound} from "../items/calls";
+import {bindings,accessHTML} from "../items/access";
+import {alternatives,best,type Change} from "./decision";
+import {film} from "./film";
+import {caption} from "./score";
+import {panel as panelRead,tools,routeNames,toggle,duration,verdict} from "./pit";
+import {Race,Key,points,elapsed,leg,type Config} from "./race";
+import {survey,point,rigs} from "./course";
+import {orders,keys} from "./orders";
+import {loadMatchKit} from "../crew-assets";
+import {newMatch} from "../spine/match";
+import {createView} from "../view";
+import {digest} from "../spine/history";
+import type {YardRadio} from "../sound";
+
+const shortRig:Record<string,string>={telehandler:"TELE",forklift:"FORK",spreader:"SPREAD",bulldozer:"DOZER",excavator:"DIG",flatbed:"FLATBED",wheelchair:"CHAIR",reachstacker:"REACH",firetruck:"PUMPER",ambulance:"MEDIC"};
+const storage="row/works-dual/1";
+type Cup={round:number;grid:number;totals:number[]};
+function cup():Cup{
+ try{const c=JSON.parse(localStorage.getItem(storage)??"null");
+ if(Number.isInteger(c?.round)&&c.round>=0&&c.round<=3&&c.totals?.length===8&&c.totals.every(Number.isSafeInteger))return c}catch{}
+ return {round:0,grid:0,totals:Array(8).fill(0)};
+}
+export function cupLabel(){
+ const c=cup();
+ return c.round===3?"Cup complete · "+c.totals[0]+" pts. Start a fresh cup on the plan.":"Cup race "+(c.round+1)+" / 3 · "+c.totals[0]+" pts";
+}
+const names=["Ash","Kit","Sol","June","Lou","Rae","Mac","Drew"];
+const clock=(ticks:number)=>Math.floor(ticks/3600)+":"+((ticks%3600)/60).toFixed(2).padStart(5,"0");
+const $=(id:string)=>document.getElementById(id)!;
+const palette=["#ffb252","#81f2db","#fbd0d8","#eff46e","#8cbeff","#dde8ef","#cc9fff","#79dff7"];
+const bellTitles=["Batch → Forge","Crossdock 8","Ring → Dig"];
+const keymap:Record<string,number>={KeyP:Key.Box,Digit1:Key.One,Digit2:Key.Two,Digit3:Key.Three,Enter:Key.Leave,KeyW:Key.Gas,ArrowUp:Key.Gas,KeyS:Key.Brake,ArrowDown:Key.Brake,KeyA:Key.Inside,KeyD:Key.Wide,Space:Key.Order,KeyE:Key.Cab,KeyH:Key.H,KeyX:Key.X,KeyO:Key.O,KeyF:Key.Miss};
+const paper="#0b1722",mint="#77f1d3",gold="#ffb247",white="#fff9eb";
+function plan(ctx:CanvasRenderingContext2D,race:Race,follow:number,all:boolean){
+ const {gates}=race.fit;
+ const {width:w,height:h}=ctx.canvas;
+ ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(w*.458,h*.5);ctx.scale(w/446,-h/365);
+ ctx.lineJoin="round";ctx.lineCap="round";
+ ctx.strokeStyle="#243b4c";ctx.lineWidth=.65;ctx.beginPath();
+ for(let i=-200;i<=200;i+=25){ctx.moveTo(i,-180);ctx.lineTo(i,180);ctx.moveTo(-210,i);ctx.lineTo(210,i)}ctx.stroke();
+ ctx.fillStyle="#193e52";ctx.fillRect(-16,-94,20,163);
+ for(const [i,g] of gates.entries())for(const [j,path] of g.routes.entries()){
+  ctx.strokeStyle=i===race.runners[follow].gate?white:i&&j?"#faac48":"#60cbb9";ctx.lineWidth=j?2.6:4;
+  ctx.beginPath();for(let n=0;n<=60;n++){const p=point(path,path.length*n/60);ctx.lineTo(p.x/1000,p.y/1000)}ctx.stroke();
+  ctx.fillStyle=white;ctx.fillRect(path.end.x/1000-3,path.end.y/1000-3,6,6);
+ }
+ ctx.scale(1,-1);ctx.font="bold 14px Menlo,monospace";ctx.fillStyle="#bbe4ea";
+ for(const [label,x,y] of [["DOCK 8",-196,-26],["FORGE",139,-29],["BATCH",146,135],["DIG",161,-126],["BRIDGE",-34,-20],["PERMANENT",-48,90]] as const)ctx.fillText(label,x,y);
+ for(const r of race.runners){
+  if(!all&&r.i!==follow)continue;
+  const p=race.pose(r);ctx.fillStyle=palette[r.i];ctx.strokeStyle=paper;ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.arc(p.x/1000,-p.y/1000,r.i===follow?9:6,0,7);ctx.fill();ctx.stroke();
+ }
+ ctx.restore();
+}
+export async function launchPrix(tier:"standard"|"constrained",watch:boolean,pick:string,test:boolean,radio:YardRadio){
+ const controls=bindings(),params=new URLSearchParams(location.search);
+ const saved=cup(),round=watch||saved.round===3?1:saved.round+1;
+ let fit=survey(round===2);
+ const grid=watch?0:saved.grid??0;
+ const demo=test&&new URLSearchParams(location.search).has("pitclip");
+ if(demo){watch=false;pick="telehandler"}
+ const initial={seed:watch?5323:5307+round,human:!watch,pick,round,grid,bell:fit.bell,chief:false};
+ const itemTest=test&&params.has("items");
+ if(itemTest){initial.seed=Number(params.get("seed"))||640;fit=survey(params.get("bell")==="1");initial.bell=fit.bell}
+ let race=new Race(itemTest?{...initial,items:true}:initial,fit);
+ const kit=loadMatchKit(),game=await newMatch(5308,undefined,undefined,undefined,{map:"works",mode:"yard-tag"});await kit;
+ const m=game.m;let view:ReturnType<typeof createView>;
+ function scene(current=race){
+  view?.dispose();
+  m.crews.splice(0,m.crews.length,...current.runners.map(r=>r.c));m.state.prix=current;m.state.fleet=current.pit;
+  view=createView($("scene") as HTMLCanvasElement,tier,m);
+ }
+ scene();
+ $("lobby").hidden=true;$("hud").hidden=true;
+ const root=document.createElement("section");root.id="gp";document.body.append(root);
+ const style=document.createElement("style");style.textContent=`
+ #gp{position:fixed;inset:0;z-index:13;pointer-events:none;color:#fffaee;font-family:Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
+ #gp canvas{display:block;width:100%}#gp button,#gp input,#gp label{pointer-events:auto}
+ #gp .sheet{position:absolute;inset:0;overflow:auto;display:grid;place-items:center;background:linear-gradient(105deg,#07121df7,#08151c99);padding:4vh 4vw;pointer-events:auto}
+ #gp .board{width:min(980px,94vw);padding:28px 34px;background:#0b1924f7;border:1px solid #405563;box-shadow:0 24px 80px #0007;border-top:6px solid #ffae47}
+ #gp h2{font:italic 1000 clamp(34px,5vw,68px)/1 Helvetica;letter-spacing:-.055em;text-transform:uppercase;margin:10px 0 16px}
+ #gp .cols{display:grid;grid-template-columns:1.1fr 1fr;gap:30px;align-items:center}
+ #gp p{font-size:14px;line-height:1.45;margin:12px 0 17px;max-width:700px;color:#d4e1e7}
+ #gp .k{font:750 12px/1.5 Menlo,monospace;letter-spacing:.09em;text-transform:uppercase;color:#77f1d3}
+ #gp table{border-collapse:collapse;width:100%;font-size:14px}#gp td,#gp th{padding:8px 5px;text-align:right;border-bottom:1px solid #ffffff24}#gp td:first-child,#gp th:first-child{text-align:left}
+ #gp th{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:#a5c4d3}
+ #gp .actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:16px}#gp button{font-size:13px;padding:12px 16px}
+ #gp .go{background:#ffb247;color:#08141e;font-weight:850}#gp .strip{position:absolute;right:22px;top:22px;display:flex;gap:6px}
+ #gp .strip button{padding:9px 13px;font-weight:700;background:#0a1726ee}
+ @media(max-width:740px){#gp .cols{grid-template-columns:1fr}#gp .mapbox{display:none}#gp .board{padding:18px}}
+ `;document.head.append(style);
+ root.innerHTML='<canvas width="1280" height="800" style="height:100%" id="dash"></canvas><div class="strip"><button id="audio">Sound</button><button id="hold">Ⅱ Esc</button></div><div class="sheet" id="stage"></div>';
+ const ctx=($("dash") as HTMLCanvasElement).getContext("2d")!;
+ const stage=$("stage");stage.hidden=true;
+ let active=test,follow=watch?3:0,recorded=false,mark=0,pressed=0,tap=0,review:any=null,prev=0,debt=0,seen=0,autocut=watch;
+ const inputs:number[]=[],trace:string[]=[];
+ let busy=false,clip:Blob|undefined,decision:Change|undefined,finishTask:Promise<void>|undefined;
+ const score=radio.score;
+ const downloadBlob=(blob:Blob,name:string)=>{
+  const a=document.createElement("a"),url=URL.createObjectURL(blob);
+  a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),15000);
+ };
+ function share(){
+  if(clip)downloadBlob(clip,"Finish.webm");
+  downloadBlob(new Blob([save()],{type:"application/json"}),"Finish.json");
+ }
+ let clipSound=false;
+ async function showFinish(){
+  active=false;busy=true;radio.quiet();score?.stop();
+  pressed=tap=0;
+  const all:Change[]=[];
+  const choices=race.events.filter(e=>e.use).length;
+  for(const change of alternatives(race,inputs)){
+   all.push(change);
+   if(all.length%3===1){
+    tile(354,290,572,150);text(390,341,"FINISH   /   CHECKING CHOICES",17,mint);
+    text(390,399,all.length+" of "+choices+" rerun",35,white,"left",true);
+    await new Promise(r=>setTimeout(r,0));
+   }
+  }
+  decision=best(all);
+  if(decision){
+   let host:Race|undefined;
+   const render=(sim:Race,i:number)=>{
+    if(host!==sim){host=sim;scene(sim)}
+    m.tick=sim.tick;sim.sync();
+    const p=sim.runners[i],q=sim.pose(p),dir=q.h===180?-1:1,x=q.x/1000,y=q.y/1000;
+    if(p.service||p.gate<=1&&p.mm<12000&&!sim.fit.bell)view.focus([x+10*dir,y-12*dir,6],[x+1*dir,y,1.7]);
+    else view.focus();
+    view.draw(m,[p.c.id],false,false);
+    return $("scene") as HTMLCanvasElement;
+   };
+   document.querySelector<HTMLElement>("#gp .strip")!.hidden=true;
+   const reel=await film(race,inputs,decision,names,render,ctx.canvas,radio,watch||decision.winner===0,itemTest?Number(params.get("part")):0);
+   clip=reel?.blob;clipSound=!!reel?.sound;
+  }
+ }
+ function finish(){
+  if(finishTask)return;
+  finishTask=showFinish().catch(err=>{console.warn("Replay unavailable",String(err))}).finally(()=>{busy=false;result()});
+ }
+ function save(){return JSON.stringify({format:"row/works-pit-1",config:race.config,course:fit.id,inputs,decision,events:race.events,final:race.fingerprint()})}
+ function download(){
+  const a=document.createElement("a"),url=URL.createObjectURL(new Blob([save()],{type:"application/json"}));
+  a.href=url;a.download="Works-Cup.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
+ }
+ function garage(){location.search="?map=works&shift=prix&pick="+encodeURIComponent(pick)+"&tier="+tier}
+ function panel(title:string,heading:string,content:string,buttons:[string,()=>void][]){
+  active=false;radio.quiet();pressed=tap=0;stage.hidden=false;
+  stage.innerHTML='<div class="board"><div class="k">▰▰▰ &nbsp; '+heading+'</div><h2>'+title+'</h2>'+content+'<div class="actions" id="actions"></div></div>';
+  controls.panel(stage);
+  buttons.forEach(([text,fn],i)=>{const b=document.createElement("button");b.textContent=text;b.onclick=fn;if(!i)b.className="go";$("actions").append(b)});
+ }
+ function start(){if(!race.tick)score?.play("cue.countdown");stage.hidden=true;active=true;debt=0;prev=performance.now();radio.wake()}
+ function pause(){
+  if(!active||race.done)return;
+  score?.stop();panel("On hold","The Works  /  "+clock(race.tick),guide,[["Resume",start],["Save replay",download],["Garage",garage]]);
+ }
+ function result(){
+  if(recorded)return;recorded=true;
+  const ranked=race.standings(),totals=round===1?Array(8).fill(0):saved.totals.slice();
+  if(!clip)score.fire(watch||ranked[0].i===0?"match.end.win":"match.end.lose","game-rule");
+  ranked.forEach((r,n)=>totals[r.i]+=points[n]);
+  let msg=watch||!race.config.cup?"Casual race · no cup points stored":"Cup race "+round+" of 3";
+  if(review)msg=race.fingerprint()===review.final&&digest(review.events)===digest(race.events)?"Replay matched · local simulation":"Replay differs";
+  else if(!watch&&!test&&race.config.cup){
+   try{localStorage.setItem(storage,JSON.stringify({round,totals,grid:(grid+3)%8}))}catch{msg+=" · local storage unavailable"}
+   if(round===3)msg+=" · Champion "+names[totals.indexOf(Math.max(...totals))];
+  }
+  const rows=ranked.map((r,n)=>'<tr style="color:'+palette[r.i]+'"><td>'+String(n+1).padStart(2,"0")+'　'+names[r.i]+'</td><td>'+r.c.def.name+'</td><td>+'+r.penalty/60+' s</td><td>'+clock(elapsed(r))+'</td><td>'+points[n]+'</td><td>'+(watch||review||!race.config.cup?"—":totals[r.i])+'</td></tr>').join("");
+  panel(names[ranked[0].i]+" wins",msg,'<table><tr><th>Place / Crew</th><th>Machine</th><th>Penalty</th><th>Time</th><th>Points</th><th>Cup</th></tr>'+rows+'</table><p>Game rules · Adjusted time includes three seconds per named certified contact. Points follow adjusted time.</p>',[...(clip?[["Share · WebM + JSON"+(clipSound?" · sound":" · silent"),share] as [string,()=>void],["WebM only"+(clipSound?"":" · silent"),()=>downloadBlob(clip!,"Finish.webm")] as [string,()=>void]]:[]),["Save JSON",download],["Garage",garage],["Race again",()=>location.reload()]]);
+ }
+ const guide='<p style="color:#89f6d7" data-item-guide>'+controls.guide()+'</p><p>Drive over battery or canister pads to reload. P5–8 refill. A red dot gives half a second of warning. Brush crews clear foam. Foot and chair crews carry the laser only.</p>'+accessHTML+'<p><b>W</b> drives the line. <b>S</b> brakes or backs up after a miss. Hold <b>A</b> for inside or <b>D</b> for bypass. Auto takes a clear line. <b>F</b> drills a missed gate.</p><p><b>Space</b> uses your order. Pick up cards at the start and gates 2, 5 and 7. Rank and gap favour crews behind. Stop or reverse and you get a Ping. <b>H / X / O</b> signal bridge, train or bay.</p><p><b>E</b> boards at the start. Press <b>E</b> during the Forge stop to exit, then again to board the swap. Named contact adds 3 s. An unproven line holds without penalty.</p>';
+ async function load(){
+  const input=document.createElement("input");input.type="file";input.accept=".json";
+  input.onchange=async()=>{
+   try{
+    const f=input.files?.[0];if(!f||f.size>4e6)throw Error();
+    const rec=JSON.parse(await f.text());
+    const other=survey(!!rec.config.bell);
+    if(rec.format!=="row/works-pit-1"||rec.course!==other.id||!Array.isArray(rec.inputs)||!rec.inputs.length||rec.inputs.length>108000||!rec.inputs.every((n:number)=>Number.isInteger(n)&&n>=0&&n<=(rec.config.items?262143:32767))||!Number.isSafeInteger(rec.config.seed)||typeof rec.config.human!=="boolean")throw Error();
+    fit=other;race=new Race(rec.config,fit);review=rec;follow=0;autocut=false;scene();start();
+   }catch{$("importMsg").textContent="This race file does not match the Works course."}
+  };input.click();
+ }
+ function briefing(){
+  score?.play("cue.boot");
+  const rows=rigs.slice(0,5).map(d=>'<tr><td>'+d.name+'</td>'+fit.cuts.map(i=>{
+   const proof=race.shop[d.type].base.table[i][0];return '<td style="color:'+(proof.state==="clear"?mint:gold)+'">'+(proof.state==="clear"?"Fits":proof.state==="blocked"?"Blocked":"Hold")+'</td>';
+  }).join("")+'</tr>').join("");
+  const launch=(cupRace=false,chief=false)=>{
+   const items=!cupRace&&($("itemsSwitch") as HTMLInputElement).checked;
+   if(cupRace&&fit.bell!==(round===2))fit=survey(round===2);
+   race=new Race({...initial,chief,bell:fit.bell,items,cup:cupRace},fit);scene();start();
+  };
+  const setup='<div id="raceSetup" style="display:flex;gap:22px;align-items:center;flex-wrap:wrap;margin:10px 0;color:#96ffdf;font-weight:bold"><label><input id="itemsSwitch" type="checkbox" checked> Casual items</label><button id="otherTrack">Switch to '+(fit.bell?"Works circuit":"First Bell")+'</button><span style="color:#ffbd60">Yard Cup · items off</span></div>';
+  panel(fit.bell?"First Bell":"Works Grand Prix",(watch?"Watch bots · Exhibition":cupLabel())+"　/　Grid "+race.runners[0].slot,setup+'<div class="cols"><div><div class="k">The Works　/　Starting clearance</div><table><tr><th>Rig at grid</th><th>Low bay</th><th>'+(fit.bell?'Hatch</th><th>Rail':'Needle</th><th>Rack')+'</th></tr>'+rows+'</table>'+guide+'</div><div class="mapbox"><canvas width="450" height="350" id="routeMap"></canvas><p><b>'+(fit.bell?'Batch → Forge → Crossdock 8 → Dig':'Dock → Forge → North ring → Forge')+'</b><br>Rotating priority · 0.9 s between entries. Mint takes the inside, amber goes around.<br><br><b>P</b> requests the pit before the fork. <b>1–3</b> adjust, <b>Enter</b> releases. In two-player mode the driver takes W/S/A/D, E and P. The chief takes tools, release, H/X/O and Space.</p></div></div><span id="importMsg"></span>',[[watch?"Watch race ↗":"Casual race ↗",()=>launch()],...(!watch?[["Driver + chief",()=>launch(false,true)] as [string,()=>void],["Yard Cup · "+round+"/3",()=>launch(true)] as [string,()=>void]]:[]),["Open race replay",load],["Garage",garage]]);
+  $("raceSetup").after($("actions"));
+  $("otherTrack").onclick=()=>{
+   const on=($("itemsSwitch") as HTMLInputElement).checked;
+   fit=survey(!fit.bell);race=new Race({...initial,bell:fit.bell},fit);briefing();($("itemsSwitch") as HTMLInputElement).checked=on;
+  };
+  plan(($("routeMap") as HTMLCanvasElement).getContext("2d")!,race,0,true);
+ }
+ const mini=document.createElement("canvas");mini.width=394;mini.height=350;
+ function tile(x:number,y:number,w:number,h:number,color="#091824ed"){
+  ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,6);ctx.fill();
+ }
+ function text(x:number,y:number,what:string,size=14,color=white,align:CanvasTextAlign="left",heavy=false){
+  ctx.textAlign=align;ctx.font=heavy?"italic 900 "+size+"px Helvetica":"bold "+size+"px Menlo,monospace";ctx.fillStyle=color;ctx.fillText(what,x,y);
+ }
+ function draw(){
+  const {gates,bell}=fit,titles=bell?bellTitles:["Dock → Forge","North ring","Rail → Forge"];
+  if(autocut)follow=race.tick<1000?2:(race.standings().find(r=>!r.finish)??race.standings()[0]).i;
+  m.tick=race.tick;race.sync();
+  const driver=race.runners[follow],t=race.tick,ranking=race.standings(),rank=ranking.indexOf(driver);
+  if(driver.service){const q=race.pose(driver),x=q.x/1000,y=q.y/1000,dir=q.h===180?-1:1;view.focus([x+9*dir,y-11*dir,6],[x+1*dir,y,2])}
+  else if(autocut&&race.held(0)&&t>=race.signals[0].due-55&&t<race.signals[0].due+145)view.focus([23,-24,19],[-6,10,5]);else view.focus();
+  view.draw(m,[driver.c.id],false,false);ctx.clearRect(0,0,1280,800);
+  tile(22,22,278,82);text(39,47,"▰▰▰  THE WORKS  /  GRAND PRIX",13,mint);
+  text(38,84,"0"+leg(driver.gate,bell)+"   "+titles[leg(driver.gate,bell)-1],24,white,"left",true);
+  tile(460,22,360,76);text(480,48,"GATE  "+Math.min(11,driver.gate+1)+" / 11",14,gold);
+  text(481,80,gates[driver.gate]?.name??"Finished",23,white,"left",true);text(797,68,clock(t),24,white,"right");
+  tile(22,120,206,236);
+  ranking.forEach((r,i)=>{const y=149+27*i;if(r===driver)tile(30,y-19,190,24,"#385368");text(42,y,(i+1)+"  "+names[r.i],14,palette[r.i]);text(208,y,r.finish?"FLAG":shortRig[r.c.def.type]??r.c.def.type.toUpperCase(),12,white,"right")});
+  race.signals.forEach((s,i)=>{
+   const closed=race.shut(i),warning=race.held(i)&&!closed;
+   const status=warning?(s.due-t<=1&&race.reserved(i)?"CLEARING":"● "+(Math.ceil((s.due-t)/6)/10).toFixed(1)+"s"):closed?"SHUT "+Math.ceil((s.until-t)/60):s.ready>t?"↻ "+Math.ceil((s.ready-t)/60):"READY";
+   tile(1030,86+40*i,228,35,warning?"#a44d13":closed?"#983630":"#0b1926e6");
+   text(1043,109+40*i,keys[i]+"  "+["BRIDGE","TRAIN","BAY"][i],14);text(1244,109+40*i,status,14,warning||closed?white:mint,"right");
+  });
+  const item=driver.item,held=race.pit.boarding[driver.c.id];
+  tile(22,651,321,127);text(40,680,(watch?"WATCH   /   ":"P"+(rank+1)+"   /   ")+names[follow].toUpperCase()+"   ·   "+driver.c.def.type.toUpperCase(),15,palette[follow]);
+  text(39,727,Math.round(driver.speed*.0036)+" km/h",39,white,"left",true);
+  text(40,759,item<0?"ORDER  /  NEXT DEPOT":"SPACE   "+orders[item].toUpperCase(),15,gold);
+  if(held){ctx.strokeStyle=gold;ctx.lineWidth=6;ctx.beginPath();ctx.arc(296,716,24,-Math.PI/2,(1-(held.end-t)/60)*2*Math.PI-Math.PI/2);ctx.stroke()}
+  tile(1017,545,241,233);plan(mini.getContext("2d")!,race,follow,watch||driver.reveal>t);
+  ctx.drawImage(mini,1024,550,228,202);text(1138,763,driver.reveal>t?"SPOTTER · "+Math.ceil((driver.reveal-t)/60)+" s":"WORKS   /   "+(watch?"V · NEXT CREW":"LIVE PLAN"),12,mint,"center");
+  if(driver.reveal>t){
+   tile(1017,222,241,313);
+   text(1031,248,"SPOTTER  /  LAST FORK",13,gold);
+   for(const [i,p] of ranking.entries()){
+    const e=race.events.slice().reverse().find(v=>v.i===p.i&&(v.kind==="outside"||v.kind==="shortcut"));
+    const route=e?(e.gate===fit.fork?(e.kind==="outside"?"Causeway":"Bridge"):gates[e.gate].name.split(" ")[0]+(e.kind==="outside"?" out":" in")):"Approach";
+    text(1031,278+i*27,names[p.i],13,palette[p.i]);text(1241,278+i*27,route,13,white,"right");
+   }
+   const j=fit.switches.map((gate,j)=>({gate,j})).sort((a,b)=>a.gate-b.gate).find(x=>x.gate>=driver.gate)?.j;
+   if(j!==undefined){const s=race.signals[j];text(1031,515,["BRIDGE","TRAIN","BAY"][j]+"  "+(race.held(j)?(t<s.due?"HOLD ":"REOPEN ")+Math.ceil(((t<s.due?s.due:s.until)-t)/6)/10+"s":"OPEN"),14,mint)}
+  }
+  if(driver.item===0&&race.held(0)){tile(22,608,321,36);text(40,632,"BRIDGE  /  CONTROL BUSY",14,gold)}
+  if(driver.dust>t){tile(505,108,270,35,"#854423eb");text(640,131,"DUST  /  SLOW  "+Math.ceil((driver.dust-t)/60)+" s",15,white,"center")}
+  const news=race.events.slice(-20).reverse().find(e=>e.i===follow&&t-e.tick<160&&["contact","hold"].includes(e.kind))??race.events.slice(-30).reverse().find(e=>t-e.tick<170&&((e.i===follow&&["reroute","return","contact","hold","shortcut","cab","pour","dust","ping"].includes(e.kind))||e.kind==="warning"||e.kind==="finish"));
+  const next=gates[driver.gate],path=next?.routes[driver.route>=0?driver.route:driver.gate?0:driver.startLane];
+  const msg=driver.service?(driver.job?"Service in progress · drive interlocked":race.config.chief?"CHIEF   /   1–3 tools · Enter releases":"SPOTTER   /   "+(race.events.slice().reverse().find(e=>e.i===follow&&e.kind==="flip")?.text??"Machine seated")):driver.miss?"Go back: gate "+(driver.gate+1)+"  ·  Hold S":driver.pit?(held?"Boarding · platform lift":"E  /  Board the waiting cab"):driver.held>t&&driver.gate===3?"Forge swap   ·   E to leave":news?names[news.i]+"   /   "+news.text:driver.finish?"Across the line · "+clock(elapsed(driver)):path?Math.ceil((path.length-driver.mm)/1000)+" m   /   "+next.name+"   ·   "+(driver.gate&&driver.route===1?"Bypass":"Racing line"):"";
+  tile(363,698,634,51);text(680,731,msg,19,news||driver.miss?gold:white,"center",true);
+  text(680,771,watch?"EXHIBITION   /   NON-CONTACT CREWS":"W RUN   S BRAKE   A INSIDE   D BYPASS   SPACE ORDER",12,paper,"center");
+  if(race.held(0)){
+   tile(917,216,341,39);text(934,242,race.reserved(0)?"ENTRY HOLD · CREW ON DECK":race.shut(0)?"ENTRY HOLD · DECK LIFT":"ENTRY HOLD · WAITING TO LIFT",14,gold);
+  }
+  if(driver.service){
+   const kind=driver.c.def.type,job=driver.job;
+   tile(22,115,363,512,"#071623fa");
+   text(44,148,race.config.chief?"CREW CHIEF  /  LOCKED":"PIT 01   /   DRIVE LOCKED",15,gold);
+   text(42,191,driver.c.def.name,29,white,"left",true);
+   const choices=tools[kind]??[];
+   choices.forEach((id,i)=>{
+    const target=toggle(kind,driver.parts,i)[id],busy=job?.index===i;
+    tile(40,209+i*36,322,31,busy?"#996221":"#203644");
+    text(52,230+i*36,(i+1)+"   "+id.toUpperCase()+"  →  "+target.toUpperCase(),14,busy?white:mint);
+   });
+   if(!race.shop[kind].changes)text(44,337,"No verdict changes · D causeway",14,gold);
+   const checked=panelRead(fit,driver.receipts);
+   text(44,366,job?"LAST RECEIPT  /  ADJUSTING":"SWEPT FIT   /   "+driver.receipt.slice(0,8),13,job?gold:mint);
+   routeNames(fit).forEach((name,i)=>{
+    const p=checked[i];text(44,398+i*28,name,16);text(360,398+i*28,verdict(p),16,p.state==="clear"?mint:p.state==="blocked"?"#ff9478":gold,"right");
+   });
+   if(job){tile(44,539,310,7,"#284250");tile(44,539,310*(1-(job.end-t)/duration),7,gold)}
+   const call=race.events.slice().reverse().find(e=>e.i===follow&&e.kind==="flip"&&t-e.tick<380);
+   text(44,578,job?"Tool cycle · "+Math.max(0,job.end-t)+" ticks":call?.text??"Choose a tool or release",14,gold);
+   text(44,605,job?"Recheck on completion":"ENTER   /   RELEASE MACHINE",14,mint);
+  }else if(driver.gate<(fit.bell?3:1)){
+   tile(408,117,465,40);text(640,143,driver.queued?"PIT REQUESTED   /   AUTO STOP":"P   /   REQUEST PIT AT NEXT SERVICE PAD",15,gold,"center");
+  }
+  if(t<75){tile(507,303,266,103);text(640,377,"GO!",76,gold,"center",true)}
+  if(race.items&&!driver.service)itemHud(ctx,race,follow,controls.labels,names);
+  const recent=race.events.slice(seen);seen=race.events.length;
+  if(recent.some(e=>e.kind==="adjust"&&e.i===follow))radio.wrench();
+  for(const e of recent){
+   if(race.items)itemSound(radio,e,follow,names);
+   if(e.kind==="warning"){score?.safety();radio.signal({kind:"alarm",label:e.text,source:"Game rule"})}
+   if(e.i!==follow)continue;
+   if(e.kind==="gate"&&e.gate===0&&e.proof?.state==="clear")score?.play("cue.drive-out");
+   if(e.kind==="gate"&&e.gate===(bell?4:6))score?.play("cue.final-leg");
+   if(e.kind==="miss")score?.safety();
+   if(["flip","hold","contact","gate","shortcut","outside"].includes(e.kind)){
+    const call=caption(e);
+    if(call){score?.fire(call.event,call.basis);if(call.event==="travel.blocked"||call.event==="travel.not-proven")score?.safety()}
+   }
+  }
+  const verdictEvent=race.events.slice().reverse().find(e=>e.i===follow&&t-e.tick<120&&["flip","contact","hold","gate","shortcut","outside"].includes(e.kind));
+  const line=verdictEvent&&caption(verdictEvent);
+  if(line){tile(355,582,565,49);text(637,613,(line.basis==="certified"?"CERTIFIED":"HOLD")+"   /   "+line.text,15,mint,"center")}
+  const signal=race.events.slice().reverse().find(e=>e.kind==="warning"&&t-e.tick<140);
+  if(signal){tile(363,524,535,40);text(630,550,"SIGNAL   /   "+signal.text,15,gold,"center")}
+  radio.update(driver.speed,0,[],[]);
+  if(race.done&&!test)finish();
+ }
+ function step(key:number){
+  inputs.push(key);race.step(key);race.sync();
+ }
+ function frame(now:number){
+  if(active){
+   debt=Math.min(10,debt+Math.max(0,now-prev)*.06);
+   while(debt>=1&&!race.done){
+    if(review&&race.tick>=review.inputs.length){panel(race.fingerprint()===review.final?"Replay matched":"Replay differs","Recorded section","",[["Garage",garage]]);break}
+    step(review?review.inputs[race.tick]:pressed|tap);tap=0;debt--;
+   }
+   draw();
+  }
+  prev=now;requestAnimationFrame(frame);
+ }
+ $("hold").onclick=pause;$("audio").onclick=()=>{radio.setEnabled(!radio.enabled);$("audio").textContent=radio.enabled?"Sound on":"Muted"};
+ window.addEventListener("keydown",e=>{
+  e.stopImmediatePropagation();
+  if(busy||e.repeat||e.metaKey||e.ctrlKey)return;
+  if(!active){if(e.code==="Escape"&&race.tick&&!race.done)start();return}
+  e.preventDefault();if(e.code==="Escape"){pause();return}
+  if(e.code==="KeyV"&&watch){autocut=false;follow=(follow+1)%8}
+  const k=keymap[e.code]??(race.items?controls.lookup(e.code):0);if(k<=8)pressed|=k;else if(k)tap|=k;
+ },true);
+ window.addEventListener("keyup",e=>{e.stopImmediatePropagation();pressed&=~(keymap[e.code]??0)},true);
+ window.addEventListener("blur",()=>{if(!test&&active)pause()},true);
+ window.addEventListener("pagehide",()=>{score?.stop();view.dispose();game.close()});
+ if(!test){draw();briefing();requestAnimationFrame(frame);return}
+ const control=(t:number)=>demo?Key.Gas|(t===0?Key.Box:t===760?Key.One:t===1110?Key.Leave:0):0;
+ const reel=new Race(race.config,fit);while(!reel.done&&reel.tick<36000)reel.step(control(reel.tick));
+ (window as any).row={ready:true,stats:()=>({tick:race.tick}),trace,tape:save,finish:()=>{finish();return finishTask},sound:(on:boolean)=>{radio.setEnabled(on);score?.play("cue.boot")},status:()=>({decision,bytes:clip?.size,played:score?.played,failed:score?.failed}),
+  complete:()=>{while(!race.done&&race.tick<36000)step(control(race.tick));draw();return race.tick},
+  cuts:()=>[[0,1470,5],[1470,1950,5],[reel.tick-350,reel.tick+140,5]],
+  endTick:()=>reel.tick,prix:(until:number)=>{
+   const costs=[];while(!race.done&&race.tick<until){const start=performance.now();step(control(race.tick));costs.push(performance.now()-start);trace.push(race.fingerprint())}
+   draw();return costs;
+  }};
+}

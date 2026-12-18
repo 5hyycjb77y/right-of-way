@@ -1,0 +1,43 @@
+#!/bin/zsh
+# checks/all.sh: build the game, run every line's gate, compare with the pinned results.
+# Usage: zsh checks/all.sh   (about 2 min on the Air; every heavy step waits for a heavy.sh slot)
+# Exit 0 only if every step passes and every pinned hash and line matches.
+# A seat that changes behaviour on purpose updates checks/expected.sha256 or
+# checks/expected-lines.txt in the same commit and says why in the message.
+set -u
+cd "${0:A:h}/.."
+export PATH="$HOME/tools/node-v22.23.5-darwin-arm64/bin:$PATH"
+log=checks/out/all
+rm -rf proof proof2 $log; mkdir -p $log proof proof2
+fail=0
+step() { local name=$1; shift
+  if "$@" > $log/$name.log 2>&1; then print "ok    $name"; else print "FAIL  $name  ($log/$name.log)"; fail=1; fi }
+# Chrome-recorded inputs: the Grand Prix tapes, the ITEMS-1 trace, the TOYS-B1 worker availability,
+# the FIX-1 live desk shift, the TOYS-B2 two- and eight-crew sessions.
+cp checks/fixtures/prix.json.gz checks/fixtures/prix-ticks.json.gz checks/fixtures/items-ticks.json.gz checks/fixtures/shift-save.json checks/fixtures/second-2.json checks/fixtures/second-8.json proof/
+cp checks/fixtures/toys-chrome.json proof2/
+step build        zsh heavy.sh zsh build.sh
+step typecheck    zsh -c 'python3 -I checks/typecheck-config.py checks/out/types.json && zsh heavy.sh ../../moves-answer/node_modules/.bin/tsc -p checks/out/types.json'
+step gp-replay    zsh heavy.sh zsh checks/run.sh queue replay
+step items        zsh heavy.sh zsh checks/run.sh items 160 640
+step items-verify zsh heavy.sh zsh checks/run.sh items-verify replay
+step hero-fit     zsh heavy.sh zsh checks/run.sh hero-fit
+step hero-drive   zsh heavy.sh zsh checks/run.sh hero-drive
+step yard-fit     zsh heavy.sh zsh checks/run.sh yard-fit
+step royale       zsh heavy.sh zsh checks/run.sh royale
+step driven       zsh heavy.sh zsh checks/run.sh driven
+step toys         zsh heavy.sh zsh checks/run.sh toys proof2/toys-chrome.json
+step fix          zsh heavy.sh zsh checks/run.sh fix
+step fix-desk     zsh heavy.sh zsh checks/run.sh fix-desk
+step second       zsh heavy.sh zsh checks/run.sh second replay
+step second-gates zsh heavy.sh zsh checks/run.sh second-gates
+# Pinned hashes (the toy run's own timing file varies by wall clock; its match flag is checked instead).
+if shasum -a 256 -c checks/expected.sha256 > $log/hashes.log 2>&1; then print "ok    pinned hashes ($(grep -c ': OK' $log/hashes.log))"
+else print "FAIL  pinned hashes:"; grep -v ': OK' $log/hashes.log; fail=1; fi
+python3 -I -c 'import json,sys;sys.exit(0 if json.load(open("proof/toys-node.json")).get("matched") is True else 1)' \
+  && print "ok    toys matched the recorded availability" || { print "FAIL  toys did not match"; fail=1; }
+grep -v '^#' checks/expected-lines.txt | while IFS='|' read -r s needle; do
+  grep -qF -- "$needle" $log/$s.log && print "ok    $s line" || { print "FAIL  $s line: $needle"; fail=1; }
+done
+(( fail )) && { print "ALL CHECKS: FAIL"; exit 1; }
+print "ALL CHECKS: PASS"

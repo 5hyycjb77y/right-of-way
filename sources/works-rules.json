@@ -1,0 +1,653 @@
+[
+  {
+    "topic": "crane_over_road",
+    "rule": "Keep clear of load/fall zone; only hook/guide/land crew inside",
+    "value": null,
+    "unit": "none",
+    "jurisdiction": "US",
+    "basis": "sourced",
+    "source": {
+      "title": "OSHA 1926.1425 interpretation",
+      "url": "https://www.osha.gov/laws-regs/standardinterpretations/2019-05-06",
+      "accessed": "2026-12-18",
+      "year": 2019
+    },
+    "game_recommendation": "Sourced: close road under slew path"
+  },
+  {
+    "topic": "crane_over_road",
+    "rule": "Crane boom/load over highway requires road occupancy permit (Markham example)",
+    "value": null,
+    "unit": "permit",
+    "jurisdiction": "Canada-Ontario",
+    "basis": "sourced",
+    "source": {
+      "title": "Markham By-law 2018-109",
+      "url": "https://www.markham.ca/sites/default/files/2018-109 - Consolidated - Effective January 1, 2024 - 25022025Final.pdf",
+      "accessed": "2026-12-18",
+      "year": 2018
+    },
+    "game_recommendation": "Sourced: permit/closure gate"
+  },
+  {
+    "topic": "crane_over_road",
+    "rule": "Wind limit is manufacturer limit; no general numeric cut-out (Ireland/EU and US)",
+    "value": null,
+    "unit": "manufacturer value",
+    "jurisdiction": "Ireland/EU; US",
+    "basis": "sourced",
+    "source": {
+      "title": "HSA SSWP Civil Engineering [pre-2018]",
+      "url": "https://HSA.ie/eng/publications_and_forms/publications/safe_system_of_work_plan_sswp_/sswp_civil_eng_pic.pdf",
+      "accessed": "2026-12-18",
+      "year": 2006
+    },
+    "game_recommendation": "Sourced principle, value per crane"
+  },
+  {
+    "topic": "crane_over_road",
+    "rule": "Personnel platform wind decision trigger",
+    "value": 20,
+    "unit": "mph",
+    "jurisdiction": "US",
+    "basis": "sourced (secondary)",
+    "source": {
+      "title": "OSHA crane wind summary",
+      "url": "https://www.weathergauges.com/construction/crane-wind-what-osha-requires/",
+      "accessed": "2026-12-18",
+      "year": 2026
+    },
+    "game_recommendation": "Reference only, not load cut-out"
+  },
+  {
+    "topic": "crane_over_road",
+    "rule": "Tower crane design in-service wind / industry stop (UK)",
+    "value": "20 / 16.5-17",
+    "unit": "m/s",
+    "jurisdiction": "UK (not EU)",
+    "basis": "sourced (secondary)",
+    "source": {
+      "title": "CPA TIN summary via HSE Hub",
+      "url": "https://hsehub.org/crane-wind-speed-limits",
+      "accessed": "2026-12-18",
+      "year": 2025
+    },
+    "game_recommendation": "Sourced: stop at 17 m/s in game"
+  },
+  {
+    "topic": "crane_over_road",
+    "rule": "Operator must consider ground bearing pressure; blocking support crane+max load without settlement",
+    "value": null,
+    "unit": "no universal kPa",
+    "jurisdiction": "Canada-Ontario",
+    "basis": "sourced",
+    "source": {
+      "title": "Ontario technical guideline cranes",
+      "url": "https://www.ontario.ca/page/technical-guideline-requirements-cranes-construction-projects",
+      "accessed": "2026-12-18",
+      "year": 2025
+    },
+    "game_recommendation": "Sourced check, not magic number"
+  },
+  {
+    "topic": "crane_over_road",
+    "rule": "TWF 75% rule max outrigger load, all-terrain up to 160t: 0.75*rigged+load+accessories",
+    "value": 75,
+    "unit": "% rigged weight + load",
+    "jurisdiction": "UK (not EU)",
+    "basis": "sourced",
+    "source": {
+      "title": "TWf2022:02 summary",
+      "url": "https://www.rmtsafetysolutions.com/resources/outrigger-mat-calculator",
+      "accessed": "2026-12-18",
+      "year": 2022
+    },
+    "game_recommendation": "Sourced calculation"
+  },
+  {
+    "topic": "crane_over_road",
+    "rule": "Worked bearing pressure 245kN on 1.2x1.2m pad",
+    "value": 170,
+    "unit": "kPa",
+    "jurisdiction": "example",
+    "basis": "derived",
+    "source": null,
+    "game_recommendation": "Derived example only",
+    "note": "Derived maths in part-c.md"
+  },
+  {
+    "topic": "crane_over_road",
+    "rule": "CIRIA C703 full text paywalled; public record only",
+    "value": 2003,
+    "unit": "year",
+    "jurisdiction": "UK (not EU)",
+    "basis": "sourced",
+    "source": {
+      "title": "NBS CIRIA C703 record [pre-2018]",
+      "url": "https://www.thenbs.com/PublicationIndex/documents/details?Pub=CIRIA&DocID=281083",
+      "accessed": "2026-12-18",
+      "year": 2003
+    },
+    "game_recommendation": "Do not infer figures"
+  },
+  {
+    "topic": "foundry",
+    "rule": "No current CA/US/EU numeric molten-metal exclusion radius found publicly",
+    "value": null,
+    "unit": "none published",
+    "jurisdiction": "Canada/US/EU",
+    "basis": "judgement",
+    "source": null,
+    "game_recommendation": "Stay game rule",
+    "note": "Gap statement, no source"
+  },
+  {
+    "topic": "foundry",
+    "rule": "Gangway ladle on truck/buggy/overhead track: ladle width +60cm",
+    "value": 60,
+    "unit": "cm wider than ladle",
+    "jurisdiction": "Canada-Ontario",
+    "basis": "sourced",
+    "source": {
+      "title": "O Reg 851 s90",
+      "url": "https://www.ontario.ca/laws/regulation/900851",
+      "accessed": "2026-12-18",
+      "year": 2022
+    },
+    "game_recommendation": "Sourced aisle width"
+  },
+  {
+    "topic": "foundry",
+    "rule": "Pouring aisle crane/trolley/truck ladle: ladle width +30cm; bottom-pour >=90cm",
+    "value": "30 / >=90",
+    "unit": "cm",
+    "jurisdiction": "Canada-Ontario",
+    "basis": "sourced",
+    "source": {
+      "title": "O Reg 851 s92",
+      "url": "https://www.ontario.ca/laws/regulation/900851",
+      "accessed": "2026-12-18",
+      "year": 2022
+    },
+    "game_recommendation": "Sourced aisle width"
+  },
+  {
+    "topic": "foundry",
+    "rule": "Overhead crane ladle: warn, danger area clear of workers",
+    "value": null,
+    "unit": "none",
+    "jurisdiction": "Canada-Ontario",
+    "basis": "sourced",
+    "source": {
+      "title": "O Reg 851",
+      "url": "https://www.ontario.ca/laws/regulation/900851",
+      "accessed": "2026-12-18",
+      "year": 2022
+    },
+    "game_recommendation": "Sourced clear area"
+  },
+  {
+    "topic": "foundry",
+    "rule": "Avoid carrying loads over people; hot-metal hoist at least 2 holding brakes",
+    "value": 2,
+    "unit": "brakes",
+    "jurisdiction": "US",
+    "basis": "sourced",
+    "source": {
+      "title": "29 CFR 1910.179 [pre-2018]",
+      "url": "https://www.govinfo.gov/content/pkg/CFR-2002-title29-vol5/html/CFR-2002-title29-vol5-sec1910-179.htm",
+      "accessed": "2026-12-18",
+      "year": 2002
+    },
+    "game_recommendation": "Sourced"
+  },
+  {
+    "topic": "foundry",
+    "rule": "Historic no work within ladle / furnace spout distance",
+    "value": "2.4 / 4",
+    "unit": "m",
+    "jurisdiction": "UK (not EU)",
+    "basis": "sourced",
+    "source": {
+      "title": "1981 metrication regs amending 1953 [pre-2018]",
+      "url": "https://www.legislation.gov.uk/uksi/1981/1332/schedule/made",
+      "accessed": "2026-12-18",
+      "year": 1981
+    },
+    "game_recommendation": "Judgement if adopted as radius"
+  },
+  {
+    "topic": "trench",
+    "rule": "Support before entry deeper than threshold",
+    "value": 1.2,
+    "unit": "m",
+    "jurisdiction": "Canada-Ontario",
+    "basis": "sourced",
+    "source": {
+      "title": "Ontario excavation hazards",
+      "url": "https://www.ontario.ca/page/excavation-hazards-construction-projects",
+      "accessed": "2026-12-18",
+      "year": 2022
+    },
+    "game_recommendation": "Sourced"
+  },
+  {
+    "topic": "trench",
+    "rule": "Spoil/equipment/material set-back from upper edge",
+    "value": 1,
+    "unit": "m minimum",
+    "jurisdiction": "Canada-Ontario",
+    "basis": "sourced",
+    "source": {
+      "title": "Ontario excavation hazards",
+      "url": "https://www.ontario.ca/page/excavation-hazards-construction-projects",
+      "accessed": "2026-12-18",
+      "year": 2022
+    },
+    "game_recommendation": "Sourced"
+  },
+  {
+    "topic": "trench",
+    "rule": "Protective system threshold",
+    "value": 5,
+    "unit": "ft",
+    "jurisdiction": "US",
+    "basis": "sourced",
+    "source": {
+      "title": "29 CFR 1926.652",
+      "url": "https://www.ecfr.gov/current/title-29/subtitle-B/chapter-XVII/part-1926/subpart-P/section-1926.652",
+      "accessed": "2026-12-18",
+      "year": 2017
+    },
+    "game_recommendation": "Sourced alternative"
+  },
+  {
+    "topic": "trench",
+    "rule": "Spoil set-back",
+    "value": 2,
+    "unit": "ft",
+    "jurisdiction": "US",
+    "basis": "sourced",
+    "source": {
+      "title": "OSHA 29 CFR 1926.651(j)(2)",
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.651",
+      "accessed": "2026-12-18",
+      "year": 2017
+    },
+    "game_recommendation": "Sourced alternative"
+  },
+  {
+    "topic": "trench",
+    "rule": "Support/batter deeper than threshold",
+    "value": 1.25,
+    "unit": "m",
+    "jurisdiction": "Ireland/EU",
+    "basis": "sourced",
+    "source": {
+      "title": "HSA excavations",
+      "url": "https://www.hsa.ie/your_industry/construction/construction_faqs/excavations",
+      "accessed": "2026-12-18",
+      "year": 2025
+    },
+    "game_recommendation": "Sourced alternative"
+  },
+  {
+    "topic": "trench",
+    "rule": "Utility tolerance zone each side; hand-dig/hydrovac inside; locate lead time",
+    "value": "1 m; 5 business days",
+    "unit": "m; days",
+    "jurisdiction": "Canada-Ontario",
+    "basis": "sourced",
+    "source": {
+      "title": "Enbridge digging safety contractors",
+      "url": "https://www.preprod.enbridgegas.com/ontario/safety/digging-safety-for-contractors",
+      "accessed": "2026-12-18",
+      "year": 2026
+    },
+    "game_recommendation": "Sourced"
+  },
+  {
+    "topic": "trench",
+    "rule": "Utility tolerance examples state-varying",
+    "value": "18 in Ohio; 24 in NC/UT/WY/ID",
+    "unit": "in each side",
+    "jurisdiction": "US",
+    "basis": "sourced",
+    "source": {
+      "title": "Enbridge comparison",
+      "url": "https://www.preprod.enbridgegas.com/safety/digging-safety-for-contractors",
+      "accessed": "2026-12-18",
+      "year": 2026
+    },
+    "game_recommendation": "Sourced examples"
+  },
+  {
+    "topic": "trench",
+    "rule": "Power tool/mechanical margin from indicated buried service",
+    "value": 500,
+    "unit": "mm",
+    "jurisdiction": "Ireland/EU",
+    "basis": "sourced",
+    "source": {
+      "title": "HSA code summary [pre-2018 code]",
+      "url": "https://www.museco.co.uk/blog/digging-safely-near-buried-services-hsg47",
+      "accessed": "2026-12-18",
+      "year": 2016
+    },
+    "game_recommendation": "Sourced alternative"
+  },
+  {
+    "topic": "trench",
+    "rule": "Road plate min thickness roadway/sidewalk; engineer span over",
+    "value": "25 / 13 mm; 1.20 m",
+    "unit": "mm; m",
+    "jurisdiction": "Canada-Toronto",
+    "basis": "sourced",
+    "source": {
+      "title": "Toronto TS 1.30",
+      "url": "https://www.toronto.ca/wp-content/uploads/2020/09/872a-ecs-specs-roadspecs-TS_1.30_Sep2020.pdf",
+      "accessed": "2026-12-18",
+      "year": 2020
+    },
+    "game_recommendation": "Sourced plating"
+  },
+  {
+    "topic": "trench",
+    "rule": "Close road if plate/shoring not rated for traffic surcharge",
+    "value": null,
+    "unit": "decision",
+    "jurisdiction": "game",
+    "basis": "judgement",
+    "source": null,
+    "game_recommendation": "Stay game rule",
+    "note": "No source"
+  },
+  {
+    "topic": "rail_to_truck",
+    "rule": "CROR Rule 26 blue signal: must not couple/move",
+    "value": null,
+    "unit": "none",
+    "jurisdiction": "Canada",
+    "basis": "sourced",
+    "source": {
+      "title": "TSBC blue signal advisory",
+      "url": "https://www.technicalsafetybc.ca/regulatory-resources/regulatory-notices/safety-advisory-protection-railway-employees-working-vicinity-equipment-may-be-coupled",
+      "accessed": "2026-12-18",
+      "year": 2020
+    },
+    "game_recommendation": "Sourced lockout"
+  },
+  {
+    "topic": "rail_to_truck",
+    "rule": "FRA blue signal: no couple/move/pass/block view",
+    "value": null,
+    "unit": "none",
+    "jurisdiction": "US",
+    "basis": "sourced",
+    "source": {
+      "title": "49 CFR 218.23",
+      "url": "https://www.govinfo.gov/content/pkg/CFR-2024-title49-vol4/xhtml/CFR-2024-title49-vol4-sec218-23.html",
+      "accessed": "2026-12-18",
+      "year": 2024
+    },
+    "game_recommendation": "Sourced lockout"
+  },
+  {
+    "topic": "rail_to_truck",
+    "rule": "No EU-wide blue-flag equivalent found publicly",
+    "value": null,
+    "unit": "none published",
+    "jurisdiction": "EU",
+    "basis": "judgement",
+    "source": null,
+    "game_recommendation": "Stay game/national rule",
+    "note": "Gap statement"
+  },
+  {
+    "topic": "rail_to_truck",
+    "rule": "Check all corner twist-locks secured, indicators match, before lift/transport",
+    "value": 4,
+    "unit": "corner locks",
+    "jurisdiction": "game",
+    "basis": "judgement",
+    "source": {
+      "title": "Container handling SOP practice",
+      "url": "https://mbpt.shermanindia.com/WriteReadData/RTF1984/1693290684.pdf",
+      "accessed": "2026-12-18",
+      "year": 2022
+    },
+    "game_recommendation": "Game checklist"
+  },
+  {
+    "topic": "rail_to_truck",
+    "rule": "Track centres yard / main+siding",
+    "value": "4.11 / 4.27",
+    "unit": "m",
+    "jurisdiction": "Canada",
+    "basis": "sourced",
+    "source": {
+      "title": "Transport Canada E-05 [pre-2018]",
+      "url": "https://tc.Canada.ca/sites/default/files/migrated/tc_e_05e.pdf",
+      "accessed": "2026-12-18",
+      "year": 1992
+    },
+    "game_recommendation": "Sourced clearance"
+  },
+  {
+    "topic": "rail_to_truck",
+    "rule": "Side clearance structure to track centre (NY)",
+    "value": "8 ft 6 in",
+    "unit": "ft/in",
+    "jurisdiction": "US-NY",
+    "basis": "sourced",
+    "source": {
+      "title": "NY Railroad Law 51-a",
+      "url": "https://law.justia.com/codes/new-york/rrd/article-3/51-a/",
+      "accessed": "2026-12-18",
+      "year": 2025
+    },
+    "game_recommendation": "Sourced clearance"
+  },
+  {
+    "topic": "rail_to_truck",
+    "rule": "Track centres IRL2 gauge minimum",
+    "value": 3.47,
+    "unit": "m",
+    "jurisdiction": "Ireland/EU",
+    "basis": "sourced",
+    "source": {
+      "title": "EU TSI 1299/2014 [pre-2018]",
+      "url": "https://www.legislation.gov.uk/eur/2014/1299/annex/division/7/2020-01-31",
+      "accessed": "2026-12-18",
+      "year": 2014
+    },
+    "game_recommendation": "Sourced clearance"
+  },
+  {
+    "topic": "haul_roads",
+    "rule": "Grade typically not exceed",
+    "value": 10,
+    "unit": "%",
+    "jurisdiction": "Queensland mining",
+    "basis": "sourced",
+    "source": {
+      "title": "RS19 Design and construction of mine roads",
+      "url": "https://www.rshq.qld.gov.au/__data/assets/pdf_file/0008/1453175/recognised-standard-19-mine-roads.pdf",
+      "accessed": "2026-12-18",
+      "year": 2019
+    },
+    "game_recommendation": "Sourced"
+  },
+  {
+    "topic": "haul_roads",
+    "rule": "Width single/double lane x largest vehicle width",
+    "value": "1.5 / 3.5",
+    "unit": "x vehicle width",
+    "jurisdiction": "Queensland mining",
+    "basis": "sourced (secondary)",
+    "source": {
+      "title": "RS19 summary",
+      "url": "https://hazview.com/mine-road-design-calculator/",
+      "accessed": "2026-12-18",
+      "year": 2019
+    },
+    "game_recommendation": "Sourced"
+  },
+  {
+    "topic": "haul_roads",
+    "rule": "Crossfall / superelevation max",
+    "value": "1-4% / 2-6% max 6%",
+    "unit": "%",
+    "jurisdiction": "Queensland mining",
+    "basis": "sourced (secondary)",
+    "source": {
+      "title": "RS19 summary",
+      "url": "https://hazview.com/mine-road-design-calculator/",
+      "accessed": "2026-12-18",
+      "year": 2019
+    },
+    "game_recommendation": "Sourced"
+  },
+  {
+    "topic": "haul_roads",
+    "rule": "Berm trapezoidal/triangular x tyre diameter where drop >0.5m",
+    "value": ">=50% / >=66%",
+    "unit": "% tyre diameter",
+    "jurisdiction": "Queensland mining",
+    "basis": "sourced",
+    "source": {
+      "title": "RS19",
+      "url": "https://www.rshq.qld.gov.au/__data/assets/pdf_file/0008/1453175/recognised-standard-19-mine-roads.pdf",
+      "accessed": "2026-12-18",
+      "year": 2019
+    },
+    "game_recommendation": "Sourced"
+  },
+  {
+    "topic": "haul_roads",
+    "rule": "Berm at least mid-axle height largest equipment",
+    "value": 50,
+    "unit": "% tyre diameter approx derived",
+    "jurisdiction": "US MSHA mining",
+    "basis": "derived",
+    "source": {
+      "title": "MSHA powered haulage guidance",
+      "url": "https://www.msha.gov/sites/default/files/events/Powered%20Haulage%20Guidance.pdf",
+      "accessed": "2026-12-18",
+      "year": 2021
+    },
+    "game_recommendation": "Sourced rule, derived %"
+  },
+  {
+    "topic": "haul_roads",
+    "rule": "Short ramp steeper than 10% only short signed one-way",
+    "value": null,
+    "unit": "decision",
+    "jurisdiction": "game",
+    "basis": "judgement",
+    "source": null,
+    "game_recommendation": "Stay game rule",
+    "note": "No source"
+  },
+  {
+    "topic": "haul_roads",
+    "rule": "Site speed examples",
+    "value": "10, 15 or 20",
+    "unit": "mph",
+    "jurisdiction": "UK industrial",
+    "basis": "sourced",
+    "source": {
+      "title": "HSE roadways site traffic",
+      "url": "https://www.hse.gov.uk/comah/sragtech/techmeastraffic.htm",
+      "accessed": "2026-12-18",
+      "year": 2025
+    },
+    "game_recommendation": "Pick within sourced range judgement"
+  },
+  {
+    "topic": "rail_crossing",
+    "rule": "Warning time floor +1s per extra 3m over 11m clearance",
+    "value": 20,
+    "unit": "s minimum",
+    "jurisdiction": "Canada",
+    "basis": "sourced",
+    "source": {
+      "title": "Transport Canada Grade Crossings Standards Part E",
+      "url": "https://tc.canada.ca/en/rail-transportation/standards/grade-crossings-standards/part-e-warning-system-design",
+      "accessed": "2026-12-18",
+      "year": 2014
+    },
+    "game_recommendation": "Sourced"
+  },
+  {
+    "topic": "rail_crossing",
+    "rule": "Gate descent/ascent; horizontal >=5s before arrival if >25km/h",
+    "value": "10-15 / 6-12; >=5",
+    "unit": "s",
+    "jurisdiction": "Canada",
+    "basis": "sourced",
+    "source": {
+      "title": "Transport Canada Part E",
+      "url": "https://tc.canada.ca/en/rail-transportation/standards/grade-crossings-standards/part-e-warning-system-design",
+      "accessed": "2026-12-18",
+      "year": 2014
+    },
+    "game_recommendation": "Sourced"
+  },
+  {
+    "topic": "rail_crossing",
+    "rule": "Warning time floor through trains",
+    "value": 20,
+    "unit": "s minimum",
+    "jurisdiction": "US",
+    "basis": "sourced",
+    "source": {
+      "title": "49 CFR 234.225",
+      "url": "https://www.law.cornell.edu/cfr/text/49/234.225",
+      "accessed": "2026-12-18",
+      "year": 2024
+    },
+    "game_recommendation": "Sourced"
+  },
+  {
+    "topic": "rail_crossing",
+    "rule": "Gate start >=3s after lights; horizontal >=5s before train",
+    "value": "3 / 5",
+    "unit": "s",
+    "jurisdiction": "US",
+    "basis": "sourced (secondary)",
+    "source": {
+      "title": "MUTCD summary",
+      "url": "https://drivewithcare.org/railroad-crossing-signals-gates-upgrades/",
+      "accessed": "2026-12-18",
+      "year": 2026
+    },
+    "game_recommendation": "Sourced summary"
+  },
+  {
+    "topic": "rail_crossing",
+    "rule": "Bells >=5s before red lights; red >=6s before barriers (site order)",
+    "value": "5 / 6",
+    "unit": "s",
+    "jurisdiction": "Ireland/EU",
+    "basis": "sourced",
+    "source": {
+      "title": "Irish SI 291/1975 [pre-2018]",
+      "url": "https://www.irishstatutebook.ie/eli/1975/si/291/made/en/print",
+      "accessed": "2026-12-18",
+      "year": 1975
+    },
+    "game_recommendation": "Sourced example only"
+  },
+  {
+    "topic": "rail_crossing",
+    "rule": "No EU-wide warning time found publicly",
+    "value": null,
+    "unit": "none published",
+    "jurisdiction": "EU",
+    "basis": "judgement",
+    "source": null,
+    "game_recommendation": "Use CA/US sourced",
+    "note": "Gap statement"
+  }
+]

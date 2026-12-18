@@ -1,0 +1,157 @@
+{
+  "installed": 8,
+  "belt": {
+    "busy": false,
+    "busyTicks": 149,
+    "calls": 50,
+    "accepted": 50,
+    "held": 0,
+    "hz": 20.134,
+    "elapsedHz": 3.704
+  },
+  "feed": {
+    "basis": "game-rule",
+    "aligned": true,
+    "tip": [
+      222900,
+      -135000,
+      4550
+    ],
+    "hopperTopMm": 4400
+  },
+  "heldTicks": 600,
+  "charge": {
+    "basis": "game-rule",
+    "id": "d14-batch/14/1",
+    "crew": "mixer",
+    "gate": "d14-batch-charge-gate",
+    "chargedM3": 8,
+    "totalM3": 8,
+    "startedTick": 208,
+    "completedTick": 808,
+    "ordinal": 1
+  },
+  "blocked": {
+    "state": "held",
+    "contact": {
+      "obstacle": "[\"crew\",\"rival\",\"chassis\"]",
+      "layer": "cab",
+      "at": 44331.02796076938,
+      "grade": "exact"
+    },
+    "possible": [
+      {
+        "obstacle": "[\"crew\",\"rival\",\"chassis\"]",
+        "layer": "chassis",
+        "segment": 2,
+        "from": 11424.77796076938
+      },
+      {
+        "obstacle": "[\"crew\",\"rival\",\"cab\"]",
+        "layer": "cab",
+        "segment": 2,
+        "from": 11424.77796076938
+      },
+      {
+        "obstacle": "[\"crew\",\"rival\",\"cab\"]",
+        "layer": "mounted/works-as6-mixer-chute/fenders",
+        "segment": 2,
+        "from": 11424.77796076938
+      },
+      {
+        "obstacle": "[\"crew\",\"rival\",\"drum\"]",
+        "layer": "drum",
+        "segment": 2,
+        "from": 11424.77796076938
+      }
+    ]
+  },
+  "haul": {
+    "state": "clear",
+    "travelMm": 128424.77796076938,
+    "segments": [
+      {
+        "kind": "straight",
+        "length": 2000
+      },
+      {
+        "kind": "arc",
+        "radius": 6000,
+        "side": "right",
+        "deg": 90
+      },
+      {
+        "kind": "straight",
+        "length": 117000
+      }
+    ],
+    "end": {
+      "x": 214000,
+      "y": -12000,
+      "h": 90
+    },
+    "layers": 11,
+    "obstacles": 363
+  },
+  "refused": {
+    "stage": "aft",
+    "state": "blocked",
+    "contacts": [
+      "held/rival/drum"
+    ]
+  },
+  "receipt": {
+    "id": "mixer/d14-batch/14/1",
+    "basis": "certified",
+    "crew": "mixer",
+    "volumeM3": 8,
+    "batch": "d14-batch/14/1",
+    "receiver": "d14-forge-receiver",
+    "receiverGapMm": 10,
+    "arrivalTick": 809,
+    "travelMm": 128424.77796076938,
+    "dischargeTick": 810,
+    "seq": 2,
+    "cargo": "d14-mixer-cargo",
+    "out": {
+      "modelId": "right-of-way-works",
+      "revision": 0,
+      "moveKey": "4f731cc4b5971b57a48da03067d3e8d64a37c88ed5cfcfb5bef42aa858cbe313",
+      "geometryKey": "12a28b178bf2c6ad338ca771d871694ffc550897f401b4b317ded041c2fa1e05",
+      "contact": "closed",
+      "toleranceMm": 0
+    },
+    "down": {
+      "modelId": "right-of-way-works",
+      "revision": 0,
+      "moveKey": "2f2345573bcd32bcb0de85ae6e1f310cfc5418fc5bd3b955fd5e7ec34bc72288",
+      "geometryKey": "c0666639f18c4c4f42e6a9084bbcf21d662a44ed5f258b2cf916829ab8975ff0",
+      "contact": "closed",
+      "toleranceMm": 0
+    }
+  },
+  "ordinals": [
+    0,
+    1,
+    2
+  ],
+  "score": {
+    "amber": 1,
+    "teal": 0
+  },
+  "remainingM3": 0,
+  "stockLadleMoved": false,
+  "controls": [
+    "unlatched",
+    "unloaded",
+    "before arrival",
+    "haul obstruction",
+    "same tick",
+    "wrong crew",
+    "wrong pose",
+    "discharge obstruction",
+    "duplicate discharge",
+    "replayed score",
+    "game-rule load"
+  ]
+}

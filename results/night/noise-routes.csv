@@ -1,0 +1,11 @@
+id,label,sampledMaxDbADerived,witnessXYZM,samples,modelUpperDbADerived,screenDbAGameRule,gameGate,realExposure
+crossdock-foot,Crossdock foot transfer,87.20207995021839,"(-223.2595744680851, 4.4, 1.5)",48,87.80752947982945,85,above-screen,"unknown: no durations, dosimetry, or measured sound field"
+crossdock-yard,Crossdock yard walk,81.35532411651852,"(-217, -14, 1.5)",29,82.19942618214014,85,not-above-in-model,"unknown: no durations, dosimetry, or measured sound field"
+north-bridge,Lift bridge crossing,88.00785158926134,"(-7.0, 10.0, 1.5)",81,88.0093209427521,85,above-screen,"unknown: no durations, dosimetry, or measured sound field"
+south-culvert,South culvert crossing,61.691825020757676,"(-28.0, -68.0, 1.5)",81,61.86692852194334,85,not-above-in-model,"unknown: no durations, dosimetry, or measured sound field"
+forge-ramp,Forge step-free ramp,64.93969100814759,"(243.0, 6.475, 1.5)",56,65.05820317379931,85,not-above-in-model,"unknown: no durations, dosimetry, or measured sound field"
+batch-walk,Batch apron walk,74.19339411069714,"(217, -147, 1.5)",64,74.20042807389326,85,not-above-in-model,"unknown: no durations, dosimetry, or measured sound field"
+dig-walk,Dig perimeter walk,95.0094951181309,"(184.0, 160.0, 1.5)",117,95.02281614248885,85,above-screen,"unknown: no durations, dosimetry, or measured sound field"
+crane-walk,Crane shed approach,61.678615744530426,"(-284.0, 138.0, 1.5)",62,61.75536765041382,85,not-above-in-model,"unknown: no durations, dosimetry, or measured sound field"
+rail-walk,Rail apron walk,82.2829574477147,"(-221.0, -152.0, 1.5)",73,83.32383996524273,85,not-above-in-model,"unknown: no durations, dosimetry, or measured sound field"
+d13-crossing,D13 crossing,75.35031853567607,"(-204.0, -158.0, 1.5)",25,75.4116514454032,85,not-above-in-model,"unknown: no durations, dosimetry, or measured sound field"

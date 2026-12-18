@@ -1,0 +1,143 @@
+{
+  "bytes": 587568,
+  "uniqueGlobalIds": 446,
+  "source": 729,
+  "original": {
+    "level": 4,
+    "zone": 47,
+    "slab": 71,
+    "part_type": 270,
+    "part": 270,
+    "civil.grading_surface": 2,
+    "wall": 52,
+    "view": 13
+  },
+  "returned": {
+    "level": 4,
+    "wall": 52,
+    "slab": 71,
+    "part_type": 270,
+    "part": 270
+  },
+  "sourceMinusReadBack": {
+    "zone": 47,
+    "civil.grading_surface": 2,
+    "view": 13
+  },
+  "wallSolidsMatched": 52,
+  "geometry": {
+    "wall": {
+      "matchedBounds": 52,
+      "missing": [],
+      "extra": [],
+      "unresolvedBefore": [],
+      "unresolvedAfter": []
+    },
+    "slab": {
+      "matchedBounds": 71,
+      "missing": [],
+      "extra": [],
+      "unresolvedBefore": [],
+      "unresolvedAfter": []
+    },
+    "part": {
+      "matchedBounds": 270,
+      "missing": [],
+      "extra": [],
+      "unresolvedBefore": [],
+      "unresolvedAfter": []
+    }
+  },
+  "export": {
+    "schema": "IFC4X3_ADD2",
+    "counts": {
+      "storeys": 4,
+      "spaces": 0,
+      "zones": 47,
+      "systems": 0,
+      "circuits": 0,
+      "elements": 395,
+      "planned": 0,
+      "ports": 0,
+      "types": 281,
+      "assemblies": 0,
+      "propertySets": 712,
+      "quantitySets": 0
+    },
+    "byEntity": {
+      "IfcWall": 52,
+      "IfcSlab": 71,
+      "IfcBuildingElementProxy": 270,
+      "IfcGeographicElement": 2
+    },
+    "skipped": {
+      "part_type": 270,
+      "view": 13
+    },
+    "warnings": []
+  },
+  "import": {
+    "source": {
+      "id": "works",
+      "label": "Works IFC",
+      "disciplines": [
+        "architecture",
+        "structure",
+        "civil",
+        "electrical"
+      ]
+    },
+    "converted": 393,
+    "stayLinked": 49,
+    "levelsAdded": [
+      "Channel Bed",
+      "Works Yard",
+      "Forge Gallery",
+      "Shed Mezzanine"
+    ],
+    "classes": [
+      {
+        "classId": "gen.generic_model",
+        "label": "Generic models",
+        "converted": 270,
+        "linked": []
+      },
+      {
+        "classId": "arch.slab",
+        "label": "Floors and slabs",
+        "converted": 71,
+        "linked": []
+      },
+      {
+        "classId": "arch.wall",
+        "label": "Walls",
+        "converted": 52,
+        "linked": []
+      },
+      {
+        "classId": "civil.grading_surface",
+        "label": "Grading surface",
+        "converted": 0,
+        "linked": [
+          {
+            "reason": "Grading surface can't be edited here yet",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "classId": null,
+        "label": "Spatial zones",
+        "converted": 0,
+        "linked": [
+          {
+            "reason": "it has no shape of its own (its parts may come in on their own)",
+            "count": 47
+          }
+        ]
+      }
+    ],
+    "notes": [],
+    "summary": "Converted 270 generic models, 71 floors and slabs and 52 walls. Left 2 grading surfaces and 47 spatial zones as the linked model."
+  }
+}

@@ -1,0 +1,284 @@
+{
+  "ticks": 3600,
+  "admissionMs": 17.40129100000013,
+  "setupCollection": true,
+  "initialCandidates": 2,
+  "crewCount": 8,
+  "staticSolids": 328,
+  "peakEquipmentBodies": 33,
+  "checks": 28800,
+  "accepted": 28800,
+  "meanCandidatesPerCheck": 0.4063,
+  "totalTickMs": {
+    "median": 0.09425,
+    "p95": 0.15508,
+    "max": 1.5635,
+    "over4ms": 0,
+    "overFrame": 0
+  },
+  "slowTicks": [],
+  "worstTick": 0,
+  "crewPhaseMs": {
+    "median": 0.06533,
+    "p95": 0.10133,
+    "max": 0.62654,
+    "over4ms": 0,
+    "overFrame": 0
+  },
+  "equipmentAndPoseMs": {
+    "median": 0.0265,
+    "p95": 0.06087,
+    "max": 1.13808,
+    "over4ms": 0,
+    "overFrame": 0
+  },
+  "meets4msMedian": true,
+  "meets4msEveryTick": true,
+  "movingColliders": {
+    "works-as6-mixer-chute/chute-carrier": 600,
+    "forge-bridge-left": 420,
+    "forge-bridge-right": 420,
+    "forge-trolley-upper": 420,
+    "forge-trolley-lower": 420,
+    "forge-hook-block": 420,
+    "hoist-fall-a": 420,
+    "hoist-fall-b": 420,
+    "hook-eye": 420,
+    "bail-head": 420,
+    "bail-a": 420,
+    "bail-b": 420,
+    "trunnion-a": 420,
+    "trunnion-b": 420,
+    "forge-trunnion": 600,
+    "d10-scissor-platform": 600,
+    "door:works-as6-freestanding-bay-left:works-as6-freestanding-bay-left-jamb-leaf:0": 596,
+    "door:works-as6-freestanding-bay-left:works-as6-freestanding-bay-left-far-leaf:0": 596,
+    "door:works-as6-freestanding-bay-right:works-as6-freestanding-bay-right-jamb-leaf:0": 596,
+    "door:works-as6-freestanding-bay-right:works-as6-freestanding-bay-right-far-leaf:0": 596,
+    "d10-bridge-leaf:channel-game-boundary": 40
+  },
+  "rigs": {
+    "ticks": 3600,
+    "installed": 8,
+    "busyRigs": 5,
+    "contactHz": 10,
+    "maxInstalled": 8,
+    "maxConcurrentBusy": 6,
+    "oneDriverPerTick": true,
+    "perRig": {
+      "bay-door:works-as6-freestanding-bay-left": {
+        "busy": true,
+        "busyTicks": 3600,
+        "calls": 600,
+        "accepted": 600,
+        "held": 0,
+        "hz": 10,
+        "elapsedHz": 10
+      },
+      "bay-door:works-as6-freestanding-bay-right": {
+        "busy": true,
+        "busyTicks": 3600,
+        "calls": 600,
+        "accepted": 600,
+        "held": 0,
+        "hz": 10,
+        "elapsedHz": 10
+      },
+      "works-as6-chute": {
+        "busy": true,
+        "busyTicks": 3600,
+        "calls": 600,
+        "accepted": 600,
+        "held": 0,
+        "hz": 10,
+        "elapsedHz": 10
+      },
+      "forge-carrier": {
+        "busy": true,
+        "busyTicks": 3600,
+        "calls": 600,
+        "accepted": 600,
+        "held": 0,
+        "hz": 10,
+        "elapsedHz": 10
+      },
+      "d10-scissor": {
+        "busy": true,
+        "busyTicks": 3600,
+        "calls": 600,
+        "accepted": 600,
+        "held": 0,
+        "hz": 10,
+        "elapsedHz": 10
+      },
+      "d10-lift-bridge": {
+        "busy": false,
+        "busyTicks": 3600,
+        "calls": 600,
+        "accepted": 600,
+        "held": 0,
+        "hz": 10,
+        "elapsedHz": 10
+      },
+      "d13-crossing-consist": {
+        "busy": false,
+        "busyTicks": 0,
+        "calls": 0,
+        "accepted": 0,
+        "held": 0,
+        "hz": 0,
+        "elapsedHz": 0
+      },
+      "d14-batch-belt": {
+        "busy": false,
+        "busyTicks": 0,
+        "calls": 0,
+        "accepted": 0,
+        "held": 0,
+        "hz": 0,
+        "elapsedHz": 0
+      }
+    }
+  },
+  "tickByScheduledRigMs": {
+    "bay-door:works-as6-freestanding-bay-left": {
+      "n": 600,
+      "median": 0.09383,
+      "p95": 0.15508,
+      "max": 1.5635,
+      "over4ms": 0,
+      "overFrame": 0
+    },
+    "bay-door:works-as6-freestanding-bay-right": {
+      "n": 600,
+      "median": 0.09354,
+      "p95": 0.1545,
+      "max": 0.50492,
+      "over4ms": 0,
+      "overFrame": 0
+    },
+    "works-as6-chute": {
+      "n": 600,
+      "median": 0.09004,
+      "p95": 0.14525,
+      "max": 0.48546,
+      "over4ms": 0,
+      "overFrame": 0
+    },
+    "forge-carrier": {
+      "n": 600,
+      "median": 0.10917,
+      "p95": 0.17837,
+      "max": 0.57071,
+      "over4ms": 0,
+      "overFrame": 0
+    },
+    "d10-scissor": {
+      "n": 600,
+      "median": 0.08821,
+      "p95": 0.14313,
+      "max": 0.41192,
+      "over4ms": 0,
+      "overFrame": 0
+    },
+    "d10-lift-bridge": {
+      "n": 600,
+      "median": 0.08692,
+      "p95": 0.15242,
+      "max": 0.81979,
+      "over4ms": 0,
+      "overFrame": 0
+    }
+  },
+  "routes": [
+    {
+      "id": "crew-1",
+      "pad": "zone-channel",
+      "type": "tender",
+      "low": -28000,
+      "high": 4000,
+      "y": -68000,
+      "moved": 3600,
+      "holds": 0,
+      "distanceMm": 450000
+    },
+    {
+      "id": "crew-2",
+      "pad": "zone-crane-yard",
+      "type": "broom",
+      "low": -284000,
+      "high": -188000,
+      "y": 150000,
+      "moved": 3600,
+      "holds": 0,
+      "distanceMm": 480000
+    },
+    {
+      "id": "crew-3",
+      "pad": "zone-rail-spur",
+      "type": "flatbed",
+      "low": -284000,
+      "high": -186000,
+      "y": -150000,
+      "moved": 3600,
+      "holds": 0,
+      "distanceMm": 659500
+    },
+    {
+      "id": "crew-4",
+      "pad": "zone-dig",
+      "type": "telehandler",
+      "low": 183000,
+      "high": 256000,
+      "y": 150000,
+      "moved": 3600,
+      "holds": 0,
+      "distanceMm": 479600
+    },
+    {
+      "id": "crew-5",
+      "pad": "zone-forge",
+      "type": "broom",
+      "low": 183000,
+      "high": 202000,
+      "y": -21000,
+      "moved": 3600,
+      "holds": 0,
+      "distanceMm": 478333
+    },
+    {
+      "id": "crew-6",
+      "pad": "zone-forge",
+      "type": "reach",
+      "low": 214000,
+      "high": 241000,
+      "y": -21000,
+      "moved": 3600,
+      "holds": 0,
+      "distanceMm": 376830
+    },
+    {
+      "id": "crew-7",
+      "pad": "zone-batch",
+      "type": "flatbed",
+      "low": 183000,
+      "high": 207000,
+      "y": -150000,
+      "moved": 3600,
+      "holds": 0,
+      "distanceMm": 659550
+    },
+    {
+      "id": "crew-8",
+      "pad": "zone-batch",
+      "type": "tender",
+      "low": 217000,
+      "high": 254000,
+      "y": -150000,
+      "moved": 3600,
+      "holds": 0,
+      "distanceMm": 450000
+    }
+  ],
+  "seedAndInstallMs": 1183.19233
+}

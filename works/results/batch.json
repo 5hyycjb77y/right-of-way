@@ -1,0 +1,163 @@
+{
+  "result": {
+    "eventSummary": [
+      {
+        "kind": "gate.refused",
+        "crew": "mixer-one",
+        "reason": "inlet-outside-box",
+        "ordinal": 250,
+        "tick": 0
+      },
+      {
+        "kind": "gate.refused",
+        "crew": "mixer-one",
+        "reason": "moving",
+        "ordinal": 251,
+        "tick": 0
+      },
+      {
+        "kind": "gate.refused",
+        "crew": "mixer-one",
+        "reason": "keeper-not-latched-or-unproven",
+        "ordinal": 252,
+        "tick": 0
+      },
+      {
+        "kind": "gate.refused",
+        "crew": "mixer-one",
+        "reason": "rear-sector-occupied-or-unknown",
+        "ordinal": 253,
+        "tick": 0
+      },
+      {
+        "kind": "gate.refused",
+        "crew": "mixer-one",
+        "reason": "rear-sector-occupied-or-unknown",
+        "ordinal": 254,
+        "tick": 1
+      },
+      {
+        "kind": "mixer.loaded",
+        "crew": "mixer-one",
+        "m3": 8,
+        "receipt": {
+          "basis": "game-rule",
+          "id": "d14-batch/14/255",
+          "crew": "mixer-one",
+          "gate": "d14-batch-charge-gate",
+          "chargedM3": 8,
+          "totalM3": 8,
+          "startedTick": 1,
+          "completedTick": 601,
+          "ordinal": 255
+        },
+        "ordinal": 255,
+        "tick": 601
+      },
+      {
+        "kind": "gate.refused",
+        "crew": "mixer-one",
+        "reason": "mixer-full",
+        "ordinal": 256,
+        "tick": 602
+      },
+      {
+        "kind": "belt.refused",
+        "reason": "blocked",
+        "witness": "held/stacker-parked/mast",
+        "tick": 647,
+        "ordinal": 257
+      },
+      {
+        "kind": "belt.refused",
+        "reason": "blocked",
+        "witness": "held/slide-stacker/mast",
+        "tick": 671,
+        "ordinal": 258
+      }
+    ],
+    "volumeM3": 0,
+    "belt": {
+      "stoppedAngle": 150,
+      "turnContact": {
+        "loDeg": 153.0242919921875,
+        "hiDeg": 153.02490234375,
+        "widthDeg": 0.0006103515625
+      },
+      "extensionWitness": "held/slide-stacker/mast",
+      "heldWitness": "held/stacker-parked/mast",
+      "laneAngle": 180,
+      "laneExtension": 4000,
+      "beaconLaneEndpoint": [
+        213000,
+        -125000,
+        4550
+      ],
+      "feed": {
+        "basis": "game-rule",
+        "aligned": true,
+        "tip": [
+          222900,
+          -135000,
+          4550
+        ],
+        "hopperTopMm": 4400
+      },
+      "headroom": {
+        "basis": "exact declared static dimensions; distinct from swept path metric",
+        "beltBottomMm": 4450,
+        "flatbedMarginMm": 1450,
+        "reachMarginMm": -150
+      },
+      "flatbed": {
+        "state": "clear",
+        "margin": []
+      },
+      "reach": {
+        "state": "blocked",
+        "contact": {
+          "obstacle": "d14-belt-telescope",
+          "layer": "mast",
+          "at": 3437.5,
+          "grade": "exact"
+        }
+      }
+    },
+    "haul": {
+      "state": "clear",
+      "validTo": 56424.77796076938
+    },
+    "forge": {
+      "separateFixture": true,
+      "tip": 105,
+      "pourStart": 327,
+      "scoreAfterGameRuleCharge": 0
+    }
+  },
+  "timings": {
+    "charge": {
+      "n": 1200,
+      "medianMs": 0.0038749999999936335,
+      "p95Ms": 0.004750000000001364,
+      "maxMs": 0.07883300000000304
+    },
+    "belt": {
+      "n": 550,
+      "medianMs": 0.00041700000002720117,
+      "p95Ms": 1.057457999999997,
+      "maxMs": 3.4940420000000074
+    },
+    "forge": {
+      "n": 1000,
+      "medianMs": 0.00045799999998052954,
+      "p95Ms": 0.26200000000000045,
+      "maxMs": 0.9512089999999489
+    },
+    "haul": {
+      "n": 2,
+      "medianMs": 2.433041000000003,
+      "p95Ms": 6.782958000000008,
+      "maxMs": 6.782958000000008
+    }
+  }
+}

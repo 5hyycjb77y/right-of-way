@@ -1,0 +1,223 @@
+--- a/spine/input-frame.ts
++++ b/spine/input-frame.ts
+@@ -0,0 +1,70 @@
++// RT2. Shared snapshot boundary for live controls, echoes and v4 replay.
++import {Button,type Input} from "./contract";
++
++export const IDLE_INPUT:Input=Object.freeze({throttle:0,steer:0,buttons:0});
++const BUTTON_MASK=Button.Laser|Button.Foam|Button.Mast|Button.Use|Button.Ping|Button.Walk;
++type Fields=Record<string,unknown>;
++const own=(data:Fields,key:string):unknown=>Object.hasOwn(data,key)?data[key]:undefined;
++
++function object(value:unknown,name:string):Fields{
++ if(!value||typeof value!=="object"||Array.isArray(value))throw Error("Expected input record: "+name);
++ const proto=Object.getPrototypeOf(value);
++ if(proto!==Object.prototype&&proto!==null)throw Error("Expected plain input record: "+name);
++ return value as Fields;
++}
++function finite(value:unknown,name:string,min=-Infinity,max=Infinity):number{
++ if(typeof value!=="number"||!Number.isFinite(value)||value<min||value>max)
++  throw Error("Input field outside declared range: "+name);
++ return value;
++}
++
++/** Copy only the fixed-step controls. Identity, receipt ordinals, timing and model commands
++ * are never taken from a control record. This is a local host API, not client authentication. */
++export function snapshotInput(value:unknown):Input{
++ const data=object(value,"controls");
++ const throttle=finite(own(data,"throttle"),"throttle",-1,1),steer=finite(own(data,"steer"),"steer",-1,1);
++ const buttons=finite(own(data,"buttons"),"buttons",0,BUTTON_MASK);
++ if(!Number.isSafeInteger(buttons)||(buttons&BUTTON_MASK)!==buttons)throw Error("Invalid input button mask");
++ const aimYaw=own(data,"aimYaw"),aimPitch=own(data,"aimPitch");
++ const rawAction=own(data,"action");
++ let action:Input["action"];
++ if(rawAction!==undefined){
++  const raw=object(rawAction,"action"),out:NonNullable<Input["action"]>={};
++  const paper=own(raw,"paper"),id=own(raw,"elementId"),slot=own(raw,"slot");
++  if(paper!==undefined){
++   const point=object(paper,"paper");
++   out.paper=Object.freeze({x:finite(own(point,"x"),"paper.x"),y:finite(own(point,"y"),"paper.y")});
++  }
++  if(id!==undefined){
++   if(typeof id!=="string"||!id.length||id.length>512)throw Error("Invalid input element ID length");
++   out.elementId=id;
++  }
++  if(slot!==undefined){
++   if(typeof slot!=="number"||!Number.isSafeInteger(slot)||slot<0)throw Error("Invalid input slot");
++   out.slot=slot;
++  }
++  for(const key of ["raise","open","crank","power"] as const){
++   const v=own(raw,key);
++   if(v===undefined)continue;
++   if(typeof v!=="boolean")throw Error("Expected boolean input flag: "+key);
++   out[key]=v;
++  }
++  action=Object.freeze(out);
++ }
++ return Object.freeze({throttle,steer,buttons,
++  ...(aimYaw===undefined?{}:{aimYaw:finite(aimYaw,"aimYaw",-360,360)}),
++  ...(aimPitch===undefined?{}:{aimPitch:finite(aimPitch,"aimPitch",-90,90)}),
++  ...(action===undefined?{}:{action})});
++}
++
++/** Only own entries tied to the captured match roster may enter a tick. Local input
++ * may be sparse (existing hold/bot semantics); replay and echoed bundles must be complete. */
++export function snapshotInputFrame(value:unknown,crewIds:ReadonlySet<string>,requireComplete:boolean):Readonly<Record<string,Input>>{
++ const data=object(value,"frame"),out:Record<string,Input>=Object.create(null);
++ for(const id of Object.keys(data)){
++  if(!crewIds.has(id))throw Error("Input frame includes an unregistered crew");
++  out[id]=snapshotInput(data[id]);
++ }
++ if(requireComplete&&Object.keys(out).length!==crewIds.size)throw Error("Input frame missing registered crew controls");
++ return Object.freeze(out);
++}
+--- a/spine/match.ts
++++ b/spine/match.ts
+@@ -32,7 +32,8 @@
+ import {tagBasis} from "../modes/tag";
+ import {orderedLog} from "./events";
+ 
+-export const idle:Input={throttle:0,steer:0,buttons:0};
++import {IDLE_INPUT,snapshotInput,snapshotInputFrame} from "./input-frame";
++export const idle=IDLE_INPUT;
+ export type MapId="works"|"crossdock";
+ export type MatchOptions={map?:MapId;mode?:ModeId; variant?:"classic"|"infection";scriptId?:string;customGrid?:boolean;busyRigs?:boolean;trip?:number;district?:string};
+ export async function newMatch(seed=5308,crews=roster(),dispatch?:TrapDispatch,replay?:Match["workerResults"],options:MatchOptions={}){
+@@ -55,7 +56,8 @@
+  const state={policy:"common bim-sync features + documents:sheet_markups",options:{...options,map,mode,variant},spawn:crews.map(c=>({...c.pose})),plan:sheet.state,beacon:{...initialBeacon(),...layout?.board.pickup},pings:[],shots:[],foam:[],bots:{},blocked:{},ready:{},respawn:{},tags:[0,0]};
+  const m:Match={seed,crews,model,tick:0,mech:new Map(),modeState,seq:0,log:orderedLog(state),scores:[0,0],rng:seed>>>0,last:{},inputs:[],hashes:[],workerResults:replay??[],replay:!!replay,state};
+  if(layout)m.state.worksMap=layout;
+- let hub=await connect(model,crews.map(c=>c.id));
++ const crewIds=new Set(crews.map(c=>c.id));
++ let hub=await connect(model,[...crewIds]);
+  const mechanics:Mechanic[]=[];
+  let walls:PathObstacle[]=[],rim:PathObstacle[]=[];
+  async function apply(commands:readonly Command[],crew?:string){
+@@ -83,7 +85,14 @@
+   roads=next.roads;beamBase=next.fixed;hub=next.hub;
+   for(const k of mechanics)k.onModelChange?.(m);
+  }):undefined;
+- async function prepareFrame(frame:Record<string,Input>){if(edits)await edits.prepare(frame)}
++ let stepping=false,preparing=false;
++ async function prepareFrame(frame:Record<string,Input>){
++  if(!edits||!Object.values(frame).some(i=>i.action?.elementId==="works-trench"))return;
++  if(stepping||preparing)throw Error("Referee busy preparing the Works");
++  const controls=snapshotInputFrame(frame,crewIds,false);
++  preparing=true;
++  try{await edits.prepare(controls)}finally{preparing=false}
++ }
+  if(!works)initDoors(m);
+  const doors=createDoors(),bridge=lowBridge(),living=createLivingYard();
+  // The other seven crews share one posed hull until their serial turn.
+@@ -200,6 +209,12 @@
+   }
+  }
+  async function step(inputs:Record<string,Input>={},fromLog=false){
++  if(stepping||preparing)throw Error("Referee already processing a fixed tick");
++  const controls=snapshotInputFrame(inputs,crewIds,fromLog);
++  stepping=true;
++  try{await stepAccepted(controls)}finally{stepping=false}
++ }
++ async function stepAccepted(inputs:Readonly<Record<string,Input>>){
+   const s=m.state,t=m.tick,n=crews.length;
+   edits?.begin(inputs);
+   if(s.earthwork?.pending)await excavator.advance();
+@@ -218,17 +233,16 @@
+    if(mode==="commissioning"&&e.crew&&e.challenge&&!m.modeState.state.stamps.includes(e.challenge.item))
+     emitModeEvent(m,{kind:"commission",crew:e.crew,item:e.challenge.item,basis:"game rule",receipt:e.challenge.part+"@"+m.tick});
+   }
+-  const frame:Record<string,Input>={};
++  const frame:Record<string,Input>=Object.create(null);
+   for(const [index,c] of crews.entries()){
+    if(s.respawn[c.id]<=t&&canPlace(c,s.spawn[index])){c.pose={...s.spawn[index]};delete s.respawn[c.id];call(c,"Back in play")}
+-   if(fromLog&&!inputs[c.id])throw Error("Replay frame missing "+c.id+" at tick "+t);
+    if(!c.human){
+     const replan=t===0||(t+index*3)%15===0;
+-    if(replan)s.bots[c.id]=inputs[c.id]??(isRacer(c)?bot(m,c,obstaclesFor(c)):idle);
++    if(replan)s.bots[c.id]=inputs[c.id]??(isRacer(c)?snapshotInput(bot(m,c,obstaclesFor(c))):idle);
+    }
+    frame[c.id]=inputs[c.id]??(c.human?m.last[c.id]:s.bots[c.id])??idle;
+   }
+-  m.inputs.push(frame);m.last=frame;
++  Object.freeze(frame);m.inputs.push(frame);m.last=frame;
+   for(const c of order){
+    if(yard&&!yard.canDrive(c)){c.v=0;continue}
+    drive(m,c,frame[c.id],yard?posedVehicle(c):bridge.vehicleFor(m,c),obstaclesFor(c));
+--- a/spine/sync.ts
++++ b/spine/sync.ts
+@@ -2,6 +2,7 @@
+ import {AgentSession,agentActor,InMemoryBranchHost,SyncClient,type CommitOutcome} from "../../../moves-answer/packages/bim-sync/src/index";
+ import type {CrewState} from "./contract";
+ import {encode,decode} from "./history";
++import {snapshotInputFrame} from "./input-frame";
+ import {installFirstPartyPacks} from "../../../moves-answer/packages/bim-kernel/src/packs";
+ import {CIVIL_PACK} from "../../../moves-answer/packages/bim-pack-civil/src/pack";
+ 
+@@ -23,13 +24,15 @@
+  const metrics={sent:0,received:0,referee:0,commits:0,bundles:0,bundledTicks:0};
+  // Working notes have a 200-character limit. Carry inputs on a separate local
+  // game channel and keep the most recently acknowledged packet for inspection.
++ const roster=new Set(crewIds);
+  let lastPacket:InputBundle|undefined;
+  function receiveInputs(wire:string) {
+   const packet:InputBundle=JSON.parse(wire,decode);
+-  if(packet.firstTick!==metrics.bundledTicks || packet.ticks.length!==3 ||
+-     packet.ticks.some(frame=>Object.keys(frame).length!==crewIds.length || crewIds.some(id=>!frame[id])))
++  if(!packet||!Number.isSafeInteger(packet.firstTick)||packet.firstTick!==metrics.bundledTicks||
++     !Array.isArray(packet.ticks)||packet.ticks.length!==3)
+     throw Error("Noncontiguous or incomplete crew input bundle");
+-  lastPacket=packet;
++  const ticks=packet.ticks.map(frame=>Object.freeze({...snapshotInputFrame(frame,roster,true)}));
++  lastPacket=Object.freeze({firstTick:packet.firstTick,ticks:Object.freeze(ticks)});
+   metrics.bundles++;metrics.bundledTicks+=packet.ticks.length;
+  }
+  const ref=await AgentSession.open({actor,modelId:model.modelId,url:"ws://localhost/sync",token:"local-in-page",
+--- a/checks/rt2.ts
++++ b/checks/rt2.ts
+@@ -0,0 +1,46 @@
++import assert from "node:assert/strict";
++import {readFileSync} from "node:fs";
++import {gunzipSync} from "node:zlib";
++import {roster} from "../spine/bots";
++import {newMatch} from "../spine/match";
++import {checkpoint,decode,digest} from "../spine/history";
++import {machine,walker} from "../garage";
++import {Button} from "../spine/contract";
++
++async function main(){
++ // Normal local UI adapter reuses a pointer object after submitting a legitimate plan click.
++ // A host-owned past input must remain fixed after later pointer movement.
++ const crews=roster();crews[0]!.human=true;
++ const game=await newMatch(5308,crews,undefined,undefined,{map:"works"});
++ try{
++  const actor=crews[0]!.id,paper={x:210,y:140};
++  const input={throttle:0,steer:-0,buttons:Button.Ping,aimYaw:45,aimPitch:-6,action:{paper}};
++  await game.step({[actor]:input});
++  const initial=game.m.inputs[0]![actor]!, first=digest(initial);
++  assert.equal(initial.action?.paper?.x,210);
++  paper.x=235;paper.y=145; // ordinary movement of the caller's current draft
++  assert.equal(digest(initial),first,"closed host input must not follow the current UI draft");
++  assert.equal(game.m.last[actor]!.action?.paper?.x,210);
++  await game.step(); // intentional sparse local frame: active human keeps prior control
++  assert.equal(game.m.inputs[1]![actor]!.action?.paper?.x,210);
++  await game.step({[actor]:input}); // now the user commits the changed controls
++  assert.equal(game.m.inputs[2]![actor]!.action?.paper?.x,235);
++  assert.ok(Object.is(game.m.inputs[2]![actor]!.steer,-0));
++  assert.equal(game.metrics.bundles,1);assert.equal(game.metrics.bundledTicks,3);
++  assert.equal(digest(game.lastPacket?.ticks),digest(game.m.inputs));
++  const entries=game.m.log;
++  assert.ok(entries.every((e,n)=>Number.isSafeInteger(e.ordinal)&&e.ordinal!>(entries[n-1]?.ordinal??0)));
++  console.log(JSON.stringify({case:"legitimate local input ownership",crews:crews.length,ticks:game.m.tick,acceptedBundle:game.metrics.bundledTicks,heldPaperX:210,updatedPaperX:235,ordinalsMonotone:true}));
++  assert(Object.isFrozen(initial)&&Object.isFrozen(initial.action?.paper)&&Object.isFrozen(game.lastPacket?.ticks));
++  await assert.rejects(game.step({[actor]:{...input,throttle:1.01}}));
++  await assert.rejects(game.step({},true));
++  assert.equal(game.m.tick,3);
++  const firstTick=game.step();
++  await assert.rejects(game.step(),/already processing/);
++  await firstTick;
++  assert.equal(game.m.tick,4);
++  console.log("Normal hold, bounded values, complete replay frames and serial execution verified.");
++ }finally{game.close()}
++
++}
++main().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,0 +1,148 @@
+[
+  {
+    "map": "v3",
+    "raw": "not-proven",
+    "unresolved": [
+      {
+        "obstacleId": "gs-forgestepfreeramp",
+        "reason": "unsupported-physical-record:civil.grading_surface",
+        "travelDeg": 0
+      },
+      {
+        "obstacleId": "gs-worksdig",
+        "reason": "unsupported-physical-record:civil.grading_surface",
+        "travelDeg": 0
+      }
+    ],
+    "scoped": "clear",
+    "coverage": [
+      {
+        "id": "gs-forgestepfreeramp",
+        "grade": "outer",
+        "reason": "registered-whole-solid-envelope"
+      },
+      {
+        "id": "gs-worksdig",
+        "grade": "outer",
+        "reason": "registered-whole-solid-envelope"
+      }
+    ],
+    "bounds": [
+      {
+        "id": "gs-worksdig",
+        "vertices": 4,
+        "triangles": 2,
+        "summitMm": 0,
+        "armFloorMm": 1525,
+        "verticalGapMm": 1525
+      },
+      {
+        "id": "gs-forgestepfreeramp",
+        "vertices": 14,
+        "triangles": 12,
+        "summitMm": 1220,
+        "armFloorMm": 1525,
+        "verticalGapMm": 305
+      }
+    ],
+    "raisedTin": "not-proven",
+    "control": [
+      {
+        "obstacleId": "gs-armcontrol",
+        "reason": "registered-whole-solid-envelope",
+        "travelDeg": 87.13582992553711
+      }
+    ]
+  },
+  {
+    "map": "compact",
+    "raw": "not-proven",
+    "unresolved": [
+      {
+        "obstacleId": "gs-forgestepfreeramp",
+        "reason": "unsupported-physical-record:civil.grading_surface",
+        "travelDeg": 0
+      },
+      {
+        "obstacleId": "gs-worksdig",
+        "reason": "unsupported-physical-record:civil.grading_surface",
+        "travelDeg": 0
+      },
+      {
+        "obstacleId": "gs-workseast",
+        "reason": "unsupported-physical-record:civil.grading_surface",
+        "travelDeg": 0
+      },
+      {
+        "obstacleId": "gs-workswest",
+        "reason": "unsupported-physical-record:civil.grading_surface",
+        "travelDeg": 0
+      }
+    ],
+    "scoped": "clear",
+    "coverage": [
+      {
+        "id": "gs-forgestepfreeramp",
+        "grade": "outer",
+        "reason": "registered-whole-solid-envelope"
+      },
+      {
+        "id": "gs-worksdig",
+        "grade": "outer",
+        "reason": "registered-whole-solid-envelope"
+      },
+      {
+        "id": "gs-workseast",
+        "grade": "outer",
+        "reason": "registered-whole-solid-envelope"
+      },
+      {
+        "id": "gs-workswest",
+        "grade": "outer",
+        "reason": "registered-whole-solid-envelope"
+      }
+    ],
+    "bounds": [
+      {
+        "id": "gs-worksdig",
+        "vertices": 4,
+        "triangles": 2,
+        "summitMm": 0,
+        "armFloorMm": 1525,
+        "verticalGapMm": 1525
+      },
+      {
+        "id": "gs-workswest",
+        "vertices": 6,
+        "triangles": 4,
+        "summitMm": 300,
+        "armFloorMm": 1525,
+        "verticalGapMm": 1225
+      },
+      {
+        "id": "gs-workseast",
+        "vertices": 6,
+        "triangles": 4,
+        "summitMm": 275,
+        "armFloorMm": 1525,
+        "verticalGapMm": 1250
+      },
+      {
+        "id": "gs-forgestepfreeramp",
+        "vertices": 14,
+        "triangles": 12,
+        "summitMm": 1220,
+        "armFloorMm": 1525,
+        "verticalGapMm": 305
+      }
+    ],
+    "raisedTin": "not-proven",
+    "control": [
+      {
+        "obstacleId": "gs-armcontrol",
+        "reason": "registered-whole-solid-envelope",
+        "travelDeg": 87.77183532714844
+      }
+    ]
+  }
+]

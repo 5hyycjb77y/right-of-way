@@ -1,0 +1,2037 @@
+{
+  "revision": "BIG-3-v4",
+  "commissionedModelSha": "99eb752bf49c1aaa6eb186419eeeea7d193b060e1c7b7f4f3b221f82c52f4d83",
+  "districts": [
+    {
+      "zoneId": "zone-crossdock8",
+      "name": "CROSSDOCK 8",
+      "boundsM": {
+        "x": [
+          -262,
+          -186
+        ],
+        "y": [
+          -32,
+          32
+        ]
+      },
+      "levelsM": [
+        {
+          "id": "yard",
+          "z": 0,
+          "flatCombatPad": true
+        },
+        {
+          "id": "dock",
+          "z": 1.22,
+          "flatCombatPad": false,
+          "stepFreeAccess": "ramp-w-1to12 and scissor-lift-dock"
+        },
+        {
+          "id": "mezzanine",
+          "z": 5.2,
+          "flatCombatPad": false,
+          "stepFreeAccess": "scissor-lift-mezz (L4)"
+        }
+      ],
+      "spawns": {
+        "amber": [
+          [
+            -258,
+            -8,
+            0
+          ],
+          [
+            -258,
+            -3,
+            0
+          ],
+          [
+            -258,
+            3,
+            0
+          ],
+          [
+            -258,
+            8,
+            0
+          ]
+        ],
+        "teal": [
+          [
+            -190,
+            -8,
+            0
+          ],
+          [
+            -190,
+            -3,
+            0
+          ],
+          [
+            -190,
+            3,
+            0
+          ],
+          [
+            -190,
+            8,
+            0
+          ]
+        ],
+        "footForward": [
+          [
+            -235.6,
+            4.4,
+            0
+          ],
+          [
+            -212.4,
+            4.4,
+            0
+          ]
+        ]
+      },
+      "toys": [
+        {
+          "id": "toy-crossdock-scissor",
+          "kind": "scissor-lift",
+          "posM": [
+            -230,
+            8,
+            0
+          ],
+          "envelopeM": {
+            "x": [
+              -231.2,
+              -228.8
+            ],
+            "y": [
+              6.6,
+              9.4
+            ],
+            "z": [
+              0,
+              5.4
+            ]
+          },
+          "purpose": "Step-free dock/mezzanine lift for wheelchair & foot crews"
+        }
+      ],
+      "mechanics": [
+        "#1 Boxed In",
+        "#11 Bay Door (4x 4.27m four-fold + UL 325 photo-eyes)",
+        "#23 Low Bridge (2x 3.20m actual / 3.0m posted pipe racks)",
+        "#32 Glass Office (1145mm panes, 55mm piers)",
+        "#34 Work Light (CIE GR)",
+        "#56 Exit-Only Panic Door (north exterior discharge)",
+        "#73 Breaker Panel (LP-Y)",
+        "#94 Redline Ping"
+      ]
+    },
+    {
+      "zoneId": "zone-channel",
+      "name": "Drainage Channel & Lift Bridge",
+      "boundsM": {
+        "x": [
+          -34,
+          14
+        ],
+        "y": [
+          -110,
+          110
+        ]
+      },
+      "levelsM": [
+        {
+          "id": "channel-bed",
+          "z": -3,
+          "flatCombatPad": false,
+          "note": "Not proven ground; guardrail edges"
+        },
+        {
+          "id": "yard",
+          "z": 0,
+          "flatCombatPad": true
+        }
+      ],
+      "spawns": {
+        "neutral": [
+          [
+            -24,
+            10,
+            0
+          ],
+          [
+            8,
+            10,
+            0
+          ]
+        ]
+      },
+      "toys": [
+        {
+          "id": "toy-lift-bridge",
+          "kind": "counterweight-bridge",
+          "posM": [
+            -6,
+            10,
+            0
+          ],
+          "envelopeM": {
+            "x": [
+              -16,
+              4.003
+            ],
+            "y": [
+              4.4,
+              15.6
+            ],
+            "z": [
+              -0.3,
+              20
+            ]
+          },
+          "purpose": "Raising the leaf closes the east-west bridge chord. The ring and causeway stay open."
+        }
+      ],
+      "mechanics": [
+        "L4 Counterweight Lift Bridge (certified lower block)",
+        "#11 Bay/Gate Interlock",
+        "#94 Redline Ping"
+      ]
+    },
+    {
+      "zoneId": "zone-forge",
+      "name": "Forge Bay",
+      "boundsM": {
+        "x": [
+          174,
+          256
+        ],
+        "y": [
+          -30,
+          40
+        ]
+      },
+      "levelsM": [
+        {
+          "id": "yard",
+          "z": 0,
+          "flatCombatPad": true
+        },
+        {
+          "id": "gallery",
+          "z": 1.22,
+          "flatCombatPad": false,
+          "stepFreeAccess": "ramp-forge"
+        }
+      ],
+      "spawns": {
+        "amber": [
+          [
+            184,
+            -18,
+            0
+          ],
+          [
+            184,
+            -10,
+            0
+          ]
+        ],
+        "teal": [
+          [
+            246,
+            22,
+            0
+          ],
+          [
+            246,
+            14,
+            0
+          ]
+        ]
+      },
+      "toys": [
+        {
+          "id": "toy-forge-gantry",
+          "kind": "gantry-crane-ladle",
+          "posM": [
+            214,
+            5,
+            0
+          ],
+          "envelopeM": {
+            "x": [
+              196,
+              232
+            ],
+            "y": [
+              -12,
+              22
+            ],
+            "z": [
+              0,
+              11.5
+            ]
+          },
+          "purpose": "L2 The Pour: carried ladle refuses travel over occupied lane (certified); 2s heat-hold pour keep-out (game rule)"
+        }
+      ],
+      "mechanics": [
+        "L2 Forge Gantry & Trunnion Ladle (certified carried/turn refusal)",
+        "#73 Breaker Panel (LP-F forge bay high-bays)",
+        "#32 Glazed Control Pulpit",
+        "#56 Exterior Exit-Only Panic Door"
+      ]
+    },
+    {
+      "zoneId": "zone-batch",
+      "name": "Batch Plant",
+      "boundsM": {
+        "x": [
+          174,
+          270
+        ],
+        "y": [
+          -183,
+          -103
+        ]
+      },
+      "levelsM": [
+        {
+          "id": "yard",
+          "z": 0,
+          "flatCombatPad": true
+        }
+      ],
+      "spawns": {
+        "amber": [
+          [
+            186,
+            -141,
+            0
+          ],
+          [
+            186,
+            -149,
+            0
+          ]
+        ],
+        "teal": [
+          [
+            256,
+            -141,
+            0
+          ],
+          [
+            256,
+            -149,
+            0
+          ]
+        ]
+      },
+      "toys": [
+        {
+          "id": "toy-mixer-chute",
+          "kind": "eleven-yards-mixer",
+          "posM": [
+            222,
+            -135,
+            0
+          ],
+          "envelopeM": {
+            "x": [
+              216,
+              228
+            ],
+            "y": [
+              -140,
+              -130
+            ],
+            "z": [
+              0,
+              4.5
+            ]
+          },
+          "purpose": "AS6 mixer chute yaw and keeper slide, including the 4.412 m fixed rear lip."
+        },
+        {
+          "id": "toy-batch-belt",
+          "kind": "d14-batch-belt",
+          "posM": [
+            224,
+            -125,
+            4.5
+          ],
+          "envelopeM": {
+            "x": [
+              212,
+              236
+            ],
+            "y": [
+              -137,
+              -113
+            ],
+            "z": [
+              0,
+              4.575
+            ]
+          },
+          "purpose": "Retract before slewing. Extend over the haul road or align with the charging hopper."
+        }
+      ],
+      "mechanics": [
+        "L2 Mixer Chute Swing",
+        "#23 Low Bridge (silo hopper gantry 3.60m actual / 3.40m posted)",
+        "#1 Boxed In (aggregate bin pockets)"
+      ]
+    },
+    {
+      "zoneId": "zone-dig",
+      "name": "The Dig Site",
+      "boundsM": {
+        "x": [
+          174,
+          270
+        ],
+        "y": [
+          140,
+          210
+        ]
+      },
+      "levelsM": [
+        {
+          "id": "yard",
+          "z": 0,
+          "flatCombatPad": true,
+          "note": "Concrete perimeter haul loop undiggable; central 48x34m soft-soil pad diggable via civil.build_grading_surface"
+        }
+      ],
+      "spawns": {
+        "amber": [
+          [
+            184,
+            152,
+            0
+          ],
+          [
+            184,
+            160,
+            0
+          ]
+        ],
+        "teal": [
+          [
+            258,
+            192,
+            0
+          ],
+          [
+            258,
+            184,
+            0
+          ]
+        ]
+      },
+      "toys": [
+        {
+          "id": "toy-excavator",
+          "kind": "excavator",
+          "posM": [
+            220,
+            174,
+            0
+          ],
+          "envelopeM": {
+            "x": [
+              210,
+              230
+            ],
+            "y": [
+              164,
+              184
+            ],
+            "z": [
+              -2.8,
+              7.2
+            ]
+          },
+          "purpose": "L3 checkPaveMove dig envelope; composites trench patch onto TIN (Not proven ground); respects L5 located utility keep-outs"
+        }
+      ],
+      "mechanics": [
+        "L3 Live Trench Dig & Earthwork Cut/Fill Balance",
+        "L5 Call Before You Dig (Overwatch utility locates)",
+        "#94 Redline Ping"
+      ]
+    },
+    {
+      "zoneId": "zone-crane-yard",
+      "name": "Crane Yard & Shed",
+      "boundsM": {
+        "x": [
+          -300,
+          -174
+        ],
+        "y": [
+          114,
+          202
+        ]
+      },
+      "levelsM": [
+        {
+          "id": "yard",
+          "z": 0,
+          "flatCombatPad": true
+        },
+        {
+          "id": "shed-mezz",
+          "z": 3.2,
+          "flatCombatPad": false,
+          "stepFreeAccess": "shed-scissor-lift"
+        }
+      ],
+      "spawns": {
+        "lobbyShed": [
+          [
+            -284,
+            138,
+            0
+          ]
+        ],
+        "amber": [
+          [
+            -260,
+            154,
+            0
+          ],
+          [
+            -260,
+            162,
+            0
+          ]
+        ],
+        "teal": [
+          [
+            -186,
+            178,
+            0
+          ],
+          [
+            -186,
+            170,
+            0
+          ]
+        ]
+      },
+      "toys": [
+        {
+          "id": "toy-yard-tower-crane",
+          "kind": "tower-crane",
+          "posM": [
+            -224,
+            160,
+            0
+          ],
+          "envelopeM": {
+            "x": [
+              -254,
+              -194
+            ],
+            "y": [
+              130,
+              190
+            ],
+            "z": [
+              0,
+              28
+            ]
+          },
+          "purpose": "Slewing overhead load transfers & commissioning lift; refuses swing over occupied exclusion zone (certified)"
+        }
+      ],
+      "mechanics": [
+        "Shed Bifold Drive-Out (6.0m)",
+        "Commissioning Crane Lift",
+        "#1 Boxed In (precast stacks)"
+      ]
+    },
+    {
+      "zoneId": "zone-rail-spur",
+      "name": "Rail Spur & Freight Apron",
+      "boundsM": {
+        "x": [
+          -300,
+          -132
+        ],
+        "y": [
+          -186,
+          -118
+        ]
+      },
+      "levelsM": [
+        {
+          "id": "yard",
+          "z": 0,
+          "flatCombatPad": true
+        }
+      ],
+      "spawns": {
+        "amber": [
+          [
+            -276,
+            -142,
+            0
+          ],
+          [
+            -276,
+            -150,
+            0
+          ]
+        ],
+        "teal": [
+          [
+            -188,
+            -142,
+            0
+          ],
+          [
+            -188,
+            -150,
+            0
+          ]
+        ]
+      },
+      "toys": [
+        {
+          "id": "toy-road-train",
+          "kind": "d13-crossing-consist",
+          "posM": [
+            -204,
+            -164,
+            0
+          ],
+          "envelopeM": {
+            "x": [
+              -288,
+              -134
+            ],
+            "y": [
+              -171,
+              -157
+            ],
+            "z": [
+              0,
+              10.7
+            ]
+          },
+          "purpose": "Four cars share a 61 m envelope. Lower both arms before dispatch and reopen only beyond the road band."
+        }
+      ],
+      "mechanics": [
+        "#23 Low Bridge (rail gantry 3.20m actual / 3.0m posted)",
+        "Time-Trial Certified Gates",
+        "#34 Work Light"
+      ]
+    }
+  ],
+  "slots": {
+    "crossdock": {
+      "originM": [
+        -224,
+        0,
+        0
+      ],
+      "rectM": [
+        -262,
+        -32,
+        -186,
+        32
+      ],
+      "portsM": [
+        [
+          -262,
+          10
+        ],
+        [
+          -186,
+          10
+        ],
+        [
+          -224,
+          -32
+        ]
+      ]
+    },
+    "bridge": {
+      "rectM": [
+        -16,
+        4,
+        4,
+        16
+      ],
+      "hingeM": [
+        [
+          -16,
+          4,
+          0
+        ],
+        [
+          -16,
+          16,
+          0
+        ]
+      ],
+      "downOnly": [
+        "lane-north-bridge"
+      ],
+      "leafM": [
+        -16,
+        4.4,
+        4,
+        15.6
+      ],
+      "seatJointsMm": [
+        5,
+        12
+      ]
+    },
+    "shedLift": {
+      "centerM": [
+        -284,
+        169.75
+      ],
+      "platformM": [
+        1.5,
+        2.5
+      ],
+      "stopsM": [
+        0,
+        3.2
+      ],
+      "jointsMm": 5
+    },
+    "forgeRamp": {
+      "centerXM": 243,
+      "entryYM": 6.475,
+      "openingYM": 28,
+      "galleryM": 1.22,
+      "profile": "access.ts",
+      "status": "pending Muse R15"
+    },
+    "foldingBay": {
+      "centerM": [
+        -284,
+        193
+      ],
+      "heightM": 4.2672,
+      "drivers": 2,
+      "reason": "Freestanding training bay on the concrete north of the shed. Its folding panels leave the crew lift approach clear."
+    },
+    "rigWorkspacesM": {
+      "foldingBay": [
+        -289,
+        190,
+        -279,
+        196
+      ],
+      "lift": [
+        -285,
+        168,
+        -283,
+        171.5
+      ],
+      "bridge": [
+        -16.5,
+        4.39,
+        5,
+        15.61
+      ],
+      "carrier": [
+        196,
+        -12,
+        232,
+        22
+      ],
+      "chute": [
+        216,
+        -140,
+        228,
+        -130
+      ],
+      "crossing": [
+        -288,
+        -171,
+        -134,
+        -157
+      ],
+      "belt": [
+        212,
+        -137,
+        236,
+        -113
+      ]
+    },
+    "rail": {
+      "rectM": [
+        -288,
+        -167,
+        -134,
+        -161
+      ],
+      "trackM": [
+        [
+          -288,
+          -164,
+          0
+        ],
+        [
+          -134,
+          -164,
+          0
+        ]
+      ],
+      "gaugeM": 1.435
+    }
+  },
+  "lightSources": {
+    "hardWired": [
+      {
+        "id": "hw-crane-yard",
+        "zoneId": "zone-crane-yard",
+        "panel": "LP-C",
+        "circuit": "C-SHED",
+        "voltageV": 347,
+        "fixtures": 6,
+        "cutByBreaker": true,
+        "emergencyFallbackLx": 10
+      },
+      {
+        "id": "hw-cd-west-bay",
+        "zoneId": "zone-crossdock8",
+        "panel": "LP-Y",
+        "circuit": "Y-BAY-W",
+        "voltageV": 347,
+        "fixtures": 12,
+        "cutByBreaker": true,
+        "emergencyFallbackLx": 10
+      },
+      {
+        "id": "hw-cd-east-bay",
+        "zoneId": "zone-crossdock8",
+        "panel": "LP-Y",
+        "circuit": "Y-BAY-E",
+        "voltageV": 347,
+        "fixtures": 12,
+        "cutByBreaker": true,
+        "emergencyFallbackLx": 10
+      },
+      {
+        "id": "hw-cd-office",
+        "zoneId": "zone-crossdock8",
+        "panel": "LP-Y",
+        "circuit": "Y-OFFICE",
+        "voltageV": 120,
+        "fixtures": 8,
+        "cutByBreaker": true,
+        "emergencyFallbackLx": 10
+      },
+      {
+        "id": "hw-cd-poles-s",
+        "zoneId": "zone-crossdock8",
+        "panel": "LP-Y",
+        "circuit": "Y-YARD-S",
+        "voltageV": 347,
+        "fixtures": 6,
+        "cutByBreaker": true,
+        "emergencyFallbackLx": 0
+      },
+      {
+        "id": "hw-forge-highbay",
+        "zoneId": "zone-forge",
+        "panel": "LP-F",
+        "circuit": "F-BAY-MAIN",
+        "voltageV": 347,
+        "fixtures": 24,
+        "cutByBreaker": true,
+        "emergencyFallbackLx": 10
+      },
+      {
+        "id": "hw-batch-poles",
+        "zoneId": "zone-batch",
+        "panel": "LP-B",
+        "circuit": "B-APRON",
+        "voltageV": 347,
+        "fixtures": 8,
+        "cutByBreaker": true,
+        "emergencyFallbackLx": 1
+      },
+      {
+        "id": "hw-bridge-deck",
+        "zoneId": "zone-channel",
+        "panel": "LP-F",
+        "circuit": "F-BRIDGE",
+        "voltageV": 277,
+        "fixtures": 4,
+        "cutByBreaker": true,
+        "emergencyFallbackLx": 10
+      }
+    ],
+    "selfPowered": [
+      {
+        "id": "sp-tower-cd-w",
+        "zoneId": "zone-crossdock8",
+        "posM": [
+          -231,
+          -9,
+          0
+        ],
+        "serviceLink": null,
+        "standInPowerMode": "generator_circuit",
+        "peakCd": 40000,
+        "bankCd": 120000,
+        "cutByBreaker": false,
+        "offBy": "on-tower switch (game rule) or tow away"
+      },
+      {
+        "id": "sp-tower-cd-e",
+        "zoneId": "zone-crossdock8",
+        "posM": [
+          -217,
+          -9,
+          0
+        ],
+        "serviceLink": null,
+        "standInPowerMode": "generator_circuit",
+        "peakCd": 40000,
+        "bankCd": 120000,
+        "cutByBreaker": false,
+        "offBy": "on-tower switch (game rule) or tow away"
+      },
+      {
+        "id": "sp-tower-dig-1",
+        "zoneId": "zone-dig",
+        "posM": [
+          192,
+          170,
+          0
+        ],
+        "serviceLink": null,
+        "standInPowerMode": "generator_circuit",
+        "peakCd": 40000,
+        "bankCd": 120000,
+        "cutByBreaker": false,
+        "offBy": "on-tower switch (game rule) or tow away"
+      },
+      {
+        "id": "sp-tower-rail-1",
+        "zoneId": "zone-rail-spur",
+        "posM": [
+          -228,
+          -138,
+          0
+        ],
+        "serviceLink": null,
+        "standInPowerMode": "generator_circuit",
+        "peakCd": 40000,
+        "bankCd": 120000,
+        "cutByBreaker": false,
+        "offBy": "on-tower switch (game rule) or tow away"
+      }
+    ]
+  },
+  "fleet": {
+    "types": [
+      "flatbed",
+      "tender",
+      "broom",
+      "reach",
+      "telehandler"
+    ],
+    "broomDefault": "narrow",
+    "wideBrushAllowed": true,
+    "sideMarginMm": 60,
+    "stowedHeightMm": {
+      "reach": 4600,
+      "telehandler": 2500
+    }
+  },
+  "lanes": [
+    {
+      "id": "lane-ring",
+      "from": "lane-ring",
+      "to": "lane-ring",
+      "roadClass": "ring",
+      "widthM": 10,
+      "gradePct": 0,
+      "combatAllowed": true,
+      "polylineM": [
+        [
+          -145,
+          150
+        ],
+        [
+          145,
+          150
+        ],
+        [
+          145,
+          -150
+        ],
+        [
+          -145,
+          -150
+        ],
+        [
+          -145,
+          150
+        ]
+      ],
+      "note": "Central ring with four district corners. Both banks remain accessible when the leaf is raised."
+    },
+    {
+      "id": "lane-perimeter",
+      "from": "lane-perimeter",
+      "to": "lane-perimeter",
+      "roadClass": "ring",
+      "widthM": 10,
+      "gradePct": 0,
+      "combatAllowed": true,
+      "polylineM": [
+        [
+          -345,
+          245
+        ],
+        [
+          345,
+          245
+        ],
+        [
+          345,
+          -245
+        ],
+        [
+          -345,
+          -245
+        ],
+        [
+          -345,
+          245
+        ]
+      ],
+      "note": "Outer chase circuit passes through all six laydown yards."
+    },
+    {
+      "id": "lane-north-bridge",
+      "from": "lane-ring",
+      "to": "lane-ring",
+      "roadClass": "crossing",
+      "widthM": 10,
+      "gradePct": 0,
+      "combatAllowed": true,
+      "polylineM": [
+        [
+          -145,
+          10
+        ],
+        [
+          145,
+          10
+        ]
+      ],
+      "note": "Conditional. Accept only with the leaf seated and locked."
+    },
+    {
+      "id": "lane-south-culvert",
+      "from": "lane-ring",
+      "to": "lane-ring",
+      "roadClass": "crossing",
+      "widthM": 10,
+      "gradePct": 0,
+      "combatAllowed": true,
+      "polylineM": [
+        [
+          -145,
+          -68
+        ],
+        [
+          145,
+          -68
+        ]
+      ],
+      "note": "Permanent causeway crossing."
+    },
+    {
+      "id": "lane-crane-spur",
+      "from": "lane-ring",
+      "to": "zone-crane-yard",
+      "roadClass": "spur",
+      "widthM": 7,
+      "gradePct": 0,
+      "combatAllowed": true,
+      "polylineM": [
+        [
+          -219,
+          150
+        ],
+        [
+          -145,
+          150
+        ]
+      ],
+      "note": "Level district approach. Reserve the junction apron through the turn."
+    },
+    {
+      "id": "lane-dig-spur",
+      "from": "lane-ring",
+      "to": "zone-dig",
+      "roadClass": "spur",
+      "widthM": 7,
+      "gradePct": 0,
+      "combatAllowed": true,
+      "polylineM": [
+        [
+          145,
+          150
+        ],
+        [
+          190,
+          150
+        ]
+      ],
+      "note": "Level district approach. Reserve the junction apron through the turn."
+    },
+    {
+      "id": "lane-rail-spur",
+      "from": "lane-ring",
+      "to": "zone-rail-spur",
+      "roadClass": "spur",
+      "widthM": 7,
+      "gradePct": 0,
+      "combatAllowed": true,
+      "polylineM": [
+        [
+          -145,
+          -150
+        ],
+        [
+          -190,
+          -150
+        ]
+      ],
+      "note": "Level district approach. Reserve the junction apron through the turn."
+    },
+    {
+      "id": "lane-batch-spur",
+      "from": "lane-ring",
+      "to": "zone-batch",
+      "roadClass": "spur",
+      "widthM": 7,
+      "gradePct": 0,
+      "combatAllowed": true,
+      "polylineM": [
+        [
+          145,
+          -150
+        ],
+        [
+          190,
+          -150
+        ]
+      ],
+      "note": "Level district approach. Reserve the junction apron through the turn."
+    },
+    {
+      "id": "lane-forge-spur",
+      "from": "lane-ring",
+      "to": "zone-forge",
+      "roadClass": "spur",
+      "widthM": 7,
+      "gradePct": 0,
+      "combatAllowed": true,
+      "polylineM": [
+        [
+          145,
+          10
+        ],
+        [
+          190,
+          10
+        ]
+      ],
+      "note": "Level district approach. Reserve the junction apron through the turn."
+    },
+    {
+      "id": "lane-dock-east-spur",
+      "from": "lane-ring",
+      "to": "zone-crossdock8",
+      "roadClass": "spur",
+      "widthM": 7,
+      "gradePct": 0,
+      "combatAllowed": true,
+      "polylineM": [
+        [
+          -145,
+          10
+        ],
+        [
+          -186,
+          10
+        ]
+      ],
+      "note": "Level district approach. Reserve the junction apron through the turn."
+    },
+    {
+      "id": "lane-service-west",
+      "from": "lane-ring",
+      "to": "lane-perimeter",
+      "roadClass": "spur",
+      "widthM": 7,
+      "gradePct": 0,
+      "combatAllowed": true,
+      "polylineM": [
+        [
+          -145,
+          -90
+        ],
+        [
+          -345,
+          -90
+        ]
+      ],
+      "note": "West laydown link below the dock."
+    },
+    {
+      "id": "lane-service-east",
+      "from": "lane-ring",
+      "to": "lane-perimeter",
+      "roadClass": "spur",
+      "widthM": 7,
+      "gradePct": 0,
+      "combatAllowed": true,
+      "polylineM": [
+        [
+          145,
+          -90
+        ],
+        [
+          345,
+          -90
+        ]
+      ],
+      "note": "East laydown link north of Batch."
+    },
+    {
+      "id": "lane-service-north",
+      "from": "lane-ring",
+      "to": "lane-perimeter",
+      "roadClass": "spur",
+      "widthM": 7,
+      "gradePct": 0,
+      "combatAllowed": true,
+      "polylineM": [
+        [
+          0,
+          150
+        ],
+        [
+          0,
+          245
+        ]
+      ],
+      "note": "North transfer."
+    },
+    {
+      "id": "lane-service-south",
+      "from": "lane-ring",
+      "to": "lane-perimeter",
+      "roadClass": "spur",
+      "widthM": 7,
+      "gradePct": 0,
+      "combatAllowed": true,
+      "polylineM": [
+        [
+          0,
+          -150
+        ],
+        [
+          0,
+          -245
+        ]
+      ],
+      "note": "South transfer."
+    },
+    {
+      "id": "lane-dock-west",
+      "from": "zone-crossdock8",
+      "to": "lane-perimeter",
+      "roadClass": "spur",
+      "widthM": 7,
+      "gradePct": 0,
+      "combatAllowed": true,
+      "polylineM": [
+        [
+          -262,
+          10
+        ],
+        [
+          -345,
+          10
+        ]
+      ],
+      "note": "Western host threshold to the outer circuit."
+    },
+    {
+      "id": "lane-crossdock-rail",
+      "from": "zone-crossdock8",
+      "to": "zone-rail-spur",
+      "roadClass": "spur",
+      "widthM": 7,
+      "gradePct": 0,
+      "combatAllowed": true,
+      "polylineM": [
+        [
+          -224,
+          -32
+        ],
+        [
+          -224,
+          -58
+        ],
+        [
+          -204,
+          -58
+        ],
+        [
+          -204,
+          -180
+        ]
+      ],
+      "note": "The southern dock port connects to the west service road and continues 16 m beyond the rail centre."
+    },
+    {
+      "id": "lane-forge-batch",
+      "from": "zone-batch",
+      "to": "zone-forge",
+      "roadClass": "spur",
+      "widthM": 7,
+      "gradePct": 0,
+      "combatAllowed": true,
+      "polylineM": [
+        [
+          214,
+          -150
+        ],
+        [
+          214,
+          -12
+        ]
+      ],
+      "note": "Mixer haul to the Forge receiver. The deployed belt restricts headroom."
+    },
+    {
+      "id": "lane-haul-ramp",
+      "widthM": 18.3,
+      "polylineM": [
+        [
+          300,
+          -30
+        ],
+        [
+          300,
+          96
+        ]
+      ]
+    }
+  ],
+  "accessDesign": {
+    "slope": {
+      "ratio": "1:12",
+      "risePerRun": 0.08333333333333333,
+      "status": "pending Muse R15"
+    },
+    "ramp": {
+      "id": "ForgeStepFreeRamp",
+      "clearWidthMm": 1500,
+      "centerlineXmm": 243000,
+      "startYmm": 6475,
+      "endYmm": 28000,
+      "flights": [
+        {
+          "runMm": 7320,
+          "riseMm": 610
+        },
+        {
+          "runMm": 7320,
+          "riseMm": 610
+        }
+      ],
+      "landings": [
+        {
+          "lengthMm": 1525,
+          "elevationMm": 610
+        },
+        {
+          "lengthMm": 1525,
+          "elevationMm": 1220
+        }
+      ]
+    },
+    "route": {
+      "from": {
+        "xMm": 243000,
+        "yMm": 6475,
+        "elevationMm": 0
+      },
+      "to": {
+        "xMm": 243000,
+        "yMm": 32000,
+        "elevationMm": 1220
+      },
+      "galleryLevelId": "works-gallery",
+      "galleryElevationMm": 1220,
+      "opening": {
+        "wall": "control-pulpit south wall",
+        "type": "modeled wall void",
+        "clearWidthMm": 2000,
+        "centerXmm": 243000,
+        "yMm": 28000
+      },
+      "vehicleRoutesKeptClear": [
+        "lane-forge-spur along y=10000 mm from x=145000 to 190000 mm; it ends west of the ramp at x=243000 mm"
+      ]
+    },
+    "limitations": [
+      "The source ramp slope and 1,525 mm landings remain pending Muse R15; 1:12 and dimensions are the current game model.",
+      "The pulpit entrance is the existing 2,000 mm modeled wall void; there is no hosted door leaf in that void.",
+      "The Forge ramp grade is authored as a proposed TIN support surface; the avatar route referee checks plan movement and model obstructions, not chair traction, braking, cross-slope, or dynamic stability on the grade."
+    ]
+  },
+  "railFit": {
+    "consistSpanMm": 61000,
+    "rear": -287500,
+    "front": -226500,
+    "maxStrokeMm": 92000,
+    "throughStrokeMm": 87500,
+    "homeClear": true,
+    "addedEastRunoutMm": 0,
+    "approachGapToRailCentreMm": 0,
+    "basis": "game-rule"
+  },
+  "gatesM": {
+    "zone-crossdock8": [
+      -186,
+      10
+    ],
+    "zone-channel": [
+      -28,
+      -68
+    ],
+    "zone-forge": [
+      190,
+      10
+    ],
+    "zone-batch": [
+      190,
+      -150
+    ],
+    "zone-dig": [
+      190,
+      150
+    ],
+    "zone-crane-yard": [
+      -190,
+      150
+    ],
+    "zone-rail-spur": [
+      -190,
+      -150
+    ]
+  },
+  "laydowns": [
+    {
+      "id": "laydown-nw",
+      "name": "Northwest stacks",
+      "rectM": [
+        -388,
+        204,
+        -302,
+        286
+      ],
+      "flat": true,
+      "cover": [
+        {
+          "id": "laydown-nw-container-low",
+          "kind": "container",
+          "centerM": [
+            -321,
+            268,
+            1.295
+          ],
+          "sizeM": [
+            12.2,
+            2.44,
+            2.59
+          ]
+        },
+        {
+          "id": "laydown-nw-container-top",
+          "kind": "container",
+          "centerM": [
+            -321,
+            268,
+            3.885
+          ],
+          "sizeM": [
+            12.2,
+            2.44,
+            2.59
+          ]
+        },
+        {
+          "id": "laydown-nw-pallet-a",
+          "kind": "pallet",
+          "centerM": [
+            -327,
+            263,
+            0.625
+          ],
+          "sizeM": [
+            1.2,
+            1,
+            1.25
+          ]
+        },
+        {
+          "id": "laydown-nw-pallet-b",
+          "kind": "pallet",
+          "centerM": [
+            -325,
+            263,
+            0.55
+          ],
+          "sizeM": [
+            1.2,
+            1,
+            1.1
+          ]
+        },
+        {
+          "id": "laydown-nw-pallet-c",
+          "kind": "pallet",
+          "centerM": [
+            -323,
+            263,
+            0.7
+          ],
+          "sizeM": [
+            1.2,
+            1,
+            1.4
+          ]
+        },
+        {
+          "id": "laydown-nw-trailer",
+          "kind": "parked-trailer",
+          "centerM": [
+            -369,
+            222,
+            2.05
+          ],
+          "sizeM": [
+            13.6,
+            2.55,
+            4.1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "laydown-n",
+      "name": "North transfer",
+      "rectM": [
+        -69,
+        204,
+        69,
+        286
+      ],
+      "flat": true,
+      "cover": [
+        {
+          "id": "laydown-n-container-low",
+          "kind": "container",
+          "centerM": [
+            24,
+            268,
+            1.295
+          ],
+          "sizeM": [
+            12.2,
+            2.44,
+            2.59
+          ]
+        },
+        {
+          "id": "laydown-n-container-top",
+          "kind": "container",
+          "centerM": [
+            24,
+            268,
+            3.885
+          ],
+          "sizeM": [
+            12.2,
+            2.44,
+            2.59
+          ]
+        },
+        {
+          "id": "laydown-n-pallet-a",
+          "kind": "pallet",
+          "centerM": [
+            18,
+            263,
+            0.625
+          ],
+          "sizeM": [
+            1.2,
+            1,
+            1.25
+          ]
+        },
+        {
+          "id": "laydown-n-pallet-b",
+          "kind": "pallet",
+          "centerM": [
+            20,
+            263,
+            0.55
+          ],
+          "sizeM": [
+            1.2,
+            1,
+            1.1
+          ]
+        },
+        {
+          "id": "laydown-n-pallet-c",
+          "kind": "pallet",
+          "centerM": [
+            22,
+            263,
+            0.7
+          ],
+          "sizeM": [
+            1.2,
+            1,
+            1.4
+          ]
+        },
+        {
+          "id": "laydown-n-trailer",
+          "kind": "parked-trailer",
+          "centerM": [
+            -24,
+            222,
+            2.05
+          ],
+          "sizeM": [
+            13.6,
+            2.55,
+            4.1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "laydown-ne",
+      "name": "Northeast stores",
+      "rectM": [
+        302,
+        204,
+        388,
+        286
+      ],
+      "flat": true,
+      "cover": [
+        {
+          "id": "laydown-ne-container-low",
+          "kind": "container",
+          "centerM": [
+            321,
+            268,
+            1.295
+          ],
+          "sizeM": [
+            12.2,
+            2.44,
+            2.59
+          ]
+        },
+        {
+          "id": "laydown-ne-container-top",
+          "kind": "container",
+          "centerM": [
+            321,
+            268,
+            3.885
+          ],
+          "sizeM": [
+            12.2,
+            2.44,
+            2.59
+          ]
+        },
+        {
+          "id": "laydown-ne-pallet-a",
+          "kind": "pallet",
+          "centerM": [
+            327,
+            263,
+            0.625
+          ],
+          "sizeM": [
+            1.2,
+            1,
+            1.25
+          ]
+        },
+        {
+          "id": "laydown-ne-pallet-b",
+          "kind": "pallet",
+          "centerM": [
+            325,
+            263,
+            0.55
+          ],
+          "sizeM": [
+            1.2,
+            1,
+            1.1
+          ]
+        },
+        {
+          "id": "laydown-ne-pallet-c",
+          "kind": "pallet",
+          "centerM": [
+            323,
+            263,
+            0.7
+          ],
+          "sizeM": [
+            1.2,
+            1,
+            1.4
+          ]
+        },
+        {
+          "id": "laydown-ne-trailer",
+          "kind": "parked-trailer",
+          "centerM": [
+            369,
+            222,
+            2.05
+          ],
+          "sizeM": [
+            13.6,
+            2.55,
+            4.1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "laydown-sw",
+      "name": "Southwest fleet",
+      "rectM": [
+        -388,
+        -286,
+        -302,
+        -204
+      ],
+      "flat": true,
+      "cover": [
+        {
+          "id": "laydown-sw-container-low",
+          "kind": "container",
+          "centerM": [
+            -321,
+            -268,
+            1.295
+          ],
+          "sizeM": [
+            12.2,
+            2.44,
+            2.59
+          ]
+        },
+        {
+          "id": "laydown-sw-container-top",
+          "kind": "container",
+          "centerM": [
+            -321,
+            -268,
+            3.885
+          ],
+          "sizeM": [
+            12.2,
+            2.44,
+            2.59
+          ]
+        },
+        {
+          "id": "laydown-sw-pallet-a",
+          "kind": "pallet",
+          "centerM": [
+            -327,
+            -263,
+            0.625
+          ],
+          "sizeM": [
+            1.2,
+            1,
+            1.25
+          ]
+        },
+        {
+          "id": "laydown-sw-pallet-b",
+          "kind": "pallet",
+          "centerM": [
+            -325,
+            -263,
+            0.55
+          ],
+          "sizeM": [
+            1.2,
+            1,
+            1.1
+          ]
+        },
+        {
+          "id": "laydown-sw-pallet-c",
+          "kind": "pallet",
+          "centerM": [
+            -323,
+            -263,
+            0.7
+          ],
+          "sizeM": [
+            1.2,
+            1,
+            1.4
+          ]
+        },
+        {
+          "id": "laydown-sw-trailer",
+          "kind": "parked-trailer",
+          "centerM": [
+            -369,
+            -222,
+            2.05
+          ],
+          "sizeM": [
+            13.6,
+            2.55,
+            4.1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "laydown-s",
+      "name": "South transfer",
+      "rectM": [
+        -69,
+        -286,
+        69,
+        -204
+      ],
+      "flat": true,
+      "cover": [
+        {
+          "id": "laydown-s-container-low",
+          "kind": "container",
+          "centerM": [
+            24,
+            -268,
+            1.295
+          ],
+          "sizeM": [
+            12.2,
+            2.44,
+            2.59
+          ]
+        },
+        {
+          "id": "laydown-s-container-top",
+          "kind": "container",
+          "centerM": [
+            24,
+            -268,
+            3.885
+          ],
+          "sizeM": [
+            12.2,
+            2.44,
+            2.59
+          ]
+        },
+        {
+          "id": "laydown-s-pallet-a",
+          "kind": "pallet",
+          "centerM": [
+            18,
+            -263,
+            0.625
+          ],
+          "sizeM": [
+            1.2,
+            1,
+            1.25
+          ]
+        },
+        {
+          "id": "laydown-s-pallet-b",
+          "kind": "pallet",
+          "centerM": [
+            20,
+            -263,
+            0.55
+          ],
+          "sizeM": [
+            1.2,
+            1,
+            1.1
+          ]
+        },
+        {
+          "id": "laydown-s-pallet-c",
+          "kind": "pallet",
+          "centerM": [
+            22,
+            -263,
+            0.7
+          ],
+          "sizeM": [
+            1.2,
+            1,
+            1.4
+          ]
+        },
+        {
+          "id": "laydown-s-trailer",
+          "kind": "parked-trailer",
+          "centerM": [
+            -24,
+            -222,
+            2.05
+          ],
+          "sizeM": [
+            13.6,
+            2.55,
+            4.1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "laydown-se",
+      "name": "Southeast freight",
+      "rectM": [
+        302,
+        -286,
+        388,
+        -204
+      ],
+      "flat": true,
+      "cover": [
+        {
+          "id": "laydown-se-container-low",
+          "kind": "container",
+          "centerM": [
+            321,
+            -268,
+            1.295
+          ],
+          "sizeM": [
+            12.2,
+            2.44,
+            2.59
+          ]
+        },
+        {
+          "id": "laydown-se-container-top",
+          "kind": "container",
+          "centerM": [
+            321,
+            -268,
+            3.885
+          ],
+          "sizeM": [
+            12.2,
+            2.44,
+            2.59
+          ]
+        },
+        {
+          "id": "laydown-se-pallet-a",
+          "kind": "pallet",
+          "centerM": [
+            327,
+            -263,
+            0.625
+          ],
+          "sizeM": [
+            1.2,
+            1,
+            1.25
+          ]
+        },
+        {
+          "id": "laydown-se-pallet-b",
+          "kind": "pallet",
+          "centerM": [
+            325,
+            -263,
+            0.55
+          ],
+          "sizeM": [
+            1.2,
+            1,
+            1.1
+          ]
+        },
+        {
+          "id": "laydown-se-pallet-c",
+          "kind": "pallet",
+          "centerM": [
+            323,
+            -263,
+            0.7
+          ],
+          "sizeM": [
+            1.2,
+            1,
+            1.4
+          ]
+        },
+        {
+          "id": "laydown-se-trailer",
+          "kind": "parked-trailer",
+          "centerM": [
+            369,
+            -222,
+            2.05
+          ],
+          "sizeM": [
+            13.6,
+            2.55,
+            4.1
+          ]
+        }
+      ]
+    }
+  ]
+}

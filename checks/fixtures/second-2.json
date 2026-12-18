@@ -1,0 +1,467 @@
+{
+  "product": "Chrome/159.0.8154.108",
+  "tape": {
+    "format": "signal-desk/1",
+    "count": 2,
+    "seed": 5308,
+    "enabled": [
+      "T01",
+      "T04",
+      "T05",
+      "T02",
+      "T06",
+      "T03",
+      "T07",
+      "T08",
+      "T09",
+      "T10",
+      "T11",
+      "T12"
+    ],
+    "tick": 3480,
+    "events": [
+      {
+        "tick": 0,
+        "kind": "call",
+        "order": {
+          "id": "T07",
+          "n": 1,
+          "at": 0,
+          "due": 300,
+          "epoch": 0,
+          "far": false,
+          "who": "amber-1"
+        }
+      },
+      {
+        "tick": 299,
+        "kind": "ready",
+        "n": 1,
+        "witness": "8ac325db8712169e69ac0f8999ce0f734dfdcb492928ea645cec39b1e24812ba"
+      },
+      {
+        "tick": 450,
+        "kind": "control",
+        "key": "reserve"
+      },
+      {
+        "tick": 899,
+        "kind": "release",
+        "n": 1,
+        "witness": "8ac325db8712169e69ac0f8999ce0f734dfdcb492928ea645cec39b1e24812ba"
+      },
+      {
+        "tick": 1000,
+        "kind": "call",
+        "order": {
+          "id": "T08",
+          "n": 2,
+          "at": 1000,
+          "due": 1300,
+          "epoch": 1,
+          "far": false,
+          "who": "amber-1"
+        }
+      },
+      {
+        "tick": 1299,
+        "kind": "ready",
+        "n": 2,
+        "witness": "a365f8b2d758e30f10808f5f0d315a38fe277134b9560b1bab7fba9b30dc4dd9"
+      },
+      {
+        "tick": 1480,
+        "kind": "release",
+        "n": 2,
+        "witness": "a365f8b2d758e30f10808f5f0d315a38fe277134b9560b1bab7fba9b30dc4dd9"
+      },
+      {
+        "tick": 1510,
+        "kind": "call",
+        "order": {
+          "id": "T09",
+          "n": 3,
+          "at": 1510,
+          "due": 1810,
+          "epoch": 2,
+          "far": false,
+          "who": "amber-1"
+        }
+      },
+      {
+        "tick": 1809,
+        "kind": "ready",
+        "n": 3,
+        "witness": "1d61670351297b23485b885a9ecbbf0d22850e8493280d08fb605fd34f5e4391"
+      },
+      {
+        "tick": 2050,
+        "kind": "release",
+        "n": 3,
+        "witness": "1d61670351297b23485b885a9ecbbf0d22850e8493280d08fb605fd34f5e4391"
+      },
+      {
+        "tick": 2080,
+        "kind": "call",
+        "order": {
+          "id": "T10",
+          "n": 4,
+          "at": 2080,
+          "due": 2380,
+          "epoch": 3,
+          "far": false,
+          "who": "amber-1"
+        }
+      },
+      {
+        "tick": 2379,
+        "kind": "ready",
+        "n": 4,
+        "witness": "7c90537f5ffd3b829a1e03f6f2f68f5f6e9d3bd0a665aea90498482535ae78f0"
+      },
+      {
+        "tick": 2680,
+        "kind": "release",
+        "n": 4,
+        "witness": "7c90537f5ffd3b829a1e03f6f2f68f5f6e9d3bd0a665aea90498482535ae78f0"
+      },
+      {
+        "tick": 2700,
+        "kind": "call",
+        "order": {
+          "id": "T11",
+          "n": 5,
+          "at": 2700,
+          "due": 3000,
+          "epoch": 4,
+          "far": false,
+          "who": "amber-1"
+        }
+      },
+      {
+        "tick": 2999,
+        "kind": "ready",
+        "n": 5,
+        "witness": "1130f74bcef890e8b5866d218d85e1c414f4ee3869f106a17c98818ca0ff16b0"
+      },
+      {
+        "tick": 3180,
+        "kind": "release",
+        "n": 5,
+        "witness": "1130f74bcef890e8b5866d218d85e1c414f4ee3869f106a17c98818ca0ff16b0"
+      },
+      {
+        "tick": 3210,
+        "kind": "call",
+        "order": {
+          "id": "T12",
+          "n": 6,
+          "at": 3210,
+          "due": 3210,
+          "epoch": 5,
+          "far": false,
+          "who": "amber-1"
+        }
+      },
+      {
+        "tick": 3210,
+        "kind": "ready",
+        "n": 6,
+        "witness": "c8d24e49afa55d4aa119504210c3f0cdeaa48ddedf5aded5f7f3a6501cc1b52e"
+      },
+      {
+        "tick": 3451,
+        "kind": "release",
+        "n": 6,
+        "witness": "c8d24e49afa55d4aa119504210c3f0cdeaa48ddedf5aded5f7f3a6501cc1b52e"
+      }
+    ],
+    "stamp": 4140916373,
+    "head": "9c1b8e5da731ea9567b0a175d0832db5fab9844abcb8e70a277b3be157674cfc",
+    "release": 40
+  },
+  "info": {
+    "tick": 3480,
+    "receipts": {
+      "T07": "d15/5308/5655ac80146a64f634dedb650868f60a5bae373f0a3a6315b9bd4824847fce27",
+      "T11": "891931d32a1a0a657030f9ba40b269144ef0a5fcb3f15a9f11de4bf47294e9e5"
+    },
+    "high": 1,
+    "peak": 0.3999999761581421,
+    "miss": 0,
+    "events": [
+      [
+        0,
+        "call",
+        {
+          "id": "T07",
+          "n": 1,
+          "at": 0,
+          "due": 300,
+          "epoch": 0,
+          "far": false,
+          "who": "amber-1"
+        }
+      ],
+      [
+        299,
+        "ready",
+        1,
+        "8ac325db8712169e69ac0f8999ce0f734dfdcb492928ea645cec39b1e24812ba"
+      ],
+      [
+        450,
+        "reserve",
+        true,
+        false,
+        false
+      ],
+      [
+        451,
+        "arm",
+        1,
+        0
+      ],
+      [
+        899,
+        "release",
+        1,
+        15,
+        "8ac325db8712169e69ac0f8999ce0f734dfdcb492928ea645cec39b1e24812ba",
+        "open",
+        230,
+        0
+      ],
+      [
+        1000,
+        "call",
+        {
+          "id": "T08",
+          "n": 2,
+          "at": 1000,
+          "due": 1300,
+          "epoch": 1,
+          "far": false,
+          "who": "amber-1"
+        }
+      ],
+      [
+        1299,
+        "ready",
+        2,
+        "a365f8b2d758e30f10808f5f0d315a38fe277134b9560b1bab7fba9b30dc4dd9"
+      ],
+      [
+        1300,
+        "arm",
+        2,
+        1
+      ],
+      [
+        1480,
+        "release",
+        2,
+        18,
+        "a365f8b2d758e30f10808f5f0d315a38fe277134b9560b1bab7fba9b30dc4dd9",
+        "open",
+        230,
+        0
+      ],
+      [
+        1510,
+        "call",
+        {
+          "id": "T09",
+          "n": 3,
+          "at": 1510,
+          "due": 1810,
+          "epoch": 2,
+          "far": false,
+          "who": "amber-1"
+        }
+      ],
+      [
+        1809,
+        "ready",
+        3,
+        "1d61670351297b23485b885a9ecbbf0d22850e8493280d08fb605fd34f5e4391"
+      ],
+      [
+        1810,
+        "arm",
+        3,
+        2
+      ],
+      [
+        2050,
+        "release",
+        3,
+        27,
+        "1d61670351297b23485b885a9ecbbf0d22850e8493280d08fb605fd34f5e4391",
+        "open",
+        230,
+        0
+      ],
+      [
+        2080,
+        "call",
+        {
+          "id": "T10",
+          "n": 4,
+          "at": 2080,
+          "due": 2380,
+          "epoch": 3,
+          "far": false,
+          "who": "amber-1"
+        }
+      ],
+      [
+        2379,
+        "ready",
+        4,
+        "7c90537f5ffd3b829a1e03f6f2f68f5f6e9d3bd0a665aea90498482535ae78f0"
+      ],
+      [
+        2380,
+        "arm",
+        4,
+        3
+      ],
+      [
+        2680,
+        "release",
+        4,
+        30,
+        "7c90537f5ffd3b829a1e03f6f2f68f5f6e9d3bd0a665aea90498482535ae78f0",
+        "open",
+        230,
+        0
+      ],
+      [
+        2700,
+        "call",
+        {
+          "id": "T11",
+          "n": 5,
+          "at": 2700,
+          "due": 3000,
+          "epoch": 4,
+          "far": false,
+          "who": "amber-1"
+        }
+      ],
+      [
+        2999,
+        "ready",
+        5,
+        "1130f74bcef890e8b5866d218d85e1c414f4ee3869f106a17c98818ca0ff16b0"
+      ],
+      [
+        3000,
+        "arm",
+        5,
+        4
+      ],
+      [
+        3180,
+        "release",
+        5,
+        33,
+        "1130f74bcef890e8b5866d218d85e1c414f4ee3869f106a17c98818ca0ff16b0",
+        "open",
+        230,
+        0
+      ],
+      [
+        3210,
+        "call",
+        {
+          "id": "T12",
+          "n": 6,
+          "at": 3210,
+          "due": 3210,
+          "epoch": 5,
+          "far": false,
+          "who": "amber-1"
+        }
+      ],
+      [
+        3210,
+        "ready",
+        6,
+        "c8d24e49afa55d4aa119504210c3f0cdeaa48ddedf5aded5f7f3a6501cc1b52e"
+      ],
+      [
+        3211,
+        "arm",
+        6,
+        5
+      ],
+      [
+        3451,
+        "release",
+        6,
+        40,
+        "c8d24e49afa55d4aa119504210c3f0cdeaa48ddedf5aded5f7f3a6501cc1b52e",
+        "open",
+        230,
+        0
+      ]
+    ],
+    "done": [
+      {
+        "id": "T07",
+        "far": false
+      },
+      {
+        "id": "T08",
+        "far": false
+      },
+      {
+        "id": "T09",
+        "far": false
+      },
+      {
+        "id": "T10",
+        "far": false
+      },
+      {
+        "id": "T11",
+        "far": false
+      },
+      {
+        "id": "T12",
+        "far": false
+      }
+    ],
+    "decision": "",
+    "prep": [
+      7.800000011920929,
+      0.699999988079071,
+      0.7999999523162842,
+      0.6000000238418579,
+      3.600000023841858,
+      0.699999988079071
+    ],
+    "render": {
+      "n": 14,
+      "p50": 1.899999976158142,
+      "p95": 1247,
+      "p99": 1247,
+      "max": 1247,
+      "limit": 16.67,
+      "miss": 2
+    },
+    "turns": {
+      "n": 920,
+      "p50": 0,
+      "p95": 0,
+      "p99": 0,
+      "max": 0.3999999761581421,
+      "limit": 4,
+      "miss": 0
+    },
+    "last": "T12 · Home · ambient only",
+    "notice": ""
+  }
+}

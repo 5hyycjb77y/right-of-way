@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Works · Route finder</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a141b;color:#f6f0e2;font-family:Arial,Helvetica,sans-serif;border-top:6px solid #f3b979}main{max-width:1610px;margin:auto;padding:clamp(14px,3vw,48px)}header,section,.controls,.choices,.stats,.key{display:flex;align-items:center}header{justify-content:space-between;gap:1em;border-bottom:1px solid #304650;padding-bottom:22px;margin-bottom:26px}h1{font-size:clamp(26px,3.3vw,52px);margin:6px 0 0;letter-spacing:.018em}small,legend,.eyebrow{color:#86ded2;text-transform:uppercase;font-size:12px;font-weight:700;letter-spacing:.13em}header aside{color:#a8bfbe;font-size:15px;line-height:1.65;text-align:right}section{align-items:flex-start;gap:2.5%}figure{margin:0;flex:1;min-width:0}svg{display:block;width:100%;height:auto}article{width:315px;padding:12px 0}h2{font-size:27px;margin:0 0 23px}select,button{font:inherit;cursor:pointer;color:inherit;background:#14262f;border:1px solid #415865;border-radius:7px}select{padding:11px;width:100%;margin:7px 0 17px}button{padding:10px 14px}button:hover{border-color:#86ded2}button:focus-visible,select:focus-visible{outline:3px solid #91c5e8}fieldset{border:0;padding:0;margin:6px 0 0}legend{margin:0 0 8px;padding:0}.choices{gap:6px}.choices button{flex:1}.choices [aria-pressed=true]{background:#86ded2;color:#0b2026;border-color:#86ded2;font-weight:bold}.stats{gap:12px;justify-content:space-between;margin:24px 0 15px;border-top:1px solid #314952;padding-top:22px}strong{font-size:clamp(23px,2.2vw,34px);display:block;margin-bottom:7px;font-variant-numeric:tabular-nums}.stats div:last-child{text-align:right}p,figcaption{line-height:1.55;margin:12px 0;color:#b8caca;font-size:15px}.key{flex-wrap:wrap;gap:12px 24px;font-size:14px;color:#b8caca;justify-content:center}i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px}.note{font-size:13px;color:#96b0af}#via{color:#f4cd99}#swap{border:0;background:none;padding:0;font-size:14px;color:#91c5e8}.controls{justify-content:space-between;margin-bottom:6px}.controls h2{margin-bottom:7px}a{color:#86ded2}noscript{color:#ffcc8b}@media(max-width:940px){section{flex-direction:column}article,figure{width:100%}article{margin-top:20px}.pairs{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pairs label{min-width:0}article h2{font-size:23px}.stats{margin-top:16px}header aside{font-size:13px}select{font-size:15px}.key{font-size:12px;gap:8px 16px}}
+nav.choices{max-width:610px;margin:0 auto 20px}nav button{font-weight:600;font-size:15px;padding:12px 6px}
+#replay input{width:100%;accent-color:#86ded2;margin:14px 0 20px}#replay h2{margin-bottom:14px}
+#action{color:#f4cd99;min-height:4.8em}#case{display:block;margin-bottom:9px}
+#replay button:disabled{opacity:.45;cursor:auto}.key[hidden]{display:none}
+@media(max-width:600px){nav button{font-size:13px}#action{min-height:0}}
+</style>
+</head>
+<body><main>
+<header><div><div class="eyebrow">Right of Way &nbsp; / &nbsp; Map v3 · B</div><h1>THE WORKS</h1></div><aside>800 × 600 m<br>48 hectares</aside></header>
+<nav class="choices" aria-label="Map view"><button id="routes" aria-pressed="true">Gate routes</button><button id="rail" aria-pressed="false">Rail crossing</button><button id="mixer" aria-pressed="false">Mixer delivery</button></nav>
+<section><figure>
+<svg id="yard" xmlns="http://www.w3.org/2000/svg" viewBox="29 148 1400 1050" role="img" aria-label="Selected route on the expanded site">
+<defs><pattern id="pads" width="9" height="9" patternUnits="userSpaceOnUse"><path d="M0 9L9 0" stroke="#365153" stroke-width="0.75"/></pattern><pattern id="water" width="8" height="11" patternUnits="userSpaceOnUse"><path d="M0 6Q2 4 4 6T8 6" stroke="#65a7b9" fill="none" opacity=".44"/></pattern><pattern id="soil" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.05" fill="#ab8158"/></pattern></defs><g id="site-plan">
+<rect x="90" y="187" width="1320" height="990" fill="#101e27" stroke="none" />
+<path d="M90 187L90 1177" stroke="#304650" stroke-width="1" />
+<text x="90" y="177" font-size="12" fill="#a8bfbe" font-weight="400" text-anchor="middle" letter-spacing="0" >-400</text>
+<path d="M131.25 187L131.25 1177" stroke="#1c303a" stroke-width="0.7" />
+<path d="M172.5 187L172.5 1177" stroke="#1c303a" stroke-width="0.7" />
+<path d="M213.75 187L213.75 1177" stroke="#1c303a" stroke-width="0.7" />
+<path d="M255 187L255 1177" stroke="#304650" stroke-width="1" />
+<text x="255" y="177" font-size="12" fill="#a8bfbe" font-weight="400" text-anchor="middle" letter-spacing="0" >-300</text>
+<path d="M296.25 187L296.25 1177" stroke="#1c303a" stroke-width="0.7" />
+<path d="M337.5 187L337.5 1177" stroke="#1c303a" stroke-width="0.7" />
+<path d="M378.75 187L378.75 1177" stroke="#1c303a" stroke-width="0.7" />
+<path d="M420 187L420 1177" stroke="#304650" stroke-width="1" />
+<text x="420" y="177" font-size="12" fill="#a8bfbe" font-weight="400" text-anchor="middle" letter-spacing="0" >-200</text>
+<path d="M461.25 187L461.25 1177" stroke="#1c303a" stroke-width="0.7" />
+<path d="M502.5 187L502.5 1177" stroke="#1c303a" stroke-width="0.7" />
+<path d="M543.75 187L543.75 1177" stroke="#1c303a" stroke-width="0.7" />
+<path d="M585 187L585 1177" stroke="#304650" stroke-width="1" />
+<text x="585" y="177" font-size="12" fill="#a8bfbe" font-weight="400" text-anchor="middle" letter-spacing="0" >-100</text>
+<path d="M626.25 187L626.25 1177" stroke="#1c303a" stroke-width="0.7" />
+<path d="M667.5 187L667.5 1177" stroke="#1c303a" stroke-width="0.7" />
+<path d="M708.75 187L708.75 1177" stroke="#1c303a" stroke-width="0.7" />
+<path d="M750 187L750 1177" stroke="#304650" stroke-width="1" />
+<text x="750" y="177" font-size="12" fill="#a8bfbe" font-weight="400" text-anchor="middle" letter-spacing="0" >0</text>
+<path d="M791.25 187L791.25 1177" stroke="#1c303a" stroke-width="0.7" />
+<path d="M832.5 187L832.5 1177" stroke="#1c303a" stroke-width="0.7" />
+<path d="M873.75 187L873.75 1177" stroke="#1c303a" stroke-width="0.7" />
+<path d="M915 187L915 1177" stroke="#304650" stroke-width="1" />
+<text x="915" y="177" font-size="12" fill="#a8bfbe" font-weight="400" text-anchor="middle" letter-spacing="0" >100</text>
+<path d="M956.25 187L956.25 1177" stroke="#1c303a" stroke-width="0.7" />
+<path d="M997.5 187L997.5 1177" stroke="#1c303a" stroke-width="0.7" />
+<path d="M1038.75 187L1038.75 1177" stroke="#1c303a" stroke-width="0.7" />
+<path d="M1080 187L1080 1177" stroke="#304650" stroke-width="1" />
+<text x="1080" y="177" font-size="12" fill="#a8bfbe" font-weight="400" text-anchor="middle" letter-spacing="0" >200</text>
+<path d="M1121.25 187L1121.25 1177" stroke="#1c303a" stroke-width="0.7" />
+<path d="M1162.5 187L1162.5 1177" stroke="#1c303a" stroke-width="0.7" />
+<path d="M1203.75 187L1203.75 1177" stroke="#1c303a" stroke-width="0.7" />
+<path d="M1245 187L1245 1177" stroke="#304650" stroke-width="1" />
+<text x="1245" y="177" font-size="12" fill="#a8bfbe" font-weight="400" text-anchor="middle" letter-spacing="0" >300</text>
+<path d="M1286.25 187L1286.25 1177" stroke="#1c303a" stroke-width="0.7" />
+<path d="M1327.5 187L1327.5 1177" stroke="#1c303a" stroke-width="0.7" />
+<path d="M1368.75 187L1368.75 1177" stroke="#1c303a" stroke-width="0.7" />
+<path d="M1410 187L1410 1177" stroke="#304650" stroke-width="1" />
+<text x="1410" y="177" font-size="12" fill="#a8bfbe" font-weight="400" text-anchor="middle" letter-spacing="0" >400</text>
+<path d="M90 1177L1410 1177" stroke="#304650" stroke-width="1" />
+<text x="79" y="1181" font-size="12" fill="#a8bfbe" font-weight="400" text-anchor="end" letter-spacing="0" >-300</text>
+<path d="M90 1135.75L1410 1135.75" stroke="#1c303a" stroke-width="0.7" />
+<path d="M90 1094.5L1410 1094.5" stroke="#1c303a" stroke-width="0.7" />
+<path d="M90 1053.25L1410 1053.25" stroke="#1c303a" stroke-width="0.7" />
+<path d="M90 1012L1410 1012" stroke="#304650" stroke-width="1" />
+<text x="79" y="1016" font-size="12" fill="#a8bfbe" font-weight="400" text-anchor="end" letter-spacing="0" >-200</text>
+<path d="M90 970.75L1410 970.75" stroke="#1c303a" stroke-width="0.7" />
+<path d="M90 929.5L1410 929.5" stroke="#1c303a" stroke-width="0.7" />
+<path d="M90 888.25L1410 888.25" stroke="#1c303a" stroke-width="0.7" />
+<path d="M90 847L1410 847" stroke="#304650" stroke-width="1" />
+<text x="79" y="851" font-size="12" fill="#a8bfbe" font-weight="400" text-anchor="end" letter-spacing="0" >-100</text>
+<path d="M90 805.75L1410 805.75" stroke="#1c303a" stroke-width="0.7" />
+<path d="M90 764.5L1410 764.5" stroke="#1c303a" stroke-width="0.7" />
+<path d="M90 723.25L1410 723.25" stroke="#1c303a" stroke-width="0.7" />
+<path d="M90 682L1410 682" stroke="#304650" stroke-width="1" />
+<text x="79" y="686" font-size="12" fill="#a8bfbe" font-weight="400" text-anchor="end" letter-spacing="0" >0</text>
+<path d="M90 640.75L1410 640.75" stroke="#1c303a" stroke-width="0.7" />
+<path d="M90 599.5L1410 599.5" stroke="#1c303a" stroke-width="0.7" />
+<path d="M90 558.25L1410 558.25" stroke="#1c303a" stroke-width="0.7" />
+<path d="M90 517L1410 517" stroke="#304650" stroke-width="1" />
+<text x="79" y="521" font-size="12" fill="#a8bfbe" font-weight="400" text-anchor="end" letter-spacing="0" >100</text>
+<path d="M90 475.75L1410 475.75" stroke="#1c303a" stroke-width="0.7" />
+<path d="M90 434.5L1410 434.5" stroke="#1c303a" stroke-width="0.7" />
+<path d="M90 393.25L1410 393.25" stroke="#1c303a" stroke-width="0.7" />
+<path d="M90 352L1410 352" stroke="#304650" stroke-width="1" />
+<text x="79" y="356" font-size="12" fill="#a8bfbe" font-weight="400" text-anchor="end" letter-spacing="0" >200</text>
+<path d="M90 310.75L1410 310.75" stroke="#1c303a" stroke-width="0.7" />
+<path d="M90 269.5L1410 269.5" stroke="#1c303a" stroke-width="0.7" />
+<path d="M90 228.25L1410 228.25" stroke="#1c303a" stroke-width="0.7" />
+<path d="M90 187L1410 187" stroke="#304650" stroke-width="1" />
+<text x="79" y="191" font-size="12" fill="#a8bfbe" font-weight="400" text-anchor="end" letter-spacing="0" >300</text>
+<rect x="90" y="187" width="1320" height="990" fill="none" stroke="#607979" />
+<rect x="317.7" y="629.2" width="125.4" height="105.6" fill="#ab8a70" stroke="#ab8a70" fill-opacity=".15" stroke-dasharray="6 4" stroke-width="1.3"/>
+<rect x="693.9" y="500.5" width="79.2" height="363" fill="#5da6b3" stroke="#5da6b3" fill-opacity=".15" stroke-dasharray="6 4" stroke-width="1.3"/>
+<rect x="1037.1" y="616" width="135.3" height="115.5" fill="#d2a863" stroke="#d2a863" fill-opacity=".15" stroke-dasharray="6 4" stroke-width="1.3"/>
+<rect x="1037.1" y="851.95" width="158.4" height="132" fill="#be8d83" stroke="#be8d83" fill-opacity=".15" stroke-dasharray="6 4" stroke-width="1.3"/>
+<rect x="1037.1" y="335.5" width="158.4" height="115.5" fill="#ac9a77" stroke="#ac9a77" fill-opacity=".15" stroke-dasharray="6 4" stroke-width="1.3"/>
+<rect x="255" y="348.7" width="207.9" height="145.2" fill="#91afa5" stroke="#91afa5" fill-opacity=".15" stroke-dasharray="6 4" stroke-width="1.3"/>
+<rect x="255" y="876.7" width="277.2" height="112.2" fill="#9b97bd" stroke="#9b97bd" fill-opacity=".15" stroke-dasharray="6 4" stroke-width="1.3"/>
+<rect x="109.8" y="210.1" width="141.9" height="135.3" fill="#163035" stroke="#527c7f" />
+<rect x="109.8" y="210.1" width="141.9" height="135.3" fill="url(#pads)" stroke="none" />
+<rect x="210.28" y="237.79" width="20.13" height="4.03" fill="#f3b979" stroke="none" />
+<rect x="210.28" y="237.79" width="20.13" height="4.03" fill="#f3b979" stroke="none" />
+<rect x="209.46" y="247.23" width="1.98" height="1.65" fill="#f3b979" stroke="none" />
+<rect x="212.76" y="247.23" width="1.98" height="1.65" fill="#f3b979" stroke="none" />
+<rect x="216.06" y="247.23" width="1.98" height="1.65" fill="#f3b979" stroke="none" />
+<rect x="129.93" y="313.6" width="22.44" height="4.21" fill="#91c5e8" stroke="none" />
+<rect x="636.15" y="210.1" width="227.7" height="135.3" fill="#163035" stroke="#527c7f" />
+<rect x="636.15" y="210.1" width="227.7" height="135.3" fill="url(#pads)" stroke="none" />
+<rect x="779.53" y="237.79" width="20.13" height="4.03" fill="#f3b979" stroke="none" />
+<rect x="779.53" y="237.79" width="20.13" height="4.03" fill="#f3b979" stroke="none" />
+<rect x="778.71" y="247.23" width="1.98" height="1.65" fill="#f3b979" stroke="none" />
+<rect x="782.01" y="247.23" width="1.98" height="1.65" fill="#f3b979" stroke="none" />
+<rect x="785.31" y="247.23" width="1.98" height="1.65" fill="#f3b979" stroke="none" />
+<rect x="699.18" y="313.6" width="22.44" height="4.21" fill="#91c5e8" stroke="none" />
+<rect x="1248.3" y="210.1" width="141.9" height="135.3" fill="#163035" stroke="#527c7f" />
+<rect x="1248.3" y="210.1" width="141.9" height="135.3" fill="url(#pads)" stroke="none" />
+<rect x="1269.59" y="237.79" width="20.13" height="4.03" fill="#f3b979" stroke="none" />
+<rect x="1269.59" y="237.79" width="20.13" height="4.03" fill="#f3b979" stroke="none" />
+<rect x="1288.56" y="247.23" width="1.98" height="1.65" fill="#f3b979" stroke="none" />
+<rect x="1285.26" y="247.23" width="1.98" height="1.65" fill="#f3b979" stroke="none" />
+<rect x="1281.96" y="247.23" width="1.98" height="1.65" fill="#f3b979" stroke="none" />
+<rect x="1347.63" y="313.6" width="22.44" height="4.21" fill="#91c5e8" stroke="none" />
+<rect x="109.8" y="1018.6" width="141.9" height="135.3" fill="#163035" stroke="#527c7f" />
+<rect x="109.8" y="1018.6" width="141.9" height="135.3" fill="url(#pads)" stroke="none" />
+<rect x="210.28" y="1122.19" width="20.13" height="4.03" fill="#f3b979" stroke="none" />
+<rect x="210.28" y="1122.19" width="20.13" height="4.03" fill="#f3b979" stroke="none" />
+<rect x="209.46" y="1115.13" width="1.98" height="1.65" fill="#f3b979" stroke="none" />
+<rect x="212.76" y="1115.13" width="1.98" height="1.65" fill="#f3b979" stroke="none" />
+<rect x="216.06" y="1115.13" width="1.98" height="1.65" fill="#f3b979" stroke="none" />
+<rect x="129.93" y="1046.2" width="22.44" height="4.21" fill="#91c5e8" stroke="none" />
+<rect x="636.15" y="1018.6" width="227.7" height="135.3" fill="#163035" stroke="#527c7f" />
+<rect x="636.15" y="1018.6" width="227.7" height="135.3" fill="url(#pads)" stroke="none" />
+<rect x="779.53" y="1122.19" width="20.13" height="4.03" fill="#f3b979" stroke="none" />
+<rect x="779.53" y="1122.19" width="20.13" height="4.03" fill="#f3b979" stroke="none" />
+<rect x="778.71" y="1115.13" width="1.98" height="1.65" fill="#f3b979" stroke="none" />
+<rect x="782.01" y="1115.13" width="1.98" height="1.65" fill="#f3b979" stroke="none" />
+<rect x="785.31" y="1115.13" width="1.98" height="1.65" fill="#f3b979" stroke="none" />
+<rect x="699.18" y="1046.2" width="22.44" height="4.21" fill="#91c5e8" stroke="none" />
+<rect x="1248.3" y="1018.6" width="141.9" height="135.3" fill="#163035" stroke="#527c7f" />
+<rect x="1248.3" y="1018.6" width="141.9" height="135.3" fill="url(#pads)" stroke="none" />
+<rect x="1269.59" y="1122.19" width="20.13" height="4.03" fill="#f3b979" stroke="none" />
+<rect x="1269.59" y="1122.19" width="20.13" height="4.03" fill="#f3b979" stroke="none" />
+<rect x="1288.56" y="1115.13" width="1.98" height="1.65" fill="#f3b979" stroke="none" />
+<rect x="1285.26" y="1115.13" width="1.98" height="1.65" fill="#f3b979" stroke="none" />
+<rect x="1281.96" y="1115.13" width="1.98" height="1.65" fill="#f3b979" stroke="none" />
+<rect x="1347.63" y="1046.2" width="22.44" height="4.21" fill="#91c5e8" stroke="none" />
+<rect x="695.55" y="784.3" width="75.9" height="19.8" fill="#354343" stroke="#6a867f" stroke-dasharray="3 4"/>
+<rect x="1043.7" y="708.4" width="122.1" height="16.5" fill="#354343" stroke="#6a867f" stroke-dasharray="3 4"/>
+<rect x="1043.7" y="921.25" width="143.55" height="16.5" fill="#354343" stroke="#6a867f" stroke-dasharray="3 4"/>
+<rect x="1043.7" y="424.6" width="143.55" height="16.5" fill="#354343" stroke="#6a867f" stroke-dasharray="3 4"/>
+<rect x="269.85" y="426.25" width="186.45" height="16.5" fill="#354343" stroke="#6a867f" stroke-dasharray="3 4"/>
+<rect x="269.85" y="919.6" width="186.45" height="19.8" fill="#354343" stroke="#6a867f" stroke-dasharray="3 4"/>
+<rect x="1076.7" y="365.2" width="79.2" height="56.1" fill="#3d332d" stroke="#b69772" />
+<rect x="1076.7" y="365.2" width="79.2" height="56.1" fill="url(#soil)" stroke="none" />
+<rect x="723.6" y="500.5" width="33" height="363" fill="#184357" stroke="none" />
+<rect x="723.6" y="500.5" width="33" height="363" fill="url(#water)" stroke="none" />
+<rect x="274.8" y="947.65" width="254.1" height="9.9" fill="#243139" stroke="#8c8c89" />
+<circle cx="273.15" cy="952.6" r="1.7" fill="#bba274" stroke="#0a141b" stroke-width="0.4"/>
+<circle cx="530.55" cy="952.6" r="1.7" fill="#bba274" stroke="#0a141b" stroke-width="0.4"/>
+<circle cx="312.75" cy="903.1" r="1.7" fill="#bba274" stroke="#0a141b" stroke-width="0.4"/>
+<circle cx="312.75" cy="889.9" r="1.7" fill="#bba274" stroke="#0a141b" stroke-width="0.4"/>
+<circle cx="312.75" cy="896.5" r="1.7" fill="#bba274" stroke="#0a141b" stroke-width="0.4"/>
+<circle cx="1150.95" cy="891.55" r="1.7" fill="#bba274" stroke="#0a141b" stroke-width="0.4"/>
+<circle cx="1150.95" cy="878.35" r="1.7" fill="#bba274" stroke="#0a141b" stroke-width="0.4"/>
+<circle cx="1150.95" cy="884.95" r="1.7" fill="#bba274" stroke="#0a141b" stroke-width="0.4"/>
+<path d="M263.25 408.1L263.25 380.05" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M263.25 380.05L299.55 380.05" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M299.55 380.05L299.55 408.1" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M299.55 408.1L286.35 408.1" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M276.45 408.1L263.25 408.1" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M269.85 482.35L269.85 470.8" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M269.85 470.8L291.3 470.8" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M291.3 470.8L291.3 482.35" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M291.3 482.35L269.85 482.35" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M344.1 903.1L344.1 884.95" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M344.1 884.95L367.2 884.95" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M367.2 884.95L367.2 903.1" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M367.2 903.1L357.3 903.1" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M354 903.1L344.1 903.1" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M271.5 982.3L271.5 970.75" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M271.5 970.75L312.75 970.75" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M312.75 970.75L312.75 982.3" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M312.75 982.3L271.5 982.3" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M759.9 561.55L759.9 533.5" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M759.9 533.5L769.8 533.5" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M769.8 533.5L769.8 561.55" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M769.8 561.55L766.5 561.55" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M763.2 561.55L759.9 561.55" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M1137.75 635.8L1137.75 620.95" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M1137.75 620.95L1164.15 620.95" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M1164.15 620.95L1164.15 635.8" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M1164.15 635.8L1152.6 635.8" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M1149.3 635.8L1137.75 635.8" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M1070.1 639.1L1070.1 622.6" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M1070.1 622.6L1084.95 622.6" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M1084.95 622.6L1084.95 639.1" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M1084.95 639.1L1070.1 639.1" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M1045.35 883.3L1045.35 863.5" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M1045.35 863.5L1061.85 863.5" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M1061.85 863.5L1061.85 883.3" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M1061.85 883.3L1060.2 883.3" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M1047 883.3L1045.35 883.3" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M1070.1 883.3L1070.1 863.5" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M1070.1 863.5L1086.6 863.5" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M1086.6 863.5L1086.6 883.3" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M1086.6 883.3L1084.95 883.3" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M1071.75 883.3L1070.1 883.3" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M1165.8 883.3L1165.8 863.5" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M1165.8 863.5L1182.3 863.5" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M1182.3 863.5L1182.3 883.3" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M1182.3 883.3L1180.65 883.3" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M1167.45 883.3L1165.8 883.3" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M1043.7 361.9L1043.7 343.75" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M1043.7 343.75L1066.8 343.75" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M1066.8 343.75L1066.8 361.9" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M1066.8 361.9L1056.9 361.9" stroke="#ded9c7" stroke-width="1.45" />
+<path d="M1053.6 361.9L1043.7 361.9" stroke="#ded9c7" stroke-width="1.45" />
+<circle cx="1116.3" cy="391.6" r="1.7" fill="#bba274" stroke="#0a141b" stroke-width="0.4"/>
+<circle cx="1150.95" cy="393.25" r="1.7" fill="#bba274" stroke="#0a141b" stroke-width="0.4"/>
+<circle cx="1132.8" cy="357.87" r="1.7" fill="#bba274" stroke="#0a141b" stroke-width="0.4"/>
+<circle cx="1132.8" cy="359.99" r="1.7" fill="#bba274" stroke="#0a141b" stroke-width="0.4"/>
+<circle cx="1136.33" cy="358.93" r="1.7" fill="#bba274" stroke="#0a141b" stroke-width="0.4"/>
+<circle cx="1129.27" cy="358.93" r="1.7" fill="#bba274" stroke="#0a141b" stroke-width="0.4"/>
+<circle cx="1132.8" cy="357.86" r="1.7" fill="#bba274" stroke="#0a141b" stroke-width="0.4"/>
+<circle cx="1132.8" cy="360" r="1.7" fill="#bba274" stroke="#0a141b" stroke-width="0.4"/>
+<circle cx="1136.35" cy="358.93" r="1.7" fill="#bba274" stroke="#0a141b" stroke-width="0.4"/>
+<circle cx="1129.25" cy="358.93" r="1.7" fill="#bba274" stroke="#0a141b" stroke-width="0.4"/>
+<circle cx="1103.1" cy="673.75" r="1.7" fill="#bba274" stroke="#0a141b" stroke-width="0.4"/>
+<circle cx="1103.1" cy="673.75" r="1.7" fill="#bba274" stroke="#0a141b" stroke-width="0.4"/>
+<circle cx="1162.5" cy="947.65" r="1.7" fill="#bba274" stroke="#0a141b" stroke-width="0.4"/>
+<circle cx="1162.5" cy="944.43" r="1.7" fill="#bba274" stroke="#0a141b" stroke-width="0.4"/>
+<circle cx="1162.5" cy="950.87" r="1.7" fill="#bba274" stroke="#0a141b" stroke-width="0.4"/>
+<circle cx="1166.54" cy="947.65" r="1.7" fill="#bba274" stroke="#0a141b" stroke-width="0.4"/>
+<circle cx="1158.46" cy="947.65" r="1.7" fill="#bba274" stroke="#0a141b" stroke-width="0.4"/>
+<circle cx="1162.5" cy="947.65" r="1.7" fill="#bba274" stroke="#0a141b" stroke-width="0.4"/>
+<circle cx="1066.8" cy="957.55" r="1.7" fill="#bba274" stroke="#0a141b" stroke-width="0.4"/>
+<circle cx="1086.6" cy="957.55" r="1.7" fill="#bba274" stroke="#0a141b" stroke-width="0.4"/>
+<circle cx="1116.3" cy="904.75" r="1.7" fill="#bba274" stroke="#0a141b" stroke-width="0.4"/>
+<circle cx="1066.8" cy="401.5" r="1.7" fill="#bba274" stroke="#0a141b" stroke-width="0.4"/>
+<circle cx="373.8" cy="909.7" r="1.7" fill="#bba274" stroke="#0a141b" stroke-width="0.4"/>
+<rect x="273.15" y="358.6" width="16.5" height="9.9" fill="#dab479" stroke="#f3b979" fill-opacity=".1" stroke-width=".9" stroke-dasharray="3 3"/>
+<rect x="279.75" y="399.03" width="3.3" height="5.77" fill="#dab479" stroke="#f3b979" fill-opacity=".1" stroke-width=".9" stroke-dasharray="3 3"/>
+<rect x="1073.4" y="645.7" width="59.4" height="56.1" fill="#dab479" stroke="#f3b979" fill-opacity=".1" stroke-width=".9" stroke-dasharray="3 3"/>
+<rect x="1106.4" y="896.5" width="19.8" height="16.5" fill="#dab479" stroke="#f3b979" fill-opacity=".1" stroke-width=".9" stroke-dasharray="3 3"/>
+<rect x="274.8" y="941.05" width="254.1" height="23.1" fill="#dab479" stroke="#f3b979" fill-opacity=".1" stroke-width=".9" stroke-dasharray="3 3"/>
+<rect x="1099.8" y="868.45" width="39.6" height="39.6" fill="#dab479" stroke="#f3b979" fill-opacity=".1" stroke-width=".9" stroke-dasharray="3 3"/>
+<path d="M1150.95 671.32L1150.95 635.8" stroke="#91c5e8" stroke-width="3" />
+<path d="M0 -5L5 0L0 5L-5 0Z" transform="translate(1103.1 673.75)" fill="#f3b979" stroke="#0a141b"/>
+<path d="M0 -5L5 0L0 5L-5 0Z" transform="translate(1116.3 904.75)" fill="#f3b979" stroke="#0a141b"/>
+<path d="M0 -5L5 0L0 5L-5 0Z" transform="translate(1119.6 888.25)" fill="#f3b979" stroke="#0a141b"/>
+<path d="M0 -5L5 0L0 5L-5 0Z" transform="translate(1113 394.9)" fill="#f3b979" stroke="#0a141b"/>
+<path d="M0 -5L5 0L0 5L-5 0Z" transform="translate(380.4 418)" fill="#f3b979" stroke="#0a141b"/>
+<path d="M0 -5L5 0L0 5L-5 0Z" transform="translate(413.4 952.6)" fill="#f3b979" stroke="#0a141b"/>
+<polyline points="510.75,434.5 989.25,434.5 989.25,929.5 510.75,929.5 510.75,434.5" fill="none" stroke="#0a161d" stroke-width="19.5" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="180.75,277.75 1319.25,277.75 1319.25,1086.25 180.75,1086.25 180.75,277.75" fill="none" stroke="#0a161d" stroke-width="19.5" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="510.75,665.5 989.25,665.5" fill="none" stroke="#0a161d" stroke-width="19.5" stroke-linejoin="round" stroke-linecap="butt" />
+<polyline points="510.75,794.2 989.25,794.2" fill="none" stroke="#0a161d" stroke-width="19.5" stroke-linejoin="round" stroke-linecap="butt" />
+<polyline points="510.75,434.5 436.5,434.5" fill="none" stroke="#0a161d" stroke-width="14.549999999999999" stroke-linejoin="round" stroke-linecap="butt" />
+<polyline points="989.25,434.5 1063.5,434.5" fill="none" stroke="#0a161d" stroke-width="14.549999999999999" stroke-linejoin="round" stroke-linecap="butt" />
+<polyline points="510.75,929.5 436.5,929.5" fill="none" stroke="#0a161d" stroke-width="14.549999999999999" stroke-linejoin="round" stroke-linecap="butt" />
+<polyline points="989.25,929.5 1063.5,929.5" fill="none" stroke="#0a161d" stroke-width="14.549999999999999" stroke-linejoin="round" stroke-linecap="butt" />
+<polyline points="989.25,665.5 1063.5,665.5" fill="none" stroke="#0a161d" stroke-width="14.549999999999999" stroke-linejoin="round" stroke-linecap="butt" />
+<polyline points="510.75,665.5 443.1,665.5" fill="none" stroke="#0a161d" stroke-width="14.549999999999999" stroke-linejoin="round" stroke-linecap="butt" />
+<polyline points="510.75,830.5 180.75,830.5" fill="none" stroke="#0a161d" stroke-width="14.549999999999999" stroke-linejoin="round" stroke-linecap="butt" />
+<polyline points="989.25,830.5 1319.25,830.5" fill="none" stroke="#0a161d" stroke-width="14.549999999999999" stroke-linejoin="round" stroke-linecap="butt" />
+<polyline points="750,434.5 750,277.75" fill="none" stroke="#0a161d" stroke-width="14.549999999999999" stroke-linejoin="round" stroke-linecap="butt" />
+<polyline points="750,929.5 750,1086.25" fill="none" stroke="#0a161d" stroke-width="14.549999999999999" stroke-linejoin="round" stroke-linecap="butt" />
+<polyline points="317.7,665.5 180.75,665.5" fill="none" stroke="#0a161d" stroke-width="14.549999999999999" stroke-linejoin="round" stroke-linecap="butt" />
+<polyline points="380.4,734.8 380.4,777.7 413.4,777.7 413.4,979" fill="none" stroke="#0a161d" stroke-width="14.549999999999999" stroke-linejoin="round" stroke-linecap="butt" />
+<polyline points="1103.1,929.5 1103.1,701.8" fill="none" stroke="#0a161d" stroke-width="14.549999999999999" stroke-linejoin="round" stroke-linecap="butt" />
+<polyline points="510.75,434.5 989.25,434.5 989.25,929.5 510.75,929.5 510.75,434.5" fill="none" stroke="#817965" stroke-width="16.5" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="180.75,277.75 1319.25,277.75 1319.25,1086.25 180.75,1086.25 180.75,277.75" fill="none" stroke="#817965" stroke-width="16.5" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="510.75,665.5 989.25,665.5" fill="none" stroke="#447f80" stroke-width="16.5" stroke-linejoin="round" stroke-linecap="butt" />
+<polyline points="510.75,794.2 989.25,794.2" fill="none" stroke="#447f80" stroke-width="16.5" stroke-linejoin="round" stroke-linecap="butt" />
+<polyline points="510.75,434.5 436.5,434.5" fill="none" stroke="#687c7c" stroke-width="11.549999999999999" stroke-linejoin="round" stroke-linecap="butt" />
+<polyline points="989.25,434.5 1063.5,434.5" fill="none" stroke="#687c7c" stroke-width="11.549999999999999" stroke-linejoin="round" stroke-linecap="butt" />
+<polyline points="510.75,929.5 436.5,929.5" fill="none" stroke="#687c7c" stroke-width="11.549999999999999" stroke-linejoin="round" stroke-linecap="butt" />
+<polyline points="989.25,929.5 1063.5,929.5" fill="none" stroke="#687c7c" stroke-width="11.549999999999999" stroke-linejoin="round" stroke-linecap="butt" />
+<polyline points="989.25,665.5 1063.5,665.5" fill="none" stroke="#687c7c" stroke-width="11.549999999999999" stroke-linejoin="round" stroke-linecap="butt" />
+<polyline points="510.75,665.5 443.1,665.5" fill="none" stroke="#687c7c" stroke-width="11.549999999999999" stroke-linejoin="round" stroke-linecap="butt" />
+<polyline points="510.75,830.5 180.75,830.5" fill="none" stroke="#687c7c" stroke-width="11.549999999999999" stroke-linejoin="round" stroke-linecap="butt" />
+<polyline points="989.25,830.5 1319.25,830.5" fill="none" stroke="#687c7c" stroke-width="11.549999999999999" stroke-linejoin="round" stroke-linecap="butt" />
+<polyline points="750,434.5 750,277.75" fill="none" stroke="#687c7c" stroke-width="11.549999999999999" stroke-linejoin="round" stroke-linecap="butt" />
+<polyline points="750,929.5 750,1086.25" fill="none" stroke="#687c7c" stroke-width="11.549999999999999" stroke-linejoin="round" stroke-linecap="butt" />
+<polyline points="317.7,665.5 180.75,665.5" fill="none" stroke="#687c7c" stroke-width="11.549999999999999" stroke-linejoin="round" stroke-linecap="butt" />
+<polyline points="380.4,734.8 380.4,777.7 413.4,777.7 413.4,979" fill="none" stroke="#687c7c" stroke-width="11.549999999999999" stroke-linejoin="round" stroke-linecap="butt" />
+<polyline points="1103.1,929.5 1103.1,701.8" fill="none" stroke="#687c7c" stroke-width="11.549999999999999" stroke-linejoin="round" stroke-linecap="butt" />
+<polyline points="510.75,434.5 989.25,434.5 989.25,929.5 510.75,929.5 510.75,434.5" fill="none" stroke="#e3d8c2" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 7"/>
+<polyline points="180.75,277.75 1319.25,277.75 1319.25,1086.25 180.75,1086.25 180.75,277.75" fill="none" stroke="#e3d8c2" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 7"/>
+<polyline points="510.75,665.5 989.25,665.5" fill="none" stroke="#86ded2" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="7 7"/>
+<polyline points="510.75,794.2 989.25,794.2" fill="none" stroke="#86ded2" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="7 7"/>
+<polyline points="510.75,434.5 436.5,434.5" fill="none" stroke="#e3d8c2" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="7 7"/>
+<polyline points="989.25,434.5 1063.5,434.5" fill="none" stroke="#e3d8c2" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="7 7"/>
+<polyline points="510.75,929.5 436.5,929.5" fill="none" stroke="#e3d8c2" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="7 7"/>
+<polyline points="989.25,929.5 1063.5,929.5" fill="none" stroke="#e3d8c2" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="7 7"/>
+<polyline points="989.25,665.5 1063.5,665.5" fill="none" stroke="#e3d8c2" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="7 7"/>
+<polyline points="510.75,665.5 443.1,665.5" fill="none" stroke="#e3d8c2" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="7 7"/>
+<polyline points="510.75,830.5 180.75,830.5" fill="none" stroke="#e3d8c2" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="7 7"/>
+<polyline points="989.25,830.5 1319.25,830.5" fill="none" stroke="#e3d8c2" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="7 7"/>
+<polyline points="750,434.5 750,277.75" fill="none" stroke="#e3d8c2" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="7 7"/>
+<polyline points="750,929.5 750,1086.25" fill="none" stroke="#e3d8c2" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="7 7"/>
+<polyline points="317.7,665.5 180.75,665.5" fill="none" stroke="#e3d8c2" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="7 7"/>
+<polyline points="380.4,734.8 380.4,777.7 413.4,777.7 413.4,979" fill="none" stroke="#e3d8c2" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="7 7"/>
+<polyline points="1103.1,929.5 1103.1,701.8" fill="none" stroke="#e3d8c2" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="7 7"/>
+<path d="M274.8 953.78L528.9 953.78" stroke="#c7ba99" stroke-width="1" />
+<path d="M274.8 951.42L528.9 951.42" stroke="#c7ba99" stroke-width="1" />
+<g id="consist">
+<rect x="275.63" y="949.96" width="24.75" height="5.28" fill="#91c5e8" stroke="#0a141b" />
+<rect x="302.03" y="949.96" width="24.75" height="5.28" fill="#91c5e8" stroke="#0a141b" />
+<rect x="328.43" y="949.96" width="24.75" height="5.28" fill="#91c5e8" stroke="#0a141b" />
+<rect x="354.83" y="949.96" width="21.45" height="5.28" fill="#f3b979" stroke="#0a141b" />
+</g>
+<g id="arm-north">
+<path d="M405.98 942.7L420.83 942.7" stroke="#f3b979" stroke-width="3" />
+</g>
+<circle cx="405.98" cy="942.7" r="2.1" fill="#f3b979" stroke="#0a141b" stroke-width="0.6"/>
+<g id="arm-south">
+<path d="M405.98 962.5L420.83 962.5" stroke="#f3b979" stroke-width="3" />
+</g>
+<circle cx="420.83" cy="962.5" r="2.1" fill="#f3b979" stroke="#0a141b" stroke-width="0.6"/>
+<text x="490.95" y="980.41" font-size="9" fill="#f3b979" font-weight="600" text-anchor="middle" letter-spacing="0.6" paint-order="stroke" stroke="#101e27" stroke-width="5" stroke-linejoin="round">RUNOUT</text>
+<text x="347.4" y="980.41" font-size="9" fill="#91c5e8" font-weight="600" text-anchor="middle" letter-spacing="0.6" paint-order="stroke" stroke="#101e27" stroke-width="5" stroke-linejoin="round">61 m TRAIN</text>
+<path d="M1116.3 904.75L1113 904.75" stroke="#86ded2" stroke-width="2" />
+<path d="M1113 904.75Q1103.1 904.75 1103.1 894.85V701.8" fill="none" stroke="#86ded2" stroke-width="2.6"/>
+<circle cx="1103.1" cy="712.03" r="4" fill="#86ded2" stroke="#0a141b" stroke-width="1"/>
+<path d="M1119.6 888.25L1117.78 904.75" stroke="#f3b979" stroke-width="3" />
+<text x="1117.95" y="875.15" font-size="10" fill="#f3b979" font-weight="700" text-anchor="start" letter-spacing="0.6" paint-order="stroke" stroke="#101e27" stroke-width="5" stroke-linejoin="round">BELT</text>
+<text x="1113" y="804.2" font-size="10" fill="#86ded2" font-weight="700" text-anchor="start" letter-spacing="0.6" paint-order="stroke" stroke="#101e27" stroke-width="5" stroke-linejoin="round">MIXER HAUL</text>
+<rect x="723.6" y="656.26" width="33" height="18.48" fill="#79cdc3" stroke="#f6f0e2" fill-opacity=".74"/>
+<path d="M723.6 655.6L723.6 675.4" stroke="#f6f0e2" stroke-width="2" />
+<path d="M756.6 655.6L756.6 675.4" stroke="#f6f0e2" stroke-width="2" />
+<text x="180.75" y="226.94" font-size="10.7" fill="#86ded2" font-weight="600" text-anchor="middle" letter-spacing="0.5" paint-order="stroke" stroke="#101e27" stroke-width="5" stroke-linejoin="round">NORTHWEST STACKS</text>
+<text x="750" y="226.94" font-size="10.7" fill="#86ded2" font-weight="600" text-anchor="middle" letter-spacing="0.5" paint-order="stroke" stroke="#101e27" stroke-width="5" stroke-linejoin="round">NORTH TRANSFER</text>
+<text x="1319.25" y="226.94" font-size="10.7" fill="#86ded2" font-weight="600" text-anchor="middle" letter-spacing="0.5" paint-order="stroke" stroke="#101e27" stroke-width="5" stroke-linejoin="round">NORTHEAST STORES</text>
+<text x="180.75" y="1144.34" font-size="10.7" fill="#86ded2" font-weight="600" text-anchor="middle" letter-spacing="0.5" paint-order="stroke" stroke="#101e27" stroke-width="5" stroke-linejoin="round">SOUTHWEST FLEET</text>
+<text x="750" y="1144.34" font-size="10.7" fill="#86ded2" font-weight="600" text-anchor="middle" letter-spacing="0.5" paint-order="stroke" stroke="#101e27" stroke-width="5" stroke-linejoin="round">SOUTH TRANSFER</text>
+<text x="1319.25" y="1144.34" font-size="10.7" fill="#86ded2" font-weight="600" text-anchor="middle" letter-spacing="0.5" paint-order="stroke" stroke="#101e27" stroke-width="5" stroke-linejoin="round">SOUTHEAST FREIGHT</text>
+<text x="380.4" y="611.2" font-size="15" fill="#f6f0e2" font-weight="700" text-anchor="middle" letter-spacing="1" paint-order="stroke" stroke="#101e27" stroke-width="5" stroke-linejoin="round">01   CROSSDOCK 8</text>
+<text x="740.1" y="484.15" font-size="15" fill="#f6f0e2" font-weight="700" text-anchor="middle" letter-spacing="1" paint-order="stroke" stroke="#101e27" stroke-width="5" stroke-linejoin="round">02   CHANNEL</text>
+<text x="1104.75" y="598" font-size="15" fill="#f6f0e2" font-weight="700" text-anchor="middle" letter-spacing="1" paint-order="stroke" stroke="#101e27" stroke-width="5" stroke-linejoin="round">03   FORGE BAY</text>
+<text x="1116.3" y="1010.5" font-size="15" fill="#f6f0e2" font-weight="700" text-anchor="middle" letter-spacing="1" paint-order="stroke" stroke="#101e27" stroke-width="5" stroke-linejoin="round">04   BATCH PLANT</text>
+<text x="1116.3" y="319.15" font-size="15" fill="#f6f0e2" font-weight="700" text-anchor="middle" letter-spacing="1" paint-order="stroke" stroke="#101e27" stroke-width="5" stroke-linejoin="round">05   DIG SITE</text>
+<text x="358.95" y="332.35" font-size="15" fill="#f6f0e2" font-weight="700" text-anchor="middle" letter-spacing="1" paint-order="stroke" stroke="#101e27" stroke-width="5" stroke-linejoin="round">06   CRANE YARD</text>
+<text x="358.95" y="1015.45" font-size="15" fill="#f6f0e2" font-weight="700" text-anchor="middle" letter-spacing="1" paint-order="stroke" stroke="#101e27" stroke-width="5" stroke-linejoin="round">07   RAIL SPUR</text>
+<circle cx="443.1" cy="665.5" r="5.8" fill="#f3b979" stroke="#0a141b" stroke-width="1.8"/>
+<circle cx="703.8" cy="794.2" r="5.8" fill="#f3b979" stroke="#0a141b" stroke-width="1.8"/>
+<circle cx="1063.5" cy="665.5" r="5.8" fill="#f3b979" stroke="#0a141b" stroke-width="1.8"/>
+<circle cx="1063.5" cy="929.5" r="5.8" fill="#f3b979" stroke="#0a141b" stroke-width="1.8"/>
+<circle cx="1063.5" cy="434.5" r="5.8" fill="#f3b979" stroke="#0a141b" stroke-width="1.8"/>
+<circle cx="436.5" cy="434.5" r="5.8" fill="#f3b979" stroke="#0a141b" stroke-width="1.8"/>
+<circle cx="436.5" cy="929.5" r="5.8" fill="#f3b979" stroke="#0a141b" stroke-width="1.8"/>
+<circle cx="317.7" cy="665.5" r="4" fill="#101e27" stroke="#f3b979" stroke-width="1.6"/>
+<circle cx="380.4" cy="734.8" r="4" fill="#101e27" stroke="#f3b979" stroke-width="1.6"/>
+<text x="380.4" y="695.64" font-size="11" fill="#a8bfbe" font-weight="600" text-anchor="middle" letter-spacing="1.3" paint-order="stroke" stroke="#101e27" stroke-width="5" stroke-linejoin="round">HOST SLOT</text>
+<text x="614.7" y="648.13" font-size="12" fill="#86ded2" font-weight="600" text-anchor="middle" letter-spacing="1.2" paint-order="stroke" stroke="#101e27" stroke-width="5" stroke-linejoin="round">LIFT BRIDGE</text>
+<text x="877.05" y="776.83" font-size="12" fill="#86ded2" font-weight="600" text-anchor="middle" letter-spacing="1.1" paint-order="stroke" stroke="#101e27" stroke-width="5" stroke-linejoin="round">FIXED CAUSEWAY</text>
+<text x="626.25" y="418.78" font-size="12" fill="#c7ba99" font-weight="600" text-anchor="middle" letter-spacing="1.1" paint-order="stroke" stroke="#101e27" stroke-width="5" stroke-linejoin="round">INNER RING</text>
+<text x="1066.8" y="260.38" font-size="12" fill="#c7ba99" font-weight="600" text-anchor="middle" letter-spacing="1.1" paint-order="stroke" stroke="#101e27" stroke-width="5" stroke-linejoin="round">OUTER CIRCUIT</text>
+<g transform="translate(197.25 290.95) rotate(-0.7)"><path d="M0 0L36 -5L36 5Z" fill="#91c5e8" opacity=".45"/><path d="M-6 -5L7 0L-6 5Z" fill="#91c5e8" stroke="#0a141b" stroke-width="1.2"/></g>
+<g transform="translate(1306.05 302.5) rotate(88.98)"><path d="M0 0L36 -5L36 5Z" fill="#91c5e8" opacity=".45"/><path d="M-6 -5L7 0L-6 5Z" fill="#91c5e8" stroke="#0a141b" stroke-width="1.2"/></g>
+<g transform="translate(1302.75 1073.05) rotate(179.3)"><path d="M0 0L36 -5L36 5Z" fill="#91c5e8" opacity=".45"/><path d="M-6 -5L7 0L-6 5Z" fill="#91c5e8" stroke="#0a141b" stroke-width="1.2"/></g>
+<g transform="translate(193.95 1061.5) rotate(-91.02)"><path d="M0 0L36 -5L36 5Z" fill="#91c5e8" opacity=".45"/><path d="M-6 -5L7 0L-6 5Z" fill="#91c5e8" stroke="#0a141b" stroke-width="1.2"/></g>
+<text x="1370.4" y="387.7" font-size="14" fill="#f6f0e2" font-weight="700" text-anchor="middle" letter-spacing="0" >N</text>
+<path d="M1370.4 395.7l-8 24 8 -5 8 5Z" fill="#f6f0e2"/>
+</g>
+<g id="closed" stroke="#ff8c6a" stroke-width="5" fill="#0a141b"><rect x="723" y="655" width="34" height="21" stroke="none"/><path d="M730 656L750 675M730 675L750 656"/></g>
+<g id="operation" style="display:none"><circle id="truck" fill="#f3b979" r="5" stroke="#0a141b" stroke-width="1.8"/><circle id="halo" fill="none" r="10" stroke="#f3b979" stroke-width="1"/></g>
+<g id="course" fill="none" stroke-linejoin="round" stroke-linecap="round">
+<polyline id="outline" stroke="#111d21" stroke-width="11"/><polyline id="line" stroke="#eef5d7" stroke-width="6"/>
+<circle id="start" r="10" fill="#86ded2" stroke="#101e27" stroke-width="3"/>
+<circle id="finish" r="10" fill="#f3b979" stroke="#101e27" stroke-width="3"/></g></svg>
+<figcaption id="legend" class="key"><span><i style="background:#86ded2"></i>Start</span><span><i style="background:#f3b979"></i>Finish</span><span><i style="background:#eef5d7;border-radius:0;width:24px;height:4px;vertical-align:middle"></i>Selected route</span></figcaption>
+</figure>
+<article id="replay" hidden>
+<small id="case"></small><h2 id="stage"></h2><p id="action" aria-live="polite"></p>
+<div class="stats"><div><strong id="metric"></strong><small id="unit"></small></div><div><strong id="clock"></strong><small>Match tick</small></div></div>
+<label><small>Review accepted poses</small><input type="range" min="0" value="0" step="1" id="frame"></label>
+<div class="choices"><button id="back" type="button">Previous</button><button id="next" type="button">Next</button></div>
+<p id="context" class="note"></p></article>
+<article id="planner"><div class="controls"><h2>Plan a drive</h2><button id="swap" type="button">Swap ends ⇄</button></div>
+<div class="pairs"><label><small>From</small><select id="from"></select></label><label><small>To</small><select id="to"></select></label></div>
+<fieldset><legend>Lift bridge</legend><div class="choices"><button id="down" aria-pressed="true">Down</button><button id="raised" aria-pressed="false">Raised</button></div></fieldset>
+<div aria-live="polite"><div class="stats"><div><strong id="distance"></strong><small>Road length</small></div><div><strong id="time"></strong><small>At 11 m/s</small></div></div>
+<p id="via"></p><p id="effect"></p></div>
+<p class="note">Distances follow road centrelines between the marked gates. The flatbed estimate excludes acceleration, braking, queues and host gate waits.</p>
+<noscript>Enable JavaScript to choose a route.</noscript></article></section>
+</main><script>
+const data={"names":[["zone-crossdock8","CROSSDOCK 8"],["zone-channel","Drainage Channel & Lift Bridge"],["zone-forge","Forge Bay"],["zone-batch","Batch Plant"],["zone-dig","The Dig Site"],["zone-crane-yard","Crane Yard & Shed"],["zone-rail-spur","Rail Spur & Freight Apron"]],"down":{"bridgeDown":true,"speed":11,"vertices":37,"segments":43,"pairs":21,"medianM":380,"medianSec":34.54545454545455,"longestM":680,"longestSec":61.81818181818182,"trips":[{"from":"zone-crossdock8","to":"zone-channel","lengthM":236,"seconds":21.454545454545453,"pathM":[[-186,10],[-145,10],[-145,-68],[-28,-68]],"route":["lane-dock-east-spur","lane-ring","lane-south-culvert"]},{"from":"zone-crossdock8","to":"zone-forge","lengthM":376,"seconds":34.18181818181818,"pathM":[[-186,10],[-145,10],[145,10],[190,10]],"route":["lane-dock-east-spur","lane-north-bridge","lane-forge-spur"]},{"from":"zone-crossdock8","to":"zone-batch","lengthM":536,"seconds":48.72727272727273,"pathM":[[-186,10],[-145,10],[-145,-68],[-145,-90],[-145,-150],[0,-150],[145,-150],[190,-150]],"route":["lane-dock-east-spur","lane-ring","lane-ring","lane-ring","lane-ring","lane-ring","lane-batch-spur"]},{"from":"zone-crossdock8","to":"zone-dig","lengthM":516,"seconds":46.90909090909091,"pathM":[[-186,10],[-145,10],[-145,150],[0,150],[145,150],[190,150]],"route":["lane-dock-east-spur","lane-ring","lane-ring","lane-ring","lane-dig-spur"]},{"from":"zone-crossdock8","to":"zone-crane-yard","lengthM":226,"seconds":20.545454545454547,"pathM":[[-186,10],[-145,10],[-145,150],[-190,150]],"route":["lane-dock-east-spur","lane-ring","lane-crane-spur"]},{"from":"zone-crossdock8","to":"zone-rail-spur","lengthM":246,"seconds":22.363636363636363,"pathM":[[-186,10],[-145,10],[-145,-68],[-145,-90],[-145,-150],[-190,-150]],"route":["lane-dock-east-spur","lane-ring","lane-ring","lane-ring","lane-rail-spur"]},{"from":"zone-channel","to":"zone-forge","lengthM":296,"seconds":26.90909090909091,"pathM":[[-28,-68],[145,-68],[145,10],[190,10]],"route":["lane-south-culvert","lane-ring","lane-forge-spur"]},{"from":"zone-channel","to":"zone-batch","lengthM":300,"seconds":27.272727272727273,"pathM":[[-28,-68],[145,-68],[145,-90],[145,-150],[190,-150]],"route":["lane-south-culvert","lane-ring","lane-ring","lane-batch-spur"]},{"from":"zone-channel","to":"zone-dig","lengthM":436,"seconds":39.63636363636363,"pathM":[[-28,-68],[145,-68],[145,10],[145,150],[190,150]],"route":["lane-south-culvert","lane-ring","lane-ring","lane-dig-spur"]},{"from":"zone-channel","to":"zone-crane-yard","lengthM":380,"seconds":34.54545454545455,"pathM":[[-28,-68],[-145,-68],[-145,10],[-145,150],[-190,150]],"route":["lane-south-culvert","lane-ring","lane-ring","lane-crane-spur"]},{"from":"zone-channel","to":"zone-rail-spur","lengthM":244,"seconds":22.181818181818183,"pathM":[[-28,-68],[-145,-68],[-145,-90],[-145,-150],[-190,-150]],"route":["lane-south-culvert","lane-ring","lane-ring","lane-rail-spur"]},{"from":"zone-forge","to":"zone-batch","lengthM":250,"seconds":22.727272727272727,"pathM":[[190,10],[145,10],[145,-68],[145,-90],[145,-150],[190,-150]],"route":["lane-forge-spur","lane-ring","lane-ring","lane-ring","lane-batch-spur"]},{"from":"zone-forge","to":"zone-dig","lengthM":230,"seconds":20.90909090909091,"pathM":[[190,10],[145,10],[145,150],[190,150]],"route":["lane-forge-spur","lane-ring","lane-dig-spur"]},{"from":"zone-forge","to":"zone-crane-yard","lengthM":520,"seconds":47.27272727272727,"pathM":[[190,10],[145,10],[145,150],[0,150],[-145,150],[-190,150]],"route":["lane-forge-spur","lane-ring","lane-ring","lane-ring","lane-crane-spur"]},{"from":"zone-forge","to":"zone-rail-spur","lengthM":540,"seconds":49.09090909090909,"pathM":[[190,10],[145,10],[145,-68],[145,-90],[145,-150],[0,-150],[-145,-150],[-190,-150]],"route":["lane-forge-spur","lane-ring","lane-ring","lane-ring","lane-ring","lane-ring","lane-rail-spur"]},{"from":"zone-batch","to":"zone-dig","lengthM":390,"seconds":35.45454545454545,"pathM":[[190,-150],[145,-150],[145,-90],[145,-68],[145,10],[145,150],[190,150]],"route":["lane-batch-spur","lane-ring","lane-ring","lane-ring","lane-ring","lane-dig-spur"]},{"from":"zone-batch","to":"zone-crane-yard","lengthM":680,"seconds":61.81818181818182,"pathM":[[190,-150],[145,-150],[145,-90],[145,-68],[145,10],[145,150],[0,150],[-145,150],[-190,150]],"route":["lane-batch-spur","lane-ring","lane-ring","lane-ring","lane-ring","lane-ring","lane-ring","lane-crane-spur"]},{"from":"zone-batch","to":"zone-rail-spur","lengthM":380,"seconds":34.54545454545455,"pathM":[[190,-150],[145,-150],[0,-150],[-145,-150],[-190,-150]],"route":["lane-batch-spur","lane-ring","lane-ring","lane-rail-spur"]},{"from":"zone-dig","to":"zone-crane-yard","lengthM":380,"seconds":34.54545454545455,"pathM":[[190,150],[145,150],[0,150],[-145,150],[-190,150]],"route":["lane-dig-spur","lane-ring","lane-ring","lane-crane-spur"]},{"from":"zone-dig","to":"zone-rail-spur","lengthM":680,"seconds":61.81818181818182,"pathM":[[190,150],[145,150],[145,10],[145,-68],[145,-90],[145,-150],[0,-150],[-145,-150],[-190,-150]],"route":["lane-dig-spur","lane-ring","lane-ring","lane-ring","lane-ring","lane-ring","lane-ring","lane-rail-spur"]},{"from":"zone-crane-yard","to":"zone-rail-spur","lengthM":390,"seconds":35.45454545454545,"pathM":[[-190,150],[-145,150],[-145,10],[-145,-68],[-145,-90],[-145,-150],[-190,-150]],"route":["lane-crane-spur","lane-ring","lane-ring","lane-ring","lane-ring","lane-rail-spur"]}]},"raised":{"bridgeDown":false,"speed":11,"vertices":37,"segments":42,"pairs":21,"medianM":380,"medianSec":34.54545454545455,"longestM":680,"longestSec":61.81818181818182,"trips":[{"from":"zone-crossdock8","to":"zone-channel","lengthM":236,"seconds":21.454545454545453,"pathM":[[-186,10],[-145,10],[-145,-68],[-28,-68]],"route":["lane-dock-east-spur","lane-ring","lane-south-culvert"]},{"from":"zone-crossdock8","to":"zone-forge","lengthM":532,"seconds":48.36363636363637,"pathM":[[-186,10],[-145,10],[-145,-68],[-28,-68],[145,-68],[145,10],[190,10]],"route":["lane-dock-east-spur","lane-ring","lane-south-culvert","lane-south-culvert","lane-ring","lane-forge-spur"]},{"from":"zone-crossdock8","to":"zone-batch","lengthM":536,"seconds":48.72727272727273,"pathM":[[-186,10],[-145,10],[-145,-68],[-145,-90],[-145,-150],[0,-150],[145,-150],[190,-150]],"route":["lane-dock-east-spur","lane-ring","lane-ring","lane-ring","lane-ring","lane-ring","lane-batch-spur"]},{"from":"zone-crossdock8","to":"zone-dig","lengthM":516,"seconds":46.90909090909091,"pathM":[[-186,10],[-145,10],[-145,150],[0,150],[145,150],[190,150]],"route":["lane-dock-east-spur","lane-ring","lane-ring","lane-ring","lane-dig-spur"]},{"from":"zone-crossdock8","to":"zone-crane-yard","lengthM":226,"seconds":20.545454545454547,"pathM":[[-186,10],[-145,10],[-145,150],[-190,150]],"route":["lane-dock-east-spur","lane-ring","lane-crane-spur"]},{"from":"zone-crossdock8","to":"zone-rail-spur","lengthM":246,"seconds":22.363636363636363,"pathM":[[-186,10],[-145,10],[-145,-68],[-145,-90],[-145,-150],[-190,-150]],"route":["lane-dock-east-spur","lane-ring","lane-ring","lane-ring","lane-rail-spur"]},{"from":"zone-channel","to":"zone-forge","lengthM":296,"seconds":26.90909090909091,"pathM":[[-28,-68],[145,-68],[145,10],[190,10]],"route":["lane-south-culvert","lane-ring","lane-forge-spur"]},{"from":"zone-channel","to":"zone-batch","lengthM":300,"seconds":27.272727272727273,"pathM":[[-28,-68],[145,-68],[145,-90],[145,-150],[190,-150]],"route":["lane-south-culvert","lane-ring","lane-ring","lane-batch-spur"]},{"from":"zone-channel","to":"zone-dig","lengthM":436,"seconds":39.63636363636363,"pathM":[[-28,-68],[145,-68],[145,10],[145,150],[190,150]],"route":["lane-south-culvert","lane-ring","lane-ring","lane-dig-spur"]},{"from":"zone-channel","to":"zone-crane-yard","lengthM":380,"seconds":34.54545454545455,"pathM":[[-28,-68],[-145,-68],[-145,10],[-145,150],[-190,150]],"route":["lane-south-culvert","lane-ring","lane-ring","lane-crane-spur"]},{"from":"zone-channel","to":"zone-rail-spur","lengthM":244,"seconds":22.181818181818183,"pathM":[[-28,-68],[-145,-68],[-145,-90],[-145,-150],[-190,-150]],"route":["lane-south-culvert","lane-ring","lane-ring","lane-rail-spur"]},{"from":"zone-forge","to":"zone-batch","lengthM":250,"seconds":22.727272727272727,"pathM":[[190,10],[145,10],[145,-68],[145,-90],[145,-150],[190,-150]],"route":["lane-forge-spur","lane-ring","lane-ring","lane-ring","lane-batch-spur"]},{"from":"zone-forge","to":"zone-dig","lengthM":230,"seconds":20.90909090909091,"pathM":[[190,10],[145,10],[145,150],[190,150]],"route":["lane-forge-spur","lane-ring","lane-dig-spur"]},{"from":"zone-forge","to":"zone-crane-yard","lengthM":520,"seconds":47.27272727272727,"pathM":[[190,10],[145,10],[145,150],[0,150],[-145,150],[-190,150]],"route":["lane-forge-spur","lane-ring","lane-ring","lane-ring","lane-crane-spur"]},{"from":"zone-forge","to":"zone-rail-spur","lengthM":540,"seconds":49.09090909090909,"pathM":[[190,10],[145,10],[145,-68],[145,-90],[145,-150],[0,-150],[-145,-150],[-190,-150]],"route":["lane-forge-spur","lane-ring","lane-ring","lane-ring","lane-ring","lane-ring","lane-rail-spur"]},{"from":"zone-batch","to":"zone-dig","lengthM":390,"seconds":35.45454545454545,"pathM":[[190,-150],[145,-150],[145,-90],[145,-68],[145,10],[145,150],[190,150]],"route":["lane-batch-spur","lane-ring","lane-ring","lane-ring","lane-ring","lane-dig-spur"]},{"from":"zone-batch","to":"zone-crane-yard","lengthM":680,"seconds":61.81818181818182,"pathM":[[190,-150],[145,-150],[145,-90],[145,-68],[145,10],[145,150],[0,150],[-145,150],[-190,150]],"route":["lane-batch-spur","lane-ring","lane-ring","lane-ring","lane-ring","lane-ring","lane-ring","lane-crane-spur"]},{"from":"zone-batch","to":"zone-rail-spur","lengthM":380,"seconds":34.54545454545455,"pathM":[[190,-150],[145,-150],[0,-150],[-145,-150],[-190,-150]],"route":["lane-batch-spur","lane-ring","lane-ring","lane-rail-spur"]},{"from":"zone-dig","to":"zone-crane-yard","lengthM":380,"seconds":34.54545454545455,"pathM":[[190,150],[145,150],[0,150],[-145,150],[-190,150]],"route":["lane-dig-spur","lane-ring","lane-ring","lane-crane-spur"]},{"from":"zone-dig","to":"zone-rail-spur","lengthM":680,"seconds":61.81818181818182,"pathM":[[190,150],[145,150],[145,10],[145,-68],[145,-90],[145,-150],[0,-150],[-145,-150],[-190,-150]],"route":["lane-dig-spur","lane-ring","lane-ring","lane-ring","lane-ring","lane-ring","lane-ring","lane-rail-spur"]},{"from":"zone-crane-yard","to":"zone-rail-spur","lengthM":390,"seconds":35.45454545454545,"pathM":[[-190,150],[-145,150],[-145,10],[-145,-68],[-145,-90],[-145,-150],[-190,-150]],"route":["lane-crane-spur","lane-ring","lane-ring","lane-ring","lane-ring","lane-rail-spur"]}]},"frames":[{"tick":0,"phase":"idle","settledEast":false,"offsetMm":0,"targetMm":0,"angles":[90,90]},{"tick":5,"phase":"lower-s","settledEast":false,"offsetMm":0,"targetMm":87500,"angles":[0,90]},{"tick":8,"phase":"go-east","settledEast":false,"offsetMm":0,"targetMm":87500,"angles":[0,0]},{"tick":14,"phase":"go-east","settledEast":false,"offsetMm":300,"targetMm":87500,"angles":[0,0]},{"tick":17,"phase":"go-east","settledEast":false,"offsetMm":600,"targetMm":87500,"angles":[0,0]},{"tick":20,"phase":"go-east","settledEast":false,"offsetMm":900,"targetMm":87500,"angles":[0,0]},{"tick":23,"phase":"go-east","settledEast":false,"offsetMm":1200,"targetMm":87500,"angles":[0,0]},{"tick":26,"phase":"go-east","settledEast":false,"offsetMm":1500,"targetMm":87500,"angles":[0,0]},{"tick":29,"phase":"go-east","settledEast":false,"offsetMm":1800,"targetMm":87500,"angles":[0,0]},{"tick":32,"phase":"go-east","settledEast":false,"offsetMm":2100,"targetMm":87500,"angles":[0,0]},{"tick":35,"phase":"go-east","settledEast":false,"offsetMm":2400,"targetMm":87500,"angles":[0,0]},{"tick":38,"phase":"go-east","settledEast":false,"offsetMm":2700,"targetMm":87500,"angles":[0,0]},{"tick":41,"phase":"go-east","settledEast":false,"offsetMm":3000,"targetMm":87500,"angles":[0,0]},{"tick":44,"phase":"go-east","settledEast":false,"offsetMm":3300,"targetMm":87500,"angles":[0,0]},{"tick":47,"phase":"go-east","settledEast":false,"offsetMm":3600,"targetMm":87500,"angles":[0,0]},{"tick":50,"phase":"go-east","settledEast":false,"offsetMm":3900,"targetMm":87500,"angles":[0,0]},{"tick":53,"phase":"go-east","settledEast":false,"offsetMm":4200,"targetMm":87500,"angles":[0,0]},{"tick":56,"phase":"go-east","settledEast":false,"offsetMm":4500,"targetMm":87500,"angles":[0,0]},{"tick":59,"phase":"go-east","settledEast":false,"offsetMm":4800,"targetMm":87500,"angles":[0,0]},{"tick":62,"phase":"go-east","settledEast":false,"offsetMm":5100,"targetMm":87500,"angles":[0,0]},{"tick":65,"phase":"go-east","settledEast":false,"offsetMm":5400,"targetMm":87500,"angles":[0,0]},{"tick":68,"phase":"go-east","settledEast":false,"offsetMm":5700,"targetMm":87500,"angles":[0,0]},{"tick":71,"phase":"go-east","settledEast":false,"offsetMm":6000,"targetMm":87500,"angles":[0,0]},{"tick":74,"phase":"go-east","settledEast":false,"offsetMm":6300,"targetMm":87500,"angles":[0,0]},{"tick":77,"phase":"go-east","settledEast":false,"offsetMm":6600,"targetMm":87500,"angles":[0,0]},{"tick":80,"phase":"go-east","settledEast":false,"offsetMm":6900,"targetMm":87500,"angles":[0,0]},{"tick":83,"phase":"go-east","settledEast":false,"offsetMm":7200,"targetMm":87500,"angles":[0,0]},{"tick":86,"phase":"go-east","settledEast":false,"offsetMm":7500,"targetMm":87500,"angles":[0,0]},{"tick":89,"phase":"go-east","settledEast":false,"offsetMm":7800,"targetMm":87500,"angles":[0,0]},{"tick":92,"phase":"go-east","settledEast":false,"offsetMm":8100,"targetMm":87500,"angles":[0,0]},{"tick":95,"phase":"go-east","settledEast":false,"offsetMm":8400,"targetMm":87500,"angles":[0,0]},{"tick":98,"phase":"go-east","settledEast":false,"offsetMm":8700,"targetMm":87500,"angles":[0,0]},{"tick":101,"phase":"go-east","settledEast":false,"offsetMm":9000,"targetMm":87500,"angles":[0,0]},{"tick":104,"phase":"go-east","settledEast":false,"offsetMm":9300,"targetMm":87500,"angles":[0,0]},{"tick":107,"phase":"go-east","settledEast":false,"offsetMm":9600,"targetMm":87500,"angles":[0,0]},{"tick":110,"phase":"go-east","settledEast":false,"offsetMm":9900,"targetMm":87500,"angles":[0,0]},{"tick":113,"phase":"go-east","settledEast":false,"offsetMm":10200,"targetMm":87500,"angles":[0,0]},{"tick":116,"phase":"go-east","settledEast":false,"offsetMm":10500,"targetMm":87500,"angles":[0,0]},{"tick":119,"phase":"go-east","settledEast":false,"offsetMm":10800,"targetMm":87500,"angles":[0,0]},{"tick":122,"phase":"go-east","settledEast":false,"offsetMm":11100,"targetMm":87500,"angles":[0,0]},{"tick":125,"phase":"go-east","settledEast":false,"offsetMm":11400,"targetMm":87500,"angles":[0,0]},{"tick":128,"phase":"go-east","settledEast":false,"offsetMm":11700,"targetMm":87500,"angles":[0,0]},{"tick":131,"phase":"go-east","settledEast":false,"offsetMm":12000,"targetMm":87500,"angles":[0,0]},{"tick":134,"phase":"go-east","settledEast":false,"offsetMm":12300,"targetMm":87500,"angles":[0,0]},{"tick":137,"phase":"go-east","settledEast":false,"offsetMm":12600,"targetMm":87500,"angles":[0,0]},{"tick":140,"phase":"go-east","settledEast":false,"offsetMm":12900,"targetMm":87500,"angles":[0,0]},{"tick":143,"phase":"go-east","settledEast":false,"offsetMm":13200,"targetMm":87500,"angles":[0,0]},{"tick":146,"phase":"go-east","settledEast":false,"offsetMm":13500,"targetMm":87500,"angles":[0,0]},{"tick":149,"phase":"go-east","settledEast":false,"offsetMm":13800,"targetMm":87500,"angles":[0,0]},{"tick":152,"phase":"go-east","settledEast":false,"offsetMm":14100,"targetMm":87500,"angles":[0,0]},{"tick":155,"phase":"go-east","settledEast":false,"offsetMm":14400,"targetMm":87500,"angles":[0,0]},{"tick":158,"phase":"go-east","settledEast":false,"offsetMm":14700,"targetMm":87500,"angles":[0,0]},{"tick":161,"phase":"go-east","settledEast":false,"offsetMm":15000,"targetMm":87500,"angles":[0,0]},{"tick":164,"phase":"go-east","settledEast":false,"offsetMm":15300,"targetMm":87500,"angles":[0,0]},{"tick":167,"phase":"go-east","settledEast":false,"offsetMm":15600,"targetMm":87500,"angles":[0,0]},{"tick":170,"phase":"go-east","settledEast":false,"offsetMm":15900,"targetMm":87500,"angles":[0,0]},{"tick":173,"phase":"go-east","settledEast":false,"offsetMm":16200,"targetMm":87500,"angles":[0,0]},{"tick":176,"phase":"go-east","settledEast":false,"offsetMm":16500,"targetMm":87500,"angles":[0,0]},{"tick":179,"phase":"go-east","settledEast":false,"offsetMm":16800,"targetMm":87500,"angles":[0,0]},{"tick":182,"phase":"go-east","settledEast":false,"offsetMm":17100,"targetMm":87500,"angles":[0,0]},{"tick":185,"phase":"go-east","settledEast":false,"offsetMm":17400,"targetMm":87500,"angles":[0,0]},{"tick":188,"phase":"go-east","settledEast":false,"offsetMm":17700,"targetMm":87500,"angles":[0,0]},{"tick":191,"phase":"go-east","settledEast":false,"offsetMm":18000,"targetMm":87500,"angles":[0,0]},{"tick":194,"phase":"go-east","settledEast":false,"offsetMm":18300,"targetMm":87500,"angles":[0,0]},{"tick":197,"phase":"go-east","settledEast":false,"offsetMm":18600,"targetMm":87500,"angles":[0,0]},{"tick":200,"phase":"go-east","settledEast":false,"offsetMm":18900,"targetMm":87500,"angles":[0,0]},{"tick":203,"phase":"go-east","settledEast":false,"offsetMm":19200,"targetMm":87500,"angles":[0,0]},{"tick":206,"phase":"go-east","settledEast":false,"offsetMm":19500,"targetMm":87500,"angles":[0,0]},{"tick":209,"phase":"go-east","settledEast":false,"offsetMm":19800,"targetMm":87500,"angles":[0,0]},{"tick":212,"phase":"go-east","settledEast":false,"offsetMm":20100,"targetMm":87500,"angles":[0,0]},{"tick":215,"phase":"go-east","settledEast":false,"offsetMm":20400,"targetMm":87500,"angles":[0,0]},{"tick":218,"phase":"go-east","settledEast":false,"offsetMm":20700,"targetMm":87500,"angles":[0,0]},{"tick":221,"phase":"go-east","settledEast":false,"offsetMm":21000,"targetMm":87500,"angles":[0,0]},{"tick":224,"phase":"go-east","settledEast":false,"offsetMm":21300,"targetMm":87500,"angles":[0,0]},{"tick":227,"phase":"go-east","settledEast":false,"offsetMm":21600,"targetMm":87500,"angles":[0,0]},{"tick":230,"phase":"go-east","settledEast":false,"offsetMm":21900,"targetMm":87500,"angles":[0,0]},{"tick":233,"phase":"go-east","settledEast":false,"offsetMm":22200,"targetMm":87500,"angles":[0,0]},{"tick":236,"phase":"go-east","settledEast":false,"offsetMm":22500,"targetMm":87500,"angles":[0,0]},{"tick":239,"phase":"go-east","settledEast":false,"offsetMm":22800,"targetMm":87500,"angles":[0,0]},{"tick":242,"phase":"go-east","settledEast":false,"offsetMm":23100,"targetMm":87500,"angles":[0,0]},{"tick":245,"phase":"go-east","settledEast":false,"offsetMm":23400,"targetMm":87500,"angles":[0,0]},{"tick":248,"phase":"go-east","settledEast":false,"offsetMm":23700,"targetMm":87500,"angles":[0,0]},{"tick":251,"phase":"go-east","settledEast":false,"offsetMm":24000,"targetMm":87500,"angles":[0,0]},{"tick":254,"phase":"go-east","settledEast":false,"offsetMm":24300,"targetMm":87500,"angles":[0,0]},{"tick":257,"phase":"go-east","settledEast":false,"offsetMm":24600,"targetMm":87500,"angles":[0,0]},{"tick":260,"phase":"go-east","settledEast":false,"offsetMm":24900,"targetMm":87500,"angles":[0,0]},{"tick":263,"phase":"go-east","settledEast":false,"offsetMm":25200,"targetMm":87500,"angles":[0,0]},{"tick":266,"phase":"go-east","settledEast":false,"offsetMm":25500,"targetMm":87500,"angles":[0,0]},{"tick":269,"phase":"go-east","settledEast":false,"offsetMm":25800,"targetMm":87500,"angles":[0,0]},{"tick":272,"phase":"go-east","settledEast":false,"offsetMm":26100,"targetMm":87500,"angles":[0,0]},{"tick":275,"phase":"go-east","settledEast":false,"offsetMm":26400,"targetMm":87500,"angles":[0,0]},{"tick":278,"phase":"go-east","settledEast":false,"offsetMm":26700,"targetMm":87500,"angles":[0,0]},{"tick":281,"phase":"go-east","settledEast":false,"offsetMm":27000,"targetMm":87500,"angles":[0,0]},{"tick":284,"phase":"go-east","settledEast":false,"offsetMm":27300,"targetMm":87500,"angles":[0,0]},{"tick":287,"phase":"go-east","settledEast":false,"offsetMm":27600,"targetMm":87500,"angles":[0,0]},{"tick":290,"phase":"go-east","settledEast":false,"offsetMm":27900,"targetMm":87500,"angles":[0,0]},{"tick":293,"phase":"go-east","settledEast":false,"offsetMm":28200,"targetMm":87500,"angles":[0,0]},{"tick":296,"phase":"go-east","settledEast":false,"offsetMm":28500,"targetMm":87500,"angles":[0,0]},{"tick":299,"phase":"go-east","settledEast":false,"offsetMm":28800,"targetMm":87500,"angles":[0,0]},{"tick":302,"phase":"go-east","settledEast":false,"offsetMm":29100,"targetMm":87500,"angles":[0,0]},{"tick":305,"phase":"go-east","settledEast":false,"offsetMm":29400,"targetMm":87500,"angles":[0,0]},{"tick":308,"phase":"go-east","settledEast":false,"offsetMm":29700,"targetMm":87500,"angles":[0,0]},{"tick":311,"phase":"go-east","settledEast":false,"offsetMm":30000,"targetMm":87500,"angles":[0,0]},{"tick":314,"phase":"go-east","settledEast":false,"offsetMm":30300,"targetMm":87500,"angles":[0,0]},{"tick":317,"phase":"go-east","settledEast":false,"offsetMm":30600,"targetMm":87500,"angles":[0,0]},{"tick":320,"phase":"go-east","settledEast":false,"offsetMm":30900,"targetMm":87500,"angles":[0,0]},{"tick":323,"phase":"go-east","settledEast":false,"offsetMm":31200,"targetMm":87500,"angles":[0,0]},{"tick":326,"phase":"go-east","settledEast":false,"offsetMm":31500,"targetMm":87500,"angles":[0,0]},{"tick":329,"phase":"go-east","settledEast":false,"offsetMm":31800,"targetMm":87500,"angles":[0,0]},{"tick":332,"phase":"go-east","settledEast":false,"offsetMm":32100,"targetMm":87500,"angles":[0,0]},{"tick":335,"phase":"go-east","settledEast":false,"offsetMm":32400,"targetMm":87500,"angles":[0,0]},{"tick":338,"phase":"go-east","settledEast":false,"offsetMm":32700,"targetMm":87500,"angles":[0,0]},{"tick":341,"phase":"go-east","settledEast":false,"offsetMm":33000,"targetMm":87500,"angles":[0,0]},{"tick":344,"phase":"go-east","settledEast":false,"offsetMm":33300,"targetMm":87500,"angles":[0,0]},{"tick":347,"phase":"go-east","settledEast":false,"offsetMm":33600,"targetMm":87500,"angles":[0,0]},{"tick":350,"phase":"go-east","settledEast":false,"offsetMm":33900,"targetMm":87500,"angles":[0,0]},{"tick":353,"phase":"go-east","settledEast":false,"offsetMm":34200,"targetMm":87500,"angles":[0,0]},{"tick":356,"phase":"go-east","settledEast":false,"offsetMm":34500,"targetMm":87500,"angles":[0,0]},{"tick":359,"phase":"go-east","settledEast":false,"offsetMm":34800,"targetMm":87500,"angles":[0,0]},{"tick":362,"phase":"go-east","settledEast":false,"offsetMm":35100,"targetMm":87500,"angles":[0,0]},{"tick":365,"phase":"go-east","settledEast":false,"offsetMm":35400,"targetMm":87500,"angles":[0,0]},{"tick":368,"phase":"go-east","settledEast":false,"offsetMm":35700,"targetMm":87500,"angles":[0,0]},{"tick":371,"phase":"go-east","settledEast":false,"offsetMm":36000,"targetMm":87500,"angles":[0,0]},{"tick":374,"phase":"go-east","settledEast":false,"offsetMm":36300,"targetMm":87500,"angles":[0,0]},{"tick":377,"phase":"go-east","settledEast":false,"offsetMm":36600,"targetMm":87500,"angles":[0,0]},{"tick":380,"phase":"go-east","settledEast":false,"offsetMm":36900,"targetMm":87500,"angles":[0,0]},{"tick":383,"phase":"go-east","settledEast":false,"offsetMm":37200,"targetMm":87500,"angles":[0,0]},{"tick":386,"phase":"go-east","settledEast":false,"offsetMm":37500,"targetMm":87500,"angles":[0,0]},{"tick":389,"phase":"go-east","settledEast":false,"offsetMm":37800,"targetMm":87500,"angles":[0,0]},{"tick":392,"phase":"go-east","settledEast":false,"offsetMm":38100,"targetMm":87500,"angles":[0,0]},{"tick":395,"phase":"go-east","settledEast":false,"offsetMm":38400,"targetMm":87500,"angles":[0,0]},{"tick":398,"phase":"go-east","settledEast":false,"offsetMm":38700,"targetMm":87500,"angles":[0,0]},{"tick":401,"phase":"go-east","settledEast":false,"offsetMm":39000,"targetMm":87500,"angles":[0,0]},{"tick":404,"phase":"go-east","settledEast":false,"offsetMm":39300,"targetMm":87500,"angles":[0,0]},{"tick":407,"phase":"go-east","settledEast":false,"offsetMm":39600,"targetMm":87500,"angles":[0,0]},{"tick":410,"phase":"go-east","settledEast":false,"offsetMm":39900,"targetMm":87500,"angles":[0,0]},{"tick":413,"phase":"go-east","settledEast":false,"offsetMm":40200,"targetMm":87500,"angles":[0,0]},{"tick":416,"phase":"go-east","settledEast":false,"offsetMm":40500,"targetMm":87500,"angles":[0,0]},{"tick":419,"phase":"go-east","settledEast":false,"offsetMm":40800,"targetMm":87500,"angles":[0,0]},{"tick":422,"phase":"go-east","settledEast":false,"offsetMm":41100,"targetMm":87500,"angles":[0,0]},{"tick":425,"phase":"go-east","settledEast":false,"offsetMm":41400,"targetMm":87500,"angles":[0,0]},{"tick":428,"phase":"go-east","settledEast":false,"offsetMm":41700,"targetMm":87500,"angles":[0,0]},{"tick":431,"phase":"go-east","settledEast":false,"offsetMm":42000,"targetMm":87500,"angles":[0,0]},{"tick":434,"phase":"go-east","settledEast":false,"offsetMm":42300,"targetMm":87500,"angles":[0,0]},{"tick":437,"phase":"go-east","settledEast":false,"offsetMm":42600,"targetMm":87500,"angles":[0,0]},{"tick":440,"phase":"go-east","settledEast":false,"offsetMm":42900,"targetMm":87500,"angles":[0,0]},{"tick":443,"phase":"go-east","settledEast":false,"offsetMm":43200,"targetMm":87500,"angles":[0,0]},{"tick":446,"phase":"go-east","settledEast":false,"offsetMm":43500,"targetMm":87500,"angles":[0,0]},{"tick":449,"phase":"go-east","settledEast":false,"offsetMm":43800,"targetMm":87500,"angles":[0,0]},{"tick":452,"phase":"go-east","settledEast":false,"offsetMm":44100,"targetMm":87500,"angles":[0,0]},{"tick":455,"phase":"go-east","settledEast":false,"offsetMm":44400,"targetMm":87500,"angles":[0,0]},{"tick":458,"phase":"go-east","settledEast":false,"offsetMm":44700,"targetMm":87500,"angles":[0,0]},{"tick":461,"phase":"go-east","settledEast":false,"offsetMm":45000,"targetMm":87500,"angles":[0,0]},{"tick":464,"phase":"go-east","settledEast":false,"offsetMm":45300,"targetMm":87500,"angles":[0,0]},{"tick":467,"phase":"go-east","settledEast":false,"offsetMm":45600,"targetMm":87500,"angles":[0,0]},{"tick":470,"phase":"go-east","settledEast":false,"offsetMm":45900,"targetMm":87500,"angles":[0,0]},{"tick":473,"phase":"go-east","settledEast":false,"offsetMm":46200,"targetMm":87500,"angles":[0,0]},{"tick":476,"phase":"go-east","settledEast":false,"offsetMm":46500,"targetMm":87500,"angles":[0,0]},{"tick":479,"phase":"go-east","settledEast":false,"offsetMm":46800,"targetMm":87500,"angles":[0,0]},{"tick":482,"phase":"go-east","settledEast":false,"offsetMm":47100,"targetMm":87500,"angles":[0,0]},{"tick":485,"phase":"go-east","settledEast":false,"offsetMm":47400,"targetMm":87500,"angles":[0,0]},{"tick":488,"phase":"go-east","settledEast":false,"offsetMm":47700,"targetMm":87500,"angles":[0,0]},{"tick":491,"phase":"go-east","settledEast":false,"offsetMm":48000,"targetMm":87500,"angles":[0,0]},{"tick":494,"phase":"go-east","settledEast":false,"offsetMm":48300,"targetMm":87500,"angles":[0,0]},{"tick":497,"phase":"go-east","settledEast":false,"offsetMm":48600,"targetMm":87500,"angles":[0,0]},{"tick":500,"phase":"go-east","settledEast":false,"offsetMm":48900,"targetMm":87500,"angles":[0,0]},{"tick":503,"phase":"go-east","settledEast":false,"offsetMm":49200,"targetMm":87500,"angles":[0,0]},{"tick":506,"phase":"go-east","settledEast":false,"offsetMm":49500,"targetMm":87500,"angles":[0,0]},{"tick":509,"phase":"go-east","settledEast":false,"offsetMm":49800,"targetMm":87500,"angles":[0,0]},{"tick":512,"phase":"go-east","settledEast":false,"offsetMm":50100,"targetMm":87500,"angles":[0,0]},{"tick":515,"phase":"go-east","settledEast":false,"offsetMm":50400,"targetMm":87500,"angles":[0,0]},{"tick":518,"phase":"go-east","settledEast":false,"offsetMm":50700,"targetMm":87500,"angles":[0,0]},{"tick":521,"phase":"go-east","settledEast":false,"offsetMm":51000,"targetMm":87500,"angles":[0,0]},{"tick":524,"phase":"go-east","settledEast":false,"offsetMm":51300,"targetMm":87500,"angles":[0,0]},{"tick":527,"phase":"go-east","settledEast":false,"offsetMm":51600,"targetMm":87500,"angles":[0,0]},{"tick":530,"phase":"go-east","settledEast":false,"offsetMm":51900,"targetMm":87500,"angles":[0,0]},{"tick":533,"phase":"go-east","settledEast":false,"offsetMm":52200,"targetMm":87500,"angles":[0,0]},{"tick":536,"phase":"go-east","settledEast":false,"offsetMm":52500,"targetMm":87500,"angles":[0,0]},{"tick":539,"phase":"go-east","settledEast":false,"offsetMm":52800,"targetMm":87500,"angles":[0,0]},{"tick":542,"phase":"go-east","settledEast":false,"offsetMm":53100,"targetMm":87500,"angles":[0,0]},{"tick":545,"phase":"go-east","settledEast":false,"offsetMm":53400,"targetMm":87500,"angles":[0,0]},{"tick":548,"phase":"go-east","settledEast":false,"offsetMm":53700,"targetMm":87500,"angles":[0,0]},{"tick":551,"phase":"go-east","settledEast":false,"offsetMm":54000,"targetMm":87500,"angles":[0,0]},{"tick":554,"phase":"go-east","settledEast":false,"offsetMm":54300,"targetMm":87500,"angles":[0,0]},{"tick":557,"phase":"go-east","settledEast":false,"offsetMm":54600,"targetMm":87500,"angles":[0,0]},{"tick":560,"phase":"go-east","settledEast":false,"offsetMm":54900,"targetMm":87500,"angles":[0,0]},{"tick":563,"phase":"go-east","settledEast":false,"offsetMm":55200,"targetMm":87500,"angles":[0,0]},{"tick":566,"phase":"go-east","settledEast":false,"offsetMm":55500,"targetMm":87500,"angles":[0,0]},{"tick":569,"phase":"go-east","settledEast":false,"offsetMm":55800,"targetMm":87500,"angles":[0,0]},{"tick":572,"phase":"go-east","settledEast":false,"offsetMm":56100,"targetMm":87500,"angles":[0,0]},{"tick":575,"phase":"go-east","settledEast":false,"offsetMm":56400,"targetMm":87500,"angles":[0,0]},{"tick":578,"phase":"go-east","settledEast":false,"offsetMm":56700,"targetMm":87500,"angles":[0,0]},{"tick":581,"phase":"go-east","settledEast":false,"offsetMm":57000,"targetMm":87500,"angles":[0,0]},{"tick":584,"phase":"go-east","settledEast":false,"offsetMm":57300,"targetMm":87500,"angles":[0,0]},{"tick":587,"phase":"go-east","settledEast":false,"offsetMm":57600,"targetMm":87500,"angles":[0,0]},{"tick":590,"phase":"go-east","settledEast":false,"offsetMm":57900,"targetMm":87500,"angles":[0,0]},{"tick":593,"phase":"go-east","settledEast":false,"offsetMm":58200,"targetMm":87500,"angles":[0,0]},{"tick":596,"phase":"go-east","settledEast":false,"offsetMm":58500,"targetMm":87500,"angles":[0,0]},{"tick":599,"phase":"go-east","settledEast":false,"offsetMm":58800,"targetMm":87500,"angles":[0,0]},{"tick":602,"phase":"go-east","settledEast":false,"offsetMm":59100,"targetMm":87500,"angles":[0,0]},{"tick":605,"phase":"go-east","settledEast":false,"offsetMm":59400,"targetMm":87500,"angles":[0,0]},{"tick":608,"phase":"go-east","settledEast":false,"offsetMm":59700,"targetMm":87500,"angles":[0,0]},{"tick":611,"phase":"go-east","settledEast":false,"offsetMm":60000,"targetMm":87500,"angles":[0,0]},{"tick":614,"phase":"go-east","settledEast":false,"offsetMm":60300,"targetMm":87500,"angles":[0,0]},{"tick":617,"phase":"go-east","settledEast":false,"offsetMm":60600,"targetMm":87500,"angles":[0,0]},{"tick":620,"phase":"go-east","settledEast":false,"offsetMm":60900,"targetMm":87500,"angles":[0,0]},{"tick":623,"phase":"go-east","settledEast":false,"offsetMm":61200,"targetMm":87500,"angles":[0,0]},{"tick":626,"phase":"go-east","settledEast":false,"offsetMm":61500,"targetMm":87500,"angles":[0,0]},{"tick":629,"phase":"go-east","settledEast":false,"offsetMm":61800,"targetMm":87500,"angles":[0,0]},{"tick":632,"phase":"go-east","settledEast":false,"offsetMm":62100,"targetMm":87500,"angles":[0,0]},{"tick":635,"phase":"go-east","settledEast":false,"offsetMm":62400,"targetMm":87500,"angles":[0,0]},{"tick":638,"phase":"go-east","settledEast":false,"offsetMm":62700,"targetMm":87500,"angles":[0,0]},{"tick":641,"phase":"go-east","settledEast":false,"offsetMm":63000,"targetMm":87500,"angles":[0,0]},{"tick":644,"phase":"go-east","settledEast":false,"offsetMm":63300,"targetMm":87500,"angles":[0,0]},{"tick":647,"phase":"go-east","settledEast":false,"offsetMm":63600,"targetMm":87500,"angles":[0,0]},{"tick":650,"phase":"go-east","settledEast":false,"offsetMm":63900,"targetMm":87500,"angles":[0,0]},{"tick":653,"phase":"go-east","settledEast":false,"offsetMm":64200,"targetMm":87500,"angles":[0,0]},{"tick":656,"phase":"go-east","settledEast":false,"offsetMm":64500,"targetMm":87500,"angles":[0,0]},{"tick":659,"phase":"go-east","settledEast":false,"offsetMm":64800,"targetMm":87500,"angles":[0,0]},{"tick":662,"phase":"go-east","settledEast":false,"offsetMm":65100,"targetMm":87500,"angles":[0,0]},{"tick":665,"phase":"go-east","settledEast":false,"offsetMm":65400,"targetMm":87500,"angles":[0,0]},{"tick":668,"phase":"go-east","settledEast":false,"offsetMm":65700,"targetMm":87500,"angles":[0,0]},{"tick":671,"phase":"go-east","settledEast":false,"offsetMm":66000,"targetMm":87500,"angles":[0,0]},{"tick":674,"phase":"go-east","settledEast":false,"offsetMm":66300,"targetMm":87500,"angles":[0,0]},{"tick":677,"phase":"go-east","settledEast":false,"offsetMm":66600,"targetMm":87500,"angles":[0,0]},{"tick":680,"phase":"go-east","settledEast":false,"offsetMm":66900,"targetMm":87500,"angles":[0,0]},{"tick":683,"phase":"go-east","settledEast":false,"offsetMm":67200,"targetMm":87500,"angles":[0,0]},{"tick":686,"phase":"go-east","settledEast":false,"offsetMm":67500,"targetMm":87500,"angles":[0,0]},{"tick":689,"phase":"go-east","settledEast":false,"offsetMm":67800,"targetMm":87500,"angles":[0,0]},{"tick":692,"phase":"go-east","settledEast":false,"offsetMm":68100,"targetMm":87500,"angles":[0,0]},{"tick":695,"phase":"go-east","settledEast":false,"offsetMm":68400,"targetMm":87500,"angles":[0,0]},{"tick":698,"phase":"go-east","settledEast":false,"offsetMm":68700,"targetMm":87500,"angles":[0,0]},{"tick":701,"phase":"go-east","settledEast":false,"offsetMm":69000,"targetMm":87500,"angles":[0,0]},{"tick":704,"phase":"go-east","settledEast":false,"offsetMm":69300,"targetMm":87500,"angles":[0,0]},{"tick":707,"phase":"go-east","settledEast":false,"offsetMm":69600,"targetMm":87500,"angles":[0,0]},{"tick":710,"phase":"go-east","settledEast":false,"offsetMm":69900,"targetMm":87500,"angles":[0,0]},{"tick":713,"phase":"go-east","settledEast":false,"offsetMm":70200,"targetMm":87500,"angles":[0,0]},{"tick":716,"phase":"go-east","settledEast":false,"offsetMm":70500,"targetMm":87500,"angles":[0,0]},{"tick":719,"phase":"go-east","settledEast":false,"offsetMm":70800,"targetMm":87500,"angles":[0,0]},{"tick":722,"phase":"go-east","settledEast":false,"offsetMm":71100,"targetMm":87500,"angles":[0,0]},{"tick":725,"phase":"go-east","settledEast":false,"offsetMm":71400,"targetMm":87500,"angles":[0,0]},{"tick":728,"phase":"go-east","settledEast":false,"offsetMm":71700,"targetMm":87500,"angles":[0,0]},{"tick":731,"phase":"go-east","settledEast":false,"offsetMm":72000,"targetMm":87500,"angles":[0,0]},{"tick":734,"phase":"go-east","settledEast":false,"offsetMm":72300,"targetMm":87500,"angles":[0,0]},{"tick":737,"phase":"go-east","settledEast":false,"offsetMm":72600,"targetMm":87500,"angles":[0,0]},{"tick":740,"phase":"go-east","settledEast":false,"offsetMm":72900,"targetMm":87500,"angles":[0,0]},{"tick":743,"phase":"go-east","settledEast":false,"offsetMm":73200,"targetMm":87500,"angles":[0,0]},{"tick":746,"phase":"go-east","settledEast":false,"offsetMm":73500,"targetMm":87500,"angles":[0,0]},{"tick":749,"phase":"go-east","settledEast":false,"offsetMm":73800,"targetMm":87500,"angles":[0,0]},{"tick":752,"phase":"go-east","settledEast":false,"offsetMm":74100,"targetMm":87500,"angles":[0,0]},{"tick":755,"phase":"go-east","settledEast":false,"offsetMm":74400,"targetMm":87500,"angles":[0,0]},{"tick":758,"phase":"go-east","settledEast":false,"offsetMm":74700,"targetMm":87500,"angles":[0,0]},{"tick":761,"phase":"go-east","settledEast":false,"offsetMm":75000,"targetMm":87500,"angles":[0,0]},{"tick":764,"phase":"go-east","settledEast":false,"offsetMm":75300,"targetMm":87500,"angles":[0,0]},{"tick":767,"phase":"go-east","settledEast":false,"offsetMm":75600,"targetMm":87500,"angles":[0,0]},{"tick":770,"phase":"go-east","settledEast":false,"offsetMm":75900,"targetMm":87500,"angles":[0,0]},{"tick":773,"phase":"go-east","settledEast":false,"offsetMm":76200,"targetMm":87500,"angles":[0,0]},{"tick":776,"phase":"go-east","settledEast":false,"offsetMm":76500,"targetMm":87500,"angles":[0,0]},{"tick":779,"phase":"go-east","settledEast":false,"offsetMm":76800,"targetMm":87500,"angles":[0,0]},{"tick":782,"phase":"go-east","settledEast":false,"offsetMm":77100,"targetMm":87500,"angles":[0,0]},{"tick":785,"phase":"go-east","settledEast":false,"offsetMm":77400,"targetMm":87500,"angles":[0,0]},{"tick":788,"phase":"go-east","settledEast":false,"offsetMm":77700,"targetMm":87500,"angles":[0,0]},{"tick":791,"phase":"go-east","settledEast":false,"offsetMm":78000,"targetMm":87500,"angles":[0,0]},{"tick":794,"phase":"go-east","settledEast":false,"offsetMm":78300,"targetMm":87500,"angles":[0,0]},{"tick":797,"phase":"go-east","settledEast":false,"offsetMm":78600,"targetMm":87500,"angles":[0,0]},{"tick":800,"phase":"go-east","settledEast":false,"offsetMm":78900,"targetMm":87500,"angles":[0,0]},{"tick":803,"phase":"go-east","settledEast":false,"offsetMm":79200,"targetMm":87500,"angles":[0,0]},{"tick":806,"phase":"go-east","settledEast":false,"offsetMm":79500,"targetMm":87500,"angles":[0,0]},{"tick":809,"phase":"go-east","settledEast":false,"offsetMm":79800,"targetMm":87500,"angles":[0,0]},{"tick":812,"phase":"go-east","settledEast":false,"offsetMm":80100,"targetMm":87500,"angles":[0,0]},{"tick":815,"phase":"go-east","settledEast":false,"offsetMm":80400,"targetMm":87500,"angles":[0,0]},{"tick":818,"phase":"go-east","settledEast":false,"offsetMm":80700,"targetMm":87500,"angles":[0,0]},{"tick":821,"phase":"go-east","settledEast":false,"offsetMm":81000,"targetMm":87500,"angles":[0,0]},{"tick":824,"phase":"go-east","settledEast":false,"offsetMm":81300,"targetMm":87500,"angles":[0,0]},{"tick":827,"phase":"go-east","settledEast":false,"offsetMm":81600,"targetMm":87500,"angles":[0,0]},{"tick":830,"phase":"go-east","settledEast":false,"offsetMm":81900,"targetMm":87500,"angles":[0,0]},{"tick":833,"phase":"go-east","settledEast":false,"offsetMm":82200,"targetMm":87500,"angles":[0,0]},{"tick":836,"phase":"go-east","settledEast":false,"offsetMm":82500,"targetMm":87500,"angles":[0,0]},{"tick":839,"phase":"go-east","settledEast":false,"offsetMm":82800,"targetMm":87500,"angles":[0,0]},{"tick":842,"phase":"go-east","settledEast":false,"offsetMm":83100,"targetMm":87500,"angles":[0,0]},{"tick":845,"phase":"go-east","settledEast":false,"offsetMm":83400,"targetMm":87500,"angles":[0,0]},{"tick":848,"phase":"go-east","settledEast":false,"offsetMm":83700,"targetMm":87500,"angles":[0,0]},{"tick":851,"phase":"go-east","settledEast":false,"offsetMm":84000,"targetMm":87500,"angles":[0,0]},{"tick":854,"phase":"go-east","settledEast":false,"offsetMm":84300,"targetMm":87500,"angles":[0,0]},{"tick":857,"phase":"go-east","settledEast":false,"offsetMm":84600,"targetMm":87500,"angles":[0,0]},{"tick":860,"phase":"go-east","settledEast":false,"offsetMm":84900,"targetMm":87500,"angles":[0,0]},{"tick":863,"phase":"go-east","settledEast":false,"offsetMm":85200,"targetMm":87500,"angles":[0,0]},{"tick":866,"phase":"go-east","settledEast":false,"offsetMm":85500,"targetMm":87500,"angles":[0,0]},{"tick":869,"phase":"go-east","settledEast":false,"offsetMm":85800,"targetMm":87500,"angles":[0,0]},{"tick":872,"phase":"go-east","settledEast":false,"offsetMm":86100,"targetMm":87500,"angles":[0,0]},{"tick":875,"phase":"go-east","settledEast":false,"offsetMm":86400,"targetMm":87500,"angles":[0,0]},{"tick":878,"phase":"go-east","settledEast":false,"offsetMm":86700,"targetMm":87500,"angles":[0,0]},{"tick":881,"phase":"go-east","settledEast":false,"offsetMm":87000,"targetMm":87500,"angles":[0,0]},{"tick":884,"phase":"go-east","settledEast":false,"offsetMm":87300,"targetMm":87500,"angles":[0,0]},{"tick":887,"phase":"raise-s","settledEast":true,"offsetMm":87500,"targetMm":87500,"angles":[0,0]},{"tick":890,"phase":"raise-n","settledEast":true,"offsetMm":87500,"targetMm":87500,"angles":[0,90]},{"tick":893,"phase":"idle","settledEast":true,"offsetMm":87500,"targetMm":87500,"angles":[90,90]}],"haul":128424.77796076938,"charge":{"basis":"game-rule","id":"d14-batch/14/1","crew":"mixer","gate":"d14-batch-charge-gate","chargedM3":8,"totalM3":8,"startedTick":208,"completedTick":808,"ordinal":1},"receipt":{"id":"mixer/d14-batch/14/1","basis":"certified","crew":"mixer","volumeM3":8,"batch":"d14-batch/14/1","receiver":"d14-forge-receiver","receiverGapMm":10,"arrivalTick":809,"travelMm":128424.77796076938,"dischargeTick":810,"seq":2,"cargo":"d14-mixer-cargo","out":{"modelId":"right-of-way-works","revision":0,"moveKey":"4f731cc4b5971b57a48da03067d3e8d64a37c88ed5cfcfb5bef42aa858cbe313","geometryKey":"12a28b178bf2c6ad338ca771d871694ffc550897f401b4b317ded041c2fa1e05","contact":"closed","toleranceMm":0},"down":{"modelId":"right-of-way-works","revision":0,"moveKey":"2f2345573bcd32bcb0de85ae6e1f310cfc5418fc5bd3b955fd5e7ec34bc72288","geometryKey":"c0666639f18c4c4f42e6a9084bbcf21d662a44ed5f258b2cf916829ab8975ff0","contact":"closed","toleranceMm":0}},"points":1};
+const el=id=>document.getElementById(id);
+const from=el("from"),to=el("to");
+let bridge="down";
+for(const field of [from,to])for(const [id,name] of data.names)field.add(new Option(name,id));
+from.value="zone-crossdock8";to.value="zone-forge";
+const find=(state,a,b)=>data[state].trips.find(r=>(r.from===a&&r.to===b)||(r.to===a&&r.from===b));
+function update(){
+  for(const opt of from.options)opt.disabled=opt.value===to.value;
+  for(const opt of to.options)opt.disabled=opt.value===from.value;
+  const trip=find(bridge,from.value,to.value);
+  const path=trip.from===from.value?trip.pathM:[...trip.pathM].reverse();
+  const pts=path.map(([x,y])=>[750+1.65*x,682-1.65*y]);
+  for(const id of ["line","outline"])el(id).setAttribute("points",pts.map(p=>p.join(",")).join(" "));
+  for(const [id,p] of [["start",pts[0]],["finish",pts.at(-1)]]){
+    el(id).setAttribute("cx",p[0]);el(id).setAttribute("cy",p[1]);
+  }
+  for(const id of ["down","raised"])el(id).setAttribute("aria-pressed",String(bridge===id));
+  el("closed").style.display=bridge==="raised"?"":"none";
+  el("distance").textContent=trip.lengthM+" m";
+  el("time").textContent=trip.seconds.toFixed(1)+" s";
+  const via=trip.route.includes("lane-north-bridge")?"Across the lift bridge":
+    trip.route.includes("lane-south-culvert")?"Across the fixed causeway":"Along the inner ring";
+  el("via").textContent=via+".";
+  const diff=find("raised",from.value,to.value).lengthM-find("down",from.value,to.value).lengthM;
+  el("effect").textContent=diff?"Raising the bridge adds "+diff+" m and "+(diff/11).toFixed(1)+" s to this trip.":"Both bridge positions give the same shortest distance for this pair.";
+}
+from.onchange=to.onchange=update;
+el("swap").onclick=()=>{const a=from.value;from.value=to.value;to.value=a;update()};
+for(const id of ["down","raised"])el(id).onclick=()=>{bridge=id;update()};
+update();
+const frame=el("frame"),yard=el("yard"),full=yard.getAttribute("viewBox");
+let view="routes",marks=[];
+const show=(id,b)=>el(id).style.display=b?"":"none";
+function review(){
+  const i=Number(frame.value),rail=view==="rail";
+  const f=data.frames[rail?i:0];
+  el("consist").setAttribute("transform","translate("+f.offsetMm*.00165+" 0)");
+  show("arm-north",!f.angles[0]);show("arm-south",!f.angles[1]);
+  let title,body,value,unit,tick;
+  if(rail){
+    const x=f.offsetMm/1000;
+    title=["At the west end","Lowering the gates","Road closed"][i]||
+      (i===marks.at(-1)?"Road reopened":i>=marks.at(-3)?"Last car clear":"Eastbound transit");
+    body=i===0?"The first arm holds for a truck on the approach. The consist waits west of the road.":
+      i===1?"The north arm is down. The train waits for both arms.":i===2?"A second truck occupies the crossing. The train stays put until the road is empty.":
+      i>=marks.at(-3)?"The rear clears the road by 500 mm. The front stops 5 m short of the track end.":
+      "All four cars share one checked movement. Both arms stay down as the train passes.";
+    value=x.toFixed(1)+" m";unit="Travel";tick=f.tick;
+  }else{
+    const rows=[
+      ["Charge gate opens","The truck is stopped with the keeper latched. Drive stays locked during the 600-tick charge.","0 m³","In drum",data.charge.startedTick],
+      ["Ready to depart","A full load releases the drive lock. The charging receipt alone earns no points.","8 m³","In drum",data.charge.completedTick],
+      ["At the Forge","The crew clears the haul route with the folded chute on board. An occupied receiver holds the load.",(data.haul/1000).toFixed(1)+" m","Haul",data.receipt.arrivalTick],
+      ["Delivery scored","Two native cargo moves clear. The Forge accepts one load for "+data.points+" point. A replay earns nothing.","0 m³","Remaining",data.receipt.dischargeTick]];
+    [title,body,value,unit,tick]=rows[i];
+    for(const id of ["truck","halo"]){el(id).setAttribute("cx",750+1.65*(i<2?222:214));el(id).setAttribute("cy",682-1.65*(i<2?-135:i===2?-12:-18.2));}
+  }
+  for(const [id,v] of Object.entries({stage:title,action:body,metric:value,unit,clock:tick}))el(id).textContent=v;
+  el("back").disabled=i===0;el("next").disabled=i===Number(frame.max);
+}
+function choose(mode){
+  view=mode;
+  for(const id of ["routes","rail","mixer"])el(id).setAttribute("aria-pressed",String(mode===id));
+  const plan=mode==="routes",rail=mode==="rail";
+  el("planner").hidden=el("legend").hidden=!plan;el("replay").hidden=plan;
+  show("operation",mode==="mixer");show("course",plan);show("closed",plan&&bridge==="raised");
+  yard.setAttribute("viewBox",plan?full:rail?"224 794 360 270":"903 613 385 330");
+  yard.setAttribute("aria-label",plan?"Selected gate route":rail?"Rail crossing and consist":"Mixer route from Batch to Forge");
+  if(plan){el("consist").removeAttribute("transform");show("arm-north",true);show("arm-south",true);return;}
+  const end=data.frames.length-1;
+  marks=rail?[0,1,2,Math.floor(end/2),end-2,end-1,end]:[0,1,2,3];
+  el("case").textContent=rail?"D13  /  61 m consist":"D14  /  Batch to Forge";
+  el("context").textContent=rail?"Drag to inspect each accepted position. The buttons jump between stages. Orange bars show lowered arms.":"The four stages come from the game check. The truck takes one continuous swept path to the Forge.";
+  frame.max=String(marks.at(-1));frame.value="0";review();
+}
+frame.oninput=review;
+el("next").onclick=()=>{frame.value=marks.find(n=>n>Number(frame.value));review()};
+el("back").onclick=()=>{frame.value=marks.slice().reverse().find(n=>n<Number(frame.value));review()};
+for(const id of ["routes","rail","mixer"])el(id).onclick=()=>choose(id);
+</script></body></html>

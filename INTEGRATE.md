@@ -1,0 +1,61 @@
+# Right of Way: the game repo
+
+This repo is the one source of truth for the game. Every seat's line is a branch, and `main` is the merged game. Commit as chump, with no sign-off.
+
+**Engine:** the game builds against the sibling worktree `../../moves-answer` at `2b4b21b9`. `build.sh`, the bim-sync imports and the type-check all read it.
+
+## What's here
+
+| Tag | What | HTML sha256 |
+|---|---|---|
+| `snap-b45a` | B4-5 + Addendum 2: the ancestor every line shares | `10e04872` |
+| `snap-b43`, `snap-b43b` | B4-3 and B4-3b, Last Crew Rolling (driven royale) | `bc4cb802`, `dd966d38` |
+| `snap-toys-b1` | TOYS-B1 (branch `line/toys-b1`, from b43b) | `1209a44e` |
+| `snap-items-1` | ITEMS-1 (branch `line/items-1`, from b43b) | `31fa8961` |
+| `snap-hero-1` | HERO-1 (branch `line/hero-1`, from b45a) | `ae087b57` |
+| `snap-merge1` | main after TOYS-B1 + HERO-1 | `f210e9fb` |
+| `snap-merge2` | main after ITEMS-1 too | `75ef744f` |
+
+Each snapshot is a folder whose build was checked byte-identical to the seat's return. When the repo was set up, git redid both merges itself:
+- **HERO-1** conflicted only in `ui.ts` (7 hunks), as the hand merge did. It was resolved with the checked three-way `ui.ts`.
+- **ITEMS-1** merged with no conflicts. The result equals the hand-checked merge2 tree file for file.
+
+## Run every check
+
+```
+zsh checks/all.sh
+```
+
+It builds, then runs the type-check, the Grand Prix replay, items, items-verify, hero-fit, hero-drive, royale, driven and toys. It compares the results with `checks/expected.sha256` (the HTML plus 15 proof files) and `checks/expected-lines.txt`. The Chrome-recorded inputs live in `checks/fixtures/`. It prints `ALL CHECKS: PASS` or names each failure, in about 2 minutes. Every heavy step waits for a `heavy.sh` slot.
+
+## Take a seat's return
+
+1. **Verify the return as usual:** its MANIFEST, then a byte-identical rebuild in a scratch copy, and its own checks.
+2. **Branch from its base:** `git switch -c line/<name> snap-<base>`. The return's `source.json` names `against`; match it to a tag by HTML sha.
+3. **Apply and commit:**
+   - `git apply --3way <source.patch>` (or `patch -p1`).
+   - Copy any binary assets the return ships outside the patch (GLBs, audio, tapes).
+   - Commit as chump, with the return's HTML sha in the message, then tag `snap-<name>`.
+4. **Merge to main:** `git switch main && git merge --no-ff line/<name>`, and resolve any conflicts.
+5. **Check:** `zsh checks/all.sh`. If the return changes behaviour on purpose (a rule change, new art), update the pinned hash or line in the same commit and say why in the message. Never update a pin to make an unexplained change pass.
+6. Tag the merge `snap-<something>`, and tell the next seat its base by tag and HTML sha.
+
+## The Works map
+
+`works/` is the BIG-W2B Works folder, vendored on 18 Dec so the repo builds on its own. Only its import paths changed (one more `../` to the engine), plus local paths in three comments. The built page was byte-identical before and after. Treat it like any other line: changes arrive as a return and merge through `all.sh`.
+
+## Before anything leaves this Mac
+
+Leak-check every copy that leaves this Mac (seat packets, bundles, pushes) for local paths and personal details, as packets always are. One evidence file carried a local home-folder path; it was rewritten to a relative path in every commit before the repo was first published.
+
+## Brief seats against it
+
+Name the base as a tag plus HTML sha, and ask for a `source.patch` against it. If a seat needs the tree itself, hand over `git bundle create <file> main --tags`.
+
+## Publishing
+
+The public repo gets the merged game, not this working history: older commits carry local paths and names that were scrubbed on 18 Dec. The local `public` branch holds the published commits, each with the same tree as a checked `main`.
+
+1. `zsh checks/all.sh` passes on `main`.
+2. Run the public scan over every tracked file. The only accepted hits are words already public in MutinyBIM, the Station 9 terms, the game camera, and byte noise in audio and images.
+3. `git commit-tree main^{tree} -p public`, with a message that lists the main commits since the last publish. Move `public` to it, then push `public` to the GitHub repo's `main`.

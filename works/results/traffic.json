@@ -1,0 +1,129 @@
+{
+  "ticks": 3600,
+  "admissionMs": 10.35691700000001,
+  "setupCollection": true,
+  "initialCandidates": 2,
+  "crewCount": 8,
+  "staticSolids": 328,
+  "peakEquipmentBodies": 0,
+  "checks": 28800,
+  "accepted": 28800,
+  "meanCandidatesPerCheck": 0.4063,
+  "totalTickMs": {
+    "median": 0.03913,
+    "p95": 0.06658,
+    "max": 0.62933,
+    "over4ms": 0,
+    "overFrame": 0
+  },
+  "slowTicks": [],
+  "worstTick": 0,
+  "crewPhaseMs": {
+    "median": 0.03842,
+    "p95": 0.0645,
+    "max": 0.60242,
+    "over4ms": 0,
+    "overFrame": 0
+  },
+  "equipmentAndPoseMs": {
+    "median": 0.00071,
+    "p95": 0.00117,
+    "max": 0.19712,
+    "over4ms": 0,
+    "overFrame": 0
+  },
+  "meets4msMedian": true,
+  "meets4msEveryTick": true,
+  "movingColliders": {},
+  "tickByScheduledRigMs": {},
+  "routes": [
+    {
+      "id": "crew-1",
+      "pad": "zone-channel",
+      "type": "tender",
+      "low": -28000,
+      "high": 4000,
+      "y": -68000,
+      "moved": 3600,
+      "holds": 0,
+      "distanceMm": 450000
+    },
+    {
+      "id": "crew-2",
+      "pad": "zone-crane-yard",
+      "type": "broom",
+      "low": -284000,
+      "high": -188000,
+      "y": 150000,
+      "moved": 3600,
+      "holds": 0,
+      "distanceMm": 480000
+    },
+    {
+      "id": "crew-3",
+      "pad": "zone-rail-spur",
+      "type": "flatbed",
+      "low": -284000,
+      "high": -186000,
+      "y": -150000,
+      "moved": 3600,
+      "holds": 0,
+      "distanceMm": 659500
+    },
+    {
+      "id": "crew-4",
+      "pad": "zone-dig",
+      "type": "telehandler",
+      "low": 183000,
+      "high": 256000,
+      "y": 150000,
+      "moved": 3600,
+      "holds": 0,
+      "distanceMm": 479600
+    },
+    {
+      "id": "crew-5",
+      "pad": "zone-forge",
+      "type": "broom",
+      "low": 183000,
+      "high": 202000,
+      "y": -21000,
+      "moved": 3600,
+      "holds": 0,
+      "distanceMm": 478333
+    },
+    {
+      "id": "crew-6",
+      "pad": "zone-forge",
+      "type": "reach",
+      "low": 214000,
+      "high": 241000,
+      "y": -21000,
+      "moved": 3600,
+      "holds": 0,
+      "distanceMm": 376830
+    },
+    {
+      "id": "crew-7",
+      "pad": "zone-batch",
+      "type": "flatbed",
+      "low": 183000,
+      "high": 207000,
+      "y": -150000,
+      "moved": 3600,
+      "holds": 0,
+      "distanceMm": 659550
+    },
+    {
+      "id": "crew-8",
+      "pad": "zone-batch",
+      "type": "tender",
+      "low": 217000,
+      "high": 254000,
+      "y": -150000,
+      "moved": 3600,
+      "holds": 0,
+      "distanceMm": 450000
+    }
+  ]
+}

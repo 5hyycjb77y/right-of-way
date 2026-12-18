@@ -1,0 +1,44 @@
+[
+  {
+    "district": "zone-channel",
+    "joints": 4,
+    "tested": 60,
+    "leaks": 0,
+    "removedCorner": 1
+  },
+  {
+    "district": "zone-forge",
+    "joints": 8,
+    "tested": 120,
+    "leaks": 0,
+    "removedCorner": 1
+  },
+  {
+    "district": "zone-batch",
+    "joints": 12,
+    "tested": 180,
+    "leaks": 0,
+    "removedCorner": 1
+  },
+  {
+    "district": "zone-dig",
+    "joints": 4,
+    "tested": 60,
+    "leaks": 0,
+    "removedCorner": 1
+  },
+  {
+    "district": "zone-crane-yard",
+    "joints": 8,
+    "tested": 120,
+    "leaks": 0,
+    "removedCorner": 1
+  },
+  {
+    "district": "zone-rail-spur",
+    "joints": 8,
+    "tested": 120,
+    "leaks": 0,
+    "removedCorner": 1
+  }
+]

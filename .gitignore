@@ -1,0 +1,15 @@
+# Build outputs and check outputs (rebuild with build.sh; checks/all.sh refills proof/)
+/Right-of-Way.html
+/audio/export.js
+/checks/out/
+/proof/
+/proof2/
+# results/ holds old check outputs and media; only the night lighting data is a build input
+/results/*
+!/results/night/
+# Leftovers
+*.rej
+*.orig
+*.bak*
+.DS_Store
+/Finish.webm

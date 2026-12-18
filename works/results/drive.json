@@ -1,0 +1,2275 @@
+{
+  "modelId": "right-of-way-works",
+  "elementCount": 729,
+  "staticObstacleCount": 328,
+  "groundExcluded": {
+    "count": 67,
+    "byKind": {
+      "civil.grading_surface": 2,
+      "slab": 65
+    },
+    "unrecognizedGeometrySkippedCount": 0,
+    "knownNonSolidReferenceCount": 0,
+    "knownNonSolidReferenceKinds": {}
+  },
+  "machineConfigurations": [
+    {
+      "id": "flatbed",
+      "widthMm": 2500,
+      "requiredWidthMm": 2620,
+      "heightMm": 2900
+    },
+    {
+      "id": "tender",
+      "widthMm": 3360,
+      "requiredWidthMm": 3480,
+      "heightMm": 3600
+    },
+    {
+      "id": "broom",
+      "widthMm": 3800,
+      "requiredWidthMm": 3920,
+      "heightMm": 3500
+    },
+    {
+      "id": "reach",
+      "widthMm": 4100,
+      "requiredWidthMm": 4220,
+      "heightMm": 4600
+    },
+    {
+      "id": "telehandler",
+      "widthMm": 2320,
+      "requiredWidthMm": 2440,
+      "heightMm": 2500
+    },
+    {
+      "id": "broom-wide",
+      "widthMm": 5800,
+      "requiredWidthMm": 5920,
+      "heightMm": 3500
+    }
+  ],
+  "sourcedStowedHeights": [
+    {
+      "type": "reach",
+      "sourceHeightMm": 4600,
+      "modelTopMm": 4600,
+      "basis": "MISSION-SWEET8 ruling 9; R-A sourced stowed height"
+    },
+    {
+      "type": "telehandler",
+      "sourceHeightMm": 2500,
+      "modelTopMm": 2500,
+      "basis": "MISSION-SWEET8 ruling 9; R-A sourced stowed height"
+    }
+  ],
+  "laneVehiclePairs": 102,
+  "laneSegmentPairs": 150,
+  "sixtyMillimetreMarginChecks": 102,
+  "sixtyMillimetreMarginFailures": 0,
+  "laneWidths": [
+    {
+      "laneId": "lane-ring",
+      "vehicleId": "flatbed",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 2620,
+      "marginPerSideMm": 3750,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 3749.9999999999404,
+            "right": 3749.9999999999404
+          }
+        },
+        {
+          "segment": 1,
+          "edgeClearanceLowerMm": {
+            "left": 3749.9999999993215,
+            "right": 3749.9999999993
+          }
+        },
+        {
+          "segment": 2,
+          "edgeClearanceLowerMm": {
+            "left": 3749.9999999985725,
+            "right": 3749.9999999986017
+          }
+        },
+        {
+          "segment": 3,
+          "edgeClearanceLowerMm": {
+            "left": 3749.9999999993,
+            "right": 3749.9999999993215
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-ring",
+      "vehicleId": "tender",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 3480,
+      "marginPerSideMm": 3320,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 3319.9999999999404,
+            "right": 3319.9999999999404
+          }
+        },
+        {
+          "segment": 1,
+          "edgeClearanceLowerMm": {
+            "left": 3319.9999999993206,
+            "right": 3319.9999999993
+          }
+        },
+        {
+          "segment": 2,
+          "edgeClearanceLowerMm": {
+            "left": 3319.9999999985725,
+            "right": 3319.9999999986017
+          }
+        },
+        {
+          "segment": 3,
+          "edgeClearanceLowerMm": {
+            "left": 3319.9999999993,
+            "right": 3319.9999999993206
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-ring",
+      "vehicleId": "broom",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 3920,
+      "marginPerSideMm": 3100,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 3099.9999999999404,
+            "right": 3099.9999999999404
+          }
+        },
+        {
+          "segment": 1,
+          "edgeClearanceLowerMm": {
+            "left": 3099.9999999993165,
+            "right": 3099.9999999992942
+          }
+        },
+        {
+          "segment": 2,
+          "edgeClearanceLowerMm": {
+            "left": 3099.9999999985725,
+            "right": 3099.999999998601
+          }
+        },
+        {
+          "segment": 3,
+          "edgeClearanceLowerMm": {
+            "left": 3099.9999999992942,
+            "right": 3099.9999999993165
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-ring",
+      "vehicleId": "reach",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 4220,
+      "marginPerSideMm": 2950,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 2949.99999999994,
+            "right": 2949.99999999994
+          }
+        },
+        {
+          "segment": 1,
+          "edgeClearanceLowerMm": {
+            "left": 2949.9999999993192,
+            "right": 2949.999999999298
+          }
+        },
+        {
+          "segment": 2,
+          "edgeClearanceLowerMm": {
+            "left": 2949.999999998572,
+            "right": 2949.9999999986017
+          }
+        },
+        {
+          "segment": 3,
+          "edgeClearanceLowerMm": {
+            "left": 2949.999999999298,
+            "right": 2949.9999999993192
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-ring",
+      "vehicleId": "telehandler",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 2440,
+      "marginPerSideMm": 3840,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 3839.9999999999404,
+            "right": 3839.9999999999404
+          }
+        },
+        {
+          "segment": 1,
+          "edgeClearanceLowerMm": {
+            "left": 3839.999999999324,
+            "right": 3839.999999999304
+          }
+        },
+        {
+          "segment": 2,
+          "edgeClearanceLowerMm": {
+            "left": 3839.9999999985725,
+            "right": 3839.9999999986017
+          }
+        },
+        {
+          "segment": 3,
+          "edgeClearanceLowerMm": {
+            "left": 3839.999999999304,
+            "right": 3839.999999999324
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-ring",
+      "vehicleId": "broom-wide",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 5920,
+      "marginPerSideMm": 2100,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 2099.9999999999404,
+            "right": 2099.9999999999404
+          }
+        },
+        {
+          "segment": 1,
+          "edgeClearanceLowerMm": {
+            "left": 2099.9999999993156,
+            "right": 2099.9999999992947
+          }
+        },
+        {
+          "segment": 2,
+          "edgeClearanceLowerMm": {
+            "left": 2099.9999999985725,
+            "right": 2099.9999999986017
+          }
+        },
+        {
+          "segment": 3,
+          "edgeClearanceLowerMm": {
+            "left": 2099.9999999992947,
+            "right": 2099.9999999993156
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-perimeter",
+      "vehicleId": "flatbed",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 2620,
+      "marginPerSideMm": 3750,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 3749.9999999999404,
+            "right": 3749.9999999999404
+          }
+        },
+        {
+          "segment": 1,
+          "edgeClearanceLowerMm": {
+            "left": 3749.999999998906,
+            "right": 3749.9999999988736
+          }
+        },
+        {
+          "segment": 2,
+          "edgeClearanceLowerMm": {
+            "left": 3749.999999996768,
+            "right": 3749.9999999968554
+          }
+        },
+        {
+          "segment": 3,
+          "edgeClearanceLowerMm": {
+            "left": 3749.9999999988736,
+            "right": 3749.999999998906
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-perimeter",
+      "vehicleId": "tender",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 3480,
+      "marginPerSideMm": 3320,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 3319.9999999999404,
+            "right": 3319.9999999999404
+          }
+        },
+        {
+          "segment": 1,
+          "edgeClearanceLowerMm": {
+            "left": 3319.999999998905,
+            "right": 3319.9999999988718
+          }
+        },
+        {
+          "segment": 2,
+          "edgeClearanceLowerMm": {
+            "left": 3319.999999996768,
+            "right": 3319.9999999968554
+          }
+        },
+        {
+          "segment": 3,
+          "edgeClearanceLowerMm": {
+            "left": 3319.9999999988718,
+            "right": 3319.999999998905
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-perimeter",
+      "vehicleId": "broom",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 3920,
+      "marginPerSideMm": 3100,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 3099.9999999999404,
+            "right": 3099.9999999999404
+          }
+        },
+        {
+          "segment": 1,
+          "edgeClearanceLowerMm": {
+            "left": 3099.9999999988995,
+            "right": 3099.9999999988668
+          }
+        },
+        {
+          "segment": 2,
+          "edgeClearanceLowerMm": {
+            "left": 3099.9999999967677,
+            "right": 3099.9999999968554
+          }
+        },
+        {
+          "segment": 3,
+          "edgeClearanceLowerMm": {
+            "left": 3099.9999999988668,
+            "right": 3099.9999999988995
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-perimeter",
+      "vehicleId": "reach",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 4220,
+      "marginPerSideMm": 2950,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 2949.99999999994,
+            "right": 2949.99999999994
+          }
+        },
+        {
+          "segment": 1,
+          "edgeClearanceLowerMm": {
+            "left": 2949.9999999989027,
+            "right": 2949.9999999988704
+          }
+        },
+        {
+          "segment": 2,
+          "edgeClearanceLowerMm": {
+            "left": 2949.999999996768,
+            "right": 2949.999999996855
+          }
+        },
+        {
+          "segment": 3,
+          "edgeClearanceLowerMm": {
+            "left": 2949.9999999988704,
+            "right": 2949.9999999989027
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-perimeter",
+      "vehicleId": "telehandler",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 2440,
+      "marginPerSideMm": 3840,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 3839.9999999999404,
+            "right": 3839.9999999999404
+          }
+        },
+        {
+          "segment": 1,
+          "edgeClearanceLowerMm": {
+            "left": 3839.999999998908,
+            "right": 3839.9999999988754
+          }
+        },
+        {
+          "segment": 2,
+          "edgeClearanceLowerMm": {
+            "left": 3839.999999996768,
+            "right": 3839.9999999968554
+          }
+        },
+        {
+          "segment": 3,
+          "edgeClearanceLowerMm": {
+            "left": 3839.9999999988754,
+            "right": 3839.999999998908
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-perimeter",
+      "vehicleId": "broom-wide",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 5920,
+      "marginPerSideMm": 2100,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 2099.9999999999404,
+            "right": 2099.9999999999404
+          }
+        },
+        {
+          "segment": 1,
+          "edgeClearanceLowerMm": {
+            "left": 2099.999999998899,
+            "right": 2099.9999999988663
+          }
+        },
+        {
+          "segment": 2,
+          "edgeClearanceLowerMm": {
+            "left": 2099.999999996768,
+            "right": 2099.9999999968554
+          }
+        },
+        {
+          "segment": 3,
+          "edgeClearanceLowerMm": {
+            "left": 2099.9999999988663,
+            "right": 2099.999999998899
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-north-bridge",
+      "vehicleId": "flatbed",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 2620,
+      "marginPerSideMm": 3750,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 3749.999999999995,
+            "right": 3749.999999999995
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-north-bridge",
+      "vehicleId": "tender",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 3480,
+      "marginPerSideMm": 3320,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 3319.999999999995,
+            "right": 3319.999999999995
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-north-bridge",
+      "vehicleId": "broom",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 3920,
+      "marginPerSideMm": 3100,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 3099.9999999999964,
+            "right": 3099.9999999999945
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-north-bridge",
+      "vehicleId": "reach",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 4220,
+      "marginPerSideMm": 2950,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 2949.999999999996,
+            "right": 2949.999999999995
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-north-bridge",
+      "vehicleId": "telehandler",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 2440,
+      "marginPerSideMm": 3840,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 3839.999999999995,
+            "right": 3839.999999999995
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-north-bridge",
+      "vehicleId": "broom-wide",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 5920,
+      "marginPerSideMm": 2100,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 2099.999999999996,
+            "right": 2099.999999999995
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-south-culvert",
+      "vehicleId": "flatbed",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 2620,
+      "marginPerSideMm": 3750,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 3749.9999999999695,
+            "right": 3749.9999999999695
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-south-culvert",
+      "vehicleId": "tender",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 3480,
+      "marginPerSideMm": 3320,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 3319.9999999999695,
+            "right": 3319.9999999999695
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-south-culvert",
+      "vehicleId": "broom",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 3920,
+      "marginPerSideMm": 3100,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 3099.9999999999695,
+            "right": 3099.9999999999695
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-south-culvert",
+      "vehicleId": "reach",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 4220,
+      "marginPerSideMm": 2950,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 2949.999999999969,
+            "right": 2949.999999999969
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-south-culvert",
+      "vehicleId": "telehandler",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 2440,
+      "marginPerSideMm": 3840,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 3839.9999999999695,
+            "right": 3839.9999999999695
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-south-culvert",
+      "vehicleId": "broom-wide",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 5920,
+      "marginPerSideMm": 2100,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 2099.9999999999695,
+            "right": 2099.999999999984
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-crane-spur",
+      "vehicleId": "flatbed",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 2620,
+      "marginPerSideMm": 2250,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 2249.9999999996785,
+            "right": 2249.9999999996785
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-crane-spur",
+      "vehicleId": "tender",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 3480,
+      "marginPerSideMm": 1820,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1819.9999999996792,
+            "right": 1819.9999999996792
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-crane-spur",
+      "vehicleId": "broom",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 3920,
+      "marginPerSideMm": 1600,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1599.999999999679,
+            "right": 1599.999999999679
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-crane-spur",
+      "vehicleId": "reach",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 4220,
+      "marginPerSideMm": 1450,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1449.9999999996792,
+            "right": 1449.9999999996792
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-crane-spur",
+      "vehicleId": "telehandler",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 2440,
+      "marginPerSideMm": 2340,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 2339.9999999996785,
+            "right": 2339.9999999996785
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-crane-spur",
+      "vehicleId": "broom-wide",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 5920,
+      "marginPerSideMm": 600,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 599.9999999996795,
+            "right": 599.9999999996795
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-dig-spur",
+      "vehicleId": "flatbed",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 2620,
+      "marginPerSideMm": 2250,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 2249.9999999999404,
+            "right": 2249.9999999999404
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-dig-spur",
+      "vehicleId": "tender",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 3480,
+      "marginPerSideMm": 1820,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1819.999999999941,
+            "right": 1819.999999999941
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-dig-spur",
+      "vehicleId": "broom",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 3920,
+      "marginPerSideMm": 1600,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1599.9999999999409,
+            "right": 1599.9999999999409
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-dig-spur",
+      "vehicleId": "reach",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 4220,
+      "marginPerSideMm": 1450,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1449.999999999941,
+            "right": 1449.999999999941
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-dig-spur",
+      "vehicleId": "telehandler",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 2440,
+      "marginPerSideMm": 2340,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 2339.9999999999404,
+            "right": 2339.9999999999404
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-dig-spur",
+      "vehicleId": "broom-wide",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 5920,
+      "marginPerSideMm": 600,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 599.9999999999415,
+            "right": 599.9999999999415
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-rail-spur",
+      "vehicleId": "flatbed",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 2620,
+      "marginPerSideMm": 2250,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 2249.9999999996785,
+            "right": 2249.9999999996785
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-rail-spur",
+      "vehicleId": "tender",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 3480,
+      "marginPerSideMm": 1820,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1819.9999999996792,
+            "right": 1819.9999999996792
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-rail-spur",
+      "vehicleId": "broom",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 3920,
+      "marginPerSideMm": 1600,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1599.999999999679,
+            "right": 1599.999999999679
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-rail-spur",
+      "vehicleId": "reach",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 4220,
+      "marginPerSideMm": 1450,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1449.9999999996792,
+            "right": 1449.9999999996792
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-rail-spur",
+      "vehicleId": "telehandler",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 2440,
+      "marginPerSideMm": 2340,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 2339.9999999996785,
+            "right": 2339.9999999996785
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-rail-spur",
+      "vehicleId": "broom-wide",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 5920,
+      "marginPerSideMm": 600,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 599.9999999996795,
+            "right": 599.9999999996795
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-batch-spur",
+      "vehicleId": "flatbed",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 2620,
+      "marginPerSideMm": 2250,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 2249.9999999999404,
+            "right": 2249.9999999999404
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-batch-spur",
+      "vehicleId": "tender",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 3480,
+      "marginPerSideMm": 1820,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1819.999999999941,
+            "right": 1819.999999999941
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-batch-spur",
+      "vehicleId": "broom",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 3920,
+      "marginPerSideMm": 1600,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1599.9999999999409,
+            "right": 1599.9999999999409
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-batch-spur",
+      "vehicleId": "reach",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 4220,
+      "marginPerSideMm": 1450,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1449.999999999941,
+            "right": 1449.999999999941
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-batch-spur",
+      "vehicleId": "telehandler",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 2440,
+      "marginPerSideMm": 2340,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 2339.9999999999404,
+            "right": 2339.9999999999404
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-batch-spur",
+      "vehicleId": "broom-wide",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 5920,
+      "marginPerSideMm": 600,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 599.9999999999415,
+            "right": 599.9999999999415
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-forge-spur",
+      "vehicleId": "flatbed",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 2620,
+      "marginPerSideMm": 2250,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 2249.999999999995,
+            "right": 2249.999999999995
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-forge-spur",
+      "vehicleId": "tender",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 3480,
+      "marginPerSideMm": 1820,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1819.9999999999957,
+            "right": 1819.9999999999957
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-forge-spur",
+      "vehicleId": "broom",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 3920,
+      "marginPerSideMm": 1600,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1599.9999999999975,
+            "right": 1599.9999999999955
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-forge-spur",
+      "vehicleId": "reach",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 4220,
+      "marginPerSideMm": 1450,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1449.9999999999966,
+            "right": 1449.9999999999957
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-forge-spur",
+      "vehicleId": "telehandler",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 2440,
+      "marginPerSideMm": 2340,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 2339.999999999995,
+            "right": 2339.999999999995
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-forge-spur",
+      "vehicleId": "broom-wide",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 5920,
+      "marginPerSideMm": 600,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 599.9999999999969,
+            "right": 599.999999999996
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-dock-east-spur",
+      "vehicleId": "flatbed",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 2620,
+      "marginPerSideMm": 2250,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 2249.9999999997785,
+            "right": 2249.9999999997895
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-dock-east-spur",
+      "vehicleId": "tender",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 3480,
+      "marginPerSideMm": 1820,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1819.9999999997774,
+            "right": 1819.9999999997874
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-dock-east-spur",
+      "vehicleId": "broom",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 3920,
+      "marginPerSideMm": 1600,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1599.9999999997647,
+            "right": 1599.9999999997772
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-dock-east-spur",
+      "vehicleId": "reach",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 4220,
+      "marginPerSideMm": 1450,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1449.9999999997738,
+            "right": 1449.9999999997847
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-dock-east-spur",
+      "vehicleId": "telehandler",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 2440,
+      "marginPerSideMm": 2340,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 2339.999999999784,
+            "right": 2339.999999999794
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-dock-east-spur",
+      "vehicleId": "broom-wide",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 5920,
+      "marginPerSideMm": 600,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 599.999999999765,
+            "right": 599.9999999997777
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-service-west",
+      "vehicleId": "flatbed",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 2620,
+      "marginPerSideMm": 2250,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 2249.9999999990237,
+            "right": 2249.9999999990528
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-service-west",
+      "vehicleId": "tender",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 3480,
+      "marginPerSideMm": 1820,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1819.9999999990098,
+            "right": 1819.999999999039
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-service-west",
+      "vehicleId": "broom",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 3920,
+      "marginPerSideMm": 1600,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1599.9999999990096,
+            "right": 1599.9999999990387
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-service-west",
+      "vehicleId": "reach",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 4220,
+      "marginPerSideMm": 1450,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1449.9999999990098,
+            "right": 1449.9999999990387
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-service-west",
+      "vehicleId": "telehandler",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 2440,
+      "marginPerSideMm": 2340,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 2339.9999999990237,
+            "right": 2339.9999999990528
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-service-west",
+      "vehicleId": "broom-wide",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 5920,
+      "marginPerSideMm": 600,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 599.9999999990101,
+            "right": 599.9999999990392
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-service-east",
+      "vehicleId": "flatbed",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 2620,
+      "marginPerSideMm": 2250,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 2249.9999999999695,
+            "right": 2249.9999999999695
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-service-east",
+      "vehicleId": "tender",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 3480,
+      "marginPerSideMm": 1820,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1819.9999999999702,
+            "right": 1819.9999999999702
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-service-east",
+      "vehicleId": "broom",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 3920,
+      "marginPerSideMm": 1600,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1599.99999999997,
+            "right": 1599.99999999997
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-service-east",
+      "vehicleId": "reach",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 4220,
+      "marginPerSideMm": 1450,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1449.99999999997,
+            "right": 1449.99999999997
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-service-east",
+      "vehicleId": "telehandler",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 2440,
+      "marginPerSideMm": 2340,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 2339.9999999999695,
+            "right": 2339.9999999999695
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-service-east",
+      "vehicleId": "broom-wide",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 5920,
+      "marginPerSideMm": 600,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 599.9999999999706,
+            "right": 599.9999999999706
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-service-north",
+      "vehicleId": "flatbed",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 2620,
+      "marginPerSideMm": 2250,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 2249.9999999996785,
+            "right": 2249.9999999996785
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-service-north",
+      "vehicleId": "tender",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 3480,
+      "marginPerSideMm": 1820,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1819.9999999996792,
+            "right": 1819.9999999996792
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-service-north",
+      "vehicleId": "broom",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 3920,
+      "marginPerSideMm": 1600,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1599.9999999996498,
+            "right": 1599.9999999996498
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-service-north",
+      "vehicleId": "reach",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 4220,
+      "marginPerSideMm": 1450,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1449.9999999996792,
+            "right": 1449.9999999996792
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-service-north",
+      "vehicleId": "telehandler",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 2440,
+      "marginPerSideMm": 2340,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 2339.9999999996785,
+            "right": 2339.9999999996785
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-service-north",
+      "vehicleId": "broom-wide",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 5920,
+      "marginPerSideMm": 600,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 599.9999999996504,
+            "right": 599.9999999996504
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-service-south",
+      "vehicleId": "flatbed",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 2620,
+      "marginPerSideMm": 2250,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 2249.9999999996785,
+            "right": 2249.9999999996785
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-service-south",
+      "vehicleId": "tender",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 3480,
+      "marginPerSideMm": 1820,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1819.9999999996792,
+            "right": 1819.9999999996792
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-service-south",
+      "vehicleId": "broom",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 3920,
+      "marginPerSideMm": 1600,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1599.9999999996498,
+            "right": 1599.9999999996498
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-service-south",
+      "vehicleId": "reach",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 4220,
+      "marginPerSideMm": 1450,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1449.9999999996792,
+            "right": 1449.9999999996792
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-service-south",
+      "vehicleId": "telehandler",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 2440,
+      "marginPerSideMm": 2340,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 2339.9999999996785,
+            "right": 2339.9999999996785
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-service-south",
+      "vehicleId": "broom-wide",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 5920,
+      "marginPerSideMm": 600,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 599.9999999996504,
+            "right": 599.9999999996504
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-dock-west",
+      "vehicleId": "flatbed",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 2620,
+      "marginPerSideMm": 2250,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 2249.9999999995894,
+            "right": 2249.999999999605
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-dock-west",
+      "vehicleId": "tender",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 3480,
+      "marginPerSideMm": 1820,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1819.9999999995882,
+            "right": 1819.9999999996037
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-dock-west",
+      "vehicleId": "broom",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 3920,
+      "marginPerSideMm": 1600,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1599.9999999995791,
+            "right": 1599.9999999995937
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-dock-west",
+      "vehicleId": "reach",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 4220,
+      "marginPerSideMm": 1450,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1449.9999999995846,
+            "right": 1449.999999999601
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-dock-west",
+      "vehicleId": "telehandler",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 2440,
+      "marginPerSideMm": 2340,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 2339.999999999595,
+            "right": 2339.9999999996094
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-dock-west",
+      "vehicleId": "broom-wide",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 5920,
+      "marginPerSideMm": 600,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 599.9999999995795,
+            "right": 599.999999999594
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-crossdock-rail",
+      "vehicleId": "flatbed",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 2620,
+      "marginPerSideMm": 2250,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 2249.9999999999113,
+            "right": 2249.999999999904
+          }
+        },
+        {
+          "segment": 1,
+          "edgeClearanceLowerMm": {
+            "left": 2249.999999999984,
+            "right": 2249.999999999984
+          }
+        },
+        {
+          "segment": 2,
+          "edgeClearanceLowerMm": {
+            "left": 2249.999999999664,
+            "right": 2249.999999999664
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-crossdock-rail",
+      "vehicleId": "tender",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 3480,
+      "marginPerSideMm": 1820,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1819.9999999999047,
+            "right": 1819.9999999998975
+          }
+        },
+        {
+          "segment": 1,
+          "edgeClearanceLowerMm": {
+            "left": 1819.9999999999848,
+            "right": 1819.9999999999848
+          }
+        },
+        {
+          "segment": 2,
+          "edgeClearanceLowerMm": {
+            "left": 1819.9999999996646,
+            "right": 1819.9999999996646
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-crossdock-rail",
+      "vehicleId": "broom",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 3920,
+      "marginPerSideMm": 1600,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1599.9999999999045,
+            "right": 1599.9999999998972
+          }
+        },
+        {
+          "segment": 1,
+          "edgeClearanceLowerMm": {
+            "left": 1599.9999999999845,
+            "right": 1599.9999999999845
+          }
+        },
+        {
+          "segment": 2,
+          "edgeClearanceLowerMm": {
+            "left": 1599.9999999996644,
+            "right": 1599.9999999996644
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-crossdock-rail",
+      "vehicleId": "reach",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 4220,
+      "marginPerSideMm": 1450,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1449.9999999999047,
+            "right": 1449.9999999998972
+          }
+        },
+        {
+          "segment": 1,
+          "edgeClearanceLowerMm": {
+            "left": 1449.9999999999848,
+            "right": 1449.9999999999848
+          }
+        },
+        {
+          "segment": 2,
+          "edgeClearanceLowerMm": {
+            "left": 1449.9999999996644,
+            "right": 1449.9999999996644
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-crossdock-rail",
+      "vehicleId": "telehandler",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 2440,
+      "marginPerSideMm": 2340,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 2339.9999999999113,
+            "right": 2339.999999999904
+          }
+        },
+        {
+          "segment": 1,
+          "edgeClearanceLowerMm": {
+            "left": 2339.999999999984,
+            "right": 2339.999999999984
+          }
+        },
+        {
+          "segment": 2,
+          "edgeClearanceLowerMm": {
+            "left": 2339.999999999664,
+            "right": 2339.999999999664
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-crossdock-rail",
+      "vehicleId": "broom-wide",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 5920,
+      "marginPerSideMm": 600,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 599.9999999999051,
+            "right": 599.9999999998978
+          }
+        },
+        {
+          "segment": 1,
+          "edgeClearanceLowerMm": {
+            "left": 599.9999999999851,
+            "right": 599.9999999999851
+          }
+        },
+        {
+          "segment": 2,
+          "edgeClearanceLowerMm": {
+            "left": 599.999999999665,
+            "right": 599.999999999665
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-forge-batch",
+      "vehicleId": "flatbed",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 2620,
+      "marginPerSideMm": 2250,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 2249.9999999996203,
+            "right": 2249.999999999635
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-forge-batch",
+      "vehicleId": "tender",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 3480,
+      "marginPerSideMm": 1820,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1819.999999999621,
+            "right": 1819.9999999996355
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-forge-batch",
+      "vehicleId": "broom",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 3920,
+      "marginPerSideMm": 1600,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1599.9999999996207,
+            "right": 1599.9999999996353
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-forge-batch",
+      "vehicleId": "reach",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 4220,
+      "marginPerSideMm": 1450,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 1449.9999999996207,
+            "right": 1449.9999999996355
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-forge-batch",
+      "vehicleId": "telehandler",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 2440,
+      "marginPerSideMm": 2340,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 2339.9999999996203,
+            "right": 2339.999999999635
+          }
+        }
+      ]
+    },
+    {
+      "laneId": "lane-forge-batch",
+      "vehicleId": "broom-wide",
+      "availableWidthMm": 7000,
+      "requiredWidthMm": 5920,
+      "marginPerSideMm": 600,
+      "edgeClearanceBySegment": [
+        {
+          "segment": 0,
+          "edgeClearanceLowerMm": {
+            "left": 599.9999999996213,
+            "right": 599.9999999996359
+          }
+        }
+      ]
+    }
+  ],
+  "narrowestLaneMarginPerSideMm": 600,
+  "laneEdgeClearanceChecks": 300,
+  "laneEdgeClearanceFailures": 0,
+  "minimumLaneEdgeClearanceLowerMm": 599.9999999990101,
+  "failedLaneSegments": [],
+  "fullLoadRun": true,
+  "load": [
+    {
+      "district": "CROSSDOCK 8 (empty slot baseline)",
+      "activeMachine": "flatbed",
+      "activeConfig": {},
+      "tickCount": 3600,
+      "parkedR2Count": 7,
+      "staticObstacleCount": 328,
+      "totalObstacleCount": 349,
+      "activeMovedTicks": 3600,
+      "acceptedTicks": 3600,
+      "refusedTicks": 0,
+      "acceptedDistanceMm": 659167,
+      "firstHold": null,
+      "parity": {
+        "compared": 3600,
+        "disagreements": 0,
+        "retainedPairs": 0,
+        "omittedPairs": 1998000,
+        "meanCandidates": 0,
+        "maxCandidates": 0
+      },
+      "filteredMs": {
+        "median": 0.00533,
+        "p95": 0.01292,
+        "max": 0.21325
+      },
+      "tickCheckMs": {
+        "median": 2.7245,
+        "p95": 3.2697,
+        "max": 12.1355
+      }
+    },
+    {
+      "district": "Drainage Channel causeway",
+      "activeMachine": "tender",
+      "activeConfig": {},
+      "tickCount": 3600,
+      "parkedR2Count": 7,
+      "staticObstacleCount": 328,
+      "totalObstacleCount": 349,
+      "activeMovedTicks": 3600,
+      "acceptedTicks": 3600,
+      "refusedTicks": 0,
+      "acceptedDistanceMm": 450000,
+      "firstHold": null,
+      "parity": {
+        "compared": 3600,
+        "disagreements": 0,
+        "retainedPairs": 0,
+        "omittedPairs": 2343600,
+        "meanCandidates": 0.826,
+        "maxCandidates": 1
+      },
+      "filteredMs": {
+        "median": 0.00529,
+        "p95": 0.01325,
+        "max": 0.20292
+      },
+      "tickCheckMs": {
+        "median": 2.8204,
+        "p95": 3.5222,
+        "max": 18.9021
+      }
+    },
+    {
+      "district": "Forge Bay",
+      "activeMachine": "broom",
+      "activeConfig": {},
+      "tickCount": 3600,
+      "parkedR2Count": 7,
+      "staticObstacleCount": 328,
+      "totalObstacleCount": 349,
+      "activeMovedTicks": 3600,
+      "acceptedTicks": 3600,
+      "refusedTicks": 0,
+      "acceptedDistanceMm": 480000,
+      "firstHold": null,
+      "parity": {
+        "compared": 3600,
+        "disagreements": 0,
+        "retainedPairs": 0,
+        "omittedPairs": 3002400,
+        "meanCandidates": 1.363,
+        "maxCandidates": 3
+      },
+      "filteredMs": {
+        "median": 0.00621,
+        "p95": 0.01858,
+        "max": 0.15429
+      },
+      "tickCheckMs": {
+        "median": 3.7556,
+        "p95": 5.7288,
+        "max": 14.0055
+      }
+    },
+    {
+      "district": "Batch Plant",
+      "activeMachine": "reach",
+      "activeConfig": {},
+      "tickCount": 3600,
+      "parkedR2Count": 7,
+      "staticObstacleCount": 328,
+      "totalObstacleCount": 349,
+      "activeMovedTicks": 3600,
+      "acceptedTicks": 3600,
+      "refusedTicks": 0,
+      "acceptedDistanceMm": 377625,
+      "firstHold": null,
+      "parity": {
+        "compared": 3600,
+        "disagreements": 0,
+        "retainedPairs": 0,
+        "omittedPairs": 2581200,
+        "meanCandidates": 0,
+        "maxCandidates": 0
+      },
+      "filteredMs": {
+        "median": 0.00325,
+        "p95": 0.00954,
+        "max": 0.14654
+      },
+      "tickCheckMs": {
+        "median": 2.9447,
+        "p95": 4.099,
+        "max": 12.599
+      }
+    },
+    {
+      "district": "The Dig Site bypass",
+      "activeMachine": "telehandler",
+      "activeConfig": {},
+      "tickCount": 3600,
+      "parkedR2Count": 7,
+      "staticObstacleCount": 328,
+      "totalObstacleCount": 349,
+      "activeMovedTicks": 3600,
+      "acceptedTicks": 3600,
+      "refusedTicks": 0,
+      "acceptedDistanceMm": 480000,
+      "firstHold": null,
+      "parity": {
+        "compared": 3600,
+        "disagreements": 0,
+        "retainedPairs": 0,
+        "omittedPairs": 3301200,
+        "meanCandidates": 0,
+        "maxCandidates": 0
+      },
+      "filteredMs": {
+        "median": 0.00221,
+        "p95": 0.00292,
+        "max": 0.10667
+      },
+      "tickCheckMs": {
+        "median": 2.8267,
+        "p95": 3.0036,
+        "max": 8.5001
+      }
+    },
+    {
+      "district": "Crane Yard",
+      "activeMachine": "broom",
+      "activeConfig": {
+        "brush": "wide"
+      },
+      "tickCount": 3600,
+      "parkedR2Count": 7,
+      "staticObstacleCount": 328,
+      "totalObstacleCount": 349,
+      "activeMovedTicks": 3600,
+      "acceptedTicks": 3600,
+      "refusedTicks": 0,
+      "acceptedDistanceMm": 479667,
+      "firstHold": null,
+      "parity": {
+        "compared": 3600,
+        "disagreements": 0,
+        "retainedPairs": 0,
+        "omittedPairs": 3002400,
+        "meanCandidates": 0,
+        "maxCandidates": 0
+      },
+      "filteredMs": {
+        "median": 0.00204,
+        "p95": 0.00617,
+        "max": 0.03413
+      },
+      "tickCheckMs": {
+        "median": 2.5704,
+        "p95": 3.7819,
+        "max": 12.4833
+      }
+    },
+    {
+      "district": "Rail Spur",
+      "activeMachine": "flatbed",
+      "activeConfig": {},
+      "tickCount": 3600,
+      "parkedR2Count": 7,
+      "staticObstacleCount": 328,
+      "totalObstacleCount": 349,
+      "activeMovedTicks": 3600,
+      "acceptedTicks": 3600,
+      "refusedTicks": 0,
+      "acceptedDistanceMm": 660000,
+      "firstHold": null,
+      "parity": {
+        "compared": 3600,
+        "disagreements": 0,
+        "retainedPairs": 0,
+        "omittedPairs": 1998000,
+        "meanCandidates": 0,
+        "maxCandidates": 0
+      },
+      "filteredMs": {
+        "median": 0.0035,
+        "p95": 0.00808,
+        "max": 0.02479
+      },
+      "tickCheckMs": {
+        "median": 2.2665,
+        "p95": 2.9968,
+        "max": 9.5642
+      }
+    }
+  ]
+}

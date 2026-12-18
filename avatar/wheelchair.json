@@ -1,0 +1,47 @@
+{
+  "about": "One spec for the mesh (avatar-src/build_base.py props) and the referee (avatar/wheelchair.ts Vehicle). A generic adult manual wheelchair, rigid frame, with a seated occupant. mm, body frame: origin at the drive-wheel axle midpoint on the floor, x forward, y left, z up. All dimensions are ROUGH (typical of the class, not sourced from a product or a standard) unless a basis says otherwise.",
+  "basis": {
+    "envelope": "rough; cross-check: ADA 2010 305.3 clear floor space 760 x 1220 mm for one wheelchair and occupant (read 17 Dec, access-board.gov/ada). Our occupied envelope 680 x 1025 sits inside it.",
+    "turning": "ADA 2010 304.3.1 turning space 1525 mm circle (read 17 Dec). The chair's own spin circle is computed from the layers (ran).",
+    "tyre": "drive tyre 30 mm wide (ROUGH: a typical 1-1/8 in manual-chair tyre); its inner face, driveWheelY - 15 mm = 250 mm from the centreline, is what a seated body's hips must clear (design call 18 Dec: one chair size)",
+    "thresholds": "ADA 2010 404.2.5 thresholds 13 mm max (read 17 Dec): the walk binding's step-up limit for the chair.",
+    "doors": "ADA 2010 404.2.3 door clear width 815 mm min (read 17 Dec)."
+  },
+  "chair": {
+    "driveWheelDiameter": 610,
+    "driveWheelY": 265, "driveTyreWidth": 30,
+    "pushRimRadius": 270,
+    "pushRimY": 300,
+    "overallHalfWidth": 310,
+    "seatHeight": 490,
+    "seatX": [-50, 400],
+    "seatHalfWidth": 215,
+    "backrestX": [-90, -50],
+    "backrestTop": 880,
+    "pushHandleX": -125,
+    "pushHandleZ": 920,
+    "casterX": 430,
+    "casterY": 200,
+    "casterDiameter": 150,
+    "casterTrail": 50,
+    "footplateX": [480, 680],
+    "footplateHalfWidth": 180,
+    "footplateZ": [100, 130]
+  },
+  "occupant": {
+    "torsoX": [-60, 300],
+    "torsoHalfWidth": 250,
+    "headTop": 1370,
+    "handsX": [-150, 250],
+    "handsHalfWidth": 340,
+    "handsZ": [350, 800],
+    "kneesFeetX": [300, 720],
+    "kneesFeetHalfWidth": 220,
+    "kneesFeetZ": [60, 620]
+  },
+  "steering": {
+    "wheelbase": 430,
+    "maxSteerDeg": 89.5,
+    "note": "A manual chair turns about a point on its drive-wheel axle line (differential drive), at any radius down to zero. The checker's single-track model also puts the turn centre on the rear-axle line (swept-path.ts:4-7, read), so the geometry fits. It bounds the radius by wheelbase / tan(lock): with the caster axle as the 'front axle' (430 mm) and a 89.5 deg lock, Rmin = 3.75 mm. A spin on the spot is sent as an arc of radius 5 mm (within 5 mm of a true pivot). Caster swivel (they flip when you reverse) is inside the frame layer (casterX + diameter/2 + trail), not modelled as motion."
+  }
+}

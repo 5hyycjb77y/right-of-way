@@ -1,0 +1,588 @@
+{
+  "modelId": "right-of-way-works",
+  "elementCount": 556,
+  "staticObstacleCount": 271,
+  "groundExcluded": {
+    "count": 23,
+    "byKind": {
+      "civil.grading_surface": 3,
+      "slab": 20
+    },
+    "unrecognizedGeometrySkippedCount": 0
+  },
+  "machineConfigurations": [
+    {
+      "id": "flatbed",
+      "widthMm": 2500,
+      "requiredWidthMm": 2620,
+      "heightMm": 2900
+    },
+    {
+      "id": "tender",
+      "widthMm": 3360,
+      "requiredWidthMm": 3480,
+      "heightMm": 3600
+    },
+    {
+      "id": "broom",
+      "widthMm": 3800,
+      "requiredWidthMm": 3920,
+      "heightMm": 3500
+    },
+    {
+      "id": "reach",
+      "widthMm": 4100,
+      "requiredWidthMm": 4220,
+      "heightMm": 4600
+    },
+    {
+      "id": "telehandler",
+      "widthMm": 2320,
+      "requiredWidthMm": 2440,
+      "heightMm": 2500
+    },
+    {
+      "id": "broom-wide",
+      "widthMm": 5800,
+      "requiredWidthMm": 5920,
+      "heightMm": 3500
+    }
+  ],
+  "sourcedStowedHeights": [
+    {
+      "type": "reach",
+      "sourceHeightMm": 4600,
+      "modelTopMm": 4600,
+      "basis": "MISSION-SWEET8 ruling 9; R-A sourced stowed height"
+    },
+    {
+      "type": "telehandler",
+      "sourceHeightMm": 2500,
+      "modelTopMm": 2500,
+      "basis": "MISSION-SWEET8 ruling 9; R-A sourced stowed height"
+    }
+  ],
+  "laneVehiclePairs": 54,
+  "laneSegmentPairs": 108,
+  "sixtyMillimetreMarginChecks": 54,
+  "sixtyMillimetreMarginFailures": 0,
+  "laneWidths": [
+    {
+      "laneId": "lane-west-relief",
+      "vehicleId": "flatbed",
+      "availableWidthMm": 9000,
+      "requiredWidthMm": 2620,
+      "marginPerSideMm": 3250
+    },
+    {
+      "laneId": "lane-west-relief",
+      "vehicleId": "tender",
+      "availableWidthMm": 9000,
+      "requiredWidthMm": 3480,
+      "marginPerSideMm": 2820
+    },
+    {
+      "laneId": "lane-west-relief",
+      "vehicleId": "broom",
+      "availableWidthMm": 9000,
+      "requiredWidthMm": 3920,
+      "marginPerSideMm": 2600
+    },
+    {
+      "laneId": "lane-west-relief",
+      "vehicleId": "reach",
+      "availableWidthMm": 9000,
+      "requiredWidthMm": 4220,
+      "marginPerSideMm": 2450
+    },
+    {
+      "laneId": "lane-west-relief",
+      "vehicleId": "telehandler",
+      "availableWidthMm": 9000,
+      "requiredWidthMm": 2440,
+      "marginPerSideMm": 3340
+    },
+    {
+      "laneId": "lane-west-relief",
+      "vehicleId": "broom-wide",
+      "availableWidthMm": 9000,
+      "requiredWidthMm": 5920,
+      "marginPerSideMm": 1600
+    },
+    {
+      "laneId": "lane-east-relief",
+      "vehicleId": "flatbed",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 2620,
+      "marginPerSideMm": 3750
+    },
+    {
+      "laneId": "lane-east-relief",
+      "vehicleId": "tender",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 3480,
+      "marginPerSideMm": 3320
+    },
+    {
+      "laneId": "lane-east-relief",
+      "vehicleId": "broom",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 3920,
+      "marginPerSideMm": 3100
+    },
+    {
+      "laneId": "lane-east-relief",
+      "vehicleId": "reach",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 4220,
+      "marginPerSideMm": 2950
+    },
+    {
+      "laneId": "lane-east-relief",
+      "vehicleId": "telehandler",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 2440,
+      "marginPerSideMm": 3840
+    },
+    {
+      "laneId": "lane-east-relief",
+      "vehicleId": "broom-wide",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 5920,
+      "marginPerSideMm": 2100
+    },
+    {
+      "laneId": "lane-north-bridge",
+      "vehicleId": "flatbed",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 2620,
+      "marginPerSideMm": 3750
+    },
+    {
+      "laneId": "lane-north-bridge",
+      "vehicleId": "tender",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 3480,
+      "marginPerSideMm": 3320
+    },
+    {
+      "laneId": "lane-north-bridge",
+      "vehicleId": "broom",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 3920,
+      "marginPerSideMm": 3100
+    },
+    {
+      "laneId": "lane-north-bridge",
+      "vehicleId": "reach",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 4220,
+      "marginPerSideMm": 2950
+    },
+    {
+      "laneId": "lane-north-bridge",
+      "vehicleId": "telehandler",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 2440,
+      "marginPerSideMm": 3840
+    },
+    {
+      "laneId": "lane-north-bridge",
+      "vehicleId": "broom-wide",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 5920,
+      "marginPerSideMm": 2100
+    },
+    {
+      "laneId": "lane-crossdock-forge",
+      "vehicleId": "flatbed",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 2620,
+      "marginPerSideMm": 3750
+    },
+    {
+      "laneId": "lane-crossdock-forge",
+      "vehicleId": "tender",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 3480,
+      "marginPerSideMm": 3320
+    },
+    {
+      "laneId": "lane-crossdock-forge",
+      "vehicleId": "broom",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 3920,
+      "marginPerSideMm": 3100
+    },
+    {
+      "laneId": "lane-crossdock-forge",
+      "vehicleId": "reach",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 4220,
+      "marginPerSideMm": 2950
+    },
+    {
+      "laneId": "lane-crossdock-forge",
+      "vehicleId": "telehandler",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 2440,
+      "marginPerSideMm": 3840
+    },
+    {
+      "laneId": "lane-crossdock-forge",
+      "vehicleId": "broom-wide",
+      "availableWidthMm": 10000,
+      "requiredWidthMm": 5920,
+      "marginPerSideMm": 2100
+    },
+    {
+      "laneId": "lane-south-culvert",
+      "vehicleId": "flatbed",
+      "availableWidthMm": 12000,
+      "requiredWidthMm": 2620,
+      "marginPerSideMm": 4750
+    },
+    {
+      "laneId": "lane-south-culvert",
+      "vehicleId": "tender",
+      "availableWidthMm": 12000,
+      "requiredWidthMm": 3480,
+      "marginPerSideMm": 4320
+    },
+    {
+      "laneId": "lane-south-culvert",
+      "vehicleId": "broom",
+      "availableWidthMm": 12000,
+      "requiredWidthMm": 3920,
+      "marginPerSideMm": 4100
+    },
+    {
+      "laneId": "lane-south-culvert",
+      "vehicleId": "reach",
+      "availableWidthMm": 12000,
+      "requiredWidthMm": 4220,
+      "marginPerSideMm": 3950
+    },
+    {
+      "laneId": "lane-south-culvert",
+      "vehicleId": "telehandler",
+      "availableWidthMm": 12000,
+      "requiredWidthMm": 2440,
+      "marginPerSideMm": 4840
+    },
+    {
+      "laneId": "lane-south-culvert",
+      "vehicleId": "broom-wide",
+      "availableWidthMm": 12000,
+      "requiredWidthMm": 5920,
+      "marginPerSideMm": 3100
+    },
+    {
+      "laneId": "lane-forge-batch",
+      "vehicleId": "flatbed",
+      "availableWidthMm": 9000,
+      "requiredWidthMm": 2620,
+      "marginPerSideMm": 3250
+    },
+    {
+      "laneId": "lane-forge-batch",
+      "vehicleId": "tender",
+      "availableWidthMm": 9000,
+      "requiredWidthMm": 3480,
+      "marginPerSideMm": 2820
+    },
+    {
+      "laneId": "lane-forge-batch",
+      "vehicleId": "broom",
+      "availableWidthMm": 9000,
+      "requiredWidthMm": 3920,
+      "marginPerSideMm": 2600
+    },
+    {
+      "laneId": "lane-forge-batch",
+      "vehicleId": "reach",
+      "availableWidthMm": 9000,
+      "requiredWidthMm": 4220,
+      "marginPerSideMm": 2450
+    },
+    {
+      "laneId": "lane-forge-batch",
+      "vehicleId": "telehandler",
+      "availableWidthMm": 9000,
+      "requiredWidthMm": 2440,
+      "marginPerSideMm": 3340
+    },
+    {
+      "laneId": "lane-forge-batch",
+      "vehicleId": "broom-wide",
+      "availableWidthMm": 9000,
+      "requiredWidthMm": 5920,
+      "marginPerSideMm": 1600
+    },
+    {
+      "laneId": "lane-forge-dig",
+      "vehicleId": "flatbed",
+      "availableWidthMm": 8500,
+      "requiredWidthMm": 2620,
+      "marginPerSideMm": 3000
+    },
+    {
+      "laneId": "lane-forge-dig",
+      "vehicleId": "tender",
+      "availableWidthMm": 8500,
+      "requiredWidthMm": 3480,
+      "marginPerSideMm": 2570
+    },
+    {
+      "laneId": "lane-forge-dig",
+      "vehicleId": "broom",
+      "availableWidthMm": 8500,
+      "requiredWidthMm": 3920,
+      "marginPerSideMm": 2350
+    },
+    {
+      "laneId": "lane-forge-dig",
+      "vehicleId": "reach",
+      "availableWidthMm": 8500,
+      "requiredWidthMm": 4220,
+      "marginPerSideMm": 2200
+    },
+    {
+      "laneId": "lane-forge-dig",
+      "vehicleId": "telehandler",
+      "availableWidthMm": 8500,
+      "requiredWidthMm": 2440,
+      "marginPerSideMm": 3090
+    },
+    {
+      "laneId": "lane-forge-dig",
+      "vehicleId": "broom-wide",
+      "availableWidthMm": 8500,
+      "requiredWidthMm": 5920,
+      "marginPerSideMm": 1350
+    },
+    {
+      "laneId": "lane-crossdock-crane",
+      "vehicleId": "flatbed",
+      "availableWidthMm": 9000,
+      "requiredWidthMm": 2620,
+      "marginPerSideMm": 3250
+    },
+    {
+      "laneId": "lane-crossdock-crane",
+      "vehicleId": "tender",
+      "availableWidthMm": 9000,
+      "requiredWidthMm": 3480,
+      "marginPerSideMm": 2820
+    },
+    {
+      "laneId": "lane-crossdock-crane",
+      "vehicleId": "broom",
+      "availableWidthMm": 9000,
+      "requiredWidthMm": 3920,
+      "marginPerSideMm": 2600
+    },
+    {
+      "laneId": "lane-crossdock-crane",
+      "vehicleId": "reach",
+      "availableWidthMm": 9000,
+      "requiredWidthMm": 4220,
+      "marginPerSideMm": 2450
+    },
+    {
+      "laneId": "lane-crossdock-crane",
+      "vehicleId": "telehandler",
+      "availableWidthMm": 9000,
+      "requiredWidthMm": 2440,
+      "marginPerSideMm": 3340
+    },
+    {
+      "laneId": "lane-crossdock-crane",
+      "vehicleId": "broom-wide",
+      "availableWidthMm": 9000,
+      "requiredWidthMm": 5920,
+      "marginPerSideMm": 1600
+    },
+    {
+      "laneId": "lane-crossdock-rail",
+      "vehicleId": "flatbed",
+      "availableWidthMm": 9000,
+      "requiredWidthMm": 2620,
+      "marginPerSideMm": 3250
+    },
+    {
+      "laneId": "lane-crossdock-rail",
+      "vehicleId": "tender",
+      "availableWidthMm": 9000,
+      "requiredWidthMm": 3480,
+      "marginPerSideMm": 2820
+    },
+    {
+      "laneId": "lane-crossdock-rail",
+      "vehicleId": "broom",
+      "availableWidthMm": 9000,
+      "requiredWidthMm": 3920,
+      "marginPerSideMm": 2600
+    },
+    {
+      "laneId": "lane-crossdock-rail",
+      "vehicleId": "reach",
+      "availableWidthMm": 9000,
+      "requiredWidthMm": 4220,
+      "marginPerSideMm": 2450
+    },
+    {
+      "laneId": "lane-crossdock-rail",
+      "vehicleId": "telehandler",
+      "availableWidthMm": 9000,
+      "requiredWidthMm": 2440,
+      "marginPerSideMm": 3340
+    },
+    {
+      "laneId": "lane-crossdock-rail",
+      "vehicleId": "broom-wide",
+      "availableWidthMm": 9000,
+      "requiredWidthMm": 5920,
+      "marginPerSideMm": 1600
+    }
+  ],
+  "narrowestLaneMarginPerSideMm": 1350,
+  "failedLaneSegments": [],
+  "load": [
+    {
+      "district": "CROSSDOCK 8 (empty slot baseline)",
+      "activeMachine": "flatbed",
+      "activeConfig": {},
+      "tickCount": 3600,
+      "parkedR2Count": 7,
+      "staticObstacleCount": 271,
+      "totalObstacleCount": 292,
+      "activeMovedTicks": 3600,
+      "acceptedTicks": 3600,
+      "refusedTicks": 0,
+      "acceptedDistanceMm": 659167,
+      "firstHold": null,
+      "tickCheckMs": {
+        "median": 2.0793,
+        "p95": 2.6912,
+        "max": 19.1783
+      }
+    },
+    {
+      "district": "Drainage Channel causeway",
+      "activeMachine": "tender",
+      "activeConfig": {},
+      "tickCount": 3600,
+      "parkedR2Count": 7,
+      "staticObstacleCount": 271,
+      "totalObstacleCount": 292,
+      "activeMovedTicks": 3600,
+      "acceptedTicks": 3600,
+      "refusedTicks": 0,
+      "acceptedDistanceMm": 450000,
+      "firstHold": null,
+      "tickCheckMs": {
+        "median": 2.8475,
+        "p95": 4.3618,
+        "max": 15.1601
+      }
+    },
+    {
+      "district": "Forge Bay",
+      "activeMachine": "broom",
+      "activeConfig": {},
+      "tickCount": 3600,
+      "parkedR2Count": 7,
+      "staticObstacleCount": 271,
+      "totalObstacleCount": 292,
+      "activeMovedTicks": 3600,
+      "acceptedTicks": 3600,
+      "refusedTicks": 0,
+      "acceptedDistanceMm": 479067,
+      "firstHold": null,
+      "tickCheckMs": {
+        "median": 3.5939,
+        "p95": 5.484,
+        "max": 51.9705
+      }
+    },
+    {
+      "district": "Batch Plant",
+      "activeMachine": "reach",
+      "activeConfig": {},
+      "tickCount": 3600,
+      "parkedR2Count": 7,
+      "staticObstacleCount": 271,
+      "totalObstacleCount": 292,
+      "activeMovedTicks": 3600,
+      "acceptedTicks": 3600,
+      "refusedTicks": 0,
+      "acceptedDistanceMm": 377625,
+      "firstHold": null,
+      "tickCheckMs": {
+        "median": 3.2176,
+        "p95": 4.8684,
+        "max": 14.2287
+      }
+    },
+    {
+      "district": "The Dig Site bypass",
+      "activeMachine": "telehandler",
+      "activeConfig": {},
+      "tickCount": 3600,
+      "parkedR2Count": 7,
+      "staticObstacleCount": 271,
+      "totalObstacleCount": 292,
+      "activeMovedTicks": 3600,
+      "acceptedTicks": 3600,
+      "refusedTicks": 0,
+      "acceptedDistanceMm": 479200,
+      "firstHold": null,
+      "tickCheckMs": {
+        "median": 3.2186,
+        "p95": 4.3827,
+        "max": 11.4263
+      }
+    },
+    {
+      "district": "Crane Yard",
+      "activeMachine": "broom",
+      "activeConfig": {
+        "brush": "wide"
+      },
+      "tickCount": 3600,
+      "parkedR2Count": 7,
+      "staticObstacleCount": 271,
+      "totalObstacleCount": 292,
+      "activeMovedTicks": 3600,
+      "acceptedTicks": 3600,
+      "refusedTicks": 0,
+      "acceptedDistanceMm": 479667,
+      "firstHold": null,
+      "tickCheckMs": {
+        "median": 4.7134,
+        "p95": 6.9965,
+        "max": 129.4495
+      }
+    },
+    {
+      "district": "Rail Spur",
+      "activeMachine": "flatbed",
+      "activeConfig": {},
+      "tickCount": 3600,
+      "parkedR2Count": 7,
+      "staticObstacleCount": 271,
+      "totalObstacleCount": 292,
+      "activeMovedTicks": 3600,
+      "acceptedTicks": 3600,
+      "refusedTicks": 0,
+      "acceptedDistanceMm": 658900,
+      "firstHold": null,
+      "tickCheckMs": {
+        "median": 2.4363,
+        "p95": 3.2765,
+        "max": 12.1525
+      }
+    }
+  ]
+}

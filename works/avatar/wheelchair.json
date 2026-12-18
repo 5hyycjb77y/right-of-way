@@ -1,0 +1,41 @@
+{
+  "source": {
+    "path": "avatar/wheelchair.json in the game repo",
+    "sha256": "a0ffa4ef411a5025e2161db3da92fe0c30076347305db589ec017488c586e986",
+    "note": "Selected source dimensions used by this portable checker; units are millimetres."
+  },
+  "chair": {
+    "driveWheelDiameter": 610,
+    "driveWheelY": 265,
+    "overallHalfWidth": 310,
+    "seatHeight": 490,
+    "seatHalfWidth": 215,
+    "casterX": 430,
+    "casterY": 200,
+    "casterDiameter": 150,
+    "casterTrail": 50,
+    "footplateX": [480, 680],
+    "footplateHalfWidth": 180,
+    "footplateZ": [100, 130]
+  },
+  "occupant": {
+    "torsoX": [-60, 300],
+    "torsoHalfWidth": 250,
+    "headTop": 1370,
+    "handsX": [-150, 250],
+    "handsHalfWidth": 340,
+    "handsZ": [350, 800],
+    "kneesFeetX": [300, 720],
+    "kneesFeetHalfWidth": 220,
+    "kneesFeetZ": [60, 620]
+  },
+  "steering": {
+    "wheelbase": 430,
+    "maxSteerDeg": 89.5
+  },
+  "thresholds": {
+    "stepUpMm": 13,
+    "stopMm": 15,
+    "basis": "Mission ruling 32; source avatar binding documents the 13 mm ADA 2010 threshold."
+  }
+}

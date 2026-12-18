@@ -1,0 +1,70 @@
+{
+  "bridge": {
+    "state": "clear",
+    "hit": [],
+    "uncertain": [],
+    "initial": "clear",
+    "spans": [
+      0,
+      90
+    ],
+    "counts": [
+      "clear"
+    ],
+    "minimumMm": 4.99383988035805
+  },
+  "lift": {
+    "state": "clear",
+    "hit": [],
+    "uncertain": []
+  },
+  "blockedBridge": {
+    "state": "blocked",
+    "hit": [
+      "blocked-travel-probe"
+    ],
+    "uncertain": [],
+    "initial": "blocked",
+    "spans": [
+      0,
+      90
+    ],
+    "counts": [
+      "blocked"
+    ],
+    "minimumMm": null
+  },
+  "blockedLift": {
+    "state": "blocked",
+    "hit": [
+      "blocked-travel-probe"
+    ],
+    "uncertain": []
+  },
+  "v2Bridge": {
+    "state": "blocked",
+    "hit": [
+      "bridge-hinge",
+      "east-bank",
+      "west-bank"
+    ],
+    "uncertain": [],
+    "initial": "blocked",
+    "spans": [
+      0,
+      90
+    ],
+    "counts": [
+      "blocked"
+    ],
+    "minimumMm": null
+  },
+  "v2Lift": {
+    "state": "blocked",
+    "hit": [
+      "apron-zone-crane-yard-0",
+      "shed-loft"
+    ],
+    "uncertain": []
+  }
+}

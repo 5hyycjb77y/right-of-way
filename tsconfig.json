@@ -1,0 +1,4 @@
+{
+ "compilerOptions":{"noEmit":true,"strict":true,"skipLibCheck":true,"moduleResolution":"bundler","module":"preserve","target":"ES2022","resolveJsonModule":true,"typeRoots":["../../moves-answer/node_modules/@types"],"types":["node"],"paths":{"three":["../../moves-answer/node_modules/@types/three/index.d.ts"]}},
+ "files":["glb.d.ts","../../moves-answer/packages/bim-first-party/src/index.ts","ui.ts","mech/trap-entry.ts","boot/model-worker.ts","earthworker.ts","toys/worker.ts","dig/grade-worker.ts"]
+}

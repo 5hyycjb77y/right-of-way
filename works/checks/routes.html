@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Works · Route finder</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a141b;color:#f6f0e2;font-family:Arial,Helvetica,sans-serif;border-top:6px solid #f3b979}main{max-width:1610px;margin:auto;padding:clamp(14px,3vw,48px)}header,section,.controls,.choices,.stats,.key{display:flex;align-items:center}header{justify-content:space-between;gap:1em;border-bottom:1px solid #304650;padding-bottom:22px;margin-bottom:26px}h1{font-size:clamp(26px,3.3vw,52px);margin:6px 0 0;letter-spacing:.018em}small,legend,.eyebrow{color:#86ded2;text-transform:uppercase;font-size:12px;font-weight:700;letter-spacing:.13em}header aside{color:#a8bfbe;font-size:15px;line-height:1.65;text-align:right}section{align-items:flex-start;gap:2.5%}figure{margin:0;flex:1;min-width:0}svg{display:block;width:100%;height:auto}article{width:315px;padding:12px 0}h2{font-size:27px;margin:0 0 23px}select,button{font:inherit;cursor:pointer;color:inherit;background:#14262f;border:1px solid #415865;border-radius:7px}select{padding:11px;width:100%;margin:7px 0 17px}button{padding:10px 14px}button:hover{border-color:#86ded2}button:focus-visible,select:focus-visible{outline:3px solid #91c5e8}fieldset{border:0;padding:0;margin:6px 0 0}legend{margin:0 0 8px;padding:0}.choices{gap:6px}.choices button{flex:1}.choices [aria-pressed=true]{background:#86ded2;color:#0b2026;border-color:#86ded2;font-weight:bold}.stats{gap:12px;justify-content:space-between;margin:24px 0 15px;border-top:1px solid #314952;padding-top:22px}strong{font-size:clamp(23px,2.2vw,34px);display:block;margin-bottom:7px;font-variant-numeric:tabular-nums}.stats div:last-child{text-align:right}p,figcaption{line-height:1.55;margin:12px 0;color:#b8caca;font-size:15px}.key{flex-wrap:wrap;gap:12px 24px;font-size:14px;color:#b8caca;justify-content:center}i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px}.note{font-size:13px;color:#96b0af}#via{color:#f4cd99}#swap{border:0;background:none;padding:0;font-size:14px;color:#91c5e8}.controls{justify-content:space-between;margin-bottom:6px}.controls h2{margin-bottom:7px}a{color:#86ded2}noscript{color:#ffcc8b}@media(max-width:940px){section{flex-direction:column}article,figure{width:100%}article{margin-top:20px}.pairs{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pairs label{min-width:0}article h2{font-size:23px}.stats{margin-top:16px}header aside{font-size:13px}select{font-size:15px}.key{font-size:12px;gap:8px 16px}}
+nav.choices{max-width:610px;margin:0 auto 20px}nav button{font-weight:600;font-size:15px;padding:12px 6px}
+#replay input{width:100%;accent-color:#86ded2;margin:14px 0 20px}#replay h2{margin-bottom:14px}
+#action{color:#f4cd99;min-height:4.8em}#case{display:block;margin-bottom:9px}
+#replay button:disabled{opacity:.45;cursor:auto}.key[hidden]{display:none}
+@media(max-width:600px){nav button{font-size:13px}#action{min-height:0}}
+</style>
+</head>
+<body><main>
+<header><div><div class="eyebrow">Right of Way &nbsp; / &nbsp; Map v3 · B</div><h1>THE WORKS</h1></div><aside>800 × 600 m<br>48 hectares</aside></header>
+<nav class="choices" aria-label="Map view"><button id="routes" aria-pressed="true">Gate routes</button><button id="rail" aria-pressed="false">Rail crossing</button><button id="mixer" aria-pressed="false">Mixer delivery</button></nav>
+<section><figure>
+<!--PLATE-->
+<figcaption id="legend" class="key"><span><i style="background:#86ded2"></i>Start</span><span><i style="background:#f3b979"></i>Finish</span><span><i style="background:#eef5d7;border-radius:0;width:24px;height:4px;vertical-align:middle"></i>Selected route</span></figcaption>
+</figure>
+<article id="replay" hidden>
+<small id="case"></small><h2 id="stage"></h2><p id="action" aria-live="polite"></p>
+<div class="stats"><div><strong id="metric"></strong><small id="unit"></small></div><div><strong id="clock"></strong><small>Match tick</small></div></div>
+<label><small>Review accepted poses</small><input type="range" min="0" value="0" step="1" id="frame"></label>
+<div class="choices"><button id="back" type="button">Previous</button><button id="next" type="button">Next</button></div>
+<p id="context" class="note"></p></article>
+<article id="planner"><div class="controls"><h2>Plan a drive</h2><button id="swap" type="button">Swap ends ⇄</button></div>
+<div class="pairs"><label><small>From</small><select id="from"></select></label><label><small>To</small><select id="to"></select></label></div>
+<fieldset><legend>Lift bridge</legend><div class="choices"><button id="down" aria-pressed="true">Down</button><button id="raised" aria-pressed="false">Raised</button></div></fieldset>
+<div aria-live="polite"><div class="stats"><div><strong id="distance"></strong><small>Road length</small></div><div><strong id="time"></strong><small>At 11 m/s</small></div></div>
+<p id="via"></p><p id="effect"></p></div>
+<p class="note">Distances follow road centrelines between the marked gates. The flatbed estimate excludes acceleration, braking, queues and host gate waits.</p>
+<noscript>Enable JavaScript to choose a route.</noscript></article></section>
+</main><script>
+const data=/*DATA*/;
+const el=id=>document.getElementById(id);
+const from=el("from"),to=el("to");
+let bridge="down";
+for(const field of [from,to])for(const [id,name] of data.names)field.add(new Option(name,id));
+from.value="zone-crossdock8";to.value="zone-forge";
+const find=(state,a,b)=>data[state].trips.find(r=>(r.from===a&&r.to===b)||(r.to===a&&r.from===b));
+function update(){
+  for(const opt of from.options)opt.disabled=opt.value===to.value;
+  for(const opt of to.options)opt.disabled=opt.value===from.value;
+  const trip=find(bridge,from.value,to.value);
+  const path=trip.from===from.value?trip.pathM:[...trip.pathM].reverse();
+  const pts=path.map(([x,y])=>[750+1.65*x,682-1.65*y]);
+  for(const id of ["line","outline"])el(id).setAttribute("points",pts.map(p=>p.join(",")).join(" "));
+  for(const [id,p] of [["start",pts[0]],["finish",pts.at(-1)]]){
+    el(id).setAttribute("cx",p[0]);el(id).setAttribute("cy",p[1]);
+  }
+  for(const id of ["down","raised"])el(id).setAttribute("aria-pressed",String(bridge===id));
+  el("closed").style.display=bridge==="raised"?"":"none";
+  el("distance").textContent=trip.lengthM+" m";
+  el("time").textContent=trip.seconds.toFixed(1)+" s";
+  const via=trip.route.includes("lane-north-bridge")?"Across the lift bridge":
+    trip.route.includes("lane-south-culvert")?"Across the fixed causeway":"Along the inner ring";
+  el("via").textContent=via+".";
+  const diff=find("raised",from.value,to.value).lengthM-find("down",from.value,to.value).lengthM;
+  el("effect").textContent=diff?"Raising the bridge adds "+diff+" m and "+(diff/11).toFixed(1)+" s to this trip.":"Both bridge positions give the same shortest distance for this pair.";
+}
+from.onchange=to.onchange=update;
+el("swap").onclick=()=>{const a=from.value;from.value=to.value;to.value=a;update()};
+for(const id of ["down","raised"])el(id).onclick=()=>{bridge=id;update()};
+update();
+const frame=el("frame"),yard=el("yard"),full=yard.getAttribute("viewBox");
+let view="routes",marks=[];
+const show=(id,b)=>el(id).style.display=b?"":"none";
+function review(){
+  const i=Number(frame.value),rail=view==="rail";
+  const f=data.frames[rail?i:0];
+  el("consist").setAttribute("transform","translate("+f.offsetMm*.00165+" 0)");
+  show("arm-north",!f.angles[0]);show("arm-south",!f.angles[1]);
+  let title,body,value,unit,tick;
+  if(rail){
+    const x=f.offsetMm/1000;
+    title=["At the west end","Lowering the gates","Road closed"][i]||
+      (i===marks.at(-1)?"Road reopened":i>=marks.at(-3)?"Last car clear":"Eastbound transit");
+    body=i===0?"The first arm holds for a truck on the approach. The consist waits west of the road.":
+      i===1?"The north arm is down. The train waits for both arms.":i===2?"A second truck occupies the crossing. The train stays put until the road is empty.":
+      i>=marks.at(-3)?"The rear clears the road by 500 mm. The front stops 5 m short of the track end.":
+      "All four cars share one checked movement. Both arms stay down as the train passes.";
+    value=x.toFixed(1)+" m";unit="Travel";tick=f.tick;
+  }else{
+    const rows=[
+      ["Charge gate opens","The truck is stopped with the keeper latched. Drive stays locked during the 600-tick charge.","0 m³","In drum",data.charge.startedTick],
+      ["Ready to depart","A full load releases the drive lock. The charging receipt alone earns no points.","8 m³","In drum",data.charge.completedTick],
+      ["At the Forge","The crew clears the haul route with the folded chute on board. An occupied receiver holds the load.",(data.haul/1000).toFixed(1)+" m","Haul",data.receipt.arrivalTick],
+      ["Delivery scored","Two native cargo moves clear. The Forge accepts one load for "+data.points+" point. A replay earns nothing.","0 m³","Remaining",data.receipt.dischargeTick]];
+    [title,body,value,unit,tick]=rows[i];
+    for(const id of ["truck","halo"]){el(id).setAttribute("cx",750+1.65*(i<2?222:214));el(id).setAttribute("cy",682-1.65*(i<2?-135:i===2?-12:-18.2));}
+  }
+  for(const [id,v] of Object.entries({stage:title,action:body,metric:value,unit,clock:tick}))el(id).textContent=v;
+  el("back").disabled=i===0;el("next").disabled=i===Number(frame.max);
+}
+function choose(mode){
+  view=mode;
+  for(const id of ["routes","rail","mixer"])el(id).setAttribute("aria-pressed",String(mode===id));
+  const plan=mode==="routes",rail=mode==="rail";
+  el("planner").hidden=el("legend").hidden=!plan;el("replay").hidden=plan;
+  show("operation",mode==="mixer");show("course",plan);show("closed",plan&&bridge==="raised");
+  yard.setAttribute("viewBox",plan?full:rail?"224 794 360 270":"903 613 385 330");
+  yard.setAttribute("aria-label",plan?"Selected gate route":rail?"Rail crossing and consist":"Mixer route from Batch to Forge");
+  if(plan){el("consist").removeAttribute("transform");show("arm-north",true);show("arm-south",true);return;}
+  const end=data.frames.length-1;
+  marks=rail?[0,1,2,Math.floor(end/2),end-2,end-1,end]:[0,1,2,3];
+  el("case").textContent=rail?"D13  /  61 m consist":"D14  /  Batch to Forge";
+  el("context").textContent=rail?"Drag to inspect each accepted position. The buttons jump between stages. Orange bars show lowered arms.":"The four stages come from the game check. The truck takes one continuous swept path to the Forge.";
+  frame.max=String(marks.at(-1));frame.value="0";review();
+}
+frame.oninput=review;
+el("next").onclick=()=>{frame.value=marks.find(n=>n>Number(frame.value));review()};
+el("back").onclick=()=>{frame.value=marks.slice().reverse().find(n=>n<Number(frame.value));review()};
+for(const id of ["routes","rail","mixer"])el(id).onclick=()=>choose(id);
+</script></body></html>

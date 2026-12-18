@@ -1,0 +1,3447 @@
+{
+  "map": "v3",
+  "datum": {
+    "startX": -288000,
+    "endX": -134000,
+    "y": -164000,
+    "z": 0,
+    "gauge": 1435,
+    "crossingX": -204000,
+    "laneWidth": 7000,
+    "approachEndY": -180000
+  },
+  "fit": {
+    "consistSpanMm": 61000,
+    "rear": -287500,
+    "front": -226500,
+    "maxStrokeMm": 92000,
+    "throughStrokeMm": 87500,
+    "homeClear": true,
+    "addedEastRunoutMm": 0,
+    "approachGapToRailCentreMm": 0,
+    "basis": "game-rule"
+  },
+  "steps": 888,
+  "frames": [
+    {
+      "tick": 0,
+      "phase": "idle",
+      "settledEast": false,
+      "offsetMm": 0,
+      "targetMm": 0,
+      "angles": [
+        90,
+        90
+      ]
+    },
+    {
+      "tick": 5,
+      "phase": "lower-s",
+      "settledEast": false,
+      "offsetMm": 0,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        90
+      ]
+    },
+    {
+      "tick": 8,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 0,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 14,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 300,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 17,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 600,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 20,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 900,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 23,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 1200,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 26,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 1500,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 29,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 1800,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 32,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 2100,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 35,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 2400,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 38,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 2700,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 41,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 3000,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 44,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 3300,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 47,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 3600,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 50,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 3900,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 53,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 4200,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 56,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 4500,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 59,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 4800,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 62,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 5100,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 65,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 5400,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 68,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 5700,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 71,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 6000,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 74,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 6300,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 77,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 6600,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 80,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 6900,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 83,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 7200,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 86,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 7500,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 89,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 7800,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 92,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 8100,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 95,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 8400,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 98,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 8700,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 101,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 9000,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 104,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 9300,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 107,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 9600,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 110,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 9900,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 113,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 10200,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 116,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 10500,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 119,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 10800,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 122,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 11100,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 125,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 11400,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 128,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 11700,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 131,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 12000,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 134,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 12300,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 137,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 12600,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 140,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 12900,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 143,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 13200,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 146,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 13500,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 149,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 13800,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 152,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 14100,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 155,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 14400,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 158,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 14700,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 161,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 15000,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 164,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 15300,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 167,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 15600,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 170,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 15900,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 173,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 16200,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 176,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 16500,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 179,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 16800,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 182,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 17100,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 185,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 17400,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 188,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 17700,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 191,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 18000,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 194,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 18300,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 197,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 18600,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 200,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 18900,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 203,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 19200,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 206,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 19500,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 209,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 19800,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 212,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 20100,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 215,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 20400,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 218,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 20700,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 221,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 21000,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 224,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 21300,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 227,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 21600,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 230,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 21900,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 233,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 22200,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 236,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 22500,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 239,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 22800,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 242,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 23100,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 245,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 23400,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 248,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 23700,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 251,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 24000,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 254,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 24300,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 257,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 24600,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 260,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 24900,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 263,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 25200,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 266,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 25500,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 269,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 25800,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 272,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 26100,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 275,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 26400,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 278,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 26700,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 281,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 27000,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 284,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 27300,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 287,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 27600,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 290,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 27900,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 293,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 28200,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 296,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 28500,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 299,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 28800,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 302,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 29100,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 305,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 29400,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 308,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 29700,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 311,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 30000,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 314,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 30300,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 317,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 30600,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 320,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 30900,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 323,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 31200,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 326,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 31500,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 329,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 31800,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 332,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 32100,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 335,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 32400,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 338,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 32700,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 341,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 33000,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 344,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 33300,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 347,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 33600,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 350,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 33900,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 353,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 34200,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 356,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 34500,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 359,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 34800,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 362,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 35100,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 365,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 35400,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 368,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 35700,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 371,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 36000,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 374,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 36300,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 377,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 36600,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 380,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 36900,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 383,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 37200,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 386,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 37500,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 389,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 37800,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 392,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 38100,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 395,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 38400,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 398,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 38700,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 401,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 39000,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 404,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 39300,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 407,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 39600,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 410,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 39900,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 413,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 40200,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 416,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 40500,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 419,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 40800,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 422,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 41100,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 425,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 41400,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 428,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 41700,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 431,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 42000,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 434,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 42300,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 437,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 42600,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 440,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 42900,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 443,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 43200,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 446,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 43500,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 449,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 43800,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 452,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 44100,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 455,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 44400,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 458,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 44700,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 461,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 45000,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 464,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 45300,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 467,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 45600,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 470,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 45900,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 473,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 46200,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 476,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 46500,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 479,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 46800,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 482,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 47100,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 485,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 47400,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 488,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 47700,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 491,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 48000,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 494,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 48300,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 497,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 48600,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 500,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 48900,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 503,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 49200,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 506,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 49500,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 509,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 49800,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 512,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 50100,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 515,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 50400,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 518,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 50700,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 521,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 51000,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 524,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 51300,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 527,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 51600,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 530,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 51900,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 533,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 52200,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 536,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 52500,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 539,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 52800,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 542,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 53100,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 545,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 53400,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 548,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 53700,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 551,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 54000,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 554,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 54300,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 557,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 54600,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 560,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 54900,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 563,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 55200,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 566,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 55500,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 569,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 55800,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 572,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 56100,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 575,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 56400,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 578,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 56700,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 581,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 57000,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 584,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 57300,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 587,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 57600,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 590,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 57900,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 593,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 58200,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 596,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 58500,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 599,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 58800,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 602,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 59100,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 605,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 59400,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 608,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 59700,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 611,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 60000,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 614,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 60300,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 617,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 60600,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 620,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 60900,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 623,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 61200,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 626,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 61500,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 629,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 61800,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 632,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 62100,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 635,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 62400,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 638,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 62700,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 641,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 63000,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 644,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 63300,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 647,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 63600,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 650,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 63900,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 653,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 64200,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 656,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 64500,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 659,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 64800,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 662,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 65100,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 665,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 65400,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 668,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 65700,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 671,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 66000,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 674,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 66300,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 677,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 66600,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 680,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 66900,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 683,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 67200,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 686,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 67500,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 689,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 67800,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 692,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 68100,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 695,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 68400,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 698,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 68700,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 701,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 69000,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 704,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 69300,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 707,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 69600,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 710,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 69900,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 713,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 70200,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 716,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 70500,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 719,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 70800,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 722,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 71100,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 725,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 71400,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 728,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 71700,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 731,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 72000,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 734,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 72300,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 737,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 72600,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 740,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 72900,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 743,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 73200,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 746,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 73500,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 749,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 73800,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 752,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 74100,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 755,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 74400,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 758,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 74700,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 761,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 75000,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 764,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 75300,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 767,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 75600,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 770,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 75900,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 773,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 76200,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 776,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 76500,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 779,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 76800,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 782,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 77100,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 785,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 77400,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 788,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 77700,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 791,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 78000,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 794,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 78300,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 797,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 78600,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 800,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 78900,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 803,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 79200,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 806,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 79500,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 809,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 79800,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 812,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 80100,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 815,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 80400,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 818,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 80700,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 821,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 81000,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 824,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 81300,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 827,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 81600,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 830,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 81900,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 833,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 82200,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 836,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 82500,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 839,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 82800,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 842,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 83100,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 845,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 83400,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 848,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 83700,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 851,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 84000,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 854,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 84300,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 857,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 84600,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 860,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 84900,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 863,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 85200,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 866,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 85500,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 869,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 85800,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 872,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 86100,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 875,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 86400,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 878,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 86700,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 881,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 87000,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 884,
+      "phase": "go-east",
+      "settledEast": false,
+      "offsetMm": 87300,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 887,
+      "phase": "raise-s",
+      "settledEast": true,
+      "offsetMm": 87500,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 890,
+      "phase": "raise-n",
+      "settledEast": true,
+      "offsetMm": 87500,
+      "targetMm": 87500,
+      "angles": [
+        0,
+        90
+      ]
+    },
+    {
+      "tick": 893,
+      "phase": "idle",
+      "settledEast": true,
+      "offsetMm": 87500,
+      "targetMm": 87500,
+      "angles": [
+        90,
+        90
+      ]
+    }
+  ],
+  "occupiedTicks": 681,
+  "releaseMm": 500,
+  "eastMarginMm": 5000,
+  "initial": "clear",
+  "roadDown": "blocked",
+  "roadDownFull28m": "not-proven",
+  "roadDownProbeMm": 2525,
+  "final": "clear",
+  "events": [
+    {
+      "type": "crossing.refused",
+      "ordinal": 0,
+      "tick": 2,
+      "phase": "lower-n",
+      "basis": "certified",
+      "witnessIds": [
+        "held/truck/drum"
+      ],
+      "reason": "arm path obstructed"
+    },
+    {
+      "type": "crossing.down",
+      "ordinal": 1,
+      "tick": 8,
+      "phase": "lower-s",
+      "basis": "certified",
+      "witnessIds": [],
+      "reason": "both arms proved and down"
+    },
+    {
+      "type": "crossing.refused",
+      "ordinal": 2,
+      "tick": 11,
+      "phase": "go-east",
+      "basis": "certified",
+      "witnessIds": [
+        "held/truck/chassis",
+        "held/truck/drum",
+        "held/truck/cab"
+      ],
+      "reason": "train path obstructed"
+    },
+    {
+      "type": "train.depart",
+      "ordinal": 3,
+      "tick": 14,
+      "phase": "go-east",
+      "basis": "certified",
+      "witnessIds": [],
+      "reason": "first forward stroke clear"
+    },
+    {
+      "type": "train.clear",
+      "ordinal": 4,
+      "tick": 887,
+      "phase": "go-east",
+      "basis": "game-rule",
+      "witnessIds": [],
+      "reason": "all cars are beyond the crossing"
+    },
+    {
+      "type": "crossing.up",
+      "ordinal": 5,
+      "tick": 893,
+      "phase": "raise-n",
+      "basis": "certified",
+      "witnessIds": [],
+      "reason": "both arms proved and up"
+    }
+  ],
+  "stats": {
+    "ticks": 894,
+    "installed": 8,
+    "busyRigs": 0,
+    "contactHz": 10,
+    "maxInstalled": 8,
+    "maxConcurrentBusy": 6,
+    "oneDriverPerTick": true,
+    "perRig": {
+      "bay-door:works-as6-freestanding-bay-left": {
+        "busy": false,
+        "busyTicks": 1,
+        "calls": 1,
+        "accepted": 0,
+        "held": 1,
+        "hz": 60,
+        "elapsedHz": 0.067
+      },
+      "bay-door:works-as6-freestanding-bay-right": {
+        "busy": false,
+        "busyTicks": 2,
+        "calls": 1,
+        "accepted": 0,
+        "held": 1,
+        "hz": 30,
+        "elapsedHz": 0.067
+      },
+      "works-as6-chute": {
+        "busy": false,
+        "busyTicks": 0,
+        "calls": 0,
+        "accepted": 0,
+        "held": 0,
+        "hz": 0,
+        "elapsedHz": 0
+      },
+      "forge-carrier": {
+        "busy": false,
+        "busyTicks": 0,
+        "calls": 0,
+        "accepted": 0,
+        "held": 0,
+        "hz": 0,
+        "elapsedHz": 0
+      },
+      "d10-scissor": {
+        "busy": false,
+        "busyTicks": 0,
+        "calls": 0,
+        "accepted": 0,
+        "held": 0,
+        "hz": 0,
+        "elapsedHz": 0
+      },
+      "d10-lift-bridge": {
+        "busy": false,
+        "busyTicks": 0,
+        "calls": 0,
+        "accepted": 0,
+        "held": 0,
+        "hz": 0,
+        "elapsedHz": 0
+      },
+      "d13-crossing-consist": {
+        "busy": false,
+        "busyTicks": 894,
+        "calls": 298,
+        "accepted": 296,
+        "held": 2,
+        "hz": 20,
+        "elapsedHz": 20
+      },
+      "d14-batch-belt": {
+        "busy": false,
+        "busyTicks": 0,
+        "calls": 0,
+        "accepted": 0,
+        "held": 0,
+        "hz": 0,
+        "elapsedHz": 0
+      }
+    }
+  }
+}

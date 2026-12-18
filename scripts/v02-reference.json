@@ -1,0 +1,168 @@
+{
+  "schemaVersion": "row-scripted-match/1",
+  "id": "match1-crossdock8-8crew",
+  "name": "Match 1 · CROSSDOCK 8 · 4v4 Capture the Beacon (The Broom's Revenge)",
+  "map": "CROSSDOCK-8",
+  "seed": 5308,
+  "tickHz": 60,
+  "durationSec": 300,
+  "totalTicks": 18000,
+  "rules": {
+    "mode": "capture-the-beacon",
+    "scoreLimit": 3,
+    "beaconSpawnMm": { "x": 0, "y": -4000, "z": 0, "level": "yard" },
+    "pads": {
+      "0": { "teamName": "Amber", "centerMm": { "x": -32000, "y": 0, "z": 0 }, "halfSizeMm": { "x": 4000, "y": 4000 } },
+      "1": { "teamName": "Teal", "centerMm": { "x": 32000, "y": 0, "z": 0 }, "halfSizeMm": { "x": 4000, "y": 4000 } }
+    },
+    "flatCoreYRangeMm": [-32000, 20000],
+    "northApronKerbYMm": 20000,
+    "foamDisallowedNorthOfYMm": 19500,
+    "mastMovesOnlyWhenStopped": true,
+    "bayDoorsCardinalAxis": "E-W",
+    "bayDoorIds": ["bay-w-north", "bay-w-south", "bay-e-north", "bay-e-south"],
+    "pipeRackIds": ["pipe-rack-w", "pipe-rack-e"],
+    "sampledStallDrop": { "basis": "game-rule", "stillSec": 6.0, "rivalWithinMm": 3000, "cancelMoveMm": 500 }
+  },
+  "crews": [
+    {
+      "id": "amber-1",
+      "team": 0,
+      "role": "Beacon sprinter & mast-drop runner",
+      "machineType": "yard-flatbed",
+      "attachments": ["telescoping-survey-mast", "hi-output-beacon-bar"],
+      "pointsCost": 85,
+      "spawn": { "x": -34000, "y": -3000, "z": 0, "h": 0, "level": "yard" },
+      "intents": [
+        { "startTick": 0, "endTick": 1200, "goal": "pickup-beacon", "via": "central-plaza", "targetMm": { "x": 0, "y": -4000, "z": 0 }, "notes": "Sprint straight to Beacon (0,-4) before Teal arrives" },
+        { "startTick": 1200, "endTick": 2700, "goal": "evade-laser-and-recover", "via": "beacon-plaza", "targetMm": { "x": -4000, "y": -4000, "z": 0 }, "notes": "Hit by 2-pane glass laser at ~1450; 3s survey hold drops Beacon; re-engage once hold clears" },
+        { "startTick": 2700, "endTick": 4320, "goal": "score-beacon", "via": "west-apron-south", "targetMm": { "x": -32000, "y": 0, "z": 0 }, "notes": "Scoop Beacon behind foam shield (0,-3) while WL-W blinds Glass Office; deliver Amber 1-0" },
+        { "startTick": 4320, "endTick": 7800, "goal": "escort-and-contest-center", "via": "west-bay-south", "targetMm": { "x": -16000, "y": -8000, "z": 0 }, "notes": "Escort amber-2 north after Pipe Rack run; contest Teal steal at West Bay" },
+        { "startTick": 7800, "endTick": 11100, "goal": "flank-north-flat-apron", "via": "nw-corridor", "targetMm": { "x": -22400, "y": 14000, "z": 0 }, "notes": "Stay strictly south of y=+20000 kerb; stage behind NW-Stack for Boxed-In trap" },
+        { "startTick": 11100, "endTick": 12720, "goal": "box-in-rival", "targetCrew": "teal-3", "via": "nw-alley-north", "targetMm": { "x": -22400, "y": 18200, "z": 0 }, "notes": "Seal north end of 4.8m NW Alley behind teal-3 to trigger 6s stall drop" },
+        { "startTick": 12720, "endTick": 15900, "goal": "defend-beacon-plaza", "via": "central-plaza", "targetMm": { "x": -6000, "y": -5000, "z": 0 }, "notes": "Screen teal-1 and stop (v=0) to raise mast to 4500mm for Glass Office counter-tag" },
+        { "startTick": 15900, "endTick": 17160, "goal": "lower-mast-and-intercept", "via": "south-express", "targetMm": { "x": 8000, "y": -18000, "z": 0 }, "notes": "Stop (v=0) to lower mast to 3080mm before crossing Pipe Rack W/E" },
+        { "startTick": 17160, "endTick": 18000, "goal": "contest-final-beacon-and-foam", "via": "central-plaza", "targetMm": { "x": -4000, "y": -4000, "z": 0 }, "notes": "Drop foam wall at (-4000,-4000) to block teal-2; race for buzzer Beacon" }
+      ]
+    },
+    {
+      "id": "amber-2",
+      "team": 0,
+      "role": "South Pipe-Rack specialist & agile carrier",
+      "machineType": "counterbalance-forklift",
+      "attachments": ["telescoping-survey-mast"],
+      "pointsCost": 80,
+      "spawn": { "x": -34000, "y": -8000, "z": 0, "h": 0, "level": "yard" },
+      "intents": [
+        { "startTick": 0, "endTick": 2700, "goal": "run-south-express-flank", "via": "pipe-rack-w", "targetMm": { "x": -8000, "y": -18000, "z": 0 }, "notes": "Run under 3.6m Pipe Rack W with lowered 2200mm mast; pressure Beacon from south" },
+        { "startTick": 2700, "endTick": 4320, "goal": "drop-foam-shield", "via": "beacon-plaza", "targetMm": { "x": 0, "y": -3000, "z": 0 }, "notes": "Place foam wall at (0,-3000) blocking Glass Office south windows for amber-1 score" },
+        { "startTick": 4320, "endTick": 6000, "goal": "pickup-beacon-and-bait-rack", "via": "south-express", "targetMm": { "x": 4000, "y": -18000, "z": 0 }, "notes": "Grab Beacon; run South Express under Pipe Rack E; stop (v=0) to raise mast 4500mm, laser-tag blocked teal-1, stop (v=0) to lower mast 2200mm" },
+        { "startTick": 6000, "endTick": 7800, "goal": "score-via-west-bay-tunnel", "via": "bay-w-south", "targetMm": { "x": -16000, "y": 8000, "z": 0 }, "notes": "Charge north through West Bay Tunnel; stopped at bay-w-north by certified 74.9 deg door contact" },
+        { "startTick": 7800, "endTick": 12720, "goal": "reposition-south-apron", "via": "sw-corridor", "targetMm": { "x": -14000, "y": -18000, "z": 0 }, "notes": "Hold South Express and deny teal-1 crossing" },
+        { "startTick": 12720, "endTick": 15900, "goal": "flank-sw-alley", "via": "sw-alley", "targetMm": { "x": -20000, "y": -30000, "z": 0 }, "notes": "Enter 4.8m SW Container Alley; boxed in completely by teal-1, teal-2, and foam wall -> AW1 certified tag-out" },
+        { "startTick": 15900, "endTick": 18000, "goal": "respawn-and-defend-center", "via": "west-apron", "targetMm": { "x": -6000, "y": -4000, "z": 0 }, "notes": "Respawn at Amber pad after 4s tag-out; push east for final clash" }
+      ]
+    },
+    {
+      "id": "amber-3",
+      "team": 0,
+      "role": "Work-light operator, foam clearer & alley rat",
+      "machineType": "skid-steer-loader",
+      "attachments": ["wide-pusher-blade"],
+      "pointsCost": 85,
+      "spawn": { "x": -34000, "y": 3000, "z": 0, "h": 0, "level": "yard" },
+      "intents": [
+        { "startTick": 0, "endTick": 2700, "goal": "advance-to-worklight-w", "via": "west-bay-south", "targetMm": { "x": -7000, "y": -9000, "z": 0 }, "notes": "Roll to WL-W (-7,-9), 12.2m south of Glass Office glazing" },
+        { "startTick": 2700, "endTick": 4320, "goal": "activate-worklight", "targetElementId": "wl-w", "targetMm": { "x": -7000, "y": -9000, "z": 0 }, "notes": "Flip WL-W ON aimed N into Glass Office south windows to wash out teal-4" },
+        { "startTick": 4320, "endTick": 9480, "goal": "patrol-west-bay-and-clear-foam", "via": "west-bay-tunnel", "targetMm": { "x": -16000, "y": 0, "z": 0 }, "notes": "Use wide pusher blade to clear Teal foam walls faster" },
+        { "startTick": 9480, "endTick": 12720, "goal": "box-in-rival", "targetCrew": "teal-3", "via": "nw-alley-south", "targetMm": { "x": -22400, "y": 8200, "z": 0 }, "notes": "Pin south mouth of 4.8m NW Alley against teal-3 alongside amber-1 for 6s stall drop" },
+        { "startTick": 12720, "endTick": 14280, "goal": "pickup-and-score-beacon", "via": "west-apron", "targetMm": { "x": -32000, "y": 0, "z": 0 }, "notes": "Zero-turn pivot in NW Alley, clear Teal foam, scoop dropped Beacon, deliver Amber 2-1" },
+        { "startTick": 14280, "endTick": 18000, "goal": "rush-west-bay-south", "via": "bay-w-south", "targetMm": { "x": -16000, "y": -6000, "z": 0 }, "notes": "Attempt final intercept through West Bay South; halted by teal-4 closing bay-w-south" }
+      ]
+    },
+    {
+      "id": "amber-4",
+      "team": 0,
+      "role": "On-foot Dock lookout, Overwatch Redline & LP-Y defender",
+      "machineType": "walker",
+      "attachments": [],
+      "pointsCost": 0,
+      "spawn": { "x": -11600, "y": 4400, "z": 0, "h": 0, "level": "yard" },
+      "intents": [
+        { "startTick": 0, "endTick": 1200, "goal": "climb-dock-and-ping", "via": "dock-stair-w", "targetMm": { "x": -4000, "y": 4500, "z": 1200 }, "notes": "Game-rule stair climb to Dock (1200mm); enter Glass Office; place Overwatch cloud at (0,-4000) & arrow to South Express" },
+        { "startTick": 1200, "endTick": 4320, "goal": "glass-office-pier-duel", "via": "glass-office-south", "targetMm": { "x": -2400, "y": 3800, "z": 1200 }, "notes": "Fire through 1145mm panes; miss on 55mm pier (T=0.000), sidestep 30mm (T=0.780), tag teal-4" },
+        { "startTick": 4320, "endTick": 9480, "goal": "overwatch-bay-w-sightline", "via": "glass-office-west", "targetMm": { "x": -5200, "y": 5500, "z": 1200 }, "notes": "Attempt rescue laser through West Bay glass -> blocked by closed four-fold door leaves (0.000)" },
+        { "startTick": 9480, "endTick": 11100, "goal": "contest-electrical-room", "via": "lp-y-west-entry", "targetMm": { "x": -2000, "y": 10500, "z": 1200 }, "notes": "Chase teal-4 into LP-Y after Circuit Y-BAY-W blackout; halted at locked outside of North Exit-Only Door (0,+13)" },
+        { "startTick": 11100, "endTick": 15900, "goal": "restore-breaker-and-ping", "targetElementId": "lp-y", "targetMm": { "x": 0, "y": 10500, "z": 1200 }, "notes": "Re-close Y-BAY-W & Y-LIGHT-W; ping teal-3 in NW Alley for amber-1/amber-3 trap" },
+        { "startTick": 15900, "endTick": 17160, "goal": "three-pane-desperation-shot", "via": "glass-office-east", "targetMm": { "x": 2000, "y": 6000, "z": 1200 }, "notes": "Fire laser across 3 panes at teal-3 on north bypass -> T=0.475 < 0.50 certified too dim to tag" },
+        { "startTick": 17160, "endTick": 18000, "goal": "final-redline-callout", "via": "glass-office-south", "targetMm": { "x": 0, "y": 3800, "z": 1200 }, "notes": "Drop callout ping 'ALL SOUTH!' at (0,-4000); final laser shot blocked by teal-1 parked chassis" }
+      ]
+    },
+    {
+      "id": "teal-1",
+      "team": 1,
+      "role": "Heavy roadblock, foam supplier & shield wall",
+      "machineType": "crash-tender",
+      "attachments": ["hi-output-beacon-bar", "rear-foam-rack"],
+      "pointsCost": 75,
+      "spawn": { "x": 34000, "y": -8000, "z": 0, "h": 180, "level": "yard" },
+      "intents": [
+        { "startTick": 0, "endTick": 4320, "goal": "hold-se-corridor", "via": "se-apron", "targetMm": { "x": 16000, "y": -14000, "z": 0 }, "notes": "Pressure South Express approach and deploy foam walls" },
+        { "startTick": 4320, "endTick": 6000, "goal": "intercept-under-pipe-rack-e", "via": "pipe-rack-e", "targetMm": { "x": 8000, "y": -18000, "z": 0 }, "notes": "SURPRISE #1: 3600mm body + 180mm beacon bar = 3780mm -> certified BLOCKED at 3600mm Pipe Rack E!" },
+        { "startTick": 6000, "endTick": 12720, "goal": "detour-south-alley-and-support", "via": "se-alley", "targetMm": { "x": 0, "y": -29500, "z": 0 }, "notes": "Route around pipe racks via south perimeter lane" },
+        { "startTick": 12720, "endTick": 15900, "goal": "box-in-rival", "targetCrew": "amber-2", "via": "sw-alley-west", "targetMm": { "x": -25500, "y": -30000, "z": 0 }, "notes": "Seal west mouth of 4.8m SW Alley against amber-2 for AW1 certified confinement tag-out" },
+        { "startTick": 15900, "endTick": 18000, "goal": "shield-carrier-from-glass-office", "via": "beacon-plaza-north", "targetMm": { "x": 6000, "y": -2000, "z": 0 }, "notes": "Park 10.9m hull between Glass Office and teal-2 to block amber-4's final laser (all-crew ray-box cover)" }
+      ]
+    },
+    {
+      "id": "teal-2",
+      "team": 1,
+      "role": "Compact-brush Runway Broom — bay threader & closer",
+      "machineType": "runway-broom",
+      "attachments": ["compact-narrow-brush", "rear-foam-rack"],
+      "pointsCost": 75,
+      "spawn": { "x": 34000, "y": -3000, "z": 0, "h": 180, "level": "yard" },
+      "intents": [
+        { "startTick": 0, "endTick": 6000, "goal": "contest-east-apron", "via": "east-bay-south", "targetMm": { "x": 12000, "y": -8000, "z": 0 }, "notes": "Stage near East Bay South with 3.70m narrow brush ready to pivot" },
+        { "startTick": 6000, "endTick": 7800, "goal": "steal-beacon-at-west-bay", "via": "beacon-plaza", "targetMm": { "x": -16000, "y": 4000, "z": 0 }, "notes": "Rush West Bay after bay-w-north stops amber-2; laser-tag amber-2 and snatch dropped Beacon" },
+        { "startTick": 7800, "endTick": 9480, "goal": "thread-east-bay-and-score", "via": "bay-e-south", "targetMm": { "x": 32000, "y": 0, "z": 0 }, "notes": "SURPRISE #2: 3.70m broom threads open 4.27m East Bay Door (certified CLEAR >60mm margin), drops foam plug, delivers Teal 1-1!" },
+        { "startTick": 9480, "endTick": 12720, "goal": "drop-defensive-foam-nw", "via": "central-north", "targetMm": { "x": -14000, "y": 12000, "z": 0 }, "notes": "Support teal-3 north flank with foam walls" },
+        { "startTick": 12720, "endTick": 15900, "goal": "box-in-rival", "targetCrew": "amber-2", "via": "sw-alley-east", "targetMm": { "x": -14500, "y": -30000, "z": 0 }, "notes": "Seal east mouth of SW Alley + drop foam wall to complete AW1 certified closed box on amber-2" },
+        { "startTick": 15900, "endTick": 18000, "goal": "buzzer-beater-beacon-score", "via": "beacon-plaza-east", "targetMm": { "x": 32000, "y": 0, "z": 0 }, "notes": "Snatch final Beacon at (0,-4), skirt amber-1's foam wall under teal-1's hull cover, score 3-2 at tick 17904!" }
+      ]
+    },
+    {
+      "id": "teal-3",
+      "team": 1,
+      "role": "High-clearance north-bypass bruiser",
+      "machineType": "reach-stacker",
+      "attachments": ["heavy-cab-guard", "rear-foam-rack"],
+      "pointsCost": 62,
+      "spawn": { "x": 34000, "y": 8000, "z": 0, "h": 180, "level": "yard" },
+      "intents": [
+        { "startTick": 0, "endTick": 9480, "goal": "control-north-flat-bypass", "via": "north-flat-corridor", "targetMm": { "x": 0, "y": 15500, "z": 0 }, "notes": "4.6m height forbids South Pipe Rack; patrol flat y=+8..+20 corridor south of kerb" },
+        { "startTick": 9480, "endTick": 12720, "goal": "grab-beacon-and-run-nw-alley", "via": "nw-alley", "targetMm": { "x": -22400, "y": 13500, "z": 0 }, "notes": "Grab Beacon and cut through 4.8m NW Alley; caught in 0/18 sampled box by amber-1 & amber-3 -> 6s stall drop" },
+        { "startTick": 12720, "endTick": 15900, "goal": "break-out-and-regroup", "via": "north-flat-corridor", "targetMm": { "x": 4000, "y": 15500, "z": 0 }, "notes": "Shuffle out open micro-pocket after stall drop; loop back toward Beacon Plaza" },
+        { "startTick": 15900, "endTick": 17160, "goal": "pickup-and-score-north-bypass", "via": "north-flat-corridor", "targetMm": { "x": 32000, "y": 0, "z": 0 }, "notes": "Grab Beacon after AW1 tag-out; survive amber-4's 3-pane laser (T=0.475); deliver Teal 2-2!" },
+        { "startTick": 17160, "endTick": 18000, "goal": "screen-east-pad-approach", "via": "east-apron", "targetMm": { "x": 22000, "y": -4000, "z": 0 }, "notes": "Escort teal-2 home for winning delivery" }
+      ]
+    },
+    {
+      "id": "teal-4",
+      "team": 1,
+      "role": "On-foot Breaker Runner, Bay-Door Switcher & Panic-Door Escaper",
+      "machineType": "walker",
+      "attachments": [],
+      "pointsCost": 0,
+      "spawn": { "x": 11600, "y": 4400, "z": 0, "h": 180, "level": "yard" },
+      "intents": [
+        { "startTick": 0, "endTick": 2700, "goal": "climb-dock-and-double-glass-tag", "via": "dock-stair-e", "targetMm": { "x": 4200, "y": 3800, "z": 1200 }, "notes": "Climb East Dock Stair to Dock (1200mm); peek 55mm pier and tag amber-1 through 2 panes (T=0.608)" },
+        { "startTick": 2700, "endTick": 4320, "goal": "evade-worklight-wash", "via": "glass-office-north", "targetMm": { "x": 4200, "y": 7200, "z": 1200 }, "notes": "Blinded by amber-3's WL-W (222 lux); duck behind opaque gypsum north wall" },
+        { "startTick": 4320, "endTick": 7800, "goal": "close-bay-w-north-door", "targetElementId": "bay-w-north", "targetMm": { "x": -8200, "y": 8000, "z": 1200 }, "notes": "Sprint across dock catwalk and slam bay-w-north shut on amber-2 -> certified 74.9 deg stop!" },
+        { "startTick": 7800, "endTick": 11100, "goal": "flip-breaker-and-exit-panic-door", "targetElementId": "lp-y", "targetSlot": 3, "targetMm": { "x": 0, "y": 13000, "z": 1200 }, "notes": "Open Y-BAY-W & Y-LIGHT-W in LP-Y; bolt through North Exit-Only Panic Door (0,+13) onto North Stair" },
+        { "startTick": 11100, "endTick": 15900, "goal": "re-enter-dock-east-and-ping", "via": "dock-stair-e", "targetMm": { "x": 5000, "y": 6000, "z": 1200 }, "notes": "Loop back up East Dock Stair; Overwatch-ping amber-2 entering SW Alley for AW1 trap" },
+        { "startTick": 15900, "endTick": 18000, "goal": "close-bay-w-south-door", "targetElementId": "bay-w-south", "targetMm": { "x": -8200, "y": -2000, "z": 1200 }, "notes": "Slam bay-w-south to stall amber-3's last-second intercept while teal-2 scores 3-2" }
+      ]
+    }
+  ]
+}

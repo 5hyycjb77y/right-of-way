@@ -1,0 +1,320 @@
+{
+  "originalHash": "02efdc1bd7f0434b7284bb0968188f6cab351b34e2eb9e3698f5134fac41d40b",
+  "staticSolids": 328,
+  "counts": {
+    "zone-crossdock8": {
+      "owned": 0,
+      "intersecting": 0
+    },
+    "zone-channel": {
+      "owned": 155,
+      "intersecting": 155
+    },
+    "zone-forge": {
+      "owned": 42,
+      "intersecting": 42
+    },
+    "zone-batch": {
+      "owned": 44,
+      "intersecting": 44
+    },
+    "zone-dig": {
+      "owned": 16,
+      "intersecting": 16
+    },
+    "zone-crane-yard": {
+      "owned": 16,
+      "intersecting": 16
+    },
+    "zone-rail-spur": {
+      "owned": 19,
+      "intersecting": 19
+    },
+    "laydown-nw": {
+      "owned": 6,
+      "intersecting": 6
+    },
+    "laydown-n": {
+      "owned": 6,
+      "intersecting": 6
+    },
+    "laydown-ne": {
+      "owned": 6,
+      "intersecting": 6
+    },
+    "laydown-sw": {
+      "owned": 6,
+      "intersecting": 6
+    },
+    "laydown-s": {
+      "owned": 6,
+      "intersecting": 6
+    },
+    "laydown-se": {
+      "owned": 6,
+      "intersecting": 6
+    }
+  },
+  "forgeAndBatch": 86,
+  "probes": 672,
+  "states": {
+    "clear": 252,
+    "blocked": 252,
+    "not-proven": 168
+  },
+  "short": 168,
+  "disagreements": 0,
+  "retainedPairs": 432,
+  "mapControls": [
+    {
+      "target": "hopper",
+      "move": [
+        231000,
+        -123000,
+        0,
+        24000
+      ],
+      "actual": [
+        {
+          "id": "flatbed",
+          "state": "not-proven",
+          "hit": "aggregate-bin-92-0"
+        },
+        {
+          "id": "tender",
+          "state": "blocked",
+          "hit": "hopper-beam"
+        },
+        {
+          "id": "broom",
+          "state": "not-proven",
+          "hit": "aggregate-bin-92-0"
+        },
+        {
+          "id": "reach",
+          "state": "blocked",
+          "hit": "hopper-beam"
+        },
+        {
+          "id": "telehandler",
+          "state": "not-proven",
+          "hit": "aggregate-bin-92-0"
+        },
+        {
+          "id": "broom-wide",
+          "state": "not-proven",
+          "hit": "aggregate-bin-92-0"
+        }
+      ]
+    },
+    {
+      "target": "rail",
+      "move": [
+        -252000,
+        -130000,
+        0,
+        -26000
+      ],
+      "actual": [
+        {
+          "id": "flatbed",
+          "state": "clear"
+        },
+        {
+          "id": "tender",
+          "state": "blocked",
+          "hit": "rail-gantry-beam"
+        },
+        {
+          "id": "broom",
+          "state": "blocked",
+          "hit": "rail-gantry-beam"
+        },
+        {
+          "id": "reach",
+          "state": "blocked",
+          "hit": "rail-gantry-beam"
+        },
+        {
+          "id": "telehandler",
+          "state": "clear"
+        },
+        {
+          "id": "broom-wide",
+          "state": "blocked",
+          "hit": "rail-gantry-beam"
+        }
+      ]
+    },
+    {
+      "target": "shed",
+      "move": [
+        -284000,
+        158000,
+        90,
+        30000
+      ],
+      "actual": [
+        {
+          "id": "flatbed",
+          "state": "not-proven",
+          "hit": "erection-shed-1"
+        },
+        {
+          "id": "tender",
+          "state": "blocked",
+          "hit": "shed-loft"
+        },
+        {
+          "id": "broom",
+          "state": "blocked",
+          "hit": "shed-loft"
+        },
+        {
+          "id": "reach",
+          "state": "blocked",
+          "hit": "shed-loft"
+        },
+        {
+          "id": "telehandler",
+          "state": "not-proven",
+          "hit": "erection-shed-1"
+        },
+        {
+          "id": "broom-wide",
+          "state": "blocked",
+          "hit": "shed-loft"
+        }
+      ]
+    },
+    {
+      "target": "trench",
+      "move": [
+        217000,
+        195800,
+        0,
+        28000
+      ],
+      "actual": [
+        {
+          "id": "flatbed",
+          "state": "blocked",
+          "hit": "r14-trench-box-north"
+        },
+        {
+          "id": "tender",
+          "state": "blocked",
+          "hit": "r14-trench-box-north"
+        },
+        {
+          "id": "broom",
+          "state": "blocked",
+          "hit": "r14-trench-box-north"
+        },
+        {
+          "id": "reach",
+          "state": "blocked",
+          "hit": "r14-trench-box-north"
+        },
+        {
+          "id": "telehandler",
+          "state": "blocked",
+          "hit": "r14-trench-box-north"
+        },
+        {
+          "id": "broom-wide",
+          "state": "blocked",
+          "hit": "r14-trench-box-north"
+        }
+      ]
+    },
+    {
+      "target": "furnace",
+      "move": [
+        181500,
+        27000,
+        15,
+        26000
+      ],
+      "actual": [
+        {
+          "id": "flatbed",
+          "state": "not-proven",
+          "hit": "furnace-bank-2"
+        },
+        {
+          "id": "tender",
+          "state": "not-proven",
+          "hit": "furnace-bank-0"
+        },
+        {
+          "id": "broom",
+          "state": "not-proven",
+          "hit": "furnace-bank-0"
+        },
+        {
+          "id": "reach",
+          "state": "not-proven",
+          "hit": "furnace-bank-0"
+        },
+        {
+          "id": "telehandler",
+          "state": "not-proven",
+          "hit": "furnace-bank-0"
+        },
+        {
+          "id": "broom-wide",
+          "state": "not-proven",
+          "hit": "furnace-bank-2"
+        }
+      ]
+    },
+    {
+      "target": "pump",
+      "move": [
+        9500,
+        98000,
+        -90,
+        26000
+      ],
+      "actual": [
+        {
+          "id": "flatbed",
+          "state": "not-proven",
+          "hit": "pump-house-1"
+        },
+        {
+          "id": "tender",
+          "state": "not-proven",
+          "hit": "pump-house-3"
+        },
+        {
+          "id": "broom",
+          "state": "not-proven",
+          "hit": "pump-house-1"
+        },
+        {
+          "id": "reach",
+          "state": "not-proven",
+          "hit": "pump-house-3"
+        },
+        {
+          "id": "telehandler",
+          "state": "not-proven",
+          "hit": "pump-house-3"
+        },
+        {
+          "id": "broom-wide",
+          "state": "not-proven",
+          "hit": "pump-house-1"
+        }
+      ]
+    }
+  ],
+  "comparisons": [
+    "all travel fields",
+    "equal-time contacts",
+    "static vs live projection",
+    "invalid rotation fallback"
+  ]
+}

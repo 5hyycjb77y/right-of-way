@@ -1,0 +1,100 @@
+{
+  "product": "Chrome/159.0.8154.108",
+  "source": "actual match, browser Worker, UI save button and a fresh Chrome page load",
+  "format": "right-of-way/4",
+  "workerSchema": "trap-recheck/1",
+  "gameStatus": {
+    "ready": true,
+    "load": "8 crews ready   /   60 Hz referee",
+    "paused": true,
+    "tick": 365,
+    "saveHidden": false,
+    "saveDisabled": false
+  },
+  "saveUiStatus": {
+    "title": "Shift paused",
+    "button": "Save replay",
+    "hidden": false
+  },
+  "ticks": 365,
+  "hashes": 1,
+  "events": 41,
+  "receipts": [
+    {
+      "tick": 152,
+      "crew": "amber-1",
+      "geometryDigest": "29ec371675be83c7ba8a64075cef78a3de6b4dce99a3ecde3c1662eba09b66f9",
+      "result": {
+        "status": "trapped",
+        "reason": "component-enclosed",
+        "radiusMm": 3000,
+        "visited": 115,
+        "blocked": 94,
+        "refined": 445,
+        "work": 560
+      }
+    }
+  ],
+  "review": "Matches this runtime · origin not authenticated · worker results independently rechecked",
+  "workerTargets": [
+    "",
+    "",
+    "",
+    ""
+  ],
+  "downloadEvents": [
+    {
+      "method": "Browser.downloadWillBegin",
+      "frameId": "2A9C8A31E07F43DDC6ECB5D0242DA387",
+      "guid": "a926f23d-0eab-46e3-b405-ec67da109e5c",
+      "url": "blob:null/f1f70839-6108-4bec-aaac-9550e58b1854",
+      "suggestedFilename": "crossdock-replay.json"
+    },
+    {
+      "method": "Browser.downloadProgress",
+      "guid": "a926f23d-0eab-46e3-b405-ec67da109e5c",
+      "totalBytes": 203190,
+      "receivedBytes": 0,
+      "state": "inProgress"
+    },
+    {
+      "method": "Browser.downloadProgress",
+      "guid": "a926f23d-0eab-46e3-b405-ec67da109e5c",
+      "totalBytes": 203190,
+      "receivedBytes": 203190,
+      "state": "inProgress"
+    },
+    {
+      "method": "Browser.downloadProgress",
+      "guid": "a926f23d-0eab-46e3-b405-ec67da109e5c",
+      "totalBytes": 203190,
+      "receivedBytes": 203190,
+      "state": "inProgress"
+    },
+    {
+      "method": "Browser.downloadProgress",
+      "guid": "a926f23d-0eab-46e3-b405-ec67da109e5c",
+      "totalBytes": 203190,
+      "receivedBytes": 203190,
+      "state": "inProgress"
+    },
+    {
+      "method": "Browser.downloadProgress",
+      "guid": "a926f23d-0eab-46e3-b405-ec67da109e5c",
+      "totalBytes": 203190,
+      "receivedBytes": 203190,
+      "state": "inProgress"
+    },
+    {
+      "method": "Browser.downloadProgress",
+      "guid": "a926f23d-0eab-46e3-b405-ec67da109e5c",
+      "totalBytes": 203190,
+      "receivedBytes": 203190,
+      "state": "completed",
+      "filePath": "/var/folders/95/z9j61jrs6qx1kxt58c1s8c380000gn/T/row-rt1b-downloads-phFOqb/crossdock-replay.json"
+    }
+  ],
+  "errors": [],
+  "externalRequests": [],
+  "chromeSessions": 2
+}

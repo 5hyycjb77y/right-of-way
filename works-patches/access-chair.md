@@ -1,0 +1,23 @@
+# Chair player parity and Works access audit
+
+Labels: **ran** means the stated check executed against v4; **read** marks a source or standard; **design** marks an explicit game choice.
+
+## What was checked
+
+**Ran:** `checks/access-chair.ts` used matched chair and walker seats in real `newMatch` instances with `bodyMode: "ranked"` and a validated `crewLooks` map. It exercised drive, laser, ping, use, mast, foam and Works Walk with the same input fixtures; tested the Yard Tag winning boundary; exercised Beacon pickup and delivery adjudication; compared Works routes; and attempted the Crossdock stair route. The detailed machine-readable result is `results/access-chair.json`.
+
+**Ran:** `checks/works-chair.ts` checked 84 directed gate sweeps (21 gate pairs in both directions, bridge down and up), the actual Forge ramp TIN, and the modeled Works lift. The main chair route checks use the six layers from `avatar/wheelchair.ts`. A separate sensitivity pass uses the previous 760 × 1,220 mm clear-floor envelope. `checks/works-lift.ts` then drove the chair through the real Works lift controls and round trip. Results are in `results/works-chair.json` and `results/works-lift.json`.
+
+| Comparison | Ran result | Gap or limit |
+|---|---|---|
+| Works verbs | Chair and walker both accepted drive, laser, ping, use, mast and foam. Works Walk was inert for both seats. Chair speed and acceleration match the walker at 1,800 mm/s and 2,400 mm/s². | No gap in the tested Works input contract. The check compares accepted verbs and matched tuning; it does not require identical steering trajectories. |
+| Sightline and Yard Tag | Ranked chair cab is 1,280 mm; ranked walker cab is 1,650 mm. Both tagged the same target with transmission 1, received the same game-rule tag event and reached the same 10-tag win. | Their sightlines intentionally differ by seat. The check uses each live cab height and confirms equal adjudication for the matched shot. |
+| Works gate routes | **42/42** live bridge-down directed trips were reachable for both seats with matching lane plans. The independent swept-path audit found **0** exact-chair route gaps and **0** conservative-clearance sensitivity gaps among 84 checks. | Static audit covers the published shortest gate pairs and one shared 505 mm turn radius; it does not exercise dynamic driving or alternate paths. |
+| Forge ramp | Walker, exact-layer chair and conservative clear-floor sensitivity route all cleared the actual sampled TIN. | The 250 mm plan sampling does not test traction, braking, cross-slope or dynamic stability; the ramp's 1:12 grade remains pending Muse R15. |
+| Works lift | Exact 680 × 1,025 mm chair fit and completed the live gate / ride / disembark / return sequence. Both exact bounds and the separate 760 × 1,220 mm clearance rectangle fit the 1,500 × 2,500 mm platform. | `riderPose` is a UI attachment; this does not prove coupled rider contacts while the platform moves. |
+| Threshold rule | **Ran:** 13 mm resolves to `step`; 15 mm resolves to `stop`. | **Read:** the 13 mm maximum follows ADA 404.2.5. **Design:** the explicit stop at 15 mm is a game-rule boundary; 14 mm also stops. This is rule evaluation, not a physical threshold-course test. |
+| Beacon carry and win | Walker and chair had the same pickup result: neither foot seat can carry. The shared Beacon reducer awarded the same three-delivery win to the flatbed control. | Both foot seats are excluded from Beacon pickup, so both lack access to that objective compared with an eligible vehicle role. The control was placed at pickup and home as an explicit fixture; no driven chair-to-pad route is claimed. |
+| Crossdock stairs | Walker used `Button.Walk` to reach the dock landing. | The chair roster is rejected by the Works-only map guard (`Select The Works for this shift.`), so the chair has no equivalent Crossdock stair route. |
+| Avatar size vs cited occupied dimensions | Live gameplay now uses the supplied exact 680 × 1,025 mm occupied bounds. The separate 760 × 1,220 mm clearance sensitivity passed all 84 gate checks and the lift fit. | **Read:** the cited UK DfT 95th-percentile occupied dimensions are 702 × 1,183 mm, 22 mm wider and 158 mm longer than the supplied avatar hull. The larger clear-floor rectangle remains separately reported; it is not silently substituted for the avatar's live collision layers. |
+
+The ADA clear-floor rectangle is a clearance sensitivity only. The playable chair's collision layers are the supplied avatar layers, with a 1,280 mm cab and walker-matched speed. The diagnostic adds no scoring, referee or game-mode logic; it exercises the ranked body binding that v4 passes to `newMatch`.

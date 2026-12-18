@@ -1,0 +1,2010 @@
+[
+  {
+    "type": "reach_stacker",
+    "field": "length_chassis",
+    "value": 8360,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Hyster RS46 Series ReachStacker Product Technical Guide (RS46-29XD/62 representative)",
+      "url": "https://dev.hyster.com/4a4983/globalassets/coms/hyster/emea/documents/trucks-literature/container-handlers/rs46/3990525-rs46-f222-tg-rev07-en-low-res.pdf",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "reach_stacker",
+    "field": "length_boom_retracted",
+    "value": 11873,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Hyster RS46 Series ReachStacker Product Technical Guide (RS46-29XD/62 representative)",
+      "url": "https://dev.hyster.com/4a4983/globalassets/coms/hyster/emea/documents/trucks-literature/container-handlers/rs46/3990525-rs46-f222-tg-rev07-en-low-res.pdf",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "reach_stacker",
+    "field": "width_truck",
+    "value": 4200,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Hyster RS46 Series ReachStacker Product Technical Guide (RS46-29XD/62 representative)",
+      "url": "https://dev.hyster.com/4a4983/globalassets/coms/hyster/emea/documents/trucks-literature/container-handlers/rs46/3990525-rs46-f222-tg-rev07-en-low-res.pdf",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "reach_stacker",
+    "field": "height_boom_lowered_stowed",
+    "value": 4700,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Hyster RS46 Series ReachStacker Product Technical Guide (RS46-29XD/62 representative)",
+      "url": "https://dev.hyster.com/4a4983/globalassets/coms/hyster/emea/documents/trucks-literature/container-handlers/rs46/3990525-rs46-f222-tg-rev07-en-low-res.pdf",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "reach_stacker",
+    "field": "height_cab",
+    "value": 3720,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Hyster RS46 Series ReachStacker Product Technical Guide (RS46-29XD/62 representative)",
+      "url": "https://dev.hyster.com/4a4983/globalassets/coms/hyster/emea/documents/trucks-literature/container-handlers/rs46/3990525-rs46-f222-tg-rev07-en-low-res.pdf",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "reach_stacker",
+    "field": "wheelbase",
+    "value": 6200,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Hyster RS46 Series ReachStacker Product Technical Guide (RS46-29XD/62 representative)",
+      "url": "https://dev.hyster.com/4a4983/globalassets/coms/hyster/emea/documents/trucks-literature/container-handlers/rs46/3990525-rs46-f222-tg-rev07-en-low-res.pdf",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "reach_stacker",
+    "field": "track_front_tread",
+    "value": 3703,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Hyster RS46 Series ReachStacker Product Technical Guide (RS46-29XD/62 representative)",
+      "url": "https://dev.hyster.com/4a4983/globalassets/coms/hyster/emea/documents/trucks-literature/container-handlers/rs46/3990525-rs46-f222-tg-rev07-en-low-res.pdf",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "reach_stacker",
+    "field": "track_rear_tread",
+    "value": 3060,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Hyster RS46 Series ReachStacker Product Technical Guide (RS46-29XD/62 representative)",
+      "url": "https://dev.hyster.com/4a4983/globalassets/coms/hyster/emea/documents/trucks-literature/container-handlers/rs46/3990525-rs46-f222-tg-rev07-en-low-res.pdf",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "reach_stacker",
+    "field": "outer_turning_radius",
+    "value": 8420,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Hyster RS46 Series ReachStacker Product Technical Guide (RS46-29XD/62 representative)",
+      "url": "https://dev.hyster.com/4a4983/globalassets/coms/hyster/emea/documents/trucks-literature/container-handlers/rs46/3990525-rs46-f222-tg-rev07-en-low-res.pdf",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "reach_stacker",
+    "field": "spreader_width_20ft",
+    "value": 6100,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Hyster RS46 Series ReachStacker Product Technical Guide (RS46-29XD/62 representative)",
+      "url": "https://dev.hyster.com/4a4983/globalassets/coms/hyster/emea/documents/trucks-literature/container-handlers/rs46/3990525-rs46-f222-tg-rev07-en-low-res.pdf",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "reach_stacker",
+    "field": "spreader_width_40ft",
+    "value": 12200,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Hyster RS46 Series ReachStacker Product Technical Guide (RS46-29XD/62 representative)",
+      "url": "https://dev.hyster.com/4a4983/globalassets/coms/hyster/emea/documents/trucks-literature/container-handlers/rs46/3990525-rs46-f222-tg-rev07-en-low-res.pdf",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "reach_stacker",
+    "field": "boom_angle_range",
+    "value": "0-59",
+    "unit": "deg",
+    "basis": "sourced",
+    "source": {
+      "title": "Hyster RS46 Series ReachStacker Product Technical Guide (RS46-29XD/62 representative)",
+      "url": "https://dev.hyster.com/4a4983/globalassets/coms/hyster/emea/documents/trucks-literature/container-handlers/rs46/3990525-rs46-f222-tg-rev07-en-low-res.pdf",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "reach_stacker",
+    "field": "lift_height_first_row",
+    "value": 15190,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Hyster RS46 Series ReachStacker Product Technical Guide (RS46-29XD/62 representative)",
+      "url": "https://dev.hyster.com/4a4983/globalassets/coms/hyster/emea/documents/trucks-literature/container-handlers/rs46/3990525-rs46-f222-tg-rev07-en-low-res.pdf",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "reach_stacker",
+    "field": "height_boom_extended",
+    "value": 18110,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Hyster RS46 Series ReachStacker Product Technical Guide (RS46-29XD/62 representative)",
+      "url": "https://dev.hyster.com/4a4983/globalassets/coms/hyster/emea/documents/trucks-literature/container-handlers/rs46/3990525-rs46-f222-tg-rev07-en-low-res.pdf",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "reach_stacker",
+    "field": "travel_speed_laden",
+    "value": 20,
+    "unit": "km/h",
+    "basis": "sourced",
+    "source": {
+      "title": "Hyster RS46 Series ReachStacker Product Technical Guide (RS46-29XD/62 representative)",
+      "url": "https://dev.hyster.com/4a4983/globalassets/coms/hyster/emea/documents/trucks-literature/container-handlers/rs46/3990525-rs46-f222-tg-rev07-en-low-res.pdf",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "reach_stacker",
+    "field": "travel_speed_unladen",
+    "value": 23,
+    "unit": "km/h",
+    "basis": "sourced",
+    "source": {
+      "title": "Hyster RS46 Series ReachStacker Product Technical Guide (RS46-29XD/62 representative)",
+      "url": "https://dev.hyster.com/4a4983/globalassets/coms/hyster/emea/documents/trucks-literature/container-handlers/rs46/3990525-rs46-f222-tg-rev07-en-low-res.pdf",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "reach_stacker",
+    "field": "typical_range",
+    "value": "L chassis 8360-10050; W 4200; stowed H 4700-5457; WB 6200-7500; turn 8420-10650 across guide variants",
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Hyster RS46 Series ReachStacker Product Technical Guide (RS46-29XD/62 representative)",
+      "url": "https://dev.hyster.com/4a4983/globalassets/coms/hyster/emea/documents/trucks-literature/container-handlers/rs46/3990525-rs46-f222-tg-rev07-en-low-res.pdf",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "telehandler_3_4t",
+    "field": "length_to_carriage",
+    "value": 6020,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Manitou MT 1440 HA technical sheet (representative)",
+      "url": "https://www.manitou.com/en-CA/our-machines/construction-telehandlers/mt-1440-ha",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "telehandler_3_4t",
+    "field": "length_to_fork_face",
+    "value": 6130,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Manitou MT 1440 HA technical sheet (representative)",
+      "url": "https://www.manitou.com/en-CA/our-machines/construction-telehandlers/mt-1440-ha",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "telehandler_3_4t",
+    "field": "width",
+    "value": 2360,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Manitou MT 1440 HA technical sheet (representative)",
+      "url": "https://www.manitou.com/en-CA/our-machines/construction-telehandlers/mt-1440-ha",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "telehandler_3_4t",
+    "field": "height",
+    "value": 2450,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Manitou MT 1440 HA technical sheet (representative)",
+      "url": "https://www.manitou.com/en-CA/our-machines/construction-telehandlers/mt-1440-ha",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "telehandler_3_4t",
+    "field": "wheelbase",
+    "value": 3070,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Manitou MT 1440 HA technical sheet (representative)",
+      "url": "https://www.manitou.com/en-CA/our-machines/construction-telehandlers/mt-1440-ha",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "telehandler_3_4t",
+    "field": "external_turning_radius_over_tyres",
+    "value": 3940,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Manitou MT 1440 HA technical sheet (representative)",
+      "url": "https://www.manitou.com/en-CA/our-machines/construction-telehandlers/mt-1440-ha",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "telehandler_3_4t",
+    "field": "lift_height",
+    "value": 13.4,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Manitou MT 1440 HA technical sheet (representative)",
+      "url": "https://www.manitou.com/en-CA/our-machines/construction-telehandlers/mt-1440-ha",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "telehandler_3_4t",
+    "field": "max_outreach",
+    "value": 9460,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Manitou MT 1440 HA technical sheet (representative)",
+      "url": "https://www.manitou.com/en-CA/our-machines/construction-telehandlers/mt-1440-ha",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "telehandler_3_4t",
+    "field": "travel_speed_max",
+    "value": 24.6,
+    "unit": "km/h",
+    "basis": "sourced",
+    "source": {
+      "title": "Manitou MT 1440 HA technical sheet (representative)",
+      "url": "https://www.manitou.com/en-CA/our-machines/construction-telehandlers/mt-1440-ha",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "telehandler_3_4t",
+    "field": "capacity",
+    "value": 4000,
+    "unit": "kg",
+    "basis": "sourced",
+    "source": {
+      "title": "Manitou MT 1440 HA technical sheet (representative)",
+      "url": "https://www.manitou.com/en-CA/our-machines/construction-telehandlers/mt-1440-ha",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "telehandler_3_4t",
+    "field": "bucket_width_max",
+    "value": 2450,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Manitou General Purpose Bucket Essential (search-result text; page open rate-limited 2026-12-18)",
+      "url": "https://www.Manitou.com/en-LB/our-attachments/buckets/general-purpose-bucket-essential",
+      "accessed": "2026-12-18",
+      "year": null
+    },
+    "note": "General-purpose bucket range 1500-2450 in snippet"
+  },
+  {
+    "type": "telehandler_3_4t",
+    "field": "turning_radius_2ws",
+    "value": null,
+    "unit": "mm",
+    "basis": "not-published",
+    "source": null,
+    "note": "Representative sheet gives one external radius, mode unstated; 2WS/4WS/crab split not published there"
+  },
+  {
+    "type": "telehandler_3_4t",
+    "field": "turning_radius_4ws",
+    "value": null,
+    "unit": "mm",
+    "basis": "not-published",
+    "source": null,
+    "note": "See 2WS note; do not infer"
+  },
+  {
+    "type": "telehandler_3_4t",
+    "field": "turning_radius_crab",
+    "value": null,
+    "unit": "mm",
+    "basis": "not-published",
+    "source": null,
+    "note": "Crab is lateral translation, no turning radius published"
+  },
+  {
+    "type": "telehandler_3_4t",
+    "field": "typical_range",
+    "value": "3-4t class approx L 5.1-6.4m to carriage/forks, W 2.35-2.44m, H 2.45-2.69m, lift 13.5-16.7m",
+    "unit": "m",
+    "basis": "judgement",
+    "source": null,
+    "note": "Judgement synthesising representative + 17m class seen in search; verify per model"
+  },
+  {
+    "type": "yard_flatbed_medium_duty",
+    "field": "length_overall_chassis",
+    "value": 8540,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Hino 500 Specifications (1018 FC representative; also 1326 variants)",
+      "url": "https://hino-trucks.co.za/wp-content/uploads/2025/03/hino-500-specs.pdf",
+      "accessed": "2026-12-18",
+      "year": 2025
+    }
+  },
+  {
+    "type": "yard_flatbed_medium_duty",
+    "field": "width_cab_excl_mirrors",
+    "value": 2190,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Hino 500 Specifications (1018 FC representative; also 1326 variants)",
+      "url": "https://hino-trucks.co.za/wp-content/uploads/2025/03/hino-500-specs.pdf",
+      "accessed": "2026-12-18",
+      "year": 2025
+    }
+  },
+  {
+    "type": "yard_flatbed_medium_duty",
+    "field": "width_max_homologated_body",
+    "value": 2400,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Hino 500 Specifications (1018 FC representative; also 1326 variants)",
+      "url": "https://hino-trucks.co.za/wp-content/uploads/2025/03/hino-500-specs.pdf",
+      "accessed": "2026-12-18",
+      "year": 2025
+    }
+  },
+  {
+    "type": "yard_flatbed_medium_duty",
+    "field": "cab_height",
+    "value": 2490,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Hino 500 Specifications (1018 FC representative; also 1326 variants)",
+      "url": "https://hino-trucks.co.za/wp-content/uploads/2025/03/hino-500-specs.pdf",
+      "accessed": "2026-12-18",
+      "year": 2025
+    }
+  },
+  {
+    "type": "yard_flatbed_medium_duty",
+    "field": "overall_height",
+    "value": 2475,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Hino 500 Specifications (1018 FC representative; also 1326 variants)",
+      "url": "https://hino-trucks.co.za/wp-content/uploads/2025/03/hino-500-specs.pdf",
+      "accessed": "2026-12-18",
+      "year": 2025
+    }
+  },
+  {
+    "type": "yard_flatbed_medium_duty",
+    "field": "frame_height_rear_axle",
+    "value": 885,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Hino 500 Specifications (1018 FC representative; also 1326 variants)",
+      "url": "https://hino-trucks.co.za/wp-content/uploads/2025/03/hino-500-specs.pdf",
+      "accessed": "2026-12-18",
+      "year": 2025
+    }
+  },
+  {
+    "type": "yard_flatbed_medium_duty",
+    "field": "wheelbase",
+    "value": 4990,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Hino 500 Specifications (1018 FC representative; also 1326 variants)",
+      "url": "https://hino-trucks.co.za/wp-content/uploads/2025/03/hino-500-specs.pdf",
+      "accessed": "2026-12-18",
+      "year": 2025
+    }
+  },
+  {
+    "type": "yard_flatbed_medium_duty",
+    "field": "turning_radius_on_tyre",
+    "value": 7840,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Hino 500 Specifications (1018 FC representative; also 1326 variants)",
+      "url": "https://hino-trucks.co.za/wp-content/uploads/2025/03/hino-500-specs.pdf",
+      "accessed": "2026-12-18",
+      "year": 2025
+    }
+  },
+  {
+    "type": "yard_flatbed_medium_duty",
+    "field": "turning_radius_between_walls",
+    "value": 8500,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Hino 500 Specifications (1018 FC representative; also 1326 variants)",
+      "url": "https://hino-trucks.co.za/wp-content/uploads/2025/03/hino-500-specs.pdf",
+      "accessed": "2026-12-18",
+      "year": 2025
+    }
+  },
+  {
+    "type": "yard_flatbed_medium_duty",
+    "field": "geared_speed",
+    "value": 80,
+    "unit": "km/h",
+    "basis": "sourced",
+    "source": {
+      "title": "Hino 500 Specifications (1018 FC representative; also 1326 variants)",
+      "url": "https://hino-trucks.co.za/wp-content/uploads/2025/03/hino-500-specs.pdf",
+      "accessed": "2026-12-18",
+      "year": 2025
+    }
+  },
+  {
+    "type": "yard_flatbed_medium_duty",
+    "field": "front_track",
+    "value": 1800,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Hino 500 Specifications (1018 FC representative; also 1326 variants)",
+      "url": "https://hino-trucks.co.za/wp-content/uploads/2025/03/hino-500-specs.pdf",
+      "accessed": "2026-12-18",
+      "year": 2025
+    }
+  },
+  {
+    "type": "yard_flatbed_medium_duty",
+    "field": "rear_track",
+    "value": 1660,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Hino 500 Specifications (1018 FC representative; also 1326 variants)",
+      "url": "https://hino-trucks.co.za/wp-content/uploads/2025/03/hino-500-specs.pdf",
+      "accessed": "2026-12-18",
+      "year": 2025
+    }
+  },
+  {
+    "type": "yard_flatbed_medium_duty",
+    "field": "width_with_mirrors",
+    "value": null,
+    "unit": "mm",
+    "basis": "not-published",
+    "source": null,
+    "note": "Sheet states cab width excl. mirrors only"
+  },
+  {
+    "type": "yard_flatbed_medium_duty",
+    "field": "bed_height",
+    "value": null,
+    "unit": "mm",
+    "basis": "not-published",
+    "source": null,
+    "note": "Flatbed body is upfit; frame height 885mm sourced, deck thickness not published"
+  },
+  {
+    "type": "yard_flatbed_medium_duty",
+    "field": "typical_range",
+    "value": "Variants seen L 6445-9460, cab W 2190-2355, H 2475-2635, WB 3780-4990+",
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Hino 500 Specifications (1018 FC representative; also 1326 variants)",
+      "url": "https://hino-trucks.co.za/wp-content/uploads/2025/03/hino-500-specs.pdf",
+      "accessed": "2026-12-18",
+      "year": 2025
+    }
+  },
+  {
+    "type": "tender_airport_crash",
+    "field": "length",
+    "value": 11770,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Rosenbauer Panther 6x6 Bermuda delivery technical data (representative)",
+      "url": "https://www.rosenbauer.com/en/news/deliveries/4x-panther-6x6-bermuda-fire-service~d-10873?_locale=es",
+      "accessed": "2026-12-18",
+      "year": 2025
+    }
+  },
+  {
+    "type": "tender_airport_crash",
+    "field": "width",
+    "value": 3400,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Rosenbauer Panther 6x6 Bermuda delivery technical data (representative)",
+      "url": "https://www.rosenbauer.com/en/news/deliveries/4x-panther-6x6-bermuda-fire-service~d-10873?_locale=es",
+      "accessed": "2026-12-18",
+      "year": 2025
+    }
+  },
+  {
+    "type": "tender_airport_crash",
+    "field": "height",
+    "value": 3650,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Rosenbauer Panther 6x6 Bermuda delivery technical data (representative)",
+      "url": "https://www.rosenbauer.com/en/news/deliveries/4x-panther-6x6-bermuda-fire-service~d-10873?_locale=es",
+      "accessed": "2026-12-18",
+      "year": 2025
+    }
+  },
+  {
+    "type": "tender_airport_crash",
+    "field": "wheelbase_stated",
+    "value": 4800,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Rosenbauer Panther 6x6 Bermuda delivery technical data (representative)",
+      "url": "https://www.rosenbauer.com/en/news/deliveries/4x-panther-6x6-bermuda-fire-service~d-10873?_locale=es",
+      "accessed": "2026-12-18",
+      "year": 2025
+    }
+  },
+  {
+    "type": "tender_airport_crash",
+    "field": "water_tank",
+    "value": 11400,
+    "unit": "L",
+    "basis": "sourced",
+    "source": {
+      "title": "Rosenbauer Panther 6x6 Bermuda delivery technical data (representative)",
+      "url": "https://www.rosenbauer.com/en/news/deliveries/4x-panther-6x6-bermuda-fire-service~d-10873?_locale=es",
+      "accessed": "2026-12-18",
+      "year": 2025
+    }
+  },
+  {
+    "type": "tender_airport_crash",
+    "field": "foam_tank",
+    "value": 1600,
+    "unit": "L",
+    "basis": "sourced",
+    "source": {
+      "title": "Rosenbauer Panther 6x6 Bermuda delivery technical data (representative)",
+      "url": "https://www.rosenbauer.com/en/news/deliveries/4x-panther-6x6-bermuda-fire-service~d-10873?_locale=es",
+      "accessed": "2026-12-18",
+      "year": 2025
+    }
+  },
+  {
+    "type": "tender_airport_crash",
+    "field": "top_speed",
+    "value": 120,
+    "unit": "km/h",
+    "basis": "sourced",
+    "source": {
+      "title": "Rosenbauer Panther product page (search-result text; page open rate-limited)",
+      "url": "https://www.rosenbauer.com/en/products/vehicles/arff-vehicles/panther",
+      "accessed": "2026-12-18",
+      "year": null
+    },
+    "note": "6x6 class figure in search-result text"
+  },
+  {
+    "type": "tender_airport_crash",
+    "field": "width_with_mirrors",
+    "value": null,
+    "unit": "mm",
+    "basis": "not-published",
+    "source": null,
+    "note": "Not in representative delivery data; overall H is not tank height"
+  },
+  {
+    "type": "tender_airport_crash",
+    "field": "cab_height_separate",
+    "value": null,
+    "unit": "mm",
+    "basis": "not-published",
+    "source": null,
+    "note": "Not in representative delivery data; overall H is not tank height"
+  },
+  {
+    "type": "tender_airport_crash",
+    "field": "bed_height",
+    "value": null,
+    "unit": "mm",
+    "basis": "not-published",
+    "source": null,
+    "note": "Not in representative delivery data; overall H is not tank height"
+  },
+  {
+    "type": "tender_airport_crash",
+    "field": "tank_height_separate",
+    "value": null,
+    "unit": "mm",
+    "basis": "not-published",
+    "source": null,
+    "note": "Not in representative delivery data; overall H is not tank height"
+  },
+  {
+    "type": "tender_airport_crash",
+    "field": "turning_radius",
+    "value": null,
+    "unit": "mm",
+    "basis": "not-published",
+    "source": null,
+    "note": "Not in representative delivery data; overall H is not tank height"
+  },
+  {
+    "type": "tender_airport_crash",
+    "field": "axle_spacing_tandem",
+    "value": null,
+    "unit": "mm",
+    "basis": "not-published",
+    "source": null,
+    "note": "Not in representative delivery data; overall H is not tank height"
+  },
+  {
+    "type": "tender_airport_crash",
+    "field": "typical_range",
+    "value": "6x6 deliveries L 11460-12100, W 2500-3400, H 3600-3800, WB 4800",
+    "unit": "mm",
+    "basis": "judgement",
+    "source": null,
+    "note": "Judgement from manufacturer delivery listings in search results"
+  },
+  {
+    "type": "runway_broom",
+    "field": "length_2axle",
+    "value": 10400,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Boschung Jetbroom 10000 product specifications (representative)",
+      "url": "https://www.boschung.com/product/jetbroom-10000/",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "runway_broom",
+    "field": "length_3axle",
+    "value": 10700,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Boschung Jetbroom 10000 product specifications (representative)",
+      "url": "https://www.boschung.com/product/jetbroom-10000/",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "runway_broom",
+    "field": "chassis_width",
+    "value": 2500,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Boschung Jetbroom 10000 product specifications (representative)",
+      "url": "https://www.boschung.com/product/jetbroom-10000/",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "runway_broom",
+    "field": "chassis_height",
+    "value": 3775,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Boschung Jetbroom 10000 product specifications (representative)",
+      "url": "https://www.boschung.com/product/jetbroom-10000/",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "runway_broom",
+    "field": "broom_length_range",
+    "value": "4200-6300",
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Boschung Jetbroom 10000 product specifications (representative)",
+      "url": "https://www.boschung.com/product/jetbroom-10000/",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "runway_broom",
+    "field": "broom_diameter_head_height",
+    "value": 1170,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Boschung Jetbroom 10000 product specifications (representative)",
+      "url": "https://www.boschung.com/product/jetbroom-10000/",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "runway_broom",
+    "field": "working_width_range",
+    "value": "3900-5800",
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Boschung Jetbroom 10000 product specifications (representative)",
+      "url": "https://www.boschung.com/product/jetbroom-10000/",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "runway_broom",
+    "field": "sweeping_width_summer",
+    "value": 4200,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Boschung Jetbroom 10000 product specifications (representative)",
+      "url": "https://www.boschung.com/product/jetbroom-10000/",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "runway_broom",
+    "field": "turning_radius",
+    "value": 8755,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Boschung Jetbroom 10000 product specifications (representative)",
+      "url": "https://www.boschung.com/product/jetbroom-10000/",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "runway_broom",
+    "field": "working_speed_max",
+    "value": 60,
+    "unit": "km/h",
+    "basis": "sourced",
+    "source": {
+      "title": "Boschung Jetbroom 10000 product specifications (representative)",
+      "url": "https://www.boschung.com/product/jetbroom-10000/",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "runway_broom",
+    "field": "driving_speed_max",
+    "value": 80,
+    "unit": "km/h",
+    "basis": "sourced",
+    "source": {
+      "title": "Boschung Jetbroom 10000 product specifications (representative)",
+      "url": "https://www.boschung.com/product/jetbroom-10000/",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "runway_broom",
+    "field": "wheelbase",
+    "value": null,
+    "unit": "mm",
+    "basis": "not-published",
+    "source": null,
+    "note": "Not on manufacturer page opened; broom is between axles, not front-mounted on this type"
+  },
+  {
+    "type": "runway_broom",
+    "field": "typical_range",
+    "value": "Broom 4200-6300, working width 3900-5800, L 10400-10700",
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Boschung Jetbroom 10000 product specifications (representative)",
+      "url": "https://www.boschung.com/product/jetbroom-10000/",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "transit_mixer_8_10m3",
+    "field": "nominal_capacity",
+    "value": 9,
+    "unit": "m3",
+    "basis": "sourced",
+    "source": {
+      "title": "Liebherr HTM 905 truck mixer (9 m3 representative drum)",
+      "url": "https://www.liebherr.com/en-ca/p/70959-4026927",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "transit_mixer_8_10m3",
+    "field": "geometric_drum_capacity",
+    "value": 16,
+    "unit": "m3",
+    "basis": "sourced",
+    "source": {
+      "title": "Liebherr HTM 905 truck mixer (9 m3 representative drum)",
+      "url": "https://www.liebherr.com/en-ca/p/70959-4026927",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "transit_mixer_8_10m3",
+    "field": "clearance_height_without_frame",
+    "value": 2544,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Liebherr HTM 905 truck mixer (9 m3 representative drum)",
+      "url": "https://www.liebherr.com/en-ca/p/70959-4026927",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "transit_mixer_8_10m3",
+    "field": "hopper_filling_height_without_frame",
+    "value": 2519,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Liebherr HTM 905 truck mixer (9 m3 representative drum)",
+      "url": "https://www.liebherr.com/en-ca/p/70959-4026927",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "transit_mixer_8_10m3",
+    "field": "drum_tilt_angle_11yd_8.41m3",
+    "value": 12.0,
+    "unit": "deg",
+    "basis": "sourced",
+    "source": {
+      "title": "McNeilus Standard Mixer spec sheet [pre-2018]",
+      "url": "https://casainglesa.co/wp-content/uploads/2022/10/Standard-Mixer_Ficha.pdf",
+      "accessed": "2026-12-18",
+      "year": 2017
+    },
+    "note": "[pre-2018] 11 cu yd = 8.41 m3 row"
+  },
+  {
+    "type": "transit_mixer_8_10m3",
+    "field": "chute_main_length",
+    "value": 1524,
+    "unit": "mm",
+    "basis": "derived",
+    "source": {
+      "title": "McNeilus Standard Mixer spec sheet [pre-2018]",
+      "url": "https://casainglesa.co/wp-content/uploads/2022/10/Standard-Mixer_Ficha.pdf",
+      "accessed": "2026-12-18",
+      "year": 2017
+    },
+    "note": "5 ft x 304.8 = 1524 mm"
+  },
+  {
+    "type": "transit_mixer_8_10m3",
+    "field": "chute_total_sections_length",
+    "value": 4724,
+    "unit": "mm",
+    "basis": "derived",
+    "source": {
+      "title": "McNeilus Standard Mixer spec sheet [pre-2018]",
+      "url": "https://casainglesa.co/wp-content/uploads/2022/10/Standard-Mixer_Ficha.pdf",
+      "accessed": "2026-12-18",
+      "year": 2017
+    },
+    "note": "1524 + 762 (30in) + 1219.2 + 1219.2 (4ft x2) = 4724.4 mm section length, not horizontal reach"
+  },
+  {
+    "type": "transit_mixer_8_10m3",
+    "field": "chute_swing",
+    "value": 180,
+    "unit": "deg",
+    "basis": "sourced",
+    "source": {
+      "title": "Behin Control truck mixer (secondary; search-result text, page open rate-limited)",
+      "url": "https://behincontrol.com/en/page/truck",
+      "accessed": "2026-12-18",
+      "year": null
+    },
+    "note": "Secondary snippet; primary drum sheets opened do not publish swing"
+  },
+  {
+    "type": "transit_mixer_8_10m3",
+    "field": "discharge_rate_up_to",
+    "value": 2.5,
+    "unit": "m3/min",
+    "basis": "sourced",
+    "source": {
+      "title": "Behin Control truck mixer (secondary; search-result text, page open rate-limited)",
+      "url": "https://behincontrol.com/en/page/truck",
+      "accessed": "2026-12-18",
+      "year": null
+    },
+    "note": "Secondary snippet; not published on Liebherr/McNeilus sheets opened"
+  },
+  {
+    "type": "transit_mixer_8_10m3",
+    "field": "length_complete_8m3",
+    "value": 8380,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Canmax Hino-chassis 8 m3 mixer listing (secondary; search-result text, page open rate-limited)",
+      "url": "https://canmaxcn.en.made-in-china.com/product/ubkEvOoGCYHc/China-Durable-Hino-Chassis-Concrete-Mixer-Truck-for-Heavy-Duty-Use.html",
+      "accessed": "2026-12-18",
+      "year": null
+    },
+    "note": "Secondary listing snippet"
+  },
+  {
+    "type": "transit_mixer_8_10m3",
+    "field": "width_complete_8m3",
+    "value": 2500,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Canmax Hino-chassis 8 m3 mixer listing (secondary; search-result text, page open rate-limited)",
+      "url": "https://canmaxcn.en.made-in-china.com/product/ubkEvOoGCYHc/China-Durable-Hino-Chassis-Concrete-Mixer-Truck-for-Heavy-Duty-Use.html",
+      "accessed": "2026-12-18",
+      "year": null
+    },
+    "note": "Secondary listing snippet"
+  },
+  {
+    "type": "transit_mixer_8_10m3",
+    "field": "height_complete_8m3",
+    "value": 3740,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Canmax Hino-chassis 8 m3 mixer listing (secondary; search-result text, page open rate-limited)",
+      "url": "https://canmaxcn.en.made-in-china.com/product/ubkEvOoGCYHc/China-Durable-Hino-Chassis-Concrete-Mixer-Truck-for-Heavy-Duty-Use.html",
+      "accessed": "2026-12-18",
+      "year": null
+    },
+    "note": "Secondary listing snippet"
+  },
+  {
+    "type": "transit_mixer_8_10m3",
+    "field": "wheelbase_complete_8m3",
+    "value": 4710,
+    "unit": "mm",
+    "basis": "derived",
+    "source": {
+      "title": "Canmax Hino-chassis 8 m3 mixer listing (secondary; search-result text, page open rate-limited)",
+      "url": "https://canmaxcn.en.made-in-china.com/product/ubkEvOoGCYHc/China-Durable-Hino-Chassis-Concrete-Mixer-Truck-for-Heavy-Duty-Use.html",
+      "accessed": "2026-12-18",
+      "year": null
+    },
+    "note": "3300+1410=4710 mm"
+  },
+  {
+    "type": "transit_mixer_8_10m3",
+    "field": "axle_layout",
+    "value": "6x4",
+    "unit": "layout",
+    "basis": "sourced",
+    "source": {
+      "title": "Canmax Hino-chassis 8 m3 mixer listing (secondary; search-result text, page open rate-limited)",
+      "url": "https://canmaxcn.en.made-in-china.com/product/ubkEvOoGCYHc/China-Durable-Hino-Chassis-Concrete-Mixer-Truck-for-Heavy-Duty-Use.html",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "transit_mixer_8_10m3",
+    "field": "turning_radius",
+    "value": null,
+    "unit": "mm",
+    "basis": "not-published",
+    "source": null,
+    "note": "Not in sources opened/snippet; do not infer from wheelbase"
+  },
+  {
+    "type": "transit_mixer_8_10m3",
+    "field": "typical_range",
+    "value": "Nominal 8-10 m3; complete truck approx L 8.4-9.4m, W 2.50-2.55m, H 3.74-4.00m",
+    "unit": "m",
+    "basis": "judgement",
+    "source": null,
+    "note": "Judgement from secondary listings; chassis-dependent"
+  },
+  {
+    "type": "road_width_limits",
+    "field": "canada_us_eu",
+    "value": "Canada 2.60 m excl mirrors/lamps; US 102 in = 2.591 m; EU 2.55 m",
+    "unit": "m",
+    "basis": "sourced",
+    "source": {
+      "title": "Truck width limits comparison Canada/US/EU (secondary; search-result text)",
+      "url": "https://cargonary.com/en/truck-weights-dimensions-around-the-world/",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "reach_stacker",
+    "field": "width_legacy_vs_rep",
+    "value": -26.0,
+    "unit": "%",
+    "basis": "derived",
+    "source": null,
+    "note": "(legacy-representative)/representative*100; see part-a1.md for maths"
+  },
+  {
+    "type": "reach_stacker",
+    "field": "wheelbase_legacy_vs_rep",
+    "value": -22.6,
+    "unit": "%",
+    "basis": "derived",
+    "source": null,
+    "note": "(legacy-representative)/representative*100; see part-a1.md for maths"
+  },
+  {
+    "type": "reach_stacker",
+    "field": "speed_legacy_vs_laden",
+    "value": 13.4,
+    "unit": "%",
+    "basis": "derived",
+    "source": null,
+    "note": "(legacy-representative)/representative*100; see part-a1.md for maths"
+  },
+  {
+    "type": "telehandler_3_4t",
+    "field": "speed_legacy_vs_rep",
+    "value": 17.1,
+    "unit": "%",
+    "basis": "derived",
+    "source": null,
+    "note": "(legacy-representative)/representative*100; see part-a1.md for maths"
+  },
+  {
+    "type": "yard_flatbed_medium_duty",
+    "field": "length_legacy_vs_rep",
+    "value": -13.3,
+    "unit": "%",
+    "basis": "derived",
+    "source": null,
+    "note": "(legacy-representative)/representative*100; see part-a1.md for maths"
+  },
+  {
+    "type": "yard_flatbed_medium_duty",
+    "field": "height_legacy_vs_rep",
+    "value": 17.2,
+    "unit": "%",
+    "basis": "derived",
+    "source": null,
+    "note": "(legacy-representative)/representative*100; see part-a1.md for maths"
+  },
+  {
+    "type": "yard_flatbed_medium_duty",
+    "field": "wheelbase_legacy_vs_rep",
+    "value": -15.8,
+    "unit": "%",
+    "basis": "derived",
+    "source": null,
+    "note": "(legacy-representative)/representative*100; see part-a1.md for maths"
+  },
+  {
+    "type": "tender_airport_crash",
+    "field": "wheelbase_legacy_vs_rep",
+    "value": 16.7,
+    "unit": "%",
+    "basis": "derived",
+    "source": null,
+    "note": "(legacy-representative)/representative*100; see part-a1.md for maths"
+  },
+  {
+    "type": "runway_broom",
+    "field": "width_legacy_vs_chassis",
+    "value": 52.0,
+    "unit": "%",
+    "basis": "derived",
+    "source": null,
+    "note": "(legacy-representative)/representative*100; see part-a1.md for maths"
+  },
+  {
+    "type": "runway_broom",
+    "field": "width_legacy_vs_max_working",
+    "value": -34.5,
+    "unit": "%",
+    "basis": "derived",
+    "source": null,
+    "note": "(legacy-representative)/representative*100; see part-a1.md for maths"
+  },
+  {
+    "type": "excavator_20_25t_tracked",
+    "field": "tail_swing_radius",
+    "value": "2830-2846",
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Toromont Cat 320",
+      "url": "https://www.toromontcat.com/new-attachments/medium-excavators/126532-320",
+      "accessed": "2026-12-18",
+      "year": 2026
+    }
+  },
+  {
+    "type": "excavator_20_25t_tracked",
+    "field": "width_over_tracks",
+    "value": "2980-2990",
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "JCB 220X Tracked Excavator spec PDF",
+      "url": "https://www.scot-jcb.com/media/o1znkioa/en-gb-220x-tracked-excavator-e-spec-lr.pdf",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "excavator_20_25t_tracked",
+    "field": "transport_length",
+    "value": "9530-9624",
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Toromont Cat 320",
+      "url": "https://www.toromontcat.com/new-attachments/medium-excavators/126532-320",
+      "accessed": "2026-12-18",
+      "year": 2026
+    }
+  },
+  {
+    "type": "excavator_20_25t_tracked",
+    "field": "transport_height",
+    "value": "2960-3200",
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "JCB 220X Tracked Excavator spec PDF",
+      "url": "https://www.scot-jcb.com/media/o1znkioa/en-gb-220x-tracked-excavator-e-spec-lr.pdf",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "excavator_20_25t_tracked",
+    "field": "bucket_widths",
+    "value": "600-1500",
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "JCB 220X Tracked Excavator spec PDF",
+      "url": "https://www.scot-jcb.com/media/o1znkioa/en-gb-220x-tracked-excavator-e-spec-lr.pdf",
+      "accessed": "2026-12-18",
+      "year": null
+    }
+  },
+  {
+    "type": "excavator_20_25t_tracked",
+    "field": "max_dig_depth",
+    "value": "6096-6720",
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Toromont Cat 320",
+      "url": "https://www.toromontcat.com/new-attachments/medium-excavators/126532-320",
+      "accessed": "2026-12-18",
+      "year": 2026
+    }
+  },
+  {
+    "type": "excavator_20_25t_tracked",
+    "field": "cycle_time",
+    "value": null,
+    "unit": "s",
+    "basis": "not-published",
+    "source": null,
+    "note": "Not in Cat/JCB spec sheets checked; only qualitative faster-cycle claim"
+  },
+  {
+    "type": "excavator_20_25t_tracked",
+    "field": "tail_swing_diameter",
+    "value": 5660,
+    "unit": "mm",
+    "basis": "derived",
+    "source": {
+      "title": "Toromont Cat 320",
+      "url": "https://www.toromontcat.com/new-attachments/medium-excavators/126532-320",
+      "accessed": "2026-12-18",
+      "year": 2026
+    },
+    "note": "2 x 2830"
+  },
+  {
+    "type": "tower_crane_flat_top_50_60m",
+    "field": "jib_length_max",
+    "value": 60,
+    "unit": "m",
+    "basis": "sourced",
+    "source": {
+      "title": "Cranepedia Potain MCT 178",
+      "url": "https://cranepedia.com/spec/tower-crane/hammerhead/potain-mct178/",
+      "accessed": "2026-12-18",
+      "year": 2025
+    }
+  },
+  {
+    "type": "tower_crane_flat_top_50_60m",
+    "field": "freestanding_hook_height",
+    "value": "43.1-67.6",
+    "unit": "m",
+    "basis": "sourced",
+    "source": {
+      "title": "Cranepedia Potain MCT 178",
+      "url": "https://cranepedia.com/spec/tower-crane/hammerhead/potain-mct178/",
+      "accessed": "2026-12-18",
+      "year": 2025
+    }
+  },
+  {
+    "type": "tower_crane_flat_top_50_60m",
+    "field": "hoist_speed_max",
+    "value": 121,
+    "unit": "m/min",
+    "basis": "sourced",
+    "source": {
+      "title": "Cranepedia Potain MCT 178",
+      "url": "https://cranepedia.com/spec/tower-crane/hammerhead/potain-mct178/",
+      "accessed": "2026-12-18",
+      "year": 2025
+    },
+    "note": "Load condition not stated"
+  },
+  {
+    "type": "tower_crane_flat_top_50_60m",
+    "field": "slew_speed_max",
+    "value": 0.8,
+    "unit": "rpm",
+    "basis": "sourced",
+    "source": {
+      "title": "Cranepedia Potain MCT 178",
+      "url": "https://cranepedia.com/spec/tower-crane/hammerhead/potain-mct178/",
+      "accessed": "2026-12-18",
+      "year": 2025
+    }
+  },
+  {
+    "type": "tower_crane_flat_top_50_60m",
+    "field": "trolley_speed_max",
+    "value": 79,
+    "unit": "m/min",
+    "basis": "sourced",
+    "source": {
+      "title": "Cranepedia Potain MCT 178",
+      "url": "https://cranepedia.com/spec/tower-crane/hammerhead/potain-mct178/",
+      "accessed": "2026-12-18",
+      "year": 2025
+    }
+  },
+  {
+    "type": "tower_crane_flat_top_50_60m",
+    "field": "base_foundation_dimensions",
+    "value": null,
+    "unit": "m",
+    "basis": "not-published",
+    "source": null,
+    "note": "Not on public representative page; site-engineered"
+  },
+  {
+    "type": "tower_crane_flat_top_50_60m",
+    "field": "ballast",
+    "value": null,
+    "unit": "t",
+    "basis": "not-published",
+    "source": null,
+    "note": "Not on public representative page"
+  },
+  {
+    "type": "ladle_gantry_foundry_crane",
+    "field": "hoist_speed",
+    "value": "0.5-10",
+    "unit": "m/min",
+    "basis": "sourced",
+    "source": {
+      "title": "Weihua Metallurgical Double Girder Overhead Crane",
+      "url": "https://www.globalweihua.com/products/overhead-crane/metallurgical-double-girder-overhead-crane-for-molten-metal-lifting-in-foundry/",
+      "accessed": "2026-12-18",
+      "year": 2025
+    }
+  },
+  {
+    "type": "ladle_gantry_foundry_crane",
+    "field": "trolley_travel_speed",
+    "value": "5-30",
+    "unit": "m/min",
+    "basis": "sourced",
+    "source": {
+      "title": "Weihua Metallurgical Double Girder Overhead Crane",
+      "url": "https://www.globalweihua.com/products/overhead-crane/metallurgical-double-girder-overhead-crane-for-molten-metal-lifting-in-foundry/",
+      "accessed": "2026-12-18",
+      "year": 2025
+    }
+  },
+  {
+    "type": "ladle_gantry_foundry_crane",
+    "field": "crane_travel_speed",
+    "value": "10-45",
+    "unit": "m/min",
+    "basis": "sourced",
+    "source": {
+      "title": "Weihua Metallurgical Double Girder Overhead Crane",
+      "url": "https://www.globalweihua.com/products/overhead-crane/metallurgical-double-girder-overhead-crane-for-molten-metal-lifting-in-foundry/",
+      "accessed": "2026-12-18",
+      "year": 2025
+    }
+  },
+  {
+    "type": "ladle_gantry_foundry_crane",
+    "field": "power_loss_behaviour",
+    "value": "power-failure protection + emergency braking",
+    "unit": "text",
+    "basis": "sourced",
+    "source": {
+      "title": "Weihua Metallurgical Double Girder Overhead Crane",
+      "url": "https://www.globalweihua.com/products/overhead-crane/metallurgical-double-girder-overhead-crane-for-molten-metal-lifting-in-foundry/",
+      "accessed": "2026-12-18",
+      "year": 2025
+    }
+  },
+  {
+    "type": "ladle_gantry_foundry_crane",
+    "field": "fail_safe_brake_construction",
+    "value": null,
+    "unit": "text",
+    "basis": "not-published",
+    "source": null,
+    "note": "Not stated on representative page"
+  },
+  {
+    "type": "ladle_gantry_foundry_crane",
+    "field": "liquid_steel_density_assumed",
+    "value": 7000,
+    "unit": "kg/m3",
+    "basis": "judgement",
+    "source": null,
+    "note": "Rounded assumption for derivation"
+  },
+  {
+    "type": "ladle_gantry_foundry_crane",
+    "field": "ladle_metal_mass_8m3",
+    "value": 56,
+    "unit": "t",
+    "basis": "derived",
+    "source": null,
+    "note": "8 x 7000 / 1000"
+  },
+  {
+    "type": "ladle_gantry_foundry_crane",
+    "field": "ladle_internal_diameter_if_depth_equals_diameter",
+    "value": 2.17,
+    "unit": "m",
+    "basis": "derived",
+    "source": null,
+    "note": "(4x8/pi)^(1/3)"
+  },
+  {
+    "type": "portable_light_tower",
+    "field": "mast_raised",
+    "value": 7,
+    "unit": "m",
+    "basis": "sourced",
+    "source": {
+      "title": "Ron's Equipment 2026 Wacker Neuson LTT6",
+      "url": "https://www.ronsauto.ca/new-models/2026-wacker-neuson-ltt6-29414582b",
+      "accessed": "2026-12-18",
+      "year": 2026
+    }
+  },
+  {
+    "type": "portable_light_tower",
+    "field": "lowered_overall_height",
+    "value": 2548,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Ron's Equipment 2026 Wacker Neuson LTT6",
+      "url": "https://www.ronsauto.ca/new-models/2026-wacker-neuson-ltt6-29414582b",
+      "accessed": "2026-12-18",
+      "year": 2026
+    }
+  },
+  {
+    "type": "portable_light_tower",
+    "field": "footprint_transport",
+    "value": "2563x1207",
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Ron's Equipment 2026 Wacker Neuson LTT6",
+      "url": "https://www.ronsauto.ca/new-models/2026-wacker-neuson-ltt6-29414582b",
+      "accessed": "2026-12-18",
+      "year": 2026
+    }
+  },
+  {
+    "type": "portable_light_tower",
+    "field": "head_count",
+    "value": 4,
+    "unit": "count",
+    "basis": "sourced",
+    "source": {
+      "title": "Ron's Equipment 2026 Wacker Neuson LTT6",
+      "url": "https://www.ronsauto.ca/new-models/2026-wacker-neuson-ltt6-29414582b",
+      "accessed": "2026-12-18",
+      "year": 2026
+    }
+  },
+  {
+    "type": "portable_light_tower",
+    "field": "lumens_total",
+    "value": 192000,
+    "unit": "lm",
+    "basis": "sourced",
+    "source": {
+      "title": "Ron's Equipment 2026 Wacker Neuson LTT6",
+      "url": "https://www.ronsauto.ca/new-models/2026-wacker-neuson-ltt6-29414582b",
+      "accessed": "2026-12-18",
+      "year": 2026
+    }
+  },
+  {
+    "type": "portable_light_tower",
+    "field": "lumens_per_head",
+    "value": 48000,
+    "unit": "lm",
+    "basis": "derived",
+    "source": {
+      "title": "Ron's Equipment 2026 Wacker Neuson LTT6",
+      "url": "https://www.ronsauto.ca/new-models/2026-wacker-neuson-ltt6-29414582b",
+      "accessed": "2026-12-18",
+      "year": 2026
+    },
+    "note": "192000/4"
+  },
+  {
+    "type": "portable_light_tower",
+    "field": "runtime_diesel_lights_only",
+    "value": 173.4,
+    "unit": "h",
+    "basis": "sourced",
+    "source": {
+      "title": "Ron's Equipment 2026 Wacker Neuson LTT6",
+      "url": "https://www.ronsauto.ca/new-models/2026-wacker-neuson-ltt6-29414582b",
+      "accessed": "2026-12-18",
+      "year": 2026
+    }
+  },
+  {
+    "type": "portable_light_tower",
+    "field": "runtime_battery",
+    "value": null,
+    "unit": "h",
+    "basis": "not-published",
+    "source": null,
+    "note": "Diesel representative"
+  },
+  {
+    "type": "portable_light_tower",
+    "field": "towable",
+    "value": true,
+    "unit": "bool",
+    "basis": "judgement",
+    "source": {
+      "title": "Ron's Equipment 2026 Wacker Neuson LTT6",
+      "url": "https://www.ronsauto.ca/new-models/2026-wacker-neuson-ltt6-29414582b",
+      "accessed": "2026-12-18",
+      "year": 2026
+    },
+    "note": "Foldable tongue/fork pockets sourced"
+  },
+  {
+    "type": "manual_wheelchair_and_user",
+    "field": "occupied_width_mean",
+    "value": 638,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "UK DfT Inclusive Mobility",
+      "url": "https://assets.publishing.service.gov.uk/media/68ef5ff482670806f9d5e0a6/inclusive-mobility-a-guide-to-best-practice-on-access-to-pedestrian-and-transport-infrastructure-large-print.pdf",
+      "accessed": "2026-12-18",
+      "year": 2021
+    }
+  },
+  {
+    "type": "manual_wheelchair_and_user",
+    "field": "occupied_length_mean",
+    "value": 1033,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "UK DfT Inclusive Mobility",
+      "url": "https://assets.publishing.service.gov.uk/media/68ef5ff482670806f9d5e0a6/inclusive-mobility-a-guide-to-best-practice-on-access-to-pedestrian-and-transport-infrastructure-large-print.pdf",
+      "accessed": "2026-12-18",
+      "year": 2021
+    }
+  },
+  {
+    "type": "manual_wheelchair_and_user",
+    "field": "occupied_width_95th",
+    "value": 702,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "UK DfT Inclusive Mobility",
+      "url": "https://assets.publishing.service.gov.uk/media/68ef5ff482670806f9d5e0a6/inclusive-mobility-a-guide-to-best-practice-on-access-to-pedestrian-and-transport-infrastructure-large-print.pdf",
+      "accessed": "2026-12-18",
+      "year": 2021
+    }
+  },
+  {
+    "type": "manual_wheelchair_and_user",
+    "field": "occupied_length_95th",
+    "value": 1183,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "UK DfT Inclusive Mobility",
+      "url": "https://assets.publishing.service.gov.uk/media/68ef5ff482670806f9d5e0a6/inclusive-mobility-a-guide-to-best-practice-on-access-to-pedestrian-and-transport-infrastructure-large-print.pdf",
+      "accessed": "2026-12-18",
+      "year": 2021
+    }
+  },
+  {
+    "type": "manual_wheelchair_and_user",
+    "field": "eye_height_5th_95th",
+    "value": "960-1250",
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "UK DfT Inclusive Mobility",
+      "url": "https://assets.publishing.service.gov.uk/media/68ef5ff482670806f9d5e0a6/inclusive-mobility-a-guide-to-best-practice-on-access-to-pedestrian-and-transport-infrastructure-large-print.pdf",
+      "accessed": "2026-12-18",
+      "year": 2021
+    }
+  },
+  {
+    "type": "manual_wheelchair_and_user",
+    "field": "iso7193_dimensions",
+    "value": null,
+    "unit": "mm",
+    "basis": "not-published",
+    "source": {
+      "title": "ISO 7193:1985 [pre-2018]",
+      "url": "https://www.iso.org/standard/13810.html",
+      "accessed": "2026-12-18",
+      "year": 1985
+    },
+    "note": "Withdrawn/paywalled; abstract has no dimensions"
+  },
+  {
+    "type": "manual_wheelchair_and_user",
+    "field": "propulsion_clearance_each_side",
+    "value": "50 min, 100 preferred",
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "UK DfT Inclusive Mobility",
+      "url": "https://assets.publishing.service.gov.uk/media/68ef5ff482670806f9d5e0a6/inclusive-mobility-a-guide-to-best-practice-on-access-to-pedestrian-and-transport-infrastructure-large-print.pdf",
+      "accessed": "2026-12-18",
+      "year": 2021
+    },
+    "note": "UK guidance citing ISO 7193"
+  },
+  {
+    "type": "manual_wheelchair_and_user",
+    "field": "ada_turning_diameter",
+    "value": 1525,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "US Access Board ADA Chapter 3 [pre-2018]",
+      "url": "https://www.access-board.gov/ada/chapter/ch03/",
+      "accessed": "2026-12-18",
+      "year": 2010
+    }
+  },
+  {
+    "type": "manual_wheelchair_and_user",
+    "field": "ada_door_clear_width",
+    "value": 815,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "US Access Board ADA Chapter 4 [pre-2018]",
+      "url": "https://www.access-board.gov/ada/chapter/ch04/",
+      "accessed": "2026-12-18",
+      "year": 2010
+    }
+  },
+  {
+    "type": "manual_wheelchair_and_user",
+    "field": "ada_door_front_pull_manoeuvre",
+    "value": "1525 deep + 455 beyond latch",
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "US Access Board ADA Chapter 4 [pre-2018]",
+      "url": "https://www.access-board.gov/ada/chapter/ch04/",
+      "accessed": "2026-12-18",
+      "year": 2010
+    }
+  },
+  {
+    "type": "manual_wheelchair_and_user",
+    "field": "ada_ramp_max_slope",
+    "value": "1:12",
+    "unit": "ratio",
+    "basis": "sourced",
+    "source": {
+      "title": "US Access Board ADA Chapter 4 [pre-2018]",
+      "url": "https://www.access-board.gov/ada/chapter/ch04/",
+      "accessed": "2026-12-18",
+      "year": 2010
+    }
+  },
+  {
+    "type": "manual_wheelchair_and_user",
+    "field": "ada_ramp_landing_min",
+    "value": 1525,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "US Access Board ADA Chapter 4 [pre-2018]",
+      "url": "https://www.access-board.gov/ada/chapter/ch04/",
+      "accessed": "2026-12-18",
+      "year": 2010
+    }
+  },
+  {
+    "type": "manual_wheelchair_and_user",
+    "field": "ada_threshold_max",
+    "value": 13,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "US Access Board ADA Chapter 4 [pre-2018]",
+      "url": "https://www.access-board.gov/ada/chapter/ch04/",
+      "accessed": "2026-12-18",
+      "year": 2010
+    }
+  },
+  {
+    "type": "manual_wheelchair_and_user",
+    "field": "ada_reach_unobstructed",
+    "value": "380-1220",
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "US Access Board ADA Chapter 3 [pre-2018]",
+      "url": "https://www.access-board.gov/ada/chapter/ch03/",
+      "accessed": "2026-12-18",
+      "year": 2010
+    }
+  },
+  {
+    "type": "manual_wheelchair_and_user",
+    "field": "csa_door_clear_width",
+    "value": 850,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Perth County JAAC audit citing CSA B651",
+      "url": "https://perthcounty.civicweb.net/document/64657/Perth%20County%20Joint%20Accessibility%20Advisory%20Commi.pdf?handle=8D48DCCBD59445F6943494C2EEC66F2E",
+      "accessed": "2026-12-18",
+      "year": 2026
+    }
+  },
+  {
+    "type": "manual_wheelchair_and_user",
+    "field": "csa_threshold_max",
+    "value": 13,
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Perth County JAAC audit citing CSA B651",
+      "url": "https://perthcounty.civicweb.net/document/64657/Perth%20County%20Joint%20Accessibility%20Advisory%20Commi.pdf?handle=8D48DCCBD59445F6943494C2EEC66F2E",
+      "accessed": "2026-12-18",
+      "year": 2026
+    },
+    "note": "Bevel >6mm at <=1:2"
+  },
+  {
+    "type": "manual_wheelchair_and_user",
+    "field": "ontario_ramp_max_slope",
+    "value": "1:12",
+    "unit": "ratio",
+    "basis": "sourced",
+    "source": {
+      "title": "Ontario Building Code 2024 Section 3.8 reproduction",
+      "url": "https://buildaid.co/obc-section/3-8/",
+      "accessed": "2026-12-18",
+      "year": 2024
+    }
+  },
+  {
+    "type": "manual_wheelchair_and_user",
+    "field": "ontario_ramp_landing",
+    "value": "1700x1700 top/bottom; >=1700 every <=9m",
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Ontario Building Code 2024 Section 3.8 reproduction",
+      "url": "https://buildaid.co/obc-section/3-8/",
+      "accessed": "2026-12-18",
+      "year": 2024
+    }
+  },
+  {
+    "type": "manual_wheelchair_and_user",
+    "field": "ontario_controls_height",
+    "value": "900-1100",
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "Ontario Building Code 2024 Section 3.8 reproduction",
+      "url": "https://buildaid.co/obc-section/3-8/",
+      "accessed": "2026-12-18",
+      "year": 2024
+    }
+  },
+  {
+    "type": "manual_wheelchair_and_user",
+    "field": "osha_general_industry_max_ramp_slope",
+    "value": null,
+    "unit": "ratio",
+    "basis": "not-published",
+    "source": {
+      "title": "OSHA interpretation 2005-07-06 [pre-2018]",
+      "url": "https://www.osha.gov/laws-regs/standardinterpretations/2005-07-06",
+      "accessed": "2026-12-18",
+      "year": 2005
+    },
+    "note": "2005 interpretation: no maximum-slope provision"
+  },
+  {
+    "type": "manual_wheelchair_and_user",
+    "field": "game_length_vs_95th_pct",
+    "value": -13.4,
+    "unit": "%",
+    "basis": "derived",
+    "source": {
+      "title": "UK DfT Inclusive Mobility",
+      "url": "https://assets.publishing.service.gov.uk/media/68ef5ff482670806f9d5e0a6/inclusive-mobility-a-guide-to-best-practice-on-access-to-pedestrian-and-transport-infrastructure-large-print.pdf",
+      "accessed": "2026-12-18",
+      "year": 2021
+    },
+    "note": "(1025-1183)/1183x100; >10% flag"
+  },
+  {
+    "type": "manual_wheelchair_and_user",
+    "field": "game_vs_ada_clear_floor_pct",
+    "value": "-10.5 width, -16.0 length",
+    "unit": "%",
+    "basis": "derived",
+    "source": {
+      "title": "US Access Board ADA Chapter 3 [pre-2018]",
+      "url": "https://www.access-board.gov/ada/chapter/ch03/",
+      "accessed": "2026-12-18",
+      "year": 2010
+    },
+    "note": "680/760, 1025/1220; >10% flags"
+  },
+  {
+    "type": "manual_wheelchair_and_user",
+    "field": "threshold_15mm_over_limit_pct",
+    "value": 15.4,
+    "unit": "%",
+    "basis": "derived",
+    "source": {
+      "title": "US Access Board ADA Chapter 4 [pre-2018]",
+      "url": "https://www.access-board.gov/ada/chapter/ch04/",
+      "accessed": "2026-12-18",
+      "year": 2010
+    },
+    "note": "(15-13)/13x100"
+  },
+  {
+    "type": "walking_adult",
+    "field": "stature_women_5_50_95",
+    "value": "1525/1626/1740",
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "ANSUR II Data Explorer, 2012 survey [pre-2018]",
+      "url": "https://ergoassessment.cam/ansur-2-data-explorer/",
+      "accessed": "2026-12-18",
+      "year": 2012
+    }
+  },
+  {
+    "type": "walking_adult",
+    "field": "stature_men_5_50_95",
+    "value": "1648/1755/1870",
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "ANSUR II Data Explorer, 2012 survey [pre-2018]",
+      "url": "https://ergoassessment.cam/ansur-2-data-explorer/",
+      "accessed": "2026-12-18",
+      "year": 2012
+    }
+  },
+  {
+    "type": "walking_adult",
+    "field": "bideltoid_women_5_50_95",
+    "value": "406/450/499",
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "ANSUR II Data Explorer, 2012 survey [pre-2018]",
+      "url": "https://ergoassessment.cam/ansur-2-data-explorer/",
+      "accessed": "2026-12-18",
+      "year": 2012
+    }
+  },
+  {
+    "type": "walking_adult",
+    "field": "bideltoid_men_5_50_95",
+    "value": "459/509/567",
+    "unit": "mm",
+    "basis": "sourced",
+    "source": {
+      "title": "ANSUR II Data Explorer, 2012 survey [pre-2018]",
+      "url": "https://ergoassessment.cam/ansur-2-data-explorer/",
+      "accessed": "2026-12-18",
+      "year": 2012
+    }
+  },
+  {
+    "type": "walking_adult",
+    "field": "box_width_vs_men95_pct",
+    "value": -11.8,
+    "unit": "%",
+    "basis": "derived",
+    "source": {
+      "title": "ANSUR II Data Explorer, 2012 survey [pre-2018]",
+      "url": "https://ergoassessment.cam/ansur-2-data-explorer/",
+      "accessed": "2026-12-18",
+      "year": 2012
+    },
+    "note": "(500-567)/567x100; >10% flag"
+  },
+  {
+    "type": "walking_adult",
+    "field": "box_width_vs_women_median_pct",
+    "value": 11.1,
+    "unit": "%",
+    "basis": "derived",
+    "source": {
+      "title": "ANSUR II Data Explorer, 2012 survey [pre-2018]",
+      "url": "https://ergoassessment.cam/ansur-2-data-explorer/",
+      "accessed": "2026-12-18",
+      "year": 2012
+    },
+    "note": "(500-450)/450x100; >10% flag"
+  },
+  {
+    "type": "walking_adult",
+    "field": "box_height_vs_women_median_pct",
+    "value": 10.7,
+    "unit": "%",
+    "basis": "derived",
+    "source": {
+      "title": "ANSUR II Data Explorer, 2012 survey [pre-2018]",
+      "url": "https://ergoassessment.cam/ansur-2-data-explorer/",
+      "accessed": "2026-12-18",
+      "year": 2012
+    },
+    "note": "(1800-1626)/1626x100; >10% flag"
+  }
+]

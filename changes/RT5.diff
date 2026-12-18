@@ -1,0 +1,241 @@
+--- a/mech/trap-worker.ts
++++ b/mech/trap-worker.ts
+@@ -2,37 +2,58 @@
+ import type { Pose } from "../spine/contract";
+ import { proveTrap, type TrapResult } from "./trap";
+ 
+-interface Job { vehicle: Vehicle; pose: Pose; obstacles: readonly PathObstacle[] }
++interface Job { crew?: string; vehicle: Vehicle; pose: Pose; obstacles: readonly PathObstacle[] }
+ type Request = Job & { serial: number };
+ type Reply = { serial: number; result: TrapResult };
+ export type TrapDispatch = (job: Job, done: (result: TrapResult) => void) => void;
+ 
+-/** The host creates one dedicated worker. A result can only be consumed by its own request. */
+-export function workerDispatch(worker: Pick<Worker, "postMessage" | "addEventListener">): TrapDispatch {
++const MAX_PENDING = 8; // one wave of the largest supported match roster
++const DEADLINE_MS = 30_000;
++export type OwnedTrapDispatch = TrapDispatch & { close(): void };
++
++/** A dedicated worker has a bounded outstanding window and an explicit owner. */
++type WorkerPort = Pick<Worker, "postMessage" | "addEventListener" | "removeEventListener"> & Partial<Pick<Worker, "terminate">>;
++export function workerDispatch(worker: WorkerPort): OwnedTrapDispatch {
+   let serial = 0;
+-  const waiting = new Map<number, (result: TrapResult) => void>();
+-  worker.addEventListener("message", ({ data }: MessageEvent<Reply>) => {
+-    const done = waiting.get(data.serial);
+-    waiting.delete(data.serial);
+-    done?.(data.result);
+-  });
+-  let failed = false;
++  let closed = false;
++  const waiting = new Map<number, { crew?:string; done: (result: TrapResult) => void; timer: ReturnType<typeof setTimeout> }>();
+   const unavailable = (): TrapResult => ({ status: "not-proven", reason: "worker-unavailable", radiusMm: 3000,
+     visited: 0, blocked: 0, refined: 0, work: 0 });
+-  const fail = () => {
+-    failed = true;
+-    for (const done of waiting.values()) done(unavailable());
++  const finish = (serial: number, result: TrapResult) => {
++    const pending = waiting.get(serial);
++    if (!pending) return;
++    waiting.delete(serial);
++    clearTimeout(pending.timer);
++    pending.done(result);
++  };
++  const receive = ({ data }: MessageEvent<Reply>) => {
++    if (data && typeof data.serial === "number" && data.result) finish(data.serial, data.result);
++  };
++  const close = () => {
++    if (closed) return;
++    closed = true;
++    worker.removeEventListener("message", receive);
++    worker.removeEventListener("error", close);
++    worker.removeEventListener("messageerror", close);
++    // Remain closed on timeout: the unknown worker queue cannot be reused just
++    // because the host stopped waiting for it.
++    const abandoned = [...waiting.values()];
+     waiting.clear();
++    for (const request of abandoned) clearTimeout(request.timer);
++    worker.terminate?.();
++    for (const request of abandoned) request.done(unavailable());
+   };
+-  worker.addEventListener("error", fail);
+-  worker.addEventListener("messageerror", fail);
+-  return (job, done) => {
+-    if (failed) return done(unavailable());
++  worker.addEventListener("message", receive);
++  worker.addEventListener("error", close);
++  worker.addEventListener("messageerror", close);
++  const submit: TrapDispatch = (job, done) => {
++    if (closed || waiting.size >= MAX_PENDING || (job.crew!==undefined && [...waiting.values()].some(slot=>slot.crew===job.crew))) return done(unavailable());
+     const id = ++serial;
+-    waiting.set(id, done);
++    waiting.set(id, { crew:job.crew, done, timer: setTimeout(close, DEADLINE_MS) });
+     try { worker.postMessage({ ...job, serial: id }); }
+-    catch { waiting.delete(id); done(unavailable()); }
++    catch { finish(id, unavailable()); }
+   };
++  return Object.assign(submit, { close });
+ }
+ 
+ export function answerTrap({ serial, vehicle, pose, obstacles }: Request): Reply {
+--- a/mech/boxedin.ts
++++ b/mech/boxedin.ts
+@@ -31,7 +31,7 @@
+   pose: Pose;
+   calls: Call[];
+   proofKey?: string;
+-  pending?: { result?: TrapResult };
++  pending?: Record<string, never>; // identity token; result stays off the checkpoint
+   lastVerdict?: { tick: number; call: Call };
+   scored?: boolean;
+ }
+@@ -49,7 +49,11 @@
+   // sample windows. Reuse only on exact equality of every probe input.
+   const samples=new Map<string,{key:string;value:ReturnType<typeof sampleEscapes>}>();
+   const stateFor = (m: Match): Record<string, Track> => (m.state.boxed ??= Object.create(null));
+-  const reset = (m: Match, c: CrewState) => { delete stateFor(m)[c.id]; c.pinnedSince = null; };
++  // At most one completed receipt per roster member. Supersession discards it,
++  // and callbacks must still belong to the particular pending generation.
++  const reset = (m: Match, c: CrewState) => {
++    inbox.delete(c.id); delete stateFor(m)[c.id]; c.pinnedSince = null;
++  };
+   return {
+     id: "#1 boxed-in",
+     preStep(m) {
+@@ -66,7 +70,7 @@
+           continue;
+         }
+         if(c.carrying && m.tick-t.since>=360)entries.push({tick:m.tick,crew:c.id,stallDrop:c.id,call:{basis:"game-rule",text:"6 s stall · rival within 3 m"}});
+-        const reply=t.pending && (m.replay?m.workerResults.some(r=>r.crew===c.id&&r.tick===m.tick):inbox.has(c.id+":"+t.proofKey));
++        const reply=t.pending && (m.replay?m.workerResults.some(r=>r.crew===c.id&&r.tick===m.tick):inbox.has(c.id));
+         // Assign each stable roster slot a different phase. The HUD never runs a checker.
+         if (m.tick - t.since < TICK_HZ / 2 || !reply && m.tick % PERIOD !== Math.floor(i * PERIOD / m.crews.length)) continue;
+         const v = posedVehicle(c), bodies = read(m, c);
+@@ -86,7 +90,7 @@
+         t.calls = [call];
+         entries.push({ tick: m.tick, crew: c.id, call });
+         if (sample.count > 0) {
+-          c.pinnedSince = null; t.proofKey = undefined; t.pending = undefined; t.scored = false; continue;
++          c.pinnedSince = null; t.proofKey = undefined; t.pending = undefined; t.scored = false; inbox.delete(c.id); continue;
+         }
+         c.pinnedSince ??= m.tick;
+         if (m.tick - c.pinnedSince < 2 * TICK_HZ || t.scored) continue;
+@@ -97,18 +101,19 @@
+         const obs = localProof(c,bodies);
+         const key = JSON.stringify([mover, c.pose, obs]);
+         if (t.proofKey !== key) {
++          inbox.delete(c.id);
+           t.proofKey = key;
+-          t.pending = {};
++          const generation = t.pending = {};
+           if(!m.replay){
+-            if(dispatch)dispatch({vehicle:mover,pose:{...c.pose},obstacles:obs},result=>{
+-              if(stateFor(m)[c.id]===t && t.proofKey===key)inbox.set(c.id+":"+key,result);
++            if(dispatch)dispatch({crew:c.id,vehicle:mover,pose:{...c.pose},obstacles:obs},result=>{
++              if(stateFor(m)[c.id]===t && t.proofKey===key && t.pending===generation)inbox.set(c.id,result);
+             });
+-            else inbox.set(c.id+":"+key,proveTrap(mover,c.pose,obs));
++            else inbox.set(c.id,proveTrap(mover,c.pose,obs));
+           }
+         }
+         if(!t.pending)continue;
+-        const proof=m.replay?m.workerResults.find(r=>r.tick===m.tick&&r.key===key&&r.crew===c.id)?.result:inbox.get(c.id+":"+key);
+-        if(proof&&!m.replay){m.workerResults.push({tick:m.tick,crew:c.id,key,result:proof});inbox.delete(c.id+":"+key)}
++        const proof=m.replay?m.workerResults.find(r=>r.tick===m.tick&&r.key===key&&r.crew===c.id)?.result:inbox.get(c.id);
++        if(proof&&!m.replay){m.workerResults.push({tick:m.tick,crew:c.id,key,result:proof});inbox.delete(c.id)}
+         if (!proof) continue;
+         t.pending = undefined;
+         const verdict: Call = proof.status === "trapped" && proof.radiusMm === 3000 ? {
+--- a/checks/worker-scope.ts
++++ b/checks/worker-scope.ts
+@@ -0,0 +1,64 @@
++import assert from "node:assert/strict";
++import { workerDispatch } from "../mech/trap-worker";
++import { roster } from "../spine/bots";
++import type { TrapResult } from "../mech/trap";
++
++// Fixed, legitimate open-yard jobs on a local test port. No live networking.
++const crews = roster();
++const port = new EventTarget();
++const messages: { serial: number }[] = [];
++const submit = workerDispatch(Object.assign(port, { postMessage: (message: { serial: number }) => messages.push(message) }));
++const controls = crews.map(c => ({ vehicle: c.def, pose: c.pose, obstacles: [] }));
++const outcome: string[] = [];
++const normal: TrapResult = {
++  status: "not-proven", reason: "roomy-escape", radiusMm: 3000,
++  visited: 2, blocked: 0, refined: 0, work: 2,
++};
++const tell = (serial: number) => port.dispatchEvent(new MessageEvent("message", { data: { serial, result: normal } }));
++for (const job of controls) submit(job, result => outcome.push(result.reason));
++assert.equal(messages.length, 8);
++assert.equal(outcome.length, 0);
++tell(messages[0].serial);
++assert.deepEqual(outcome, ["roomy-escape"]);
++submit(controls[0], result => outcome.push(result.reason));
++assert.equal(messages.length, 9, "one taken slot may be reused on the next sample");
++submit(controls[0], result => outcome.push(result.reason));
++assert.equal(messages.length, 9, "the ninth simultaneous normal request is not enqueued");
++assert.deepEqual(outcome, ["roomy-escape", "worker-unavailable"]);
++for (const request of messages.slice(1)) tell(request.serial);
++assert.equal(outcome.filter(reason => reason === "roomy-escape").length, 9);
++submit(controls[0], result => outcome.push(result.reason));
++submit.close();
++assert.equal(outcome.at(-1), "worker-unavailable");
++const before = outcome.length;
++tell(messages.at(-1)!.serial);
++submit.close();
++assert.equal(outcome.length, before, "normal page disposal detaches completion");
++console.log("A normal eight-request cohort drains, admission stays bounded, and page disposal settles pending work once.");
++
++const perCrew=workerDispatch(Object.assign(new EventTarget(),{postMessage:()=>{}}));
++const one={...controls[0],crew:crews[0].id};
++const calls:string[]=[];
++perCrew(one,r=>calls.push(r.reason));
++perCrew(one,r=>calls.push(r.reason));
++assert.deepEqual(calls,["worker-unavailable"]);
++perCrew.close();
++assert.deepEqual(calls,["worker-unavailable","worker-unavailable"]);
++console.log("A crew holds at most one outstanding worker slot.");
++
++// Advance only the worker host deadline. Keep real event delivery, respond
++// after timeout, and verify that the released callback cannot score twice.
++const nativeTimeout=globalThis.setTimeout;
++let expire:(()=>void)|undefined,deadline:number|undefined,terminated=0;
++const silent=Object.assign(new EventTarget(),{postMessage:()=>{},terminate:()=>{terminated++}});
++const timeoutResults:TrapResult[]=[];
++const timed=workerDispatch(silent);
++try{
++ globalThis.setTimeout=((f:()=>void,ms:number)=>{expire=f;deadline=ms;return 1}) as unknown as typeof setTimeout;
++ timed(one,r=>timeoutResults.push(r));
++}finally{globalThis.setTimeout=nativeTimeout}
++assert.equal(deadline,30000);assert(expire);expire();
++silent.dispatchEvent(new MessageEvent("message",{data:{serial:1,result:normal}}));
++assert.equal(terminated,1);
++assert.deepEqual(timeoutResults.map(r=>[r.status,r.reason]),[["not-proven","worker-unavailable"]]);
++console.log("30-second deadline settles once as Not proven and discards a late reply.");
+--- a/ui.ts
++++ b/ui.ts
+@@ -79,6 +79,7 @@
+ let direct=mode==="watch"&&!bench,director=createDirectorState("amber-1");
+ const workerUrl=URL.createObjectURL(new Blob(["__TRAP_BUNDLE__"],{type:"text/javascript"}));
+ const worker=new Worker(workerUrl);URL.revokeObjectURL(workerUrl);
++const dispatchTrap=workerDispatch(worker);
+ let game:Game,view:ReturnType<typeof createView>,ids=["amber-1"],started=false,paused=false,ended=false,blackout=false,ready=false,demo=false;
+ let countdown=mode&&!bench?3:0,last=0,debt=0,frames=0;
+ const keys=new Set<string>(),taps=new Set<string>();
+@@ -485,7 +489,7 @@
+  const types=mode==="split"?[select("pick").value,select("other").value]:mode==="solo"?[select("pick").value]:[];
+  const grid=startingGrid(types,arena),crews=grid.crews;
+  if(grid.ids.length)ids=grid.ids;
+- game=await newMatch(5308,crews,workerDispatch(worker),undefined,matchChoice());game.warmup();
++ game=await newMatch(5308,crews,dispatchTrap,undefined,matchChoice());game.warmup();
+  director=createDirectorState(ids[0],game.m.tick,game.m.log.length);
+  $("director").hidden=mode!=="watch";$("director").textContent=direct?"Auto · C":"Manual · C";
+  view=createView($("scene") as HTMLCanvasElement,quality,game.m);
+@@ -571,5 +575,5 @@
+ }
+ (window as any).row={get ready(){return ready},...(testing?{stage,endurance}:{}),
+  stats:()=>({map:game.m.state.options.map,mode:game.m.modeState.mode,scores:game.m.scores,tick:game.m.tick,crews:game.m.crews.length,pings:game.m.state.pings.length,review,frames,quality,postLines,...view.stats()})};
+-window.addEventListener("pagehide",()=>{game?.close();worker.terminate();view?.dispose()});
++window.addEventListener("pagehide",()=>{game?.close();dispatchTrap.close();view?.dispose()});
+ boot().catch(fail);

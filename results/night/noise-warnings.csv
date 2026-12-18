@@ -1,0 +1,3 @@
+id,distanceMDerived,signalDbADerived,backgroundDbADerived,deltaDbADerived,gameTargetDb,gameGate,withSignalDbADerived
+reversing alarm,8.0,83.93820026016112,75.35031853567607,8.587881724485058,5,pass,84.50124121510582
+crossing bell,20.0,75.97940008672037,75.35031853567607,0.6290815510443082,5,fail,78.68653974007412

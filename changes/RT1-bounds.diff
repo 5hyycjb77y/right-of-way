@@ -1,0 +1,231 @@
+--- a/checks/worker-save.ts
++++ b/checks/worker-save.ts
+@@ -0,0 +1,115 @@
++import assert from "node:assert/strict";
++import {createRequire} from "node:module";
++import {Worker} from "node:worker_threads";
++import {resolve} from "node:path";
++import {workerDispatch} from "../mech/trap-worker";
++import {proveTrap} from "../mech/trap";
++import {boxedIn} from "../mech/boxedin";
++import {machine,walker} from "../garage";
++import {newMatch} from "../spine/match";
++import {roster} from "../spine/bots";
++import {encode,checkpoint,digest} from "../spine/history";
++import {saveRecord} from "../spine/record";
++import {closed,start} from "./mech-trap";
++import {MAX_BYTES,parseReplay,readReplayBlob} from "../spine/replay-bounds";
++
++// Run the same browser worker entry used by the app, adapting only its message
++// port to Node's worker_threads for this local acceptance check.
++function realWorker(){
++ const fromBasis=createRequire(resolve("../../moves-answer/package.json"));
++ const build:typeof import("../../../moves-answer/node_modules/esbuild")=fromBasis("esbuild");
++ const bundle=build.buildSync({entryPoints:["mech/trap-entry.ts"],bundle:true,write:false,
++  platform:"browser",target:"es2022",format:"iife",minify:true,
++  nodePaths:[resolve("../../moves-answer/node_modules")]});
++ const worker=new Worker(`
++  const {parentPort}=require("node:worker_threads");
++  globalThis.postMessage=data=>parentPort.postMessage(data);
++  parentPort.on("message",data=>globalThis.onmessage({data}));
++  ${bundle.outputFiles[0]!.text}
++ `,{eval:true});
++ const port=new EventTarget();
++ worker.on("message",data=>port.dispatchEvent(new MessageEvent("message",{data})));
++ worker.on("error",error=>{console.error("trap worker error",error);port.dispatchEvent(new Event("error"))});
++ worker.on("messageerror",error=>{console.error("trap worker message error",error);port.dispatchEvent(new Event("messageerror"))});
++ const dispatch=workerDispatch(Object.assign(port,{postMessage:(message:unknown)=>worker.postMessage(message)}));
++ return {worker,dispatch};
++}
++
++function gateCrews(){
++ const crews=roster();
++ const target=crews[0]!,rival=crews[4]!,far=crews[6]!;
++ target.pose={...start};target.human=true;target.v=0;
++ rival.def=walker;rival.mast=0;rival.pose={...start,x:start.x+2600};rival.human=true;rival.v=0;
++ far.pose={...start,x:start.x+50000};far.human=true;far.v=0;
++ // Keep the remaining roster slots still so the fixture is stable while the
++ // real mechanic waits for its proof. The test pocket comes from mech-trap,
++ // which is also the closed escape pocket exercised by mech-boxedin.
++ for(const crew of crews)crew.human=true;
++ return {crews,target};
++}
++
++function fixtureMechanic(targetId:string,dispatch?:ReturnType<typeof workerDispatch>){
++ return boxedIn((_m,c)=>c.id===targetId?closed:[],dispatch);
++}
++
++function useFixture(game:Awaited<ReturnType<typeof newMatch>>,targetId:string,dispatch?:ReturnType<typeof workerDispatch>){
++ const index=game.mechanics.findIndex(mechanic=>mechanic.id==="#1 boxed-in");
++ assert.notEqual(index,-1,"newMatch includes the production Boxed In mechanic");
++ game.mechanics.splice(index,1,fixtureMechanic(targetId,dispatch));
++}
++
++async function run(){
++ assert.throws(()=>parseReplay(" ".repeat(MAX_BYTES+1)),/size limit/);
++ assert.throws(()=>parseReplay(JSON.stringify("あ".repeat(MAX_BYTES/3))),/size limit/);
++ assert.throws(()=>parseReplay("[".repeat(49)+"0"+"]".repeat(49)),/too deep/);
++ assert.throws(()=>parseReplay("["+("0,".repeat(2_500_000))+"0]"),/item budget/);
++ await assert.rejects(readReplayBlob(new Blob([Uint8Array.of(0xc0,0xaf)])),TypeError);
++ const quoted=JSON.stringify({note:'[{}] , : " \\'.repeat(100)});
++ assert.deepEqual(parseReplay(quoted),JSON.parse(quoted),"escaped strings must not count as object structure");
++ console.log("Refused excess bytes, UTF-8 expansion, nesting, item count and invalid encoding.");
++ const {worker,dispatch}=realWorker();
++ const {crews,target}=gateCrews();
++ const live=await newMatch(5308,crews);
++ try{
++  assert.equal(target.def.type,machine("flatbed").type,"the shared closed-pocket fixture uses the flatbed");
++  useFixture(live,target.id,dispatch);
++  let accepted=live.m.workerResults.find(r=>r.crew===target.id&&r.result?.status==="trapped");
++  for(let i=0;i<360&&!accepted;i++){
++   await live.step();
++   await new Promise<void>(resolve=>setImmediate(resolve));
++   accepted=live.m.workerResults.find(r=>r.crew===target.id&&r.result?.status==="trapped");
++  }
++  assert.ok(accepted,"the closed pocket must be proven by the real worker and accepted by the match");
++  assert.deepEqual(accepted.result,proveTrap(target.def,start,closed),"the browser worker must return the closed-pocket proof");
++  const saved=saveRecord(live.m);
++  assert.ok(saved.worker.length>0,"saveRecord must retain completed worker results");
++
++  const text=JSON.stringify(saved,encode);
++  const importedText=await readReplayBlob(new Blob([text]));
++  assert.equal(importedText,text,"fresh Blob import preserves the serialized save text");
++  const imported=parseReplay(importedText);
++  assert.deepEqual(imported.worker,saved.worker,"the bounded importer must admit saved worker records");
++  assert.ok(imported.worker.some(r=>r.crew===target.id&&r.result.status==="trapped"));
++
++  const fresh=gateCrews();
++  for(const [i,crew] of fresh.crews.entries()){
++   const row=imported.roster[i]!;
++   assert.equal(crew.id,row.id);crew.human=row.human;
++   crew.def=row.type==="walker"?walker:machine(row.type);
++   crew.mast=crew.def.mast?.loweredTop??0;
++  }
++  const replay=await newMatch(imported.seed,fresh.crews,undefined,imported.worker,imported.options);
++  try{
++   useFixture(replay,fresh.target.id);
++   for(const frame of imported.inputs)await replay.step(frame,true);
++   assert.deepEqual(replay.m.workerResults,imported.worker);
++   assert.deepEqual(checkpoint(replay.m),imported.final);
++   assert.equal(digest(replay.m.log),digest(imported.events));
++  }finally{replay.close()}
++  console.log("Real worker dispatch → saveRecord → fresh Blob import → replay matched",
++   imported.inputs.length,"ticks and",imported.worker.length,"worker results.");
++ }finally{
++  live.close();dispatch.close();await worker.terminate();
++ }
++}
++run().catch(error=>{console.error(error);process.exitCode=1});
+--- a/spine/replay-bounds.ts
++++ b/spine/replay-bounds.ts
+@@ -0,0 +1,63 @@
++import {decode} from "./history";
++import {saveRecord} from "./record";
++
++export const MAX_BYTES=24*1024*1024;
++const MAX_DEPTH=48,MAX_STRUCTURE=2_500_000;
++const fail=(message:string):never=>{throw new Error(message)};
++
++function utf8WithinLimit(text:string){
++ let bytes=0;
++ for(let i=0;i<text.length;i++){
++  const c=text.charCodeAt(i);
++  const pair=c>=0xd800&&c<=0xdbff&&i+1<text.length&&text.charCodeAt(i+1)>=0xdc00&&text.charCodeAt(i+1)<=0xdfff;
++  bytes+=c<=0x7f?1:c<=0x7ff?2:pair?4:3;
++  if(pair)i++;
++  if(bytes>MAX_BYTES)fail("Replay exceeds the file size limit.");
++ }
++ return bytes;
++}
++
++/** Read a browser File without trusting its advertised size as the stream limit. */
++export async function readReplayBlob(blob:Blob):Promise<string>{
++ if(blob.size>MAX_BYTES)fail("Replay exceeds the file size limit.");
++ const reader=blob.stream().getReader(),decoder=new TextDecoder("utf-8",{fatal:true}),chunks:string[]=[];
++ let bytes=0;
++ try{
++  for(;;){
++   const {done,value}=await reader.read();
++   if(done)break;
++   bytes+=value.byteLength;
++   if(bytes>MAX_BYTES)fail("Replay exceeds the file size limit.");
++   chunks.push(decoder.decode(value,{stream:true}));
++  }
++  chunks.push(decoder.decode());
++  return chunks.join("");
++ }catch(error){
++  await reader.cancel().catch(()=>{});
++  throw error;
++ }finally{reader.releaseLock()}
++}
++
++function boundText(text:string){
++ let depth=0,structure=0,inside=false;
++ for(let i=0;i<text.length;i++){
++  const ch=text[i]!;
++  if(inside){if(ch==="\\")i++;else if(ch==='"')inside=false}
++  else if(ch==='"')inside=true;
++  else if(ch==="{"||ch==="["){
++   if(++depth>MAX_DEPTH)fail("Replay structure is too deep.");
++   structure++;
++  }else if(ch==="}"||ch==="]")depth--;
++  else if(ch===":"||ch===",")structure++;
++  if(structure>MAX_STRUCTURE)fail("Replay structure exceeds the item budget.");
++ }
++}
++
++/** Parse bounded offline history; app and Node replay paths apply their own format rules. */
++export function parseReplay(text:string):ReturnType<typeof saveRecord>{
++ if(typeof text!=="string")fail("Choose a JSON replay.");
++ if(text.length>MAX_BYTES)fail("Replay exceeds the file size limit.");
++ utf8WithinLimit(text);
++ boundText(text);
++ return JSON.parse(text,decode) as ReturnType<typeof saveRecord>;
++}
+--- a/ui.ts
++++ b/ui.ts
+@@ -1,6 +1,7 @@
+ import {newMatch,idle,type Game} from "./spine/match";
+ import {roster} from "./spine/bots";
+-import {encode,decode,checkpoint,digest,continuation} from "./spine/history";
++import {parseReplay,readReplayBlob} from "./spine/replay-bounds";
++import {encode,checkpoint,digest,continuation} from "./spine/history";
+ import {Button,type Input,type CrewState,type Match} from "./spine/contract";
+ import {garage,machine,walker} from "./garage";
+ import {workerDispatch} from "./mech/trap-worker";
+@@ -118,7 +119,7 @@
+  const file=fileInput.files?.[0];if(!file||busy||started)return;
+  busy=true;
+  try{
+-  const record=JSON.parse(await file.text(),decode),crews=roster();
++  const record=parseReplay(await readReplayBlob(file)),crews=roster();
+   if(record.format!=="right-of-way/4"||!Number.isInteger(record.seed)||record.roster?.length!==crews.length||!record.inputs?.length||record.inputs.length>25200||!record.final||!Array.isArray(record.worker)||record.policy!==game.m.state.policy||!Array.isArray(record.events)||record.hashes?.length!==Math.floor(record.inputs.length/300))throw Error("Choose a v0.4 replay with at least one tick.");
+   for(const [i,c] of crews.entries()){
+    const r=record.roster[i];if(r.id!==c.id)throw Error("The replay uses a different roster.");
+--- a/checks/replay.ts
++++ b/checks/replay.ts
+@@ -1,16 +1,20 @@
+ import assert from "node:assert/strict";
+ import {execFileSync} from "node:child_process";
+ import {resolve} from "node:path";
+-import {readFileSync,writeFileSync} from "node:fs";
++import {statSync,readFileSync,writeFileSync} from "node:fs";
+ import {gunzipSync} from "node:zlib";
+ import {newMatch} from "../spine/match";
+-import {decode,encode,digest,checkpoint,continuation} from "../spine/history";
++import {MAX_BYTES,parseReplay} from "../spine/replay-bounds";
++import {encode,digest,checkpoint,continuation} from "../spine/history";
+ import {roster} from "../spine/bots";
+ import {seatDef} from "../seats";
+ import {validateArena} from "../spine/record";
+ async function run(){
+- const file=readFileSync(process.argv[2]);
+- const record=JSON.parse((file[0]===31&&file[1]===139?gunzipSync(file):file).toString("utf8"),decode);
++ const path=process.argv[2];
++ assert(statSync(path).size<=MAX_BYTES,"Replay file exceeds 24 MiB.");
++ const file=readFileSync(path);
++ const bytes=file[0]===31&&file[1]===139?gunzipSync(file,{maxOutputLength:MAX_BYTES}):file;
++ const record=parseReplay(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
+  if(record.format==="right-of-way/3"){
+   // Preserve the entire old game (geometry, dispatcher, state hash and
+   // diagnostic spellings). No old tag is evidence for the v4 referee.

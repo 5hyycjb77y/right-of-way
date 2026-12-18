@@ -1,0 +1,2361 @@
+{
+ "version": 1,
+ "rule": "Sound never says more than the referee. Verdict words play only on certified events; 'clear' only on a certified Clear.",
+ "packs": {
+  "engineer": "plain",
+  "chump": "attitude; explicit lines carry a clean alternate swapped with the caption",
+  "both": "plays in either pack"
+ },
+ "segments": {
+  "crew": [
+   "Teal",
+   "Amber"
+  ],
+  "gate": [
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9"
+  ],
+  "margin_band": [
+   "1",
+   "5",
+   "10",
+   "25",
+   "50",
+   "100",
+   "250",
+   "500",
+   "1,000"
+  ],
+  "title": "one clip per track title, from tracks.json"
+ },
+ "events": {
+  "travel.clear": {
+   "source": "MatchEvent travel, verdict clear",
+   "certifiable": true,
+   "vars": [
+    "crew",
+    "margin",
+    "margin_band"
+   ]
+  },
+  "travel.blocked": {
+   "source": "MatchEvent travel, verdict blocked",
+   "certifiable": true,
+   "vars": [
+    "crew",
+    "contact",
+    "margin"
+   ]
+  },
+  "travel.not-proven": {
+   "source": "MatchEvent travel, verdict not-proven",
+   "certifiable": false,
+   "vars": [
+    "crew"
+   ]
+  },
+  "path-verified": {
+   "source": "MatchEvent path-verified",
+   "certifiable": true,
+   "vars": [
+    "crew"
+   ]
+  },
+  "mast-scan.parked": {
+   "source": "MatchEvent mast-scan, parked true",
+   "certifiable": true,
+   "vars": [
+    "crew",
+    "gate"
+   ]
+  },
+  "mast-scan.raised": {
+   "source": "MatchEvent mast-scan, parked false",
+   "certifiable": true,
+   "vars": [
+    "crew",
+    "gate"
+   ]
+  },
+  "gate": {
+   "source": "MatchEvent gate",
+   "certifiable": true,
+   "vars": [
+    "crew",
+    "gate"
+   ]
+  },
+  "call.door-stopped": {
+   "source": "referee call 'door stopped by …'",
+   "certifiable": true,
+   "vars": [
+    "blocker"
+   ]
+  },
+  "call.no-ground": {
+   "source": "referee call 'Trench ahead. Ground support not proven'",
+   "certifiable": false,
+   "vars": []
+  },
+  "call.boxed-in": {
+   "source": "referee call 'Proven boxed in'",
+   "certifiable": true,
+   "vars": [
+    "crew"
+   ]
+  },
+  "call.trap-not-proven": {
+   "source": "referee call 'Trap not proven · no tag-out'",
+   "certifiable": false,
+   "vars": []
+  },
+  "call.photo-eye": {
+   "source": "referee call 'Photo-eye interrupted'",
+   "certifiable": false,
+   "vars": []
+  },
+  "call.safety-reverse": {
+   "source": "referee call 'Safety reverse'",
+   "certifiable": false,
+   "vars": []
+  },
+  "beacon.drop": {
+   "source": "MatchEvent beacon-drop",
+   "certifiable": false,
+   "vars": [
+    "crew"
+   ]
+  },
+  "tag.laser": {
+   "source": "MatchEvent tag, method laser",
+   "certifiable": true,
+   "vars": [
+    "by",
+    "victim"
+   ]
+  },
+  "tag.confinement": {
+   "source": "MatchEvent tag, method confinement",
+   "certifiable": true,
+   "vars": [
+    "by",
+    "victim"
+   ]
+  },
+  "tag-out": {
+   "source": "LogEntry tagOut",
+   "certifiable": false,
+   "vars": [
+    "by",
+    "victim"
+   ]
+  },
+  "stall-drop": {
+   "source": "LogEntry stallDrop",
+   "certifiable": false,
+   "vars": [
+    "crew"
+   ]
+  },
+  "pour": {
+   "source": "MatchEvent pour (receipt)",
+   "certifiable": true,
+   "vars": [
+    "crew",
+    "volume"
+   ]
+  },
+  "challenge.hand-crank": {
+   "source": "LogEntry challenge hand-crank",
+   "certifiable": false,
+   "vars": [
+    "crew"
+   ]
+  },
+  "challenge.photo-eye": {
+   "source": "LogEntry challenge photo-eye",
+   "certifiable": false,
+   "vars": [
+    "crew"
+   ]
+  },
+  "match.start": {
+   "source": "game rule: match clock",
+   "certifiable": false,
+   "vars": []
+  },
+  "match.final-30": {
+   "source": "game rule: 30 s left",
+   "certifiable": false,
+   "vars": []
+  },
+  "match.overtime": {
+   "source": "game rule: overtime",
+   "certifiable": false,
+   "vars": []
+  },
+  "match.end.win": {
+   "source": "ModeResult winner",
+   "certifiable": false,
+   "vars": [
+    "crew"
+   ]
+  },
+  "match.end.draw": {
+   "source": "ModeResult draw",
+   "certifiable": false,
+   "vars": []
+  },
+  "advisory.reversing": {
+   "source": "game rule: a machine reversing near a walker",
+   "certifiable": false,
+   "vars": []
+  },
+  "advisory.proximity": {
+   "source": "game rule: a walker inside a moving machine's zone",
+   "certifiable": false,
+   "vars": []
+  },
+  "advisory.crossing-bell": {
+   "source": "game rule: crossing bell active",
+   "certifiable": false,
+   "vars": []
+  },
+  "garage.enter": {
+   "source": "UI: garage opens",
+   "certifiable": false,
+   "vars": []
+  },
+  "radio.station-id.chump-fm": {
+   "source": "radio: station ID",
+   "certifiable": false,
+   "vars": []
+  },
+  "radio.station-id.site-radio": {
+   "source": "radio: station ID",
+   "certifiable": false,
+   "vars": []
+  },
+  "radio.track-intro": {
+   "source": "radio: before a track",
+   "certifiable": false,
+   "vars": [
+    "title"
+   ]
+  },
+  "radio.track-outro": {
+   "source": "radio: after a track",
+   "certifiable": false,
+   "vars": [
+    "title"
+   ]
+  },
+  "commission.hand-crank": {
+   "source": "MatchEvent commission, item hand-crank",
+   "certifiable": true,
+   "vars": [
+    "crew"
+   ]
+  },
+  "commission.breakers": {
+   "source": "MatchEvent commission, item breakers",
+   "certifiable": true,
+   "vars": [
+    "crew"
+   ]
+  },
+  "commission.low-bridge": {
+   "source": "MatchEvent commission, item low-bridge",
+   "certifiable": true,
+   "vars": [
+    "crew"
+   ]
+  },
+  "commission.crane-pick": {
+   "source": "MatchEvent commission, item crane-pick",
+   "certifiable": true,
+   "vars": [
+    "crew"
+   ]
+  },
+  "commission.step-free": {
+   "source": "MatchEvent commission, item step-free",
+   "certifiable": true,
+   "vars": [
+    "crew"
+   ]
+  },
+  "commission.photo-eye": {
+   "source": "MatchEvent commission, item photo-eye",
+   "certifiable": true,
+   "vars": [
+    "crew"
+   ]
+  },
+  "commission.emergency-lighting": {
+   "source": "MatchEvent commission, item emergency-lighting",
+   "certifiable": true,
+   "vars": [
+    "crew"
+   ]
+  },
+  "commission.cut-door": {
+   "source": "MatchEvent commission, item cut-door",
+   "certifiable": true,
+   "vars": [
+    "crew"
+   ]
+  },
+  "tutorial.welcome": {
+   "source": "tutorial step",
+   "certifiable": false,
+   "vars": []
+  },
+  "tutorial.look": {
+   "source": "tutorial step",
+   "certifiable": false,
+   "vars": []
+  },
+  "tutorial.board": {
+   "source": "tutorial step",
+   "certifiable": false,
+   "vars": []
+  },
+  "tutorial.drive": {
+   "source": "tutorial step",
+   "certifiable": false,
+   "vars": []
+  },
+  "tutorial.mast": {
+   "source": "tutorial step",
+   "certifiable": false,
+   "vars": []
+  },
+  "tutorial.park": {
+   "source": "tutorial step",
+   "certifiable": false,
+   "vars": []
+  },
+  "tutorial.door": {
+   "source": "tutorial step",
+   "certifiable": false,
+   "vars": []
+  },
+  "tutorial.beacon": {
+   "source": "tutorial step",
+   "certifiable": false,
+   "vars": []
+  },
+  "tutorial.tag": {
+   "source": "tutorial step",
+   "certifiable": false,
+   "vars": []
+  },
+  "tutorial.calls": {
+   "source": "tutorial step",
+   "certifiable": false,
+   "vars": []
+  },
+  "tutorial.captions": {
+   "source": "tutorial step",
+   "certifiable": false,
+   "vars": []
+  },
+  "tutorial.radio": {
+   "source": "tutorial step",
+   "certifiable": false,
+   "vars": []
+  },
+  "tutorial.headphones": {
+   "source": "tutorial step",
+   "certifiable": false,
+   "vars": []
+  },
+  "tutorial.site-rule": {
+   "source": "tutorial step",
+   "certifiable": false,
+   "vars": []
+  },
+  "tutorial.night": {
+   "source": "tutorial step",
+   "certifiable": false,
+   "vars": []
+  }
+ },
+ "lines": [
+  {
+   "id": "spotter.advisory.reversing.both.01",
+   "voice": "spotter",
+   "event": "advisory.reversing",
+   "pack": "both",
+   "priority": "safety",
+   "cooldownS": 6,
+   "delivery": "urgent, clipped radio",
+   "text": "Reversing! Eyes behind you.",
+   "caption": "Reversing! Eyes behind you."
+  },
+  {
+   "id": "spotter.advisory.reversing.both.02",
+   "voice": "spotter",
+   "event": "advisory.reversing",
+   "pack": "both",
+   "priority": "safety",
+   "cooldownS": 6,
+   "delivery": "urgent, clipped radio",
+   "text": "Backing up, backing up.",
+   "caption": "Backing up, backing up."
+  },
+  {
+   "id": "spotter.advisory.reversing.both.03",
+   "voice": "spotter",
+   "event": "advisory.reversing",
+   "pack": "both",
+   "priority": "safety",
+   "cooldownS": 6,
+   "delivery": "urgent, clipped radio",
+   "text": "Machine reversing. Stand off.",
+   "caption": "Machine reversing. Stand off."
+  },
+  {
+   "id": "spotter.advisory.reversing.chump.01",
+   "voice": "spotter",
+   "event": "advisory.reversing",
+   "pack": "chump",
+   "priority": "safety",
+   "cooldownS": 6,
+   "delivery": "urgent, annoyed",
+   "text": "Big machine backing up. Move your feet.",
+   "caption": "Big machine backing up. Move your feet."
+  },
+  {
+   "id": "spotter.advisory.reversing.chump.02",
+   "voice": "spotter",
+   "event": "advisory.reversing",
+   "pack": "chump",
+   "priority": "safety",
+   "cooldownS": 6,
+   "delivery": "urgent, annoyed",
+   "text": "Reverse alarm, people. Feet. Now.",
+   "caption": "Reverse alarm, people. Feet. Now."
+  },
+  {
+   "id": "spotter.advisory.reversing.chump.03",
+   "voice": "spotter",
+   "event": "advisory.reversing",
+   "pack": "chump",
+   "priority": "safety",
+   "cooldownS": 6,
+   "delivery": "urgent, annoyed",
+   "text": "Beep beep means get the hell out of the way.",
+   "caption": "Beep beep means get the hell out of the way.",
+   "explicit": true,
+   "clean": {
+    "text": "Beep beep means get out of the way.",
+    "caption": "Beep beep means get out of the way."
+   }
+  },
+  {
+   "id": "spotter.advisory.proximity.both.01",
+   "voice": "spotter",
+   "event": "advisory.proximity",
+   "pack": "both",
+   "priority": "safety",
+   "cooldownS": 4,
+   "delivery": "shout",
+   "text": "Hold! Hold!",
+   "caption": "Hold! Hold!"
+  },
+  {
+   "id": "spotter.advisory.proximity.both.02",
+   "voice": "spotter",
+   "event": "advisory.proximity",
+   "pack": "both",
+   "priority": "safety",
+   "cooldownS": 4,
+   "delivery": "shout",
+   "text": "Hold up. Machine close.",
+   "caption": "Hold up. Machine close."
+  },
+  {
+   "id": "spotter.advisory.proximity.both.03",
+   "voice": "spotter",
+   "event": "advisory.proximity",
+   "pack": "both",
+   "priority": "safety",
+   "cooldownS": 4,
+   "delivery": "shout",
+   "text": "Stop there. Let it pass.",
+   "caption": "Stop there. Let it pass."
+  },
+  {
+   "id": "spotter.advisory.proximity.chump.01",
+   "voice": "spotter",
+   "event": "advisory.proximity",
+   "pack": "chump",
+   "priority": "safety",
+   "cooldownS": 4,
+   "delivery": "shout",
+   "text": "Whoa whoa whoa, hold it.",
+   "caption": "Whoa whoa whoa, hold it."
+  },
+  {
+   "id": "spotter.advisory.proximity.chump.02",
+   "voice": "spotter",
+   "event": "advisory.proximity",
+   "pack": "chump",
+   "priority": "safety",
+   "cooldownS": 4,
+   "delivery": "shout",
+   "text": "Hold your horses, cowboy.",
+   "caption": "Hold your horses, cowboy."
+  },
+  {
+   "id": "spotter.advisory.proximity.chump.03",
+   "voice": "spotter",
+   "event": "advisory.proximity",
+   "pack": "chump",
+   "priority": "safety",
+   "cooldownS": 4,
+   "delivery": "shout",
+   "text": "Hold it, you're about to kiss steel.",
+   "caption": "Hold it, you're about to kiss steel."
+  },
+  {
+   "id": "spotter.advisory.proximity.chump.04",
+   "voice": "spotter",
+   "event": "advisory.proximity",
+   "pack": "chump",
+   "priority": "safety",
+   "cooldownS": 4,
+   "delivery": "shout",
+   "text": "Hold the damn thing!",
+   "caption": "Hold the damn thing!",
+   "explicit": true,
+   "clean": {
+    "text": "Hold the thing!",
+    "caption": "Hold the thing!"
+   }
+  },
+  {
+   "id": "spotter.advisory.crossing-bell.both.01",
+   "voice": "spotter",
+   "event": "advisory.crossing-bell",
+   "pack": "both",
+   "priority": "safety",
+   "cooldownS": 8,
+   "delivery": "firm",
+   "text": "Bell's ringing. Hold at the line.",
+   "caption": "Bell's ringing. Hold at the line."
+  },
+  {
+   "id": "spotter.advisory.crossing-bell.both.02",
+   "voice": "spotter",
+   "event": "advisory.crossing-bell",
+   "pack": "both",
+   "priority": "safety",
+   "cooldownS": 8,
+   "delivery": "firm",
+   "text": "Crossing active. Wait for it.",
+   "caption": "Crossing active. Wait for it."
+  },
+  {
+   "id": "spotter.advisory.crossing-bell.chump.01",
+   "voice": "spotter",
+   "event": "advisory.crossing-bell",
+   "pack": "chump",
+   "priority": "safety",
+   "cooldownS": 8,
+   "delivery": "dry",
+   "text": "Bell means wait. Even for you.",
+   "caption": "Bell means wait. Even for you."
+  },
+  {
+   "id": "spotter.advisory.crossing-bell.chump.02",
+   "voice": "spotter",
+   "event": "advisory.crossing-bell",
+   "pack": "chump",
+   "priority": "safety",
+   "cooldownS": 8,
+   "delivery": "dry",
+   "text": "Hear that bell? That's the yard saying sit tight.",
+   "caption": "Hear that bell? That's the yard saying sit tight."
+  },
+  {
+   "id": "spotter.call.safety-reverse.both.01",
+   "voice": "spotter",
+   "event": "call.safety-reverse",
+   "pack": "both",
+   "priority": "safety",
+   "cooldownS": 5,
+   "delivery": "firm",
+   "text": "Door reversed. Something's in the beam.",
+   "caption": "Door reversed. Something's in the beam."
+  },
+  {
+   "id": "spotter.call.safety-reverse.chump.01",
+   "voice": "spotter",
+   "event": "call.safety-reverse",
+   "pack": "chump",
+   "priority": "safety",
+   "cooldownS": 5,
+   "delivery": "firm",
+   "text": "Door bounced. Get out of its way.",
+   "caption": "Door bounced. Get out of its way."
+  },
+  {
+   "id": "spotter.call.photo-eye.both.01",
+   "voice": "spotter",
+   "event": "call.photo-eye",
+   "pack": "both",
+   "priority": "caution",
+   "cooldownS": 5,
+   "delivery": "level",
+   "text": "Photo-eye tripped. Door's holding.",
+   "caption": "Photo-eye tripped. Door's holding."
+  },
+  {
+   "id": "spotter.call.photo-eye.chump.01",
+   "voice": "spotter",
+   "event": "call.photo-eye",
+   "pack": "chump",
+   "priority": "caution",
+   "cooldownS": 5,
+   "delivery": "smug",
+   "text": "You broke the beam, genius. Door's holding.",
+   "caption": "You broke the beam, genius. Door's holding."
+  },
+  {
+   "id": "spotter.call.photo-eye.chump.02",
+   "voice": "spotter",
+   "event": "call.photo-eye",
+   "pack": "chump",
+   "priority": "caution",
+   "cooldownS": 5,
+   "delivery": "smug",
+   "text": "Beam's broken, smartass. Door's holding.",
+   "caption": "Beam's broken, smartass. Door's holding.",
+   "explicit": true,
+   "clean": {
+    "text": "Beam's broken. Door's holding.",
+    "caption": "Beam's broken. Door's holding."
+   }
+  },
+  {
+   "id": "spotter.call.no-ground.both.01",
+   "voice": "spotter",
+   "event": "call.no-ground",
+   "pack": "both",
+   "priority": "caution",
+   "cooldownS": 10,
+   "delivery": "level",
+   "text": "Trench ahead. Ground support not proven. Take the detour.",
+   "caption": "Trench ahead. Ground support not proven. Take the detour."
+  },
+  {
+   "id": "spotter.call.no-ground.chump.01",
+   "voice": "spotter",
+   "event": "call.no-ground",
+   "pack": "chump",
+   "priority": "caution",
+   "cooldownS": 10,
+   "delivery": "dry",
+   "text": "Trench. Ground not proven. Unless you want a swimming lesson.",
+   "caption": "Trench. Ground not proven. Unless you want a swimming lesson."
+  },
+  {
+   "id": "spotter.mast-scan.raised.both.01",
+   "voice": "spotter",
+   "event": "mast-scan.raised",
+   "pack": "both",
+   "priority": "caution",
+   "cooldownS": 6,
+   "delivery": "level",
+   "text": "Mast up. Drop it before the gate.",
+   "caption": "Mast up. Drop it before the gate."
+  },
+  {
+   "id": "spotter.mast-scan.raised.both.02",
+   "voice": "spotter",
+   "event": "mast-scan.raised",
+   "pack": "both",
+   "priority": "caution",
+   "cooldownS": 6,
+   "delivery": "level",
+   "text": "Lower the mast. Gate {gate} is low.",
+   "caption": "Lower the mast. Gate {gate} is low."
+  },
+  {
+   "id": "spotter.mast-scan.raised.chump.01",
+   "voice": "spotter",
+   "event": "mast-scan.raised",
+   "pack": "chump",
+   "priority": "caution",
+   "cooldownS": 6,
+   "delivery": "warning",
+   "text": "Mast down, or the gate takes it off for you.",
+   "caption": "Mast down, or the gate takes it off for you."
+  },
+  {
+   "id": "spotter.mast-scan.raised.chump.02",
+   "voice": "spotter",
+   "event": "mast-scan.raised",
+   "pack": "chump",
+   "priority": "caution",
+   "cooldownS": 6,
+   "delivery": "warning",
+   "text": "Your mast's up. Fix that.",
+   "caption": "Your mast's up. Fix that."
+  },
+  {
+   "id": "spotter.mast-scan.parked.both.01",
+   "voice": "spotter",
+   "event": "mast-scan.parked",
+   "pack": "both",
+   "priority": "call",
+   "cooldownS": 6,
+   "delivery": "level",
+   "text": "Mast parked. Gate {gate} checked.",
+   "caption": "Mast parked. Gate {gate} checked.",
+   "requires": "certified"
+  },
+  {
+   "id": "spotter.mast-scan.parked.chump.01",
+   "voice": "spotter",
+   "event": "mast-scan.parked",
+   "pack": "chump",
+   "priority": "call",
+   "cooldownS": 6,
+   "delivery": "approving",
+   "text": "Mast's down. Nice. Through you go.",
+   "caption": "Mast's down. Nice. Through you go.",
+   "requires": "certified"
+  },
+  {
+   "id": "spotter.travel.blocked.engineer.01",
+   "voice": "spotter",
+   "event": "travel.blocked",
+   "pack": "engineer",
+   "priority": "call",
+   "cooldownS": 3,
+   "delivery": "firm",
+   "text": "Blocked. Back it out.",
+   "caption": "Blocked. Back it out.",
+   "requires": "certified"
+  },
+  {
+   "id": "spotter.travel.blocked.engineer.02",
+   "voice": "spotter",
+   "event": "travel.blocked",
+   "pack": "engineer",
+   "priority": "call",
+   "cooldownS": 3,
+   "delivery": "firm",
+   "text": "That move's blocked. Contact.",
+   "caption": "That move's blocked. Contact.",
+   "requires": "certified"
+  },
+  {
+   "id": "spotter.travel.blocked.engineer.03",
+   "voice": "spotter",
+   "event": "travel.blocked",
+   "pack": "engineer",
+   "priority": "call",
+   "cooldownS": 3,
+   "delivery": "firm",
+   "text": "Blocked. Find another line.",
+   "caption": "Blocked. Find another line.",
+   "requires": "certified"
+  },
+  {
+   "id": "spotter.travel.blocked.chump.01",
+   "voice": "spotter",
+   "event": "travel.blocked",
+   "pack": "chump",
+   "priority": "call",
+   "cooldownS": 3,
+   "delivery": "exasperated",
+   "text": "Blocked! You were about to eat that.",
+   "caption": "Blocked! You were about to eat that.",
+   "requires": "certified"
+  },
+  {
+   "id": "spotter.travel.blocked.chump.02",
+   "voice": "spotter",
+   "event": "travel.blocked",
+   "pack": "chump",
+   "priority": "call",
+   "cooldownS": 3,
+   "delivery": "exasperated",
+   "text": "Blocked. The model says no, and the model doesn't lie.",
+   "caption": "Blocked. The model says no, and the model doesn't lie.",
+   "requires": "certified"
+  },
+  {
+   "id": "spotter.travel.blocked.chump.03",
+   "voice": "spotter",
+   "event": "travel.blocked",
+   "pack": "chump",
+   "priority": "call",
+   "cooldownS": 3,
+   "delivery": "exasperated",
+   "text": "Nope. Blocked. Try it again with your eyes open.",
+   "caption": "Nope. Blocked. Try it again with your eyes open.",
+   "requires": "certified"
+  },
+  {
+   "id": "spotter.travel.blocked.chump.04",
+   "voice": "spotter",
+   "event": "travel.blocked",
+   "pack": "chump",
+   "priority": "call",
+   "cooldownS": 3,
+   "delivery": "exasperated",
+   "text": "Blocked. That was a shit line.",
+   "caption": "Blocked. That was a shit line.",
+   "requires": "certified",
+   "explicit": true,
+   "clean": {
+    "text": "Blocked. That was a bad line.",
+    "caption": "Blocked. That was a bad line."
+   }
+  },
+  {
+   "id": "spotter.travel.not-proven.engineer.01",
+   "voice": "spotter",
+   "event": "travel.not-proven",
+   "pack": "engineer",
+   "priority": "call",
+   "cooldownS": 4,
+   "delivery": "measured",
+   "text": "Not proven. Hold until it's checked.",
+   "caption": "Not proven. Hold until it's checked."
+  },
+  {
+   "id": "spotter.travel.not-proven.engineer.02",
+   "voice": "spotter",
+   "event": "travel.not-proven",
+   "pack": "engineer",
+   "priority": "call",
+   "cooldownS": 4,
+   "delivery": "measured",
+   "text": "Can't check that path. Hold.",
+   "caption": "Can't check that path. Hold."
+  },
+  {
+   "id": "spotter.travel.not-proven.engineer.03",
+   "voice": "spotter",
+   "event": "travel.not-proven",
+   "pack": "engineer",
+   "priority": "call",
+   "cooldownS": 4,
+   "delivery": "measured",
+   "text": "Not proven. Find another line.",
+   "caption": "Not proven. Find another line."
+  },
+  {
+   "id": "spotter.travel.not-proven.chump.01",
+   "voice": "spotter",
+   "event": "travel.not-proven",
+   "pack": "chump",
+   "priority": "call",
+   "cooldownS": 4,
+   "delivery": "dry",
+   "text": "Not proven. Feelings aren't geometry.",
+   "caption": "Not proven. Feelings aren't geometry."
+  },
+  {
+   "id": "spotter.travel.not-proven.chump.02",
+   "voice": "spotter",
+   "event": "travel.not-proven",
+   "pack": "chump",
+   "priority": "call",
+   "cooldownS": 4,
+   "delivery": "dry",
+   "text": "Looks fine isn't a proof. Hold.",
+   "caption": "Looks fine isn't a proof. Hold."
+  },
+  {
+   "id": "spotter.travel.not-proven.chump.03",
+   "voice": "spotter",
+   "event": "travel.not-proven",
+   "pack": "chump",
+   "priority": "call",
+   "cooldownS": 4,
+   "delivery": "dry",
+   "text": "Not proven. The referee doesn't do vibes.",
+   "caption": "Not proven. The referee doesn't do vibes."
+  },
+  {
+   "id": "spotter.travel.clear.engineer.01",
+   "voice": "spotter",
+   "event": "travel.clear",
+   "pack": "engineer",
+   "priority": "call",
+   "cooldownS": 4,
+   "delivery": "calm",
+   "text": "Clear. Over {margin_band} millimetres.",
+   "caption": "Clear. {margin} millimetres.",
+   "requires": "certified"
+  },
+  {
+   "id": "spotter.travel.clear.engineer.02",
+   "voice": "spotter",
+   "event": "travel.clear",
+   "pack": "engineer",
+   "priority": "call",
+   "cooldownS": 4,
+   "delivery": "calm",
+   "text": "Path's clear. Go.",
+   "caption": "Path's clear. Go.",
+   "requires": "certified"
+  },
+  {
+   "id": "spotter.travel.clear.engineer.03",
+   "voice": "spotter",
+   "event": "travel.clear",
+   "pack": "engineer",
+   "priority": "call",
+   "cooldownS": 4,
+   "delivery": "calm",
+   "text": "Clear, checked. Move.",
+   "caption": "Clear, checked. Move.",
+   "requires": "certified"
+  },
+  {
+   "id": "spotter.travel.clear.chump.01",
+   "voice": "spotter",
+   "event": "travel.clear",
+   "pack": "chump",
+   "priority": "call",
+   "cooldownS": 4,
+   "delivery": "hype",
+   "text": "Clear. Over {margin_band} mil. Go, go, go.",
+   "caption": "Clear. {margin} mil. Go, go, go.",
+   "requires": "certified"
+  },
+  {
+   "id": "spotter.travel.clear.chump.02",
+   "voice": "spotter",
+   "event": "travel.clear",
+   "pack": "chump",
+   "priority": "call",
+   "cooldownS": 4,
+   "delivery": "hype",
+   "text": "Certified clear. Send it.",
+   "caption": "Certified clear. Send it.",
+   "requires": "certified"
+  },
+  {
+   "id": "spotter.travel.clear.chump.03",
+   "voice": "spotter",
+   "event": "travel.clear",
+   "pack": "chump",
+   "priority": "call",
+   "cooldownS": 4,
+   "delivery": "hype",
+   "text": "Clear. Damn, that was tight.",
+   "caption": "Clear. Damn, that was tight.",
+   "requires": "certified",
+   "explicit": true,
+   "clean": {
+    "text": "Clear. Wow, that was tight.",
+    "caption": "Clear. Wow, that was tight."
+   }
+  },
+  {
+   "id": "spotter.path-verified.both.01",
+   "voice": "spotter",
+   "event": "path-verified",
+   "pack": "both",
+   "priority": "call",
+   "cooldownS": 6,
+   "delivery": "calm",
+   "text": "Path verified. Proceed.",
+   "caption": "Path verified. Proceed.",
+   "requires": "certified"
+  },
+  {
+   "id": "spotter.path-verified.chump.01",
+   "voice": "spotter",
+   "event": "path-verified",
+   "pack": "chump",
+   "priority": "call",
+   "cooldownS": 6,
+   "delivery": "hype",
+   "text": "Verified. You're good to go.",
+   "caption": "Verified. You're good to go.",
+   "requires": "certified"
+  },
+  {
+   "id": "spotter.call.door-stopped.both.01",
+   "voice": "spotter",
+   "event": "call.door-stopped",
+   "pack": "both",
+   "priority": "call",
+   "cooldownS": 4,
+   "delivery": "firm",
+   "text": "Door stopped. Something's in its swing.",
+   "caption": "Door stopped. Something's in its swing.",
+   "requires": "certified"
+  },
+  {
+   "id": "spotter.call.door-stopped.chump.01",
+   "voice": "spotter",
+   "event": "call.door-stopped",
+   "pack": "chump",
+   "priority": "call",
+   "cooldownS": 4,
+   "delivery": "annoyed",
+   "text": "Door hit something. Move it.",
+   "caption": "Door hit something. Move it.",
+   "requires": "certified"
+  },
+  {
+   "id": "spotter.call.boxed-in.both.01",
+   "voice": "spotter",
+   "event": "call.boxed-in",
+   "pack": "both",
+   "priority": "call",
+   "cooldownS": 6,
+   "delivery": "firm",
+   "text": "Boxed in. Proven. That's a tag-out.",
+   "caption": "Boxed in. Proven. That's a tag-out.",
+   "requires": "certified"
+  },
+  {
+   "id": "spotter.call.boxed-in.chump.01",
+   "voice": "spotter",
+   "event": "call.boxed-in",
+   "pack": "chump",
+   "priority": "call",
+   "cooldownS": 6,
+   "delivery": "smug",
+   "text": "Proven boxed in. Nowhere to go, pal.",
+   "caption": "Proven boxed in. Nowhere to go, pal.",
+   "requires": "certified"
+  },
+  {
+   "id": "spotter.call.trap-not-proven.both.01",
+   "voice": "spotter",
+   "event": "call.trap-not-proven",
+   "pack": "both",
+   "priority": "call",
+   "cooldownS": 6,
+   "delivery": "level",
+   "text": "Trap not proven. No tag-out.",
+   "caption": "Trap not proven. No tag-out."
+  },
+  {
+   "id": "spotter.call.trap-not-proven.chump.01",
+   "voice": "spotter",
+   "event": "call.trap-not-proven",
+   "pack": "chump",
+   "priority": "call",
+   "cooldownS": 6,
+   "delivery": "teasing",
+   "text": "Close, but not proven. No tag-out.",
+   "caption": "Close, but not proven. No tag-out."
+  },
+  {
+   "id": "caster.match.start.engineer.01",
+   "voice": "caster",
+   "event": "match.start",
+   "pack": "engineer",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "broadcast, warm",
+   "text": "Crews are live. Five minutes on the clock.",
+   "caption": "Crews are live. Five minutes on the clock."
+  },
+  {
+   "id": "caster.match.start.engineer.02",
+   "voice": "caster",
+   "event": "match.start",
+   "pack": "engineer",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "broadcast, warm",
+   "text": "Match on. Every call tonight comes from the model.",
+   "caption": "Match on. Every call tonight comes from the model."
+  },
+  {
+   "id": "caster.match.start.engineer.03",
+   "voice": "caster",
+   "event": "match.start",
+   "pack": "engineer",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "broadcast, warm",
+   "text": "Welcome to the Works. Machines are rolling.",
+   "caption": "Welcome to the Works. Machines are rolling."
+  },
+  {
+   "id": "caster.match.start.chump.01",
+   "voice": "caster",
+   "event": "match.start",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "broadcast, loud",
+   "text": "Five minutes. Three beacons. Zero excuses.",
+   "caption": "Five minutes. Three beacons. Zero excuses."
+  },
+  {
+   "id": "caster.match.start.chump.02",
+   "voice": "caster",
+   "event": "match.start",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "broadcast, loud",
+   "text": "Alright, crews, let's move some dirt.",
+   "caption": "Alright, crews, let's move some dirt."
+  },
+  {
+   "id": "caster.match.start.chump.03",
+   "voice": "caster",
+   "event": "match.start",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "broadcast, loud",
+   "text": "Let's fucking go!",
+   "caption": "Let's fucking go!",
+   "explicit": true,
+   "clean": {
+    "text": "Let's go!",
+    "caption": "Let's go!"
+   }
+  },
+  {
+   "id": "caster.match.final-30.engineer.01",
+   "voice": "caster",
+   "event": "match.final-30",
+   "pack": "engineer",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "rising",
+   "text": "Thirty seconds left.",
+   "caption": "Thirty seconds left."
+  },
+  {
+   "id": "caster.match.final-30.engineer.02",
+   "voice": "caster",
+   "event": "match.final-30",
+   "pack": "engineer",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "rising",
+   "text": "Final thirty. Every metre counts.",
+   "caption": "Final thirty. Every metre counts."
+  },
+  {
+   "id": "caster.match.final-30.chump.01",
+   "voice": "caster",
+   "event": "match.final-30",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "shouting",
+   "text": "Thirty seconds! Move your ass!",
+   "caption": "Thirty seconds! Move your ass!",
+   "explicit": true,
+   "clean": {
+    "text": "Thirty seconds! Move it!",
+    "caption": "Thirty seconds! Move it!"
+   }
+  },
+  {
+   "id": "caster.match.final-30.chump.02",
+   "voice": "caster",
+   "event": "match.final-30",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "shouting",
+   "text": "Last thirty. Now or never.",
+   "caption": "Last thirty. Now or never."
+  },
+  {
+   "id": "caster.match.overtime.engineer.01",
+   "voice": "caster",
+   "event": "match.overtime",
+   "pack": "engineer",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "tense",
+   "text": "Overtime. Next delivery wins.",
+   "caption": "Overtime. Next delivery wins."
+  },
+  {
+   "id": "caster.match.overtime.engineer.02",
+   "voice": "caster",
+   "event": "match.overtime",
+   "pack": "engineer",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "tense",
+   "text": "We're going to overtime. Sudden-death delivery.",
+   "caption": "We're going to overtime. Sudden-death delivery."
+  },
+  {
+   "id": "caster.match.overtime.chump.01",
+   "voice": "caster",
+   "event": "match.overtime",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "hype",
+   "text": "Overtime, baby. Next drop takes it.",
+   "caption": "Overtime, baby. Next drop takes it."
+  },
+  {
+   "id": "caster.match.overtime.chump.02",
+   "voice": "caster",
+   "event": "match.overtime",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "hype",
+   "text": "Overtime! Somebody be a hero.",
+   "caption": "Overtime! Somebody be a hero."
+  },
+  {
+   "id": "caster.match.end.win.engineer.01",
+   "voice": "caster",
+   "event": "match.end.win",
+   "pack": "engineer",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "broadcast",
+   "text": "{crew} takes it.",
+   "caption": "{crew} takes it."
+  },
+  {
+   "id": "caster.match.end.win.engineer.02",
+   "voice": "caster",
+   "event": "match.end.win",
+   "pack": "engineer",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "broadcast",
+   "text": "That's the match. {crew} wins.",
+   "caption": "That's the match. {crew} wins."
+  },
+  {
+   "id": "caster.match.end.win.chump.01",
+   "voice": "caster",
+   "event": "match.end.win",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "screaming",
+   "text": "{crew} wins! Absolutely filthy driving.",
+   "caption": "{crew} wins! Absolutely filthy driving."
+  },
+  {
+   "id": "caster.match.end.win.chump.02",
+   "voice": "caster",
+   "event": "match.end.win",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "screaming",
+   "text": "{crew} takes it. The rest of you can walk home.",
+   "caption": "{crew} takes it. The rest of you can walk home."
+  },
+  {
+   "id": "caster.match.end.win.chump.03",
+   "voice": "caster",
+   "event": "match.end.win",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "screaming",
+   "text": "{crew} wins. Holy shit.",
+   "caption": "{crew} wins. Holy shit.",
+   "explicit": true,
+   "clean": {
+    "text": "{crew} wins. Holy smokes.",
+    "caption": "{crew} wins. Holy smokes."
+   }
+  },
+  {
+   "id": "caster.match.end.draw.engineer.01",
+   "voice": "caster",
+   "event": "match.end.draw",
+   "pack": "engineer",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "broadcast",
+   "text": "It's a draw.",
+   "caption": "It's a draw."
+  },
+  {
+   "id": "caster.match.end.draw.chump.01",
+   "voice": "caster",
+   "event": "match.end.draw",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "deadpan",
+   "text": "A draw. Nobody's happy. Perfect.",
+   "caption": "A draw. Nobody's happy. Perfect."
+  },
+  {
+   "id": "caster.beacon.drop.engineer.01",
+   "voice": "caster",
+   "event": "beacon.drop",
+   "pack": "engineer",
+   "priority": "info",
+   "cooldownS": 5,
+   "delivery": "broadcast",
+   "text": "{crew} delivers a beacon.",
+   "caption": "{crew} delivers a beacon."
+  },
+  {
+   "id": "caster.beacon.drop.engineer.02",
+   "voice": "caster",
+   "event": "beacon.drop",
+   "pack": "engineer",
+   "priority": "info",
+   "cooldownS": 5,
+   "delivery": "broadcast",
+   "text": "Beacon in for {crew}.",
+   "caption": "Beacon in for {crew}."
+  },
+  {
+   "id": "caster.beacon.drop.chump.01",
+   "voice": "caster",
+   "event": "beacon.drop",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 5,
+   "delivery": "hype",
+   "text": "{crew} drops a beacon. Big delivery.",
+   "caption": "{crew} drops a beacon. Big delivery."
+  },
+  {
+   "id": "caster.beacon.drop.chump.02",
+   "voice": "caster",
+   "event": "beacon.drop",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 5,
+   "delivery": "hype",
+   "text": "Beacon down for {crew}. Somebody stop them.",
+   "caption": "Beacon down for {crew}. Somebody stop them."
+  },
+  {
+   "id": "caster.beacon.drop.chump.03",
+   "voice": "caster",
+   "event": "beacon.drop",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 5,
+   "delivery": "hype",
+   "text": "{crew} with the beacon. Hell yes.",
+   "caption": "{crew} with the beacon. Hell yes.",
+   "explicit": true,
+   "clean": {
+    "text": "{crew} with the beacon. Oh yes.",
+    "caption": "{crew} with the beacon. Oh yes."
+   }
+  },
+  {
+   "id": "caster.tag.laser.engineer.01",
+   "voice": "caster",
+   "event": "tag.laser",
+   "pack": "engineer",
+   "priority": "info",
+   "cooldownS": 4,
+   "delivery": "broadcast",
+   "text": "{by} tags {victim} with the survey laser.",
+   "caption": "{by} tags {victim} with the survey laser.",
+   "requires": "certified"
+  },
+  {
+   "id": "caster.tag.laser.engineer.02",
+   "voice": "caster",
+   "event": "tag.laser",
+   "pack": "engineer",
+   "priority": "info",
+   "cooldownS": 4,
+   "delivery": "broadcast",
+   "text": "Laser tag on {victim}. Point to {by}.",
+   "caption": "Laser tag on {victim}. Point to {by}.",
+   "requires": "certified"
+  },
+  {
+   "id": "caster.tag.laser.chump.01",
+   "voice": "caster",
+   "event": "tag.laser",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 4,
+   "delivery": "hype",
+   "text": "{by} lights up {victim}. Lasered.",
+   "caption": "{by} lights up {victim}. Lasered.",
+   "requires": "certified"
+  },
+  {
+   "id": "caster.tag.laser.chump.02",
+   "voice": "caster",
+   "event": "tag.laser",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 4,
+   "delivery": "hype",
+   "text": "Zap. {victim}'s tagged. Thanks for coming.",
+   "caption": "Zap. {victim}'s tagged. Thanks for coming.",
+   "requires": "certified"
+  },
+  {
+   "id": "caster.tag.laser.chump.03",
+   "voice": "caster",
+   "event": "tag.laser",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 4,
+   "delivery": "hype",
+   "text": "{by} tags {victim}. Brutal.",
+   "caption": "{by} tags {victim}. Brutal.",
+   "requires": "certified"
+  },
+  {
+   "id": "caster.tag.laser.chump.04",
+   "voice": "caster",
+   "event": "tag.laser",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 4,
+   "delivery": "hype",
+   "text": "{by} just smoked {victim} with the laser. Damn.",
+   "caption": "{by} just smoked {victim} with the laser. Damn.",
+   "requires": "certified",
+   "explicit": true,
+   "clean": {
+    "text": "{by} just got {victim} with the laser. Wow.",
+    "caption": "{by} just got {victim} with the laser. Wow."
+   }
+  },
+  {
+   "id": "caster.tag.confinement.engineer.01",
+   "voice": "caster",
+   "event": "tag.confinement",
+   "pack": "engineer",
+   "priority": "info",
+   "cooldownS": 4,
+   "delivery": "broadcast",
+   "text": "{victim} is proven boxed in. Tag to {by}.",
+   "caption": "{victim} is proven boxed in. Tag to {by}.",
+   "requires": "certified"
+  },
+  {
+   "id": "caster.tag.confinement.chump.01",
+   "voice": "caster",
+   "event": "tag.confinement",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 4,
+   "delivery": "impressed",
+   "text": "{by} boxed {victim} in. Textbook.",
+   "caption": "{by} boxed {victim} in. Textbook.",
+   "requires": "certified"
+  },
+  {
+   "id": "caster.tag.confinement.chump.02",
+   "voice": "caster",
+   "event": "tag.confinement",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 4,
+   "delivery": "impressed",
+   "text": "Nowhere to go. {by} traps {victim}.",
+   "caption": "Nowhere to go. {by} traps {victim}.",
+   "requires": "certified"
+  },
+  {
+   "id": "caster.tag-out.engineer.01",
+   "voice": "caster",
+   "event": "tag-out",
+   "pack": "engineer",
+   "priority": "info",
+   "cooldownS": 4,
+   "delivery": "broadcast",
+   "text": "{victim} is tagged out.",
+   "caption": "{victim} is tagged out."
+  },
+  {
+   "id": "caster.tag-out.chump.01",
+   "voice": "caster",
+   "event": "tag-out",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 4,
+   "delivery": "teasing",
+   "text": "{victim}'s out. Go get a coffee.",
+   "caption": "{victim}'s out. Go get a coffee."
+  },
+  {
+   "id": "caster.tag-out.chump.02",
+   "voice": "caster",
+   "event": "tag-out",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 4,
+   "delivery": "teasing",
+   "text": "{victim} is done. Pack it up.",
+   "caption": "{victim} is done. Pack it up."
+  },
+  {
+   "id": "caster.stall-drop.engineer.01",
+   "voice": "caster",
+   "event": "stall-drop",
+   "pack": "engineer",
+   "priority": "info",
+   "cooldownS": 6,
+   "delivery": "broadcast",
+   "text": "{crew} stalled and dropped the beacon.",
+   "caption": "{crew} stalled and dropped the beacon."
+  },
+  {
+   "id": "caster.stall-drop.chump.01",
+   "voice": "caster",
+   "event": "stall-drop",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 6,
+   "delivery": "deadpan",
+   "text": "Six seconds of nothing. {crew} drops it.",
+   "caption": "Six seconds of nothing. {crew} drops it."
+  },
+  {
+   "id": "caster.stall-drop.chump.02",
+   "voice": "caster",
+   "event": "stall-drop",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 6,
+   "delivery": "deadpan",
+   "text": "{crew} stalls out. Beacon's loose.",
+   "caption": "{crew} stalls out. Beacon's loose."
+  },
+  {
+   "id": "caster.pour.engineer.01",
+   "voice": "caster",
+   "event": "pour",
+   "pack": "engineer",
+   "priority": "info",
+   "cooldownS": 6,
+   "delivery": "broadcast",
+   "text": "{crew} completes a pour.",
+   "caption": "{crew} completes a pour.",
+   "requires": "certified"
+  },
+  {
+   "id": "caster.pour.chump.01",
+   "voice": "caster",
+   "event": "pour",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 6,
+   "delivery": "delighted",
+   "text": "{crew} pours. Mmm. Concrete.",
+   "caption": "{crew} pours. Mmm. Concrete.",
+   "requires": "certified"
+  },
+  {
+   "id": "caster.pour.chump.02",
+   "voice": "caster",
+   "event": "pour",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 6,
+   "delivery": "delighted",
+   "text": "Fresh pour for {crew}. Don't step in it.",
+   "caption": "Fresh pour for {crew}. Don't step in it.",
+   "requires": "certified"
+  },
+  {
+   "id": "caster.challenge.hand-crank.engineer.01",
+   "voice": "caster",
+   "event": "challenge.hand-crank",
+   "pack": "engineer",
+   "priority": "info",
+   "cooldownS": 8,
+   "delivery": "broadcast",
+   "text": "Hand-crank challenge for {crew}.",
+   "caption": "Hand-crank challenge for {crew}."
+  },
+  {
+   "id": "caster.challenge.hand-crank.chump.01",
+   "voice": "caster",
+   "event": "challenge.hand-crank",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 8,
+   "delivery": "hype",
+   "text": "{crew}'s on the crank. Put your back into it.",
+   "caption": "{crew}'s on the crank. Put your back into it."
+  },
+  {
+   "id": "caster.challenge.photo-eye.engineer.01",
+   "voice": "caster",
+   "event": "challenge.photo-eye",
+   "pack": "engineer",
+   "priority": "info",
+   "cooldownS": 8,
+   "delivery": "broadcast",
+   "text": "Photo-eye challenge for {crew}.",
+   "caption": "Photo-eye challenge for {crew}."
+  },
+  {
+   "id": "caster.challenge.photo-eye.chump.01",
+   "voice": "caster",
+   "event": "challenge.photo-eye",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 8,
+   "delivery": "sly",
+   "text": "{crew}, the beam is watching you.",
+   "caption": "{crew}, the beam is watching you."
+  },
+  {
+   "id": "caster.gate.engineer.01",
+   "voice": "caster",
+   "event": "gate",
+   "pack": "engineer",
+   "priority": "info",
+   "cooldownS": 4,
+   "delivery": "broadcast",
+   "text": "{crew} through gate {gate}.",
+   "caption": "{crew} through gate {gate}."
+  },
+  {
+   "id": "caster.gate.chump.01",
+   "voice": "caster",
+   "event": "gate",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 4,
+   "delivery": "quick",
+   "text": "Gate {gate}. {crew}'s through.",
+   "caption": "Gate {gate}. {crew}'s through."
+  },
+  {
+   "id": "caster.travel.blocked.engineer.01",
+   "voice": "caster",
+   "event": "travel.blocked",
+   "pack": "engineer",
+   "priority": "call",
+   "cooldownS": 4,
+   "delivery": "broadcast",
+   "text": "{crew} is blocked. Certified contact.",
+   "caption": "{crew} is blocked. Certified contact.",
+   "requires": "certified"
+  },
+  {
+   "id": "caster.travel.blocked.engineer.02",
+   "voice": "caster",
+   "event": "travel.blocked",
+   "pack": "engineer",
+   "priority": "call",
+   "cooldownS": 4,
+   "delivery": "broadcast",
+   "text": "Blocked call on {crew}. The model found contact.",
+   "caption": "Blocked call on {crew}. The model found contact.",
+   "requires": "certified"
+  },
+  {
+   "id": "caster.travel.blocked.chump.01",
+   "voice": "caster",
+   "event": "travel.blocked",
+   "pack": "chump",
+   "priority": "call",
+   "cooldownS": 4,
+   "delivery": "hype",
+   "text": "Blocked! {crew} tried to drive through solid steel.",
+   "caption": "Blocked! {crew} tried to drive through solid steel.",
+   "requires": "certified"
+  },
+  {
+   "id": "caster.travel.blocked.chump.02",
+   "voice": "caster",
+   "event": "travel.blocked",
+   "pack": "chump",
+   "priority": "call",
+   "cooldownS": 4,
+   "delivery": "hype",
+   "text": "{crew} gets blocked. The yard wins that one.",
+   "caption": "{crew} gets blocked. The yard wins that one.",
+   "requires": "certified"
+  },
+  {
+   "id": "caster.travel.not-proven.engineer.01",
+   "voice": "caster",
+   "event": "travel.not-proven",
+   "pack": "engineer",
+   "priority": "call",
+   "cooldownS": 6,
+   "delivery": "measured",
+   "text": "Not proven, so no call.",
+   "caption": "Not proven, so no call."
+  },
+  {
+   "id": "caster.travel.not-proven.engineer.02",
+   "voice": "caster",
+   "event": "travel.not-proven",
+   "pack": "engineer",
+   "priority": "call",
+   "cooldownS": 6,
+   "delivery": "measured",
+   "text": "No call. The referee couldn't settle it.",
+   "caption": "No call. The referee couldn't settle it."
+  },
+  {
+   "id": "caster.travel.not-proven.chump.01",
+   "voice": "caster",
+   "event": "travel.not-proven",
+   "pack": "chump",
+   "priority": "call",
+   "cooldownS": 6,
+   "delivery": "dry",
+   "text": "Not proven. No call. Sorry, armchair refs.",
+   "caption": "Not proven. No call. Sorry, armchair refs."
+  },
+  {
+   "id": "caster.travel.not-proven.chump.02",
+   "voice": "caster",
+   "event": "travel.not-proven",
+   "pack": "chump",
+   "priority": "call",
+   "cooldownS": 6,
+   "delivery": "dry",
+   "text": "No call. The model shrugs, so we shrug.",
+   "caption": "No call. The model shrugs, so we shrug."
+  },
+  {
+   "id": "caster.travel.clear.engineer.01",
+   "voice": "caster",
+   "event": "travel.clear",
+   "pack": "engineer",
+   "priority": "call",
+   "cooldownS": 6,
+   "delivery": "broadcast",
+   "text": "{crew} is clear by over {margin_band} millimetres.",
+   "caption": "{crew} is clear by {margin} millimetres.",
+   "requires": "certified"
+  },
+  {
+   "id": "caster.travel.clear.engineer.02",
+   "voice": "caster",
+   "event": "travel.clear",
+   "pack": "engineer",
+   "priority": "call",
+   "cooldownS": 6,
+   "delivery": "broadcast",
+   "text": "Certified clear for {crew}.",
+   "caption": "Certified clear for {crew}.",
+   "requires": "certified"
+  },
+  {
+   "id": "caster.travel.clear.chump.01",
+   "voice": "caster",
+   "event": "travel.clear",
+   "pack": "chump",
+   "priority": "call",
+   "cooldownS": 6,
+   "delivery": "hype",
+   "text": "{crew} threads it. Clear by over {margin_band} mil. Disgusting.",
+   "caption": "{crew} threads it. Clear by {margin} mil. Disgusting.",
+   "requires": "certified"
+  },
+  {
+   "id": "caster.travel.clear.chump.02",
+   "voice": "caster",
+   "event": "travel.clear",
+   "pack": "chump",
+   "priority": "call",
+   "cooldownS": 6,
+   "delivery": "hype",
+   "text": "Clear! Get the replay up.",
+   "caption": "Clear! Get the replay up.",
+   "requires": "certified"
+  },
+  {
+   "id": "caster.garage.enter.engineer.01",
+   "voice": "caster",
+   "event": "garage.enter",
+   "pack": "engineer",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "warm",
+   "text": "Welcome to the garage. Pick your machine.",
+   "caption": "Welcome to the garage. Pick your machine."
+  },
+  {
+   "id": "caster.garage.enter.chump.01",
+   "voice": "caster",
+   "event": "garage.enter",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "grinning",
+   "text": "Garage. Pick your ride and don't scratch it.",
+   "caption": "Garage. Pick your ride and don't scratch it."
+  },
+  {
+   "id": "dj.radio.station-id.chump-fm.chump.01",
+   "voice": "dj",
+   "event": "radio.station-id.chump-fm",
+   "pack": "chump",
+   "priority": "ambient",
+   "cooldownS": 120,
+   "delivery": "late-night radio, gravel",
+   "text": "CHUMP FM. Music for moving dirt.",
+   "caption": "CHUMP FM. Music for moving dirt."
+  },
+  {
+   "id": "dj.radio.station-id.chump-fm.chump.02",
+   "voice": "dj",
+   "event": "radio.station-id.chump-fm",
+   "pack": "chump",
+   "priority": "ambient",
+   "cooldownS": 120,
+   "delivery": "late-night radio, gravel",
+   "text": "You're on CHUMP FM. Keep your mast down and your volume up.",
+   "caption": "You're on CHUMP FM. Keep your mast down and your volume up."
+  },
+  {
+   "id": "dj.radio.station-id.chump-fm.chump.03",
+   "voice": "dj",
+   "event": "radio.station-id.chump-fm",
+   "pack": "chump",
+   "priority": "ambient",
+   "cooldownS": 120,
+   "delivery": "late-night radio, gravel",
+   "text": "CHUMP FM. No sponsors, no meetings, just bangers.",
+   "caption": "CHUMP FM. No sponsors, no meetings, just bangers."
+  },
+  {
+   "id": "dj.radio.station-id.chump-fm.chump.04",
+   "voice": "dj",
+   "event": "radio.station-id.chump-fm",
+   "pack": "chump",
+   "priority": "ambient",
+   "cooldownS": 120,
+   "delivery": "late-night radio, gravel",
+   "text": "CHUMP FM, broadcasting from a shipping container somewhere in the Works.",
+   "caption": "CHUMP FM, broadcasting from a shipping container somewhere in the Works."
+  },
+  {
+   "id": "dj.radio.station-id.chump-fm.chump.05",
+   "voice": "dj",
+   "event": "radio.station-id.chump-fm",
+   "pack": "chump",
+   "priority": "ambient",
+   "cooldownS": 120,
+   "delivery": "late-night radio, gravel",
+   "text": "CHUMP FM. If you can hear this over the reverse alarm, turn it down.",
+   "caption": "CHUMP FM. If you can hear this over the reverse alarm, turn it down."
+  },
+  {
+   "id": "dj.radio.station-id.chump-fm.chump.06",
+   "voice": "dj",
+   "event": "radio.station-id.chump-fm",
+   "pack": "chump",
+   "priority": "ambient",
+   "cooldownS": 120,
+   "delivery": "late-night radio, gravel",
+   "text": "CHUMP FM. Hard hats, hard riffs.",
+   "caption": "CHUMP FM. Hard hats, hard riffs."
+  },
+  {
+   "id": "dj.radio.station-id.chump-fm.chump.07",
+   "voice": "dj",
+   "event": "radio.station-id.chump-fm",
+   "pack": "chump",
+   "priority": "ambient",
+   "cooldownS": 120,
+   "delivery": "late-night radio, gravel",
+   "text": "Late shift on CHUMP FM. Lights on, brains on.",
+   "caption": "Late shift on CHUMP FM. Lights on, brains on."
+  },
+  {
+   "id": "dj.radio.station-id.chump-fm.chump.08",
+   "voice": "dj",
+   "event": "radio.station-id.chump-fm",
+   "pack": "chump",
+   "priority": "ambient",
+   "cooldownS": 120,
+   "delivery": "late-night radio, gravel",
+   "text": "CHUMP FM. Damn right it's loud.",
+   "caption": "CHUMP FM. Damn right it's loud.",
+   "explicit": true,
+   "clean": {
+    "text": "CHUMP FM. Yes, it's loud.",
+    "caption": "CHUMP FM. Yes, it's loud."
+   }
+  },
+  {
+   "id": "dj.radio.station-id.site-radio.engineer.01",
+   "voice": "dj",
+   "event": "radio.station-id.site-radio",
+   "pack": "engineer",
+   "priority": "ambient",
+   "cooldownS": 120,
+   "delivery": "friendly AM radio",
+   "text": "Site Radio. Good tracks for a working yard.",
+   "caption": "Site Radio. Good tracks for a working yard."
+  },
+  {
+   "id": "dj.radio.station-id.site-radio.engineer.02",
+   "voice": "dj",
+   "event": "radio.station-id.site-radio",
+   "pack": "engineer",
+   "priority": "ambient",
+   "cooldownS": 120,
+   "delivery": "friendly AM radio",
+   "text": "You're listening to Site Radio. Mind the bell.",
+   "caption": "You're listening to Site Radio. Mind the bell."
+  },
+  {
+   "id": "dj.radio.station-id.site-radio.engineer.03",
+   "voice": "dj",
+   "event": "radio.station-id.site-radio",
+   "pack": "engineer",
+   "priority": "ambient",
+   "cooldownS": 120,
+   "delivery": "friendly AM radio",
+   "text": "Site Radio. Toolbox talk at the top of the hour.",
+   "caption": "Site Radio. Toolbox talk at the top of the hour."
+  },
+  {
+   "id": "dj.radio.station-id.site-radio.engineer.04",
+   "voice": "dj",
+   "event": "radio.station-id.site-radio",
+   "pack": "engineer",
+   "priority": "ambient",
+   "cooldownS": 120,
+   "delivery": "friendly AM radio",
+   "text": "Site Radio, on the yard band.",
+   "caption": "Site Radio, on the yard band."
+  },
+  {
+   "id": "dj.radio.track-intro.engineer.01",
+   "voice": "dj",
+   "event": "radio.track-intro",
+   "pack": "engineer",
+   "priority": "ambient",
+   "cooldownS": 30,
+   "delivery": "friendly",
+   "text": "Next up, {title}.",
+   "caption": "Next up, {title}."
+  },
+  {
+   "id": "dj.radio.track-intro.engineer.02",
+   "voice": "dj",
+   "event": "radio.track-intro",
+   "pack": "engineer",
+   "priority": "ambient",
+   "cooldownS": 30,
+   "delivery": "friendly",
+   "text": "Here's {title}.",
+   "caption": "Here's {title}."
+  },
+  {
+   "id": "dj.radio.track-intro.chump.01",
+   "voice": "dj",
+   "event": "radio.track-intro",
+   "pack": "chump",
+   "priority": "ambient",
+   "cooldownS": 30,
+   "delivery": "gravel",
+   "text": "This one's {title}. Crank it.",
+   "caption": "This one's {title}. Crank it."
+  },
+  {
+   "id": "dj.radio.track-intro.chump.02",
+   "voice": "dj",
+   "event": "radio.track-intro",
+   "pack": "chump",
+   "priority": "ambient",
+   "cooldownS": 30,
+   "delivery": "gravel",
+   "text": "{title}. Play it loud, drive it straight.",
+   "caption": "{title}. Play it loud, drive it straight."
+  },
+  {
+   "id": "dj.radio.track-outro.engineer.01",
+   "voice": "dj",
+   "event": "radio.track-outro",
+   "pack": "engineer",
+   "priority": "ambient",
+   "cooldownS": 30,
+   "delivery": "friendly",
+   "text": "That was {title}.",
+   "caption": "That was {title}."
+  },
+  {
+   "id": "dj.radio.track-outro.chump.01",
+   "voice": "dj",
+   "event": "radio.track-outro",
+   "pack": "chump",
+   "priority": "ambient",
+   "cooldownS": 30,
+   "delivery": "gravel",
+   "text": "{title}. Still ringing in my hard hat.",
+   "caption": "{title}. Still ringing in my hard hat."
+  },
+  {
+   "id": "caster.commission.hand-crank.engineer.01",
+   "voice": "caster",
+   "event": "commission.hand-crank",
+   "pack": "engineer",
+   "priority": "info",
+   "cooldownS": 6,
+   "delivery": "broadcast",
+   "text": "{crew} commissions the hand crank.",
+   "caption": "{crew} commissions the hand crank."
+  },
+  {
+   "id": "caster.commission.hand-crank.chump.01",
+   "voice": "caster",
+   "event": "commission.hand-crank",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 6,
+   "delivery": "hype",
+   "text": "{crew} cranks it by hand. Old school.",
+   "caption": "{crew} cranks it by hand. Old school."
+  },
+  {
+   "id": "caster.commission.breakers.engineer.01",
+   "voice": "caster",
+   "event": "commission.breakers",
+   "pack": "engineer",
+   "priority": "info",
+   "cooldownS": 6,
+   "delivery": "broadcast",
+   "text": "{crew} sets the breakers.",
+   "caption": "{crew} sets the breakers."
+  },
+  {
+   "id": "caster.commission.breakers.chump.01",
+   "voice": "caster",
+   "event": "commission.breakers",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 6,
+   "delivery": "hype",
+   "text": "{crew} flips the breakers. Lights on, somebody's home.",
+   "caption": "{crew} flips the breakers. Lights on, somebody's home."
+  },
+  {
+   "id": "caster.commission.low-bridge.engineer.01",
+   "voice": "caster",
+   "event": "commission.low-bridge",
+   "pack": "engineer",
+   "priority": "info",
+   "cooldownS": 6,
+   "delivery": "broadcast",
+   "text": "{crew} commissions the low bridge.",
+   "caption": "{crew} commissions the low bridge."
+  },
+  {
+   "id": "caster.commission.low-bridge.chump.01",
+   "voice": "caster",
+   "event": "commission.low-bridge",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 6,
+   "delivery": "hype",
+   "text": "{crew} takes the low bridge. Mind your head.",
+   "caption": "{crew} takes the low bridge. Mind your head."
+  },
+  {
+   "id": "caster.commission.crane-pick.engineer.01",
+   "voice": "caster",
+   "event": "commission.crane-pick",
+   "pack": "engineer",
+   "priority": "info",
+   "cooldownS": 6,
+   "delivery": "broadcast",
+   "text": "{crew} completes the crane pick.",
+   "caption": "{crew} completes the crane pick."
+  },
+  {
+   "id": "caster.commission.crane-pick.chump.01",
+   "voice": "caster",
+   "event": "commission.crane-pick",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 6,
+   "delivery": "hype",
+   "text": "{crew} lands the crane pick. Smooth.",
+   "caption": "{crew} lands the crane pick. Smooth."
+  },
+  {
+   "id": "caster.commission.step-free.engineer.01",
+   "voice": "caster",
+   "event": "commission.step-free",
+   "pack": "engineer",
+   "priority": "info",
+   "cooldownS": 6,
+   "delivery": "broadcast",
+   "text": "{crew} opens the step-free route.",
+   "caption": "{crew} opens the step-free route."
+  },
+  {
+   "id": "caster.commission.step-free.chump.01",
+   "voice": "caster",
+   "event": "commission.step-free",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 6,
+   "delivery": "hype",
+   "text": "{crew} opens step-free. Everybody gets in.",
+   "caption": "{crew} opens step-free. Everybody gets in."
+  },
+  {
+   "id": "caster.commission.photo-eye.engineer.01",
+   "voice": "caster",
+   "event": "commission.photo-eye",
+   "pack": "engineer",
+   "priority": "info",
+   "cooldownS": 6,
+   "delivery": "broadcast",
+   "text": "{crew} commissions the photo-eye.",
+   "caption": "{crew} commissions the photo-eye."
+  },
+  {
+   "id": "caster.commission.photo-eye.chump.01",
+   "voice": "caster",
+   "event": "commission.photo-eye",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 6,
+   "delivery": "hype",
+   "text": "{crew} sets the photo-eye. Doors have eyes now.",
+   "caption": "{crew} sets the photo-eye. Doors have eyes now."
+  },
+  {
+   "id": "caster.commission.emergency-lighting.engineer.01",
+   "voice": "caster",
+   "event": "commission.emergency-lighting",
+   "pack": "engineer",
+   "priority": "info",
+   "cooldownS": 6,
+   "delivery": "broadcast",
+   "text": "{crew} commissions emergency lighting.",
+   "caption": "{crew} commissions emergency lighting."
+  },
+  {
+   "id": "caster.commission.emergency-lighting.chump.01",
+   "voice": "caster",
+   "event": "commission.emergency-lighting",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 6,
+   "delivery": "hype",
+   "text": "{crew} lights the exits. You'll need them.",
+   "caption": "{crew} lights the exits. You'll need them."
+  },
+  {
+   "id": "caster.commission.cut-door.engineer.01",
+   "voice": "caster",
+   "event": "commission.cut-door",
+   "pack": "engineer",
+   "priority": "info",
+   "cooldownS": 6,
+   "delivery": "broadcast",
+   "text": "{crew} commissions the cut door.",
+   "caption": "{crew} commissions the cut door."
+  },
+  {
+   "id": "caster.commission.cut-door.chump.01",
+   "voice": "caster",
+   "event": "commission.cut-door",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 6,
+   "delivery": "hype",
+   "text": "{crew} cuts the door. Nice and tidy.",
+   "caption": "{crew} cuts the door. Nice and tidy."
+  },
+  {
+   "id": "narrator.tutorial.welcome.both.01",
+   "voice": "narrator",
+   "event": "tutorial.welcome",
+   "pack": "both",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "clear, warm, unhurried",
+   "text": "Welcome to the yard. Every call here comes from the model, not from me.",
+   "caption": "Welcome to the yard. Every call here comes from the model, not from me."
+  },
+  {
+   "id": "narrator.tutorial.look.both.01",
+   "voice": "narrator",
+   "event": "tutorial.look",
+   "pack": "both",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "clear, warm, unhurried",
+   "text": "Look around with the mouse. Move with W, A, S and D.",
+   "caption": "Look around with the mouse. Move with W, A, S and D."
+  },
+  {
+   "id": "narrator.tutorial.board.both.01",
+   "voice": "narrator",
+   "event": "tutorial.board",
+   "pack": "both",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "clear, warm, unhurried",
+   "text": "Walk up to a machine and press E to climb in.",
+   "caption": "Walk up to a machine and press E to climb in."
+  },
+  {
+   "id": "narrator.tutorial.drive.both.01",
+   "voice": "narrator",
+   "event": "tutorial.drive",
+   "pack": "both",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "clear, warm, unhurried",
+   "text": "W to go, S to brake and reverse. Your machine is exactly as big as its drawing.",
+   "caption": "W to go, S to brake and reverse. Your machine is exactly as big as its drawing."
+  },
+  {
+   "id": "narrator.tutorial.mast.both.01",
+   "voice": "narrator",
+   "event": "tutorial.mast",
+   "pack": "both",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "clear, warm, unhurried",
+   "text": "Your mast or boom raises with R and lowers with F. Lower it before low gates.",
+   "caption": "Your mast or boom raises with R and lowers with F. Lower it before low gates."
+  },
+  {
+   "id": "narrator.tutorial.park.both.01",
+   "voice": "narrator",
+   "event": "tutorial.park",
+   "pack": "both",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "clear, warm, unhurried",
+   "text": "Park before you move a mast or a boom.",
+   "caption": "Park before you move a mast or a boom."
+  },
+  {
+   "id": "narrator.tutorial.door.both.01",
+   "voice": "narrator",
+   "event": "tutorial.door",
+   "pack": "both",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "clear, warm, unhurried",
+   "text": "Doors swing on their real hinges. A door stops when something is in its way.",
+   "caption": "Doors swing on their real hinges. A door stops when something is in its way."
+  },
+  {
+   "id": "narrator.tutorial.beacon.both.01",
+   "voice": "narrator",
+   "event": "tutorial.beacon",
+   "pack": "both",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "clear, warm, unhurried",
+   "text": "Carry a beacon to your bay. Three deliveries win.",
+   "caption": "Carry a beacon to your bay. Three deliveries win."
+  },
+  {
+   "id": "narrator.tutorial.tag.both.01",
+   "voice": "narrator",
+   "event": "tutorial.tag",
+   "pack": "both",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "clear, warm, unhurried",
+   "text": "Your survey laser tags a rival. It never hurts anyone. It just counts.",
+   "caption": "Your survey laser tags a rival. It never hurts anyone. It just counts."
+  },
+  {
+   "id": "narrator.tutorial.calls.both.01",
+   "voice": "narrator",
+   "event": "tutorial.calls",
+   "pack": "both",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "clear, warm, unhurried",
+   "text": "Clear means the model checked it. Blocked means it found contact. Not proven means nobody could check it.",
+   "caption": "Clear means the model checked it. Blocked means it found contact. Not proven means nobody could check it.",
+   "glossary": true
+  },
+  {
+   "id": "narrator.tutorial.captions.both.01",
+   "voice": "narrator",
+   "event": "tutorial.captions",
+   "pack": "both",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "clear, warm, unhurried",
+   "text": "Captions are on. Every sound that matters has a caption and a buzz.",
+   "caption": "Captions are on. Every sound that matters has a caption and a buzz."
+  },
+  {
+   "id": "narrator.tutorial.radio.both.01",
+   "voice": "narrator",
+   "event": "tutorial.radio",
+   "pack": "both",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "clear, warm, unhurried",
+   "text": "In a cab, the radio plays from the dash. On foot, your headphones play the same pick.",
+   "caption": "In a cab, the radio plays from the dash. On foot, your headphones play the same pick."
+  },
+  {
+   "id": "narrator.tutorial.headphones.both.01",
+   "voice": "narrator",
+   "event": "tutorial.headphones",
+   "pack": "both",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "clear, warm, unhurried",
+   "text": "This yard's site rule: headphones duck for every alarm and every bell.",
+   "caption": "This yard's site rule: headphones duck for every alarm and every bell."
+  },
+  {
+   "id": "narrator.tutorial.site-rule.both.01",
+   "voice": "narrator",
+   "event": "tutorial.site-rule",
+   "pack": "both",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "clear, warm, unhurried",
+   "text": "Site rules here are this yard's rules, not the law. Real sites set their own.",
+   "caption": "Site rules here are this yard's rules, not the law. Real sites set their own."
+  },
+  {
+   "id": "narrator.tutorial.night.both.01",
+   "voice": "narrator",
+   "event": "tutorial.night",
+   "pack": "both",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "clear, warm, unhurried",
+   "text": "Night shift. Light and noise get checked too.",
+   "caption": "Night shift. Light and noise get checked too."
+  }
+ ]
+}

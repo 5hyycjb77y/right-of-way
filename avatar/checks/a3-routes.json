@@ -1,0 +1,1599 @@
+{
+  "rung": "A3",
+  "generated": "2026-12-18T18:00:10.536Z",
+  "checks": 12643,
+  "ms": 25357,
+  "labels": {
+    "certified": "a checkSweptPath result",
+    "sampled": "a search over spots or strategies",
+    "game rule": "a gameplay or modelling choice",
+    "read": "from a standard or a source file"
+  },
+  "model": {
+    "built": "kernel commands (create_level ×2, add_architecture ×2), as world.ts builds the yard; ST1 is plain data",
+    "levels": {
+      "ground": 0,
+      "mezzanine": 3000
+    },
+    "wallThickness": 150,
+    "coordinates": "wall centre lines; crew room 4350 × 3650 clear, corridor 1050 clear, washroom 1850 × 3650 clear",
+    "obstacles": 45,
+    "obstacleIdsUnique": true,
+    "mezzanineElementsLeakedIntoGround": false,
+    "kernelVoidsAgree": [
+      {
+        "host": "crew-s",
+        "kernelVoids": [
+          {
+            "a": 1792.5,
+            "b": 2707.5,
+            "lo": 0,
+            "hi": 2134
+          }
+        ],
+        "openings": [
+          {
+            "mark": "D1",
+            "a": 1792.5,
+            "b": 2707.5
+          }
+        ],
+        "agree": true
+      },
+      {
+        "host": "corr-e",
+        "kernelVoids": [
+          {
+            "a": 1595,
+            "b": 2405,
+            "lo": 0,
+            "hi": 2134
+          }
+        ],
+        "openings": [
+          {
+            "mark": "D2",
+            "a": 1595,
+            "b": 2405
+          }
+        ],
+        "agree": true
+      },
+      {
+        "host": "crew-w",
+        "kernelVoids": [
+          {
+            "a": 1150,
+            "b": 2650,
+            "lo": 900,
+            "hi": 2100
+          }
+        ],
+        "openings": [
+          {
+            "mark": "W1",
+            "a": 1150,
+            "b": 2650
+          }
+        ],
+        "agree": true
+      }
+    ],
+    "doors": {
+      "D1": {
+        "hinge": "start",
+        "swing": "left"
+      },
+      "D2": {
+        "hinge": "end",
+        "swing": "right"
+      }
+    },
+    "stair": {
+      "id": "ST1",
+      "label": "plain data",
+      "foot": {
+        "x": -900,
+        "y": -4480
+      },
+      "ascentDeg": 90,
+      "width": 1200,
+      "risers": 17,
+      "riserMm": 176.47058823529412,
+      "treadMm": 280,
+      "riseMm": 3000
+    }
+  },
+  "vehicle": {
+    "wheelbase": 430,
+    "track": 530,
+    "maxSteerDeg": 89.5,
+    "layers": [
+      {
+        "id": "chair · drive wheels and push rims",
+        "x": [
+          -305,
+          305
+        ],
+        "y": [
+          -310,
+          310
+        ],
+        "z": [
+          0,
+          610
+        ]
+      },
+      {
+        "id": "chair · frame, seat and casters",
+        "x": [
+          -120,
+          510
+        ],
+        "y": [
+          -245,
+          245
+        ],
+        "z": [
+          0,
+          920
+        ]
+      },
+      {
+        "id": "chair · footplate",
+        "x": [
+          480,
+          680
+        ],
+        "y": [
+          -180,
+          180
+        ],
+        "z": [
+          60,
+          160
+        ]
+      },
+      {
+        "id": "occupant · torso, arms and head",
+        "x": [
+          -60,
+          300
+        ],
+        "y": [
+          -250,
+          250
+        ],
+        "z": [
+          490,
+          1370
+        ]
+      },
+      {
+        "id": "occupant · hands on the push rims",
+        "x": [
+          -150,
+          250
+        ],
+        "y": [
+          -340,
+          340
+        ],
+        "z": [
+          350,
+          800
+        ]
+      },
+      {
+        "id": "occupant · knees and feet",
+        "x": [
+          300,
+          720
+        ],
+        "y": [
+          -220,
+          220
+        ],
+        "z": [
+          60,
+          620
+        ]
+      }
+    ],
+    "layerAudit": [
+      {
+        "part": "drive wheels",
+        "json": "x ±305, y ±310, z 0..610",
+        "layer": "chair · drive wheels and push rims",
+        "inside": true,
+        "note": ""
+      },
+      {
+        "part": "push handles",
+        "json": "x -125, z 920",
+        "layer": "chair · frame, seat and casters",
+        "inside": false,
+        "note": "handles sit behind the frame layer's rear face"
+      },
+      {
+        "part": "backrest",
+        "json": "x -90..-50, top 880",
+        "layer": "chair · frame, seat and casters",
+        "inside": true,
+        "note": ""
+      },
+      {
+        "part": "casters trailing (rolling forward)",
+        "json": "x 305..430, y ±200",
+        "layer": "chair · frame, seat and casters",
+        "inside": true,
+        "note": ""
+      },
+      {
+        "part": "casters flipped (after reversing)",
+        "json": "x 430..555, y ±200",
+        "layer": "chair · frame, seat and casters",
+        "inside": false,
+        "note": "a flipped caster leads the frame layer; the footplate and knees layers cover it only from z 60 up"
+      },
+      {
+        "part": "casters swung sideways (spinning)",
+        "json": "x 430±125, |y| up to 325",
+        "layer": "chair · frame, seat and casters",
+        "inside": false,
+        "note": "no layer covers x > 305 beyond |y| 245 at floor level; inside the spin circle, so spin verdicts hold"
+      },
+      {
+        "part": "footplate",
+        "json": "x 480..680, y ±180, z 100..130",
+        "layer": "chair · footplate",
+        "inside": true,
+        "note": ""
+      },
+      {
+        "part": "torso, arms, head",
+        "json": "x -60..300, y ±250, top 1370",
+        "layer": "occupant · torso, arms and head",
+        "inside": true,
+        "note": ""
+      },
+      {
+        "part": "hands on the push rims",
+        "json": "x -150..250, y ±340, z 350..800",
+        "layer": "occupant · hands on the push rims",
+        "inside": true,
+        "note": ""
+      },
+      {
+        "part": "knees and feet",
+        "json": "x 300..720, y ±220, z 60..620",
+        "layer": "occupant · knees and feet",
+        "inside": true,
+        "note": ""
+      }
+    ]
+  },
+  "spinRadius": {
+    "minRadiusFormula": "wheelbase / tan(maxSteerDeg) = 430 / tan(89.5°)",
+    "minRadiusInterval": [
+      3.75255315,
+      3.75255315
+    ],
+    "smallestAcceptedMm": 3.75255315,
+    "r5Accepted": true,
+    "r375": {
+      "ok": false,
+      "halt": {
+        "reason": "steer-lock-exceeded",
+        "segment": 0,
+        "detail": "radius 3.75 < 3.8"
+      }
+    },
+    "label": "certified (the checker's own steer-lock test, bisected)"
+  },
+  "spinCircle": {
+    "reachMm": 752.9,
+    "footprintDiameterMm": 1505.7,
+    "wallDistanceForA360SpinMm": {
+      "ahead": 754.3,
+      "left": 759.3,
+      "behind": 754.3,
+      "right": 749.3
+    },
+    "diameterMm": 1508.6,
+    "diameterAheadBehindMm": 1508.6,
+    "ada": 1525,
+    "label": "certified (bisected against a test wall, 0.1 mm)",
+    "note": "the R5 spin turns about a centre 5 mm to the chair's left, so left needs 10 mm more than right"
+  },
+  "doors": [
+    {
+      "mark": "D1",
+      "doorWidth": 915,
+      "clearWidthFromBoxes": 855,
+      "certifiedProbeWidth": 854.99,
+      "build": "915 − leaf 45 (hinge side) − stop 15 (latch side)",
+      "ada": 815,
+      "passes": true,
+      "rule": "ADA 2010 404.2.3 door clear width 815 mm min (read 17 Dec, wheelchair.json basis)",
+      "chairWidth": 680,
+      "slackEachSide": 87.5
+    },
+    {
+      "mark": "D2",
+      "doorWidth": 810,
+      "clearWidthFromBoxes": 750,
+      "certifiedProbeWidth": 749.97,
+      "build": "810 − leaf 45 (hinge side) − stop 15 (latch side)",
+      "ada": 815,
+      "passes": false,
+      "rule": "ADA 2010 404.2.3 door clear width 815 mm min (read 17 Dec, wheelchair.json basis)",
+      "chairWidth": 680,
+      "slackEachSide": 35
+    }
+  ],
+  "routes": [
+    {
+      "id": "R1",
+      "route": "D1 head-on, outside → crew room",
+      "state": "clear",
+      "firstTouch": null,
+      "checkerWitness": null,
+      "leastClearance": {
+        "obstacle": "D1 · leaf (open 90°)",
+        "lower": 87.5
+      },
+      "halt": null,
+      "label": "certified",
+      "rule": null,
+      "note": null,
+      "start": {
+        "x": 2265,
+        "y": -1500,
+        "headingDeg": 90
+      },
+      "segments": [
+        {
+          "kind": "straight",
+          "length": 3000
+        }
+      ]
+    },
+    {
+      "id": "R2a",
+      "route": "D1 along the wall 450 mm off the face, spin, through",
+      "state": "blocked",
+      "firstTouch": {
+        "atMm": 1861.9,
+        "pairs": [
+          "chair · footplate · D1 · jamb (latch side)",
+          "occupant · knees and feet · D1 · jamb (latch side)",
+          "chair · footplate · Crew room · south wall · piece 2",
+          "occupant · knees and feet · Crew room · south wall · piece 2"
+        ]
+      },
+      "checkerWitness": "occupant · knees and feet · Crew room · south wall · piece 2 @ 1862.2 mm",
+      "leastClearance": {
+        "obstacle": "D1 · jamb (latch side)",
+        "lower": 0
+      },
+      "halt": null,
+      "label": "certified",
+      "rule": null,
+      "note": "450 mm: a natural line rolling beside the wall",
+      "start": {
+        "x": 400,
+        "y": -525,
+        "headingDeg": 0
+      },
+      "segments": [
+        {
+          "kind": "straight",
+          "length": 1860
+        },
+        {
+          "kind": "arc",
+          "radius": 5,
+          "side": "left",
+          "deg": 90
+        },
+        {
+          "kind": "straight",
+          "length": 1950
+        }
+      ]
+    },
+    {
+      "id": "R2b",
+      "route": "D1 along the wall 625 mm off the face, spin, through",
+      "state": "clear",
+      "firstTouch": null,
+      "checkerWitness": null,
+      "leastClearance": {
+        "obstacle": "D1 · jamb (latch side)",
+        "lower": 10.3
+      },
+      "halt": null,
+      "label": "certified + sampled",
+      "rule": null,
+      "note": "least sampled offset (25 mm steps) from which every wider offset is Clear",
+      "start": {
+        "x": 400,
+        "y": -700,
+        "headingDeg": 0
+      },
+      "segments": [
+        {
+          "kind": "straight",
+          "length": 1860
+        },
+        {
+          "kind": "arc",
+          "radius": 5,
+          "side": "left",
+          "deg": 90
+        },
+        {
+          "kind": "straight",
+          "length": 2125
+        }
+      ]
+    },
+    {
+      "id": "R3.1l",
+      "route": "turn round (180° spin left) · crew room centre",
+      "state": "clear",
+      "firstTouch": null,
+      "checkerWitness": null,
+      "leastClearance": {
+        "obstacle": "D1 · leaf (open 90°)",
+        "lower": 242.7
+      },
+      "halt": null,
+      "label": "certified",
+      "rule": "ADA 2010 304.3.1 turning space, 1525 mm circle (read 17 Dec, wheelchair.json basis)",
+      "note": null,
+      "start": {
+        "x": 2250,
+        "y": 1900,
+        "headingDeg": 90
+      },
+      "segments": [
+        {
+          "kind": "arc",
+          "radius": 5,
+          "side": "left",
+          "deg": 180
+        }
+      ]
+    },
+    {
+      "id": "R3.1r",
+      "route": "turn round (180° spin right) · crew room centre",
+      "state": "clear",
+      "firstTouch": null,
+      "checkerWitness": null,
+      "leastClearance": {
+        "obstacle": "D1 · leaf (open 90°)",
+        "lower": 277.7
+      },
+      "halt": null,
+      "label": "certified",
+      "rule": "ADA 2010 304.3.1 turning space, 1525 mm circle (read 17 Dec, wheelchair.json basis)",
+      "note": null,
+      "start": {
+        "x": 2250,
+        "y": 1900,
+        "headingDeg": 90
+      },
+      "segments": [
+        {
+          "kind": "arc",
+          "radius": 5,
+          "side": "right",
+          "deg": 180
+        }
+      ]
+    },
+    {
+      "id": "R3.2l",
+      "route": "turn round (180° spin left) · just inside D1, beside the open leaf",
+      "state": "blocked",
+      "firstTouch": {
+        "atMm": 2.9,
+        "pairs": [
+          "chair · drive wheels and push rims · D1 · leaf (open 90°)"
+        ]
+      },
+      "checkerWitness": "chair · drive wheels and push rims · D1 · leaf (open 90°) @ 3.9 mm",
+      "leastClearance": {
+        "obstacle": "D1 · leaf (open 90°)",
+        "lower": 0
+      },
+      "halt": null,
+      "label": "certified",
+      "rule": "ADA 2010 304.3.1 turning space, 1525 mm circle (read 17 Dec, wheelchair.json basis)",
+      "note": null,
+      "start": {
+        "x": 2265,
+        "y": 900,
+        "headingDeg": 90
+      },
+      "segments": [
+        {
+          "kind": "arc",
+          "radius": 5,
+          "side": "left",
+          "deg": 180
+        }
+      ]
+    },
+    {
+      "id": "R3.2r",
+      "route": "turn round (180° spin right) · just inside D1, beside the open leaf",
+      "state": "blocked",
+      "firstTouch": {
+        "atMm": 3.4,
+        "pairs": [
+          "chair · drive wheels and push rims · D1 · leaf (open 90°)"
+        ]
+      },
+      "checkerWitness": "chair · drive wheels and push rims · D1 · leaf (open 90°) @ 3.8 mm",
+      "leastClearance": {
+        "obstacle": "D1 · leaf (open 90°)",
+        "lower": 0
+      },
+      "halt": null,
+      "label": "certified",
+      "rule": "ADA 2010 304.3.1 turning space, 1525 mm circle (read 17 Dec, wheelchair.json basis)",
+      "note": null,
+      "start": {
+        "x": 2265,
+        "y": 900,
+        "headingDeg": 90
+      },
+      "segments": [
+        {
+          "kind": "arc",
+          "radius": 5,
+          "side": "right",
+          "deg": 180
+        }
+      ]
+    },
+    {
+      "id": "R3.3l",
+      "route": "turn round (180° spin left) · one chair length in from D1",
+      "state": "blocked",
+      "firstTouch": {
+        "atMm": 10.8,
+        "pairs": [
+          "chair · footplate · D1 · leaf (open 90°)",
+          "occupant · knees and feet · D1 · leaf (open 90°)"
+        ]
+      },
+      "checkerWitness": "occupant · knees and feet · D1 · leaf (open 90°) @ 10.5 mm",
+      "leastClearance": {
+        "obstacle": "D1 · leaf (open 90°)",
+        "lower": 0
+      },
+      "halt": null,
+      "label": "certified",
+      "rule": "ADA 2010 304.3.1 turning space, 1525 mm circle (read 17 Dec, wheelchair.json basis)",
+      "note": null,
+      "start": {
+        "x": 2265,
+        "y": 1500,
+        "headingDeg": 90
+      },
+      "segments": [
+        {
+          "kind": "arc",
+          "radius": 5,
+          "side": "left",
+          "deg": 180
+        }
+      ]
+    },
+    {
+      "id": "R3.3r",
+      "route": "turn round (180° spin right) · one chair length in from D1",
+      "state": "clear",
+      "firstTouch": null,
+      "checkerWitness": null,
+      "leastClearance": {
+        "obstacle": "D1 · leaf (open 90°)",
+        "lower": 192.5
+      },
+      "halt": null,
+      "label": "certified",
+      "rule": "ADA 2010 304.3.1 turning space, 1525 mm circle (read 17 Dec, wheelchair.json basis)",
+      "note": null,
+      "start": {
+        "x": 2265,
+        "y": 1500,
+        "headingDeg": 90
+      },
+      "segments": [
+        {
+          "kind": "arc",
+          "radius": 5,
+          "side": "right",
+          "deg": 180
+        }
+      ]
+    },
+    {
+      "id": "R3.4l",
+      "route": "turn round (180° spin left) · in front of the lockers",
+      "state": "clear",
+      "firstTouch": null,
+      "checkerWitness": null,
+      "leastClearance": {
+        "obstacle": "Crew lockers [a3-lockers]",
+        "lower": 70.7
+      },
+      "halt": null,
+      "label": "certified",
+      "rule": "ADA 2010 304.3.1 turning space, 1525 mm circle (read 17 Dec, wheelchair.json basis)",
+      "note": null,
+      "start": {
+        "x": 1200,
+        "y": 2350,
+        "headingDeg": 90
+      },
+      "segments": [
+        {
+          "kind": "arc",
+          "radius": 5,
+          "side": "left",
+          "deg": 180
+        }
+      ]
+    },
+    {
+      "id": "R3.4r",
+      "route": "turn round (180° spin right) · in front of the lockers",
+      "state": "clear",
+      "firstTouch": null,
+      "checkerWitness": null,
+      "leastClearance": {
+        "obstacle": "Crew lockers [a3-lockers]",
+        "lower": 70.7
+      },
+      "halt": null,
+      "label": "certified",
+      "rule": "ADA 2010 304.3.1 turning space, 1525 mm circle (read 17 Dec, wheelchair.json basis)",
+      "note": null,
+      "start": {
+        "x": 1200,
+        "y": 2350,
+        "headingDeg": 90
+      },
+      "segments": [
+        {
+          "kind": "arc",
+          "radius": 5,
+          "side": "right",
+          "deg": 180
+        }
+      ]
+    },
+    {
+      "id": "R3.5l",
+      "route": "turn round (180° spin left) · beside the bench",
+      "state": "blocked",
+      "firstTouch": {
+        "atMm": 0.5,
+        "pairs": [
+          "occupant · knees and feet · Crew bench [a3-bench]"
+        ]
+      },
+      "checkerWitness": "occupant · knees and feet · Crew bench [a3-bench] @ 1.5 mm",
+      "leastClearance": {
+        "obstacle": "Crew bench [a3-bench]",
+        "lower": 0
+      },
+      "halt": null,
+      "label": "certified",
+      "rule": "ADA 2010 304.3.1 turning space, 1525 mm circle (read 17 Dec, wheelchair.json basis)",
+      "note": null,
+      "start": {
+        "x": 3300,
+        "y": 2450,
+        "headingDeg": 0
+      },
+      "segments": [
+        {
+          "kind": "arc",
+          "radius": 5,
+          "side": "left",
+          "deg": 180
+        }
+      ]
+    },
+    {
+      "id": "R3.5r",
+      "route": "turn round (180° spin right) · beside the bench",
+      "state": "blocked",
+      "firstTouch": {
+        "atMm": 0.5,
+        "pairs": [
+          "occupant · knees and feet · Crew bench [a3-bench]"
+        ]
+      },
+      "checkerWitness": "occupant · knees and feet · Crew bench [a3-bench] @ 1.5 mm",
+      "leastClearance": {
+        "obstacle": "Crew bench [a3-bench]",
+        "lower": 0
+      },
+      "halt": null,
+      "label": "certified",
+      "rule": "ADA 2010 304.3.1 turning space, 1525 mm circle (read 17 Dec, wheelchair.json basis)",
+      "note": null,
+      "start": {
+        "x": 3300,
+        "y": 2450,
+        "headingDeg": 0
+      },
+      "segments": [
+        {
+          "kind": "arc",
+          "radius": 5,
+          "side": "right",
+          "deg": 180
+        }
+      ]
+    },
+    {
+      "id": "R3.6l",
+      "route": "turn round (180° spin left) · south-west corner",
+      "state": "blocked",
+      "firstTouch": {
+        "atMm": 5.4,
+        "pairs": [
+          "occupant · knees and feet · Crew room · west wall · piece 1"
+        ]
+      },
+      "checkerWitness": "occupant · knees and feet · Crew room · west wall · piece 1 @ 5.2 mm",
+      "leastClearance": {
+        "obstacle": "Crew room · south wall · piece 1",
+        "lower": 0
+      },
+      "halt": null,
+      "label": "certified",
+      "rule": "ADA 2010 304.3.1 turning space, 1525 mm circle (read 17 Dec, wheelchair.json basis)",
+      "note": null,
+      "start": {
+        "x": 800,
+        "y": 800,
+        "headingDeg": 90
+      },
+      "segments": [
+        {
+          "kind": "arc",
+          "radius": 5,
+          "side": "left",
+          "deg": 180
+        }
+      ]
+    },
+    {
+      "id": "R3.6r",
+      "route": "turn round (180° spin right) · south-west corner",
+      "state": "blocked",
+      "firstTouch": {
+        "atMm": 13.3,
+        "pairs": [
+          "occupant · knees and feet · Crew room · south wall · piece 1"
+        ]
+      },
+      "checkerWitness": "occupant · knees and feet · Crew room · south wall · piece 1 @ 14.3 mm",
+      "leastClearance": {
+        "obstacle": "Crew room · south wall · piece 1",
+        "lower": 0
+      },
+      "halt": null,
+      "label": "certified",
+      "rule": "ADA 2010 304.3.1 turning space, 1525 mm circle (read 17 Dec, wheelchair.json basis)",
+      "note": null,
+      "start": {
+        "x": 800,
+        "y": 800,
+        "headingDeg": 90
+      },
+      "segments": [
+        {
+          "kind": "arc",
+          "radius": 5,
+          "side": "right",
+          "deg": 180
+        }
+      ]
+    },
+    {
+      "id": "R3.7l",
+      "route": "turn round (180° spin left) · washroom, past the D2 leaf",
+      "state": "clear",
+      "firstTouch": null,
+      "checkerWitness": null,
+      "leastClearance": {
+        "obstacle": "Washroom · east wall · piece 1",
+        "lower": 170.7
+      },
+      "halt": null,
+      "label": "certified",
+      "rule": "ADA 2010 304.3.1 turning space, 1525 mm circle (read 17 Dec, wheelchair.json basis)",
+      "note": null,
+      "start": {
+        "x": 6700,
+        "y": 1300,
+        "headingDeg": 0
+      },
+      "segments": [
+        {
+          "kind": "arc",
+          "radius": 5,
+          "side": "left",
+          "deg": 180
+        }
+      ]
+    },
+    {
+      "id": "R3.7r",
+      "route": "turn round (180° spin right) · washroom, past the D2 leaf",
+      "state": "clear",
+      "firstTouch": null,
+      "checkerWitness": null,
+      "leastClearance": {
+        "obstacle": "Washroom · east wall · piece 1",
+        "lower": 170.7
+      },
+      "halt": null,
+      "label": "certified",
+      "rule": "ADA 2010 304.3.1 turning space, 1525 mm circle (read 17 Dec, wheelchair.json basis)",
+      "note": null,
+      "start": {
+        "x": 6700,
+        "y": 1300,
+        "headingDeg": 0
+      },
+      "segments": [
+        {
+          "kind": "arc",
+          "radius": 5,
+          "side": "right",
+          "deg": 180
+        }
+      ]
+    },
+    {
+      "id": "R4.1",
+      "route": "forward · roll, spin right 90°, roll in (x 4925; none Clear: the one that got farthest of 19)",
+      "state": "blocked",
+      "firstTouch": {
+        "atMm": 3480.5,
+        "pairs": [
+          "chair · drive wheels and push rims · Crew room / corridor wall · piece 1",
+          "occupant · hands on the push rims · Crew room / corridor wall · piece 1"
+        ]
+      },
+      "checkerWitness": "occupant · hands on the push rims · Crew room / corridor wall · piece 1 @ 3482.1 mm",
+      "leastClearance": {
+        "obstacle": "Crew room / corridor wall · piece 1",
+        "lower": 0
+      },
+      "halt": null,
+      "label": "certified + sampled",
+      "rule": "ADA 2010 404.2.3 door clear width 815 mm min (read 17 Dec, wheelchair.json basis)",
+      "note": null,
+      "start": {
+        "x": 4925,
+        "y": -1500,
+        "headingDeg": 90
+      },
+      "segments": [
+        {
+          "kind": "straight",
+          "length": 3480
+        },
+        {
+          "kind": "arc",
+          "radius": 5,
+          "side": "right",
+          "deg": 90
+        },
+        {
+          "kind": "straight",
+          "length": 1250
+        }
+      ]
+    },
+    {
+      "id": "R4.2",
+      "route": "backwards · roll, spin left 90°, back in (x 5025; none Clear: the one that got farthest of 19)",
+      "state": "blocked",
+      "firstTouch": {
+        "atMm": 3481.9,
+        "pairs": [
+          "chair · frame, seat and casters · Crew room / corridor wall · piece 1",
+          "chair · footplate · Crew room / corridor wall · piece 1",
+          "occupant · knees and feet · Crew room / corridor wall · piece 1"
+        ]
+      },
+      "checkerWitness": "occupant · knees and feet · Crew room / corridor wall · piece 1 @ 3481.8 mm",
+      "leastClearance": {
+        "obstacle": "Crew room / corridor wall · piece 1",
+        "lower": 0
+      },
+      "halt": null,
+      "label": "certified + sampled",
+      "rule": "ADA 2010 404.2.3 door clear width 815 mm min (read 17 Dec, wheelchair.json basis)",
+      "note": null,
+      "start": {
+        "x": 5025,
+        "y": -1500,
+        "headingDeg": 90
+      },
+      "segments": [
+        {
+          "kind": "straight",
+          "length": 3480
+        },
+        {
+          "kind": "arc",
+          "radius": 5,
+          "side": "left",
+          "deg": 90
+        },
+        {
+          "kind": "straight",
+          "length": -1575
+        }
+      ]
+    },
+    {
+      "id": "R4.3",
+      "route": "forward · roll, arc right 90°, roll in (x 4975, R 200; none Clear: the one that got farthest of 194)",
+      "state": "blocked",
+      "firstTouch": {
+        "atMm": 3480.4,
+        "pairs": [
+          "occupant · knees and feet · D2 · jamb (hinge side)"
+        ]
+      },
+      "checkerWitness": "occupant · knees and feet · D2 · jamb (hinge side) @ 3508.9 mm",
+      "leastClearance": {
+        "obstacle": "D2 · jamb (hinge side)",
+        "lower": 0
+      },
+      "halt": null,
+      "label": "certified + sampled",
+      "rule": "ADA 2010 404.2.3 door clear width 815 mm min (read 17 Dec, wheelchair.json basis)",
+      "note": null,
+      "start": {
+        "x": 4975,
+        "y": -1500,
+        "headingDeg": 90
+      },
+      "segments": [
+        {
+          "kind": "straight",
+          "length": 3285
+        },
+        {
+          "kind": "arc",
+          "radius": 200,
+          "side": "right",
+          "deg": 90
+        },
+        {
+          "kind": "straight",
+          "length": 1005
+        }
+      ]
+    },
+    {
+      "id": "R4.4",
+      "route": "backwards · roll past, reverse arc 90°, back in (x 5075, R 750; best Clear)",
+      "state": "clear",
+      "firstTouch": null,
+      "checkerWitness": null,
+      "leastClearance": {
+        "obstacle": "D2 · jamb (hinge side)",
+        "lower": 24.1
+      },
+      "halt": null,
+      "label": "certified + sampled",
+      "rule": "ADA 2010 404.2.3 door clear width 815 mm min (read 17 Dec, wheelchair.json basis)",
+      "note": null,
+      "start": {
+        "x": 5075,
+        "y": -1500,
+        "headingDeg": 90
+      },
+      "segments": [
+        {
+          "kind": "straight",
+          "length": 4235
+        },
+        {
+          "kind": "arc",
+          "radius": 750,
+          "side": "right",
+          "deg": -90
+        },
+        {
+          "kind": "straight",
+          "length": -770
+        }
+      ]
+    },
+    {
+      "id": "R4w.1",
+      "route": "forward · roll, spin right 90°, roll in (x 5075; best Clear)",
+      "state": "clear",
+      "firstTouch": null,
+      "checkerWitness": null,
+      "leastClearance": {
+        "obstacle": "D2 · leaf (open 90°)",
+        "lower": 35
+      },
+      "halt": null,
+      "label": "certified + sampled",
+      "rule": "ADA 2010 404.2.3 door clear width 815 mm min (read 17 Dec, wheelchair.json basis)",
+      "note": null,
+      "start": {
+        "x": 5075,
+        "y": -1500,
+        "headingDeg": 90
+      },
+      "segments": [
+        {
+          "kind": "straight",
+          "length": 3480
+        },
+        {
+          "kind": "arc",
+          "radius": 5,
+          "side": "right",
+          "deg": 90
+        },
+        {
+          "kind": "straight",
+          "length": 1250
+        }
+      ]
+    },
+    {
+      "id": "R4w.2",
+      "route": "backwards · roll, spin left 90°, back in (x 5375; best Clear)",
+      "state": "clear",
+      "firstTouch": null,
+      "checkerWitness": null,
+      "leastClearance": {
+        "obstacle": "D2 · leaf (open 90°)",
+        "lower": 35
+      },
+      "halt": null,
+      "label": "certified + sampled",
+      "rule": "ADA 2010 404.2.3 door clear width 815 mm min (read 17 Dec, wheelchair.json basis)",
+      "note": null,
+      "start": {
+        "x": 5375,
+        "y": -1500,
+        "headingDeg": 90
+      },
+      "segments": [
+        {
+          "kind": "straight",
+          "length": 3480
+        },
+        {
+          "kind": "arc",
+          "radius": 5,
+          "side": "left",
+          "deg": 90
+        },
+        {
+          "kind": "straight",
+          "length": -1375
+        }
+      ]
+    },
+    {
+      "id": "R4w.3",
+      "route": "forward · roll, arc right 90°, roll in (x 5025, R 100; best Clear)",
+      "state": "clear",
+      "firstTouch": null,
+      "checkerWitness": null,
+      "leastClearance": {
+        "obstacle": "D2 · leaf (open 90°)",
+        "lower": 35
+      },
+      "halt": null,
+      "label": "certified + sampled",
+      "rule": "ADA 2010 404.2.3 door clear width 815 mm min (read 17 Dec, wheelchair.json basis)",
+      "note": null,
+      "start": {
+        "x": 5025,
+        "y": -1500,
+        "headingDeg": 90
+      },
+      "segments": [
+        {
+          "kind": "straight",
+          "length": 3385
+        },
+        {
+          "kind": "arc",
+          "radius": 100,
+          "side": "right",
+          "deg": 90
+        },
+        {
+          "kind": "straight",
+          "length": 1205
+        }
+      ]
+    },
+    {
+      "id": "R4w.4",
+      "route": "backwards · roll past, reverse arc 90°, back in (x 5375, R 50; best Clear)",
+      "state": "clear",
+      "firstTouch": null,
+      "checkerWitness": null,
+      "leastClearance": {
+        "obstacle": "D2 · leaf (open 90°)",
+        "lower": 35
+      },
+      "halt": null,
+      "label": "certified + sampled",
+      "rule": "ADA 2010 404.2.3 door clear width 815 mm min (read 17 Dec, wheelchair.json basis)",
+      "note": null,
+      "start": {
+        "x": 5375,
+        "y": -1500,
+        "headingDeg": 90
+      },
+      "segments": [
+        {
+          "kind": "straight",
+          "length": 3535
+        },
+        {
+          "kind": "arc",
+          "radius": 50,
+          "side": "right",
+          "deg": -90
+        },
+        {
+          "kind": "straight",
+          "length": -1320
+        }
+      ]
+    },
+    {
+      "id": "R5",
+      "route": "stair ST1 to the mezzanine (17 risers × 176.5 mm)",
+      "state": "blocked",
+      "firstTouch": {
+        "atMm": 1280.3,
+        "pairs": [
+          "occupant · knees and feet · ST1 · riser 1"
+        ]
+      },
+      "checkerWitness": "chair · drive wheels and push rims · ST1 · riser 1 @ 3000 mm",
+      "leastClearance": {
+        "obstacle": "ST1 · riser 1",
+        "lower": 0
+      },
+      "halt": null,
+      "label": "certified",
+      "rule": "ADA 2010 404.2.5 thresholds 13 mm max (read 17 Dec, wheelchair.json basis)",
+      "note": "ST1 is plain data (the kernel has no stair kind); each riser over 13 mm is an obstacle from the floor up (game rule from 404.2.5)",
+      "start": {
+        "x": -900,
+        "y": -6480,
+        "headingDeg": 90
+      },
+      "segments": [
+        {
+          "kind": "straight",
+          "length": 3000
+        }
+      ]
+    }
+  ],
+  "d2Search": {
+    "corridor1050": [
+      {
+        "family": "forward · roll, spin right 90°, roll in",
+        "tried": 19,
+        "clear": 0,
+        "notProven": 0,
+        "best": null
+      },
+      {
+        "family": "backwards · roll, spin left 90°, back in",
+        "tried": 19,
+        "clear": 0,
+        "notProven": 0,
+        "best": null
+      },
+      {
+        "family": "forward · roll, arc right 90°, roll in",
+        "tried": 194,
+        "clear": 0,
+        "notProven": 0,
+        "best": null
+      },
+      {
+        "family": "backwards · roll past, reverse arc 90°, back in",
+        "tried": 200,
+        "clear": 37,
+        "notProven": 0,
+        "best": {
+          "params": "x 5075, R 750",
+          "leastClearance": 24.1
+        }
+      }
+    ],
+    "corridor1200": [
+      {
+        "family": "forward · roll, spin right 90°, roll in",
+        "tried": 25,
+        "clear": 5,
+        "notProven": 0,
+        "best": {
+          "params": "x 5075",
+          "leastClearance": 35
+        }
+      },
+      {
+        "family": "backwards · roll, spin left 90°, back in",
+        "tried": 25,
+        "clear": 4,
+        "notProven": 0,
+        "best": {
+          "params": "x 5375",
+          "leastClearance": 35
+        }
+      },
+      {
+        "family": "forward · roll, arc right 90°, roll in",
+        "tried": 254,
+        "clear": 7,
+        "notProven": 0,
+        "best": {
+          "params": "x 5025, R 100",
+          "leastClearance": 35
+        }
+      },
+      {
+        "family": "backwards · roll past, reverse arc 90°, back in",
+        "tried": 260,
+        "clear": 96,
+        "notProven": 0,
+        "best": {
+          "params": "x 5375, R 50",
+          "leastClearance": 35
+        }
+      }
+    ],
+    "label": "sampled; each path certified"
+  },
+  "worldTsComparison": {
+    "route": "D1 head-on, live v4 world.ts obstacle reader",
+    "state": "clear",
+    "firstTouch": null,
+    "label": "certified",
+    "finding": "Current v4 world.ts obstaclesFromModel honors the D1 opening; this live diagnostic is separate from the 26 chair route entries (P6)."
+  },
+  "crewRoomGrid": {
+    "step": 100,
+    "points": 1628,
+    "freePoints": 1453,
+    "spin360": 314,
+    "turn180": 608,
+    "ada1525": 309,
+    "adaButNoSpin": 0,
+    "spinButNoAda": 5,
+    "ms": 18263,
+    "label": "sampled (100 mm grid); each spin certified; the 1525 circle is plain geometry",
+    "map360": [
+      "...#################........................",
+      "...#################........................",
+      "...#################........................",
+      "...#################........................",
+      "...#################........................",
+      "...#################....................####",
+      "........................................####",
+      "........................................####",
+      "............................@@@@........####",
+      "...........................@@@@@........####",
+      "..........................@@@@@@........####",
+      ".........................o@@@@@@........####",
+      "........................@@@@@@@@........####",
+      "........@@@@@@@@@@@@@@@@@@@@@@@@........####",
+      "........@@@@@@@@@@@@@@@@@@@@@@@@........####",
+      "........@@@@@@@@@@@@@@@@@@@@@@@@........####",
+      "........@@@@@@@@@@@@@@@@@@@@@@@@........####",
+      "........@@@@@@@@@@@@@@@@@@@@@@@@........####",
+      "........@@@@@@@@@@@@@@@@@@@@@@@@........####",
+      "........@@@@@@@@@@@@@@@@@@@@@@@@........####",
+      "........@@@@@@@.....o@@@@@@@@@@@........####",
+      "........@@@@@.........@@@@@@@@@@............",
+      "........@@@@...........o@@@@@@@@............",
+      "........@@@.............@@@@@@@@o...........",
+      "........@@o..............@@@@@@@@...........",
+      "........@@...............@@@@@@@@...........",
+      "........@@...............@@@@@@@@@..........",
+      "........@@...............@@@@@@@@@@.........",
+      "........@@.......#.......@@@@@@@@@@@........",
+      ".................#..........................",
+      ".................#..........................",
+      ".................#..........................",
+      ".................#..........................",
+      ".................#..........................",
+      ".................#..........................",
+      ".................#..........................",
+      ".................#.........................."
+    ],
+    "map180": [
+      "...#################........................",
+      "...#################........................",
+      "...#################........................",
+      "...#################........................",
+      "...#################........................",
+      "...#################........++++........####",
+      "............................++++........####",
+      "............................++++........####",
+      "........................+++++++++++.....####",
+      ".......................++++++++++++.....####",
+      "........+++++++++++++++++++++++++++.....####",
+      "........+++++++++++++++++++++++++++.....####",
+      "........+++++++++++++++++++++++++++.....####",
+      ".....++++++++++++++++++++++++++++++.....####",
+      ".....++++++++++++++++++++++++++++++.....####",
+      ".....++++++++++++++++++++++++++++++.....####",
+      ".....++++++++++++++++++++++++++++++.....####",
+      ".....++++++++++++++++++++++++++++++.....####",
+      ".....++++++++++++++++++++++++++++++.....####",
+      ".....++++++++++++++++++++++++++++++.....####",
+      ".....++++++++++++++++++++++++++++++.....####",
+      ".....++++++++++++++++++++++++++++++.........",
+      ".....+++++++++++++++++++++++++++++++........",
+      ".....+++++++++++...+++++++++++++++++........",
+      ".....+++++++++.......++++++++++++++++.......",
+      ".....+++++++++........+++++++++++++++.......",
+      ".....++++++++.........+++++++++++++++.......",
+      ".....++++++++.........++++++++++++++++......",
+      ".....++++++++....#....++++++++++++++++......",
+      "........++.......#....++++++++++++++........",
+      "........++.......#.......+++++++++++........",
+      "........++.......#.......+++++++++++........",
+      ".................#.......+..................",
+      ".................#..........................",
+      ".................#..........................",
+      ".................#..........................",
+      ".................#.........................."
+    ],
+    "legend360": "# obstacle · @ spin and 1525 circle fit · o spin only · A circle only · . neither (north up, 100 mm cells)",
+    "legend180": "# obstacle · + a 180° turn fits (some heading, some side) · . none"
+  },
+  "casterSwingVariant": {
+    "layer": {
+      "id": "chair · caster swing (conservative)",
+      "x": [
+        305,
+        555
+      ],
+      "y": [
+        -325,
+        325
+      ],
+      "z": [
+        0,
+        150
+      ]
+    },
+    "rows": [
+      {
+        "id": "R1",
+        "base": "clear",
+        "casterSwing": "clear",
+        "changed": false
+      },
+      {
+        "id": "R2a",
+        "base": "blocked",
+        "casterSwing": "blocked",
+        "changed": false
+      },
+      {
+        "id": "R2b",
+        "base": "clear",
+        "casterSwing": "clear",
+        "changed": false
+      },
+      {
+        "id": "R3.1l",
+        "base": "clear",
+        "casterSwing": "clear",
+        "changed": false
+      },
+      {
+        "id": "R3.1r",
+        "base": "clear",
+        "casterSwing": "clear",
+        "changed": false
+      },
+      {
+        "id": "R3.2l",
+        "base": "blocked",
+        "casterSwing": "blocked",
+        "changed": false
+      },
+      {
+        "id": "R3.2r",
+        "base": "blocked",
+        "casterSwing": "blocked",
+        "changed": false
+      },
+      {
+        "id": "R3.3l",
+        "base": "blocked",
+        "casterSwing": "blocked",
+        "changed": false
+      },
+      {
+        "id": "R3.3r",
+        "base": "clear",
+        "casterSwing": "clear",
+        "changed": false
+      },
+      {
+        "id": "R3.4l",
+        "base": "clear",
+        "casterSwing": "clear",
+        "changed": false
+      },
+      {
+        "id": "R3.4r",
+        "base": "clear",
+        "casterSwing": "clear",
+        "changed": false
+      },
+      {
+        "id": "R3.5l",
+        "base": "blocked",
+        "casterSwing": "blocked",
+        "changed": false
+      },
+      {
+        "id": "R3.5r",
+        "base": "blocked",
+        "casterSwing": "blocked",
+        "changed": false
+      },
+      {
+        "id": "R3.6l",
+        "base": "blocked",
+        "casterSwing": "blocked",
+        "changed": false
+      },
+      {
+        "id": "R3.6r",
+        "base": "blocked",
+        "casterSwing": "blocked",
+        "changed": false
+      },
+      {
+        "id": "R3.7l",
+        "base": "clear",
+        "casterSwing": "clear",
+        "changed": false
+      },
+      {
+        "id": "R3.7r",
+        "base": "clear",
+        "casterSwing": "clear",
+        "changed": false
+      },
+      {
+        "id": "R4.1",
+        "base": "blocked",
+        "casterSwing": "blocked",
+        "changed": false
+      },
+      {
+        "id": "R4.2",
+        "base": "blocked",
+        "casterSwing": "blocked",
+        "changed": false
+      },
+      {
+        "id": "R4.3",
+        "base": "blocked",
+        "casterSwing": "blocked",
+        "changed": false
+      },
+      {
+        "id": "R4.4",
+        "base": "clear",
+        "casterSwing": "clear",
+        "changed": false
+      },
+      {
+        "id": "R5",
+        "base": "blocked",
+        "casterSwing": "blocked",
+        "changed": false
+      }
+    ],
+    "changed": 0,
+    "label": "certified"
+  },
+  "chairStepDemo": {
+    "move": "roll 3000 mm at ST1 from 2 m out (margin 10 mm, stopShort)",
+    "state": "blocked",
+    "travelledMm": 1268.6,
+    "end": {
+      "x": -900,
+      "y": -5211.4,
+      "headingDeg": 90
+    },
+    "touch": {
+      "layer": "occupant · knees and feet",
+      "obstacle": "ST1 · riser 1",
+      "lower": 8.515624999998176
+    },
+    "checkerWitness": {
+      "obstacle": "ST1 · riser 1",
+      "layer": "chair · drive wheels and push rims",
+      "at": 3000,
+      "grade": "exact"
+    },
+    "checks": 13,
+    "label": "certified"
+  },
+  "findings": [
+    {
+      "finding": "D1 clear width 855 mm meets 815 mm",
+      "where": "crew room door",
+      "rule": "ADA 2010 404.2.3 door clear width 815 mm min (read 17 Dec, wheelchair.json basis)",
+      "label": "read"
+    },
+    {
+      "finding": "D2 clear width 750 mm is under 815 mm (short by 65 mm)",
+      "where": "washroom door",
+      "rule": "ADA 2010 404.2.3 door clear width 815 mm min (read 17 Dec, wheelchair.json basis)",
+      "label": "read"
+    },
+    {
+      "finding": "stair ST1 to the mezzanine (17 risers × 176.5 mm): Blocked, first contact occupant · knees and feet on ST1 · riser 1",
+      "where": "ST1, bay floor west of the crew room",
+      "rule": "ADA 2010 404.2.5 thresholds 13 mm max (read 17 Dec, wheelchair.json basis)",
+      "label": "certified"
+    },
+    {
+      "finding": "a 180° turn-around on the spot fits at 608 of 1453 sampled spots (a full spin at 314); a 1525 mm circle fits at 309",
+      "where": "crew room",
+      "rule": "ADA 2010 304.3.1 turning space, 1525 mm circle (read 17 Dec, wheelchair.json basis)",
+      "label": "certified + sampled"
+    },
+    {
+      "finding": "from the 1050 mm corridor the chair gets through D2 only by backing in: 37 of 219 sampled backing paths Clear, 0 of 213 forward (pivot or arc); with a 1200 mm corridor, 12 of 279 forward and 100 of 285 backing paths Clear",
+      "where": "D2, washroom, from the corridor",
+      "rule": "swept path (checkSweptPath); corridor and door sizes are this test model's",
+      "label": "certified + sampled"
+    },
+    {
+      "finding": "no step-free route to the mezzanine: ST1's first riser (176.5 mm) is over the 13 mm threshold, and the model has no ramp or lift",
+      "where": "Mezzanine +3000",
+      "rule": "ADA 2010 404.2.5 thresholds 13 mm max (read 17 Dec, wheelchair.json basis); whether an accessible route to the mezzanine is REQUIRED (ADA 206.2.3 and its exceptions) was not read in this run",
+      "label": "certified + read"
+    }
+  ]
+}
