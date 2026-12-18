@@ -18,7 +18,7 @@ export async function film(live:Race,inputs:number[],choice:Change,names:string[
  const {winner,rival}=choice,margin=(choice.gap/60).toFixed(2);
  const stamp=event.kind==="adjust"?live.events.find(e=>e.i===event.i&&e.kind==="flip"&&e.tick===event.tick+84):event;
  const call=stamp&&caption(stamp);
- let sim=new Race(live.config,live.fit),shot=-1;
+ let sim=new Race(live.config,live.fit,"",live.itemPolicy),shot=-1;
  const chunks:Blob[]=[];
  let mix:Awaited<ReturnType<YardRadio["recording"]>>;
  let recorder:MediaRecorder|undefined,stream:MediaStream|undefined;
@@ -56,7 +56,7 @@ export async function film(live:Race,inputs:number[],choice:Change,names:string[
   while(n<cuts.length-1&&local>=cuts[n].span)local-=cuts[n++].span;
   const chapter=n-features.length,feature=features[n];
   const cut=cuts[n],target=Math.min(live.tick,cut.start+local);
-  if(target<sim.tick)sim=new Race(live.config,live.fit);
+  if(target<sim.tick)sim=new Race(live.config,live.fit,"",live.itemPolicy);
   while(sim.tick<target&&!sim.done){sim.step(inputs[sim.tick]);sim.sync()}
   const source=render(sim,cut.i);c.drawImage(source,0,0,1280,800);
   const p=sim.runners[cut.i];

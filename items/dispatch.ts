@@ -28,14 +28,25 @@ function emitter(r:Runner,p:Pose){
 }
 const lane=(r:Runner,s:Site)=>r.gate===s.gate&&r.route===s.lane;
 const id=(p:Passage)=>p.proofs[0].id;
+// Archived ITEMS-1 tapes are read-only and retain their historical rules.
+export type ItemPolicy="archive-items1"|"live-rank"|"last-gate"|"flat";
 export class Items{
  pads:ReturnType<typeof places>;kits:Kit[];walls:Wall[]=[];
- constructor(readonly race:Race){
+ private readonly lastGateRanks=Array(8).fill(0);
+ private readonly gateCrossings:number[]=[];
+ constructor(readonly race:Race,readonly policy:ItemPolicy){
   this.pads=places(race.fit);
   this.kits=race.runners.map(r=>({laser:l.start,foam:foot(r.c)?0:f.start,immune:0,hold:0,tagged:false,nextLaser:0,nextFoam:0}));
  }
+ private get protectedSpan(){return this.policy!=="archive-items1"}
+ crossGate(r:Runner){
+  if(this.policy!=="last-gate")return;
+  const rank=(this.gateCrossings[r.gate]??0)+1;
+  this.gateCrossings[r.gate]=rank;
+  this.lastGateRanks[r.i]=rank;
+ }
  snapshot(){
-  return [this.pads.map(p=>p.ready),this.walls.map(w=>[w.id,w.until,id(w.pass)]),this.kits.map(({pass,lock,...stock})=>[stock,lock??null,pass?id(pass):null])];
+  return [...(this.policy==="last-gate"?[this.lastGateRanks,Array.from(this.gateCrossings)]:[]),this.pads.map(p=>p.ready),this.walls.map(w=>[w.id,w.until,id(w.pass)]),this.kits.map(({pass,lock,...stock})=>[stock,lock??null,pass?id(pass):null])];
  }
  pose(r:Runner){
   const a=this.kits[r.i].pass;
@@ -95,7 +106,7 @@ export class Items{
   if(this.walls.filter(w=>w.by===r.i).length>=f.perCrew)return refuse("Three walls active");
   if(this.walls.some(w=>lane(r,w.pass.site)&&Math.abs(site.mm-w.pass.site.mm)<f.spacing))return refuse("Passage reserved");
   if(race.runners.some(q=>!q.finish&&lane(q,site)&&Math.abs(q.mm-site.mm)<=half))return refuse("Crew already inside");
-  const pass=field(race.fit,site);
+  const pass=field(race.fit,site,false,this.protectedSpan);
   if(!pass)return refuse("No verified way around");
   s.foam--;s.nextFoam=t+bots.foamDelay;
   const use="foam/"+r.i+"/"+t;if(race.omit===use)return;
@@ -124,7 +135,7 @@ export class Items{
      const back=(phase/bots.foamPeriod)%4!==0;
      const mm=r.mm+(back?-f.throw:f.throw);
      const slot={gate:r.gate,lane:r.route,mm:Math.round(mm/f.snap)*f.snap};
-     if(eligible(race.fit,slot)&&!race.runners.some(q=>lane(q,slot)&&Math.abs(q.mm-slot.mm)<=half)&&field(race.fit,slot)&&
+     if(eligible(race.fit,slot,this.protectedSpan)&&!race.runners.some(q=>lane(q,slot)&&Math.abs(q.mm-slot.mm)<=half)&&field(race.fit,slot,false,this.protectedSpan)&&
        !this.walls.some(w=>lane(r,w.pass.site)&&Math.abs(w.pass.site.mm-mm)<f.spacing)&&(!back||race.runners.some(q=>q.gate===r.gate&&q.route===r.route&&q.mm<mm-half))){
       this.foam(r,back,false);s.nextFoam=Math.max(s.nextFoam,t+bots.foamPeriod*2);
      }
@@ -162,7 +173,8 @@ export class Items{
    const q=race.pose(r);if((q.x-p.at.x)**2+(q.y-p.at.y)**2>pad.halfWidth**2)continue;
    const stock=p.kind?"foam":"laser",max=p.kind?f.max:l.max;
    if(s[stock]>=max)continue;
-   const rank=race.standings().indexOf(r)+1;
+   const rank=this.policy==="last-gate"?(this.lastGateRanks[r.i]||1)
+    :this.policy==="flat"?1:race.standings().indexOf(r)+1;
    s[stock]=rank>=pad.fillFrom?max:Math.min(max,s[stock]+pad.one);p.ready=t+pad.respawn;
    race.log(r,"reload",(p.kind?"Canister":"Battery")+" · "+s[stock]+"/"+max,{rank,pad:i,stock:s[stock]});
   }

@@ -1,3 +1,4 @@
+import {chairCab} from "../works-xl/chair-cab";
 import {Heat,xl,data,pin,refill,Key} from "../works-xl/track";
 import {Contraction,radius,starts} from "../works-xl/contraction";
 import {suite} from "../works-xl/replay";
@@ -26,3 +27,13 @@ if(process.argv[2]){
  const chrome=JSON.parse(gunzipSync(readFileSync("proof/xl-chrome.gz")).toString());assert.equal(results.length,chrome.length);for(const [i,r] of results.entries()){assert.equal(r.hash,chrome[i].hash);assert.deepEqual(r,chrome[i])}
  console.log("Chrome = Node",results.reduce((n,r)=>n+r.tick,0),"ticks");
 }
+// Local proof, separate from the legacy Chrome tape and its payload pins.
+const trial=chairCab({d17Trench:"off"});
+assert(trial.status==="sampled"&&trial.keepsRole&&trial.slack>0);
+for(const condition of [{stepMm:14},{grade:.12},{widthMm:3000},{blocked:true},{movingAtBoard:true}]){
+ assert.equal(chairCab({d17Trench:"off"},condition).status,"Not proven");
+}
+const unmoved=new Contraction({d17Trench:"off"},false,"chair",{seed:5308,near:true,kiosk:true,chairOnly:true});
+for(let i=0;i<601;i++)unmoved.step(Key.Pickup|Key.Gas);
+assert.equal(unmoved.crews[0].job,"chair");assert.equal(unmoved.crews[0].finishRole,"chair");assert.equal(unmoved.crews[0].board,0);
+console.log("XL foot options and scoped Chair cab controls pass");

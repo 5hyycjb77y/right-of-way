@@ -6,3 +6,5 @@ second|Chrome replay matched 2 4140916373 3480
 second|Chrome replay matched 8 174766691 3480
 second-gates|M212 refusal, unloading, low supply, tamper, shared locks, wind, power, occupancy, single release passed
 xl|Chrome = Node 205840 ticks
+xl|XL foot options and scoped Chair cab controls pass
+xl-foot|Five refusal controls plus D17 stale; keyboard exchange locked.

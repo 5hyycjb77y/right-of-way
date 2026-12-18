@@ -142,7 +142,7 @@ export async function launchPrix(tier:"standard"|"constrained",watch:boolean,pic
   if(finishTask)return;
   finishTask=showFinish().catch(err=>{console.warn("Replay unavailable",String(err))}).finally(()=>{busy=false;result()});
  }
- function save(){return JSON.stringify({format:"row/works-pit-1",config:race.config,course:fit.id,inputs,decision,events:race.events,final:race.fingerprint()})}
+ function save(){return JSON.stringify({format:"row/works-pit-1",config:race.config,...(race.config.items?{itemRules:race.itemPolicy==="archive-items1"?1:2}:{}),course:fit.id,inputs,decision,events:race.events,final:race.fingerprint()})}
  function download(){
   const a=document.createElement("a"),url=URL.createObjectURL(new Blob([save()],{type:"application/json"}));
   a.href=url;a.download="Works-Cup.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
@@ -173,7 +173,7 @@ export async function launchPrix(tier:"standard"|"constrained",watch:boolean,pic
   const rows=ranked.map((r,n)=>'<tr style="color:'+palette[r.i]+'"><td>'+String(n+1).padStart(2,"0")+'　'+names[r.i]+'</td><td>'+r.c.def.name+'</td><td>+'+r.penalty/60+' s</td><td>'+clock(elapsed(r))+'</td><td>'+points[n]+'</td><td>'+(watch||review||!race.config.cup?"—":totals[r.i])+'</td></tr>').join("");
   panel(names[ranked[0].i]+" wins",msg,'<table><tr><th>Place / Crew</th><th>Machine</th><th>Penalty</th><th>Time</th><th>Points</th><th>Cup</th></tr>'+rows+'</table><p>Game rules · Adjusted time includes three seconds per named certified contact. Points follow adjusted time.</p>',[...(clip?[["Share · WebM + JSON"+(clipSound?" · sound":" · silent"),share] as [string,()=>void],["WebM only"+(clipSound?"":" · silent"),()=>downloadBlob(clip!,"Finish.webm")] as [string,()=>void]]:[]),["Save JSON",download],["Garage",garage],["Race again",()=>location.reload()]]);
  }
- const guide='<p style="color:#89f6d7" data-item-guide>'+controls.guide()+'</p><p>Drive over battery or canister pads to reload. P5–8 refill. A red dot gives half a second of warning. Brush crews clear foam. Foot and chair crews carry the laser only.</p>'+accessHTML+'<p><b>W</b> drives the line. <b>S</b> brakes or backs up after a miss. Hold <b>A</b> for inside or <b>D</b> for bypass. Auto takes a clear line. <b>F</b> drills a missed gate.</p><p><b>Space</b> uses your order. Pick up cards at the start and gates 2, 5 and 7. Rank and gap favour crews behind. Stop or reverse and you get a Ping. <b>H / X / O</b> signal bridge, train or bay.</p><p><b>E</b> boards at the start. Press <b>E</b> during the Forge stop to exit, then again to board the swap. Named contact adds 3 s. An unproven line holds without penalty.</p>';
+ const guide='<p style="color:#89f6d7" data-item-guide>'+controls.guide()+'</p><p>Drive over battery or canister pads to reload. P5–8 at the last gate refill. A red dot gives half a second of warning. Brush crews clear foam. Foot and chair crews carry the laser only.</p>'+accessHTML+'<p><b>W</b> drives the line. <b>S</b> brakes or backs up after a miss. Hold <b>A</b> for inside or <b>D</b> for bypass. Auto takes a clear line. <b>F</b> drills a missed gate.</p><p><b>Space</b> uses your order. Pick up cards at the start and gates 2, 5 and 7. Rank and gap favour crews behind. Stop or reverse and you get a Ping. <b>H / X / O</b> signal bridge, train or bay.</p><p><b>E</b> boards at the start. Press <b>E</b> during the Forge stop to exit, then again to board the swap. Named contact adds 3 s. An unproven line holds without penalty.</p>';
  async function load(){
   const input=document.createElement("input");input.type="file";input.accept=".json";
   input.onchange=async()=>{
@@ -182,7 +182,8 @@ export async function launchPrix(tier:"standard"|"constrained",watch:boolean,pic
     const rec=JSON.parse(await f.text());
     const other=survey(!!rec.config.bell);
     if(rec.format!=="row/works-pit-1"||rec.course!==other.id||!Array.isArray(rec.inputs)||!rec.inputs.length||rec.inputs.length>108000||!rec.inputs.every((n:number)=>Number.isInteger(n)&&n>=0&&n<=(rec.config.items?262143:32767))||!Number.isSafeInteger(rec.config.seed)||typeof rec.config.human!=="boolean")throw Error();
-    fit=other;race=new Race(rec.config,fit);review=rec;follow=0;autocut=false;scene();start();
+    if(rec.itemRules!==undefined&&rec.itemRules!==1&&rec.itemRules!==2)throw Error();
+    fit=other;race=new Race(rec.config,fit,"",rec.itemRules===2?"last-gate":"archive-items1");review=rec;follow=0;autocut=false;scene();start();
    }catch{$("importMsg").textContent="This race file does not match the Works course."}
   };input.click();
  }

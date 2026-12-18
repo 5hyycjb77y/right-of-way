@@ -1,4 +1,4 @@
-import {Items,type Receipt} from "../items/dispatch";
+import {Items,type Receipt,type ItemPolicy} from "../items/dispatch";
 import {rules} from "../items/rules";
 import {tools,duration,initial,toggle,rig,inspect,paddock,panel,routeNames,verdict} from "./pit";
 import type {MachineConfig} from "../machines/spec";
@@ -65,7 +65,7 @@ export class Race{
  signals=orders.slice(0,3).map(()=>({due:-1,until:-1,ready:0,by:-1}));
  pitMatch:Match;ops:ReturnType<typeof dispatcher>;seen=0;
  readonly shop:ReturnType<typeof paddock>;
- constructor(readonly config:Config,readonly fit:Survey,readonly omit=""){
+ constructor(readonly config:Config,readonly fit:Survey,readonly omit="",readonly itemPolicy:ItemPolicy="last-gate"){
   this.shop=paddock(fit);
   const {seed,human,pick}=config,gates=fit.gates;
   if(!rigs.some(d=>d.type===pick))throw Error("Unknown selection");
@@ -91,7 +91,7 @@ export class Race{
    const rig={...r.c,id:"start-cab-0",def:garage[0],human:false};
    fleet(this.pitMatch)!.parked.push(rig);r.c.pose=cab(rig);r.pit=true;
   }
-  if(config.items&&!config.cup)this.items=new Items(this);
+  if(config.items&&!config.cup)this.items=new Items(this,itemPolicy);
  }
  standings(){return this.runners.slice().sort(order)}
  log(r:Runner,kind:string,text:string,extra:Partial<Event>={}){
@@ -274,6 +274,7 @@ export class Race{
     r.speed=0;r.held=t+105;this.log(r,"pad","Dispatch turntable",{proof:pad});
    }
    this.log(r,"gate","Gate "+(1+r.gate)+" · verified",{proof});
+   this.items?.crossGate(r);
    r.pass=false;r.verified++;r.gate++;r.mm=0;r.route=-1;r.retry=false;
    if(r.gate===gates.length){
     r.finish=t+1;r.speed=0;this.log(r,"finish","Flag · "+(elapsed(r)/60).toFixed(2)+" s");continue;

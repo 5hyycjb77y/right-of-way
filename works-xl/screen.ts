@@ -30,7 +30,7 @@ export function launchXL(query:URLSearchParams,test:boolean){
  <main><canvas width="800" height="536" aria-label="Works XL route plan"></canvas><div id="choice"></div></main>
  </article><button id="back" hidden>Esc　Plan</button>`;
  const [view,hud,plan]=root.querySelectorAll("canvas"),g=hud.getContext("2d")!,article=root.querySelector("article")!,nav=root.querySelector("nav")!,choice=root.querySelector<HTMLElement>("#choice")!,back=root.querySelector<HTMLButtonElement>("#back")!;
- let index=query.get("shift")==="royale"?3:1,mask=5,role="walker",game:Game|undefined,render:ReturnType<typeof scene>|undefined,prev=0,debt=0,paused=false,watch=false;
+ let index=query.get("shift")==="royale"?3:1,mask=5,role="walker",game:Game|undefined,render:ReturnType<typeof scene>|undefined,prev=0,debt=0,paused=false,watch=false,footPilot=false,chairOnly=false;
  const keys=new Set<string>(),titles=[...data.courses.map(c=>c.name),"Royale XL"];
  function map(c:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,run?:Game){
   c.save();c.translate(x,y);c.fillStyle="#081b29";c.fillRect(0,0,w,h);
@@ -74,6 +74,7 @@ export function launchXL(query:URLSearchParams,test:boolean){
   }
   c.restore();
  }
+ const pickupHelp=()=>chairOnly&&role==="chair"?"This Chair cannot exchange for a shuttle.":"E boards a shuttle in the first 10 s.";
  function menu(){
   game=undefined;keys.clear();view.hidden=hud.hidden=back.hidden=true;article.hidden=false;
   nav.replaceChildren(...titles.map((name,i)=>{const b=document.createElement("button");b.textContent=name;b.setAttribute("aria-pressed",String(i===index));b.onclick=()=>{index=i;menu()};return b}));
@@ -88,14 +89,18 @@ export function launchXL(query:URLSearchParams,test:boolean){
    <p>W to accelerate · S to brake · A/D to move across the lane. Turns are guided. Space tags a rival ahead. Every pad adds one charge, up to three.</p>`:
    `<small>FIVE WAVES　/　5:30</small><h3>Royale XL</h3>
    <label>Near start<select id="role">${["walker","chair","driver"].map(r=>'<option '+(role===r?"selected":"")+'>'+r+'</option>').join("")}</select></label>
-   <p>E boards a shuttle in the first 10 s. Hold W to travel. D takes the ticket route for two points, A returns to Channel for one. Each wave offers one scan. Stay on mint roads before the close.</p>`)+
+   <label>Experimental near starts + kiosk <input type="checkbox" id="footPilot" ${footPilot?"checked":""}></label>
+   <label>Chair stays Chair (game rule) <input type="checkbox" id="chairOnly" ${chairOnly?"checked":""}></label>
+   <p><span id="xlPickupHelp">${pickupHelp()}</span> ${footPilot?"On foot, E at Channel from wave three starts a one-time kiosk service. ":""}Hold W to travel. D takes the ticket route for two points, A returns to Channel for one. Each wave offers one scan. Stay on mint roads before the close.</p>`)+
    '<nav><button id="go">Drive ↗</button><button id="watchXL">Watch bots</button></nav><p>Greybox · D17 locked off · All 24 toys off and Not proven. No ranked fit or passing claims.</p>';
   choice.querySelectorAll<HTMLSelectElement>("[data-fork]").forEach(el=>el.onchange=()=>{const bit=bits[el.dataset.fork as Fork];mask=el.value==="1"?mask|bit:mask&~bit;menu()});
-  const selector=choice.querySelector<HTMLSelectElement>("#role");if(selector)selector.onchange=()=>role=selector.value;
+  const selector=choice.querySelector<HTMLSelectElement>("#role");if(selector)selector.onchange=()=>{role=selector.value;choice.querySelector("#xlPickupHelp")!.textContent=pickupHelp()};
+  const fp=choice.querySelector<HTMLInputElement>("#footPilot");if(fp)fp.onchange=()=>{footPilot=fp.checked;menu()};
+  const co=choice.querySelector<HTMLInputElement>("#chairOnly");if(co)co.onchange=()=>{chairOnly=co.checked;menu()};
   choice.querySelector<HTMLButtonElement>("#go")!.onclick=()=>start(false);choice.querySelector<HTMLButtonElement>("#watchXL")!.onclick=()=>start(true);
  }
  function start(bot:boolean){
-  watch=bot;game=index===3?new Contraction(state,watch,role):new Heat(index,mask,state,watch);
+  watch=bot;game=index===3?new Contraction(state,watch,role,footPilot||chairOnly?{seed:5308,near:footPilot,kiosk:footPilot,chairOnly}:undefined):new Heat(index,mask,state,watch);
   article.hidden=true;view.hidden=index===3;hud.hidden=back.hidden=false;paused=false;debt=0;keys.clear();draw();prev=performance.now();
  }
  function box(x:number,y:number,w:number,h:number){g.fillStyle="#081c2bf2";g.fillRect(x,y,w,h)}
@@ -120,7 +125,7 @@ export function launchXL(query:URLSearchParams,test:boolean){
    box(0,0,1280,800);map(g,20,56,900,694,m);text(32,39,"WORKS XL   /   ROYALE     "+clock(m.tick),23,gold);
    text(943,90,"WAVE "+(w+1)+" / 5",29);text(943,131,"CLOSE  "+r.closeS[w]+" s",20,mint);
    text(943,160,"RADIUS "+r.radiiM[w]+" m",20,mint);
-   text(943,199,c.ko?"OUT":c.out?"OUTSIDE  "+(c.out/60).toFixed(1)+" s":c.shuttle?"ON SHUTTLE":c.board?"BOARDING":m.tick<=600?"E  PICKUP · "+Math.ceil(10-m.tick/60)+" s":role.toUpperCase(),18,c.out?red:gold);
+   text(943,199,c.ko?"OUT":c.out?"OUTSIDE  "+(c.out/60).toFixed(1)+" s":c.shuttle?"ON SHUTTLE":c.service>m.tick?"KIOSK SERVICE":c.board?"BOARDING":m.chairLocked(c)?"CHAIR · NO EXCHANGE":m.tick<=600?"E  PICKUP · "+Math.ceil(10-m.tick/60)+" s":(c.job??role).toUpperCase(),18,c.out?red:gold);
    for(const a of m.crews)text(943,254+39*a.i,"0"+(a.i+1)+"   "+(a.ko?"OUT":a.score+" PTS")+(a.i===0?"   YOU":""),19,a.i?white:gold);
    text(942,608,"W   MOVE     S   STOP",16);text(942,641,"A   HOME     D   TICKET",16);text(943,675,"HORN   327 s",16,muted);
   }

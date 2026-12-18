@@ -32,6 +32,7 @@ step fix-desk     zsh heavy.sh zsh checks/run.sh fix-desk
 step second       zsh heavy.sh zsh checks/run.sh second replay
 step second-gates zsh heavy.sh zsh checks/run.sh second-gates
 step xl           zsh heavy.sh zsh checks/run.sh xl replay
+step xl-foot      zsh heavy.sh zsh checks/run.sh xl-foot
 # Pinned hashes (the toy run's own timing file varies by wall clock; its match flag is checked instead).
 if shasum -a 256 -c checks/expected.sha256 > $log/hashes.log 2>&1; then print "ok    pinned hashes ($(grep -c ': OK' $log/hashes.log))"
 else print "FAIL  pinned hashes:"; grep -v ': OK' $log/hashes.log; fail=1; fi
