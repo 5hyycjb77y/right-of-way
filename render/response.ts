@@ -11,6 +11,7 @@ import {type Practice,type Site,type Unit,fixtures,origin,lightPoles} from "../m
 import {type ResponseType,crewPlate} from "../machines/spec";
 import {toMesh} from "../machines/mesh";
 import {rad,transforms,specs,isDoor} from "../machines/rig";
+import {yardLight,worksSun} from "./yard-light";
 import {buildYardMeshes} from "./yard";
 import {buildModelScene} from "./model-scene";
 import {yardMaterials} from "./materials";
@@ -82,6 +83,11 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Res
   asphalt.wrapS=asphalt.wrapT=T.RepeatWrapping;asphalt.repeat.set(.31,.31);
   for(const o of yard.children)if(o instanceof T.Mesh&&o.userData.elementId==="pad-laydown-nw")
     o.material=new T.MeshStandardMaterial({map:asphalt,roughness:.95});
+  const baked=yardLight(r,new URLSearchParams(location.search).get("lightmaps")!=="off");
+  await baked.ready;
+  // Use the original map frame, before the Northwest pad's parent offset.
+  baked.sync(yard,extras);
+  window.addEventListener("pagehide",()=>baked.dispose(),{once:true});
   const parts:T.BufferGeometry[]=[];
   function box(x:number,y:number,z:number,w:number,d:number,h:number,color:number){
     const g=new T.BoxGeometry(w,h,d),col=new T.Color(color),a=new Float32Array(g.attributes.position.count*3);
@@ -211,7 +217,7 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Res
       });
     });
     const centre=models[film&&tick>=404&&tick<828?1:follow].group.position;
-    sun.target.position.copy(centre);sun.position.copy(centre).add(v(16,-15,22));
+    sun.target.position.copy(centre);sun.position.copy(centre).addScaledVector(worksSun,Math.sqrt(965));
     r.shadowMap.needsUpdate=true;
     r.setScissorTest(split);
     cams.forEach((cam,i)=>{

@@ -1,4 +1,4 @@
-8d44f26ee49c92317745757a934cff9aaac628a3d8a4f9b8f52a3a6f61deafeb  Right-of-Way.html
+f0e803609de8da4420eae1c9ca6e1526384d5a1fc7eb07738061e79a19e97106  Right-of-Way.html
 c73f1d6979da0881286b2fb4635dae3b8977427efa2eb0ae7b9ee70a424de0ea  proof/Free-drive.json
 663a33f17e8c4b99380ed7b24c922b3a4bb4b72896f72fa5dcdb81091be63568  proof/all-node.json.gz
 36b9f77659627b393bcc74893fafbe1b111b48f9cd68daa4ea48ecfb4f42e484  proof/balance.json
@@ -18,3 +18,5 @@ d3790e5f886fa452eb3b1fa7b973005f4b9597dae2240852b4a8fe8782972ae6  proof/node.jso
 cc770a3776ef07bcad2a9bff0eb4525aa623a10df0b29a967a9dc6fb9e80eda4  proof/receipts-8.json
 e6983a5ac27c1cc09aa6de7f1fec5256e98befb6626dcfe674e6cc178caf76b2  proof/yard/fit.json
 330f7c0c7166d5b887e36001c905d935531c2f7122ca0151711133f8964fecff  proof/yard/joints.json.gz
+700a142ec69ae48b8b99b0204d4f1b68c34657aa3bde25662a00314fd74a5ad9  proof/laps.json
+c14d697d39edaa27247abcce3f57c2a61dac996dcb5e23c587abccbf0608b141  proof/xl-node.gz

@@ -1,0 +1,328 @@
+{
+  "admission": "Mode explicit, only listed immutable route steps; off-route travel does not award checkpoint pass. Graph forks are policy alternatives, other physical junctions are not automatically course forks.",
+  "courses": [
+    {
+      "class": "Site",
+      "id": "site-north-bell",
+      "laps": 1,
+      "legs": [
+        [
+          {
+            "edges": [
+              "lane-perimeter:-145,245~0,245",
+              "xl-nw-coreriser:-145,150~-145,245",
+              "lane-ring:-145,10~-145,150"
+            ],
+            "name": "North gates"
+          }
+        ],
+        [
+          {
+            "fork": "bridge",
+            "name": "Channel"
+          }
+        ],
+        [
+          {
+            "edges": [
+              "lane-ring:145,10~145,150",
+              "xl-ne-coreriser:145,150~145,245",
+              "lane-perimeter:0,245~145,245"
+            ],
+            "name": "Forge run home"
+          }
+        ]
+      ],
+      "name": "North Bell",
+      "nativePreflight": {
+        "mismatch": "refuse-course-selection",
+        "reason": "The active D17 cut invalidates a shared mandatory East Ring segment; unknown is not off.",
+        "requiredStates": {
+          "d17Trench": "off"
+        }
+      },
+      "start": "0,245"
+    },
+    {
+      "class": "Road",
+      "id": "road-long-haul",
+      "laps": 1,
+      "legs": [
+        [
+          {
+            "edges": [
+              "xl-loop:-600,10~-600,245",
+              "xl-west-hub:-600,10~-390,10",
+              "xl-west-hub:-390,10~-345,10",
+              "lane-perimeter:-345,-90~-345,10",
+              "lane-service-west:-345,-90~-204,-90",
+              "lane-service-west:-204,-90~-182,-90",
+              "xl-dock-approach:-182,-90~-182,10",
+              "lane-dock-east-spur:-182,10~-145,10"
+            ],
+            "name": "Docks and west freight"
+          }
+        ],
+        [
+          {
+            "fork": "bridge",
+            "name": "Channel"
+          }
+        ],
+        [
+          {
+            "edges": [
+              "lane-ring:145,10~145,150",
+              "xl-ne-coreriser:145,150~145,245",
+              "lane-perimeter:145,245~345,245",
+              "xl-north-east-spur:345,245~345,325",
+              "xl-north-east-spur:345,325~345,350",
+              "xl-north-east-spur:345,350~345,420",
+              "xl-loop:0,420~345,420",
+              "xl-loop:-600,420~0,420",
+              "xl-loop:-600,245~-600,420"
+            ],
+            "name": "Highway home stretch"
+          }
+        ]
+      ],
+      "name": "Long Haul",
+      "nativePreflight": {
+        "mismatch": "refuse-course-selection",
+        "reason": "The active D17 cut invalidates a shared mandatory East Ring segment; unknown is not off.",
+        "requiredStates": {
+          "d17Trench": "off"
+        }
+      },
+      "start": "-600,245"
+    },
+    {
+      "class": "Mixed",
+      "id": "mixed-grand-prix",
+      "laps": 1,
+      "legs": [
+        [
+          {
+            "edges": [
+              "lane-perimeter:-145,245~0,245",
+              "lane-perimeter:-170,245~-145,245",
+              "lane-perimeter:-345,245~-170,245"
+            ],
+            "name": "Opening gantry"
+          },
+          {
+            "fork": "west",
+            "name": "Crossing"
+          },
+          {
+            "edges": [
+              "lane-perimeter:-345,-90~-345,10",
+              "lane-service-west:-345,-90~-204,-90",
+              "lane-service-west:-204,-90~-182,-90",
+              "xl-dock-approach:-182,-90~-182,10",
+              "lane-dock-east-spur:-182,10~-145,10"
+            ],
+            "name": "West freight"
+          }
+        ],
+        [
+          {
+            "fork": "bridge",
+            "name": "Channel"
+          }
+        ],
+        [
+          {
+            "edges": [
+              "lane-ring:145,10~145,150",
+              "xl-ne-coreriser:145,150~145,245"
+            ],
+            "name": "Forge approach"
+          },
+          {
+            "fork": "gallery",
+            "name": "Pit service"
+          },
+          {
+            "edges": [
+              "xl-north-east-spur:345,325~345,350",
+              "xl-northcut:0,350~345,350",
+              "xl-north-mid-spur:0,245~0,350"
+            ],
+            "name": "Grandstand"
+          }
+        ]
+      ],
+      "name": "Shift Change Grand Prix",
+      "nativePreflight": {
+        "mismatch": "refuse-course-selection",
+        "reason": "The active D17 cut invalidates a shared mandatory East Ring segment; unknown is not off.",
+        "requiredStates": {
+          "d17Trench": "off"
+        }
+      },
+      "start": "0,245"
+    }
+  ],
+  "forks": {
+    "bridge": {
+      "controlled": "leaf",
+      "from": "-145,10",
+      "gameControlOnly": true,
+      "hazard": "T04 lift bridge; model red plus warning and HOLD if unavailable",
+      "lines": {
+        "causeway": [
+          "lane-ring:-145,-68~-145,10",
+          "lane-south-culvert:-145,-68~-28,-68",
+          "lane-south-culvert:-28,-68~145,-68",
+          "lane-ring:145,-68~145,10"
+        ],
+        "leaf": [
+          "lane-north-bridge:-145,10~145,10"
+        ]
+      },
+      "name": "Leaf or Causeway",
+      "plain": "causeway",
+      "states": {
+        "amber": 32,
+        "green": 0,
+        "red": null
+      },
+      "to": "145,10"
+    },
+    "gallery": {
+      "controlled": "gallery",
+      "from": "145,245",
+      "gameControlOnly": true,
+      "hazard": "Proposed pit-service shutters; GAME RULE ONLY; same route is never admitted by width alone",
+      "lines": {
+        "gallery": [
+          "xl-gp-gallery:145,245~145,325",
+          "xl-gp-gallery:145,325~345,325"
+        ],
+        "wide": [
+          "lane-perimeter:145,245~345,245",
+          "xl-east-north-hub:345,245~420,245",
+          "xl-north-arc:420,245~420,325",
+          "xl-north-arc:345,325~420,325"
+        ]
+      },
+      "name": "Pit Gallery or Wide Apron",
+      "plain": "wide",
+      "plainDelayByState": {
+        "crew-shift": 24
+      },
+      "states": {
+        "amber": 34,
+        "crew-shift": 0,
+        "green": 0,
+        "red": null
+      },
+      "to": "345,325"
+    },
+    "west": {
+      "controlled": "crossing",
+      "from": "-345,245",
+      "gameControlOnly": true,
+      "hazard": "Fictional west freight crossing schedule; not a rail proof",
+      "lines": {
+        "covered": [
+          "xl-west-north-spur:-390,245~-345,245",
+          "xl-west-bypass:-390,10~-390,245",
+          "xl-west-hub:-390,10~-345,10"
+        ],
+        "crossing": [
+          "lane-perimeter:-345,10~-345,245"
+        ]
+      },
+      "name": "West Gate or Covered Way",
+      "plain": "covered",
+      "states": {
+        "amber": 24,
+        "green": 0,
+        "red": null
+      },
+      "to": "-345,10"
+    }
+  },
+  "knownNativeBranchMasks": {
+    "d17Trench": {
+      "boundary": "known branch mask only; race selector fails closed on active/unknown; no race detour authored",
+      "closedParentInterval": {
+        "a": [
+          145,
+          10
+        ],
+        "b": [
+          145,
+          150
+        ],
+        "lane": "lane-ring",
+        "lengthM": 140
+      },
+      "sourceSha256": "b44455dbb3b1a347d370481294ffc64a2f8f4dd6deb40157767a56b9c6c8c36d"
+    }
+  },
+  "model": {
+    "beforeGateS": 0.0,
+    "classKph": {
+      "Mixed": 50,
+      "Road": 50,
+      "Site": 20
+    },
+    "eligibility": "Road excludes any siteOnlyGovernorLaneIds; Mixed admits those only with explicit Site governor game mode. Site restriction is a speed rule, not fleet fit.",
+    "kind": "game rule",
+    "legTiming": "centerline length divided by local lower nominal cap plus corner surcharge. No accel, queue, travel proofs, idle or lap certification.",
+    "modelMaxBridgeKph": 38,
+    "modelMaxSiteOnlyKph": 20,
+    "nominalWindowS": [
+      180,
+      240
+    ],
+    "turnSByMode": {
+      "Mixed": 1.6,
+      "Road": 1.6,
+      "Site": 0.9
+    },
+    "unknownAndAllRealFit": "All planning-only; no rig admitted through physical lanes based on this map."
+  },
+  "royale": {
+    "center": "-28,-68",
+    "closeS": [
+      58,
+      115,
+      172,
+      229,
+      286
+    ],
+    "continuousGraceS": [
+      20,
+      19,
+      18,
+      18,
+      16
+    ],
+    "declaredStartPolicy": "initial 8 authored starts near existing channel; never teleport near outer coverage just to populate the enlarged map",
+    "distance": "closed-bridge/all-toy-safe shortest network distance along declared centerlines",
+    "hornS": 327,
+    "kind": "game rule",
+    "matchEndS": 330,
+    "noticeS": [
+      0,
+      58,
+      115,
+      172,
+      229
+    ],
+    "radiiM": [
+      1065,
+      825,
+      635,
+      390,
+      195
+    ],
+    "resultPolicy": "five network coverage masks only; confinement, scoring, access and movement remain evidence-gated by game engine",
+    "toyLanePolicy": "disabled for shrink and for custody checks"
+  },
+  "schema": "mutiny.works-xl.courses/1"
+}

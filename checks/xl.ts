@@ -1,0 +1,28 @@
+import {Heat,xl,data,pin,refill,Key} from "../works-xl/track";
+import {Contraction,radius,starts} from "../works-xl/contraction";
+import {suite} from "../works-xl/replay";
+import {readFileSync,writeFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {gzipSync,gunzipSync} from "node:zlib";
+import assert from "node:assert/strict";
+assert.equal(createHash("sha256").update(readFileSync("works/works-map.v3.json")).digest("hex"),pin);
+assert.equal(xl.toySites.length,24);assert.equal(xl.reloadPads.length,8);
+for(let n=0;n<3;n++){
+ for(const d17Trench of [undefined,"cut","boxed","unknown"])assert.throws(()=>new Heat(n,0,{d17Trench}),/D17/);
+ const state={d17Trench:"off"},h=new Heat(n,0,state);h.step(Key.Gas);state.d17Trench="cut";assert.throws(()=>h.step(),/D17/);
+}
+assert.equal(refill(0),1);assert.equal(refill(3),3);
+const masks=data.royale.radiiM.map(r=>Object.values(radius).filter(d=>d<=r).length);
+console.log("Masks",masks,"starts",starts);assert.deepEqual(masks,[55,49,40,21,7]);
+assert(starts.every(k=>radius[k]<=255));
+for(const role of ["chair","walker"]){
+ const m=new Contraction({d17Trench:"off"},false,role);for(let i=0;i<=181;i++)m.step(Key.Pickup);assert(m.crews[0].shuttle);
+}
+const results=suite();
+for(const r of results)console.log(r.index,r.mask,r.m,r.seconds,r.hash.slice(0,13));
+writeFileSync("proof/xl-node.gz",gzipSync(JSON.stringify(results)));
+writeFileSync("proof/laps.json",JSON.stringify(results.map(({trace,...r})=>r),null,2));
+if(process.argv[2]){
+ const chrome=JSON.parse(gunzipSync(readFileSync("proof/xl-chrome.gz")).toString());assert.equal(results.length,chrome.length);for(const [i,r] of results.entries()){assert.equal(r.hash,chrome[i].hash);assert.deepEqual(r,chrome[i])}
+ console.log("Chrome = Node",results.reduce((n,r)=>n+r.tick,0),"ticks");
+}

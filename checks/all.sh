@@ -14,7 +14,7 @@ step() { local name=$1; shift
   if "$@" > $log/$name.log 2>&1; then print "ok    $name"; else print "FAIL  $name  ($log/$name.log)"; fail=1; fi }
 # Chrome-recorded inputs: the Grand Prix tapes, the ITEMS-1 trace, the TOYS-B1 worker availability,
 # the FIX-1 live desk shift, the TOYS-B2 two- and eight-crew sessions.
-cp checks/fixtures/prix.json.gz checks/fixtures/prix-ticks.json.gz checks/fixtures/items-ticks.json.gz checks/fixtures/shift-save.json checks/fixtures/second-2.json checks/fixtures/second-8.json proof/
+cp checks/fixtures/prix.json.gz checks/fixtures/prix-ticks.json.gz checks/fixtures/items-ticks.json.gz checks/fixtures/shift-save.json checks/fixtures/second-2.json checks/fixtures/second-8.json checks/fixtures/xl-chrome.gz proof/
 cp checks/fixtures/toys-chrome.json proof2/
 step build        zsh heavy.sh zsh build.sh
 step typecheck    zsh -c 'python3 -I checks/typecheck-config.py checks/out/types.json && zsh heavy.sh ../../moves-answer/node_modules/.bin/tsc -p checks/out/types.json'
@@ -31,6 +31,7 @@ step fix          zsh heavy.sh zsh checks/run.sh fix
 step fix-desk     zsh heavy.sh zsh checks/run.sh fix-desk
 step second       zsh heavy.sh zsh checks/run.sh second replay
 step second-gates zsh heavy.sh zsh checks/run.sh second-gates
+step xl           zsh heavy.sh zsh checks/run.sh xl replay
 # Pinned hashes (the toy run's own timing file varies by wall clock; its match flag is checked instead).
 if shasum -a 256 -c checks/expected.sha256 > $log/hashes.log 2>&1; then print "ok    pinned hashes ($(grep -c ': OK' $log/hashes.log))"
 else print "FAIL  pinned hashes:"; grep -v ': OK' $log/hashes.log; fail=1; fi

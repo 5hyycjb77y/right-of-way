@@ -126,7 +126,7 @@ export function launchRoyale(watch:boolean,test:boolean,radio:YardRadio){
    <p>In the final, West and East pay 2. Boundary pays 5 and sends you back to East. Earn a ticket first to unlock the East kiosk. Select your post, then add a three-second kiosk stop for one +9s renewal. Change course until scanning starts.</p>
    <p>Fastest relative delivery earns +1. Earned catch-up and hand-carry points appear on the buttons. The first surviving claimant at each final post earns +2 at the horn. Each wave pauses for local orders. Use the keys on your panel or click. Most points wins among survivors, then less time outside, then the exact last receipt. A lone survivor wins from 4:00. All route estimates and knockouts are game rules.</p>
    <div class="line"><select aria-label="Local players" id="seats">${[0,1,2,3,4].map(i=>'<option value="'+i+'" '+(i===count?'selected':'')+'>'+(i?i+' local player'+(i>1?'s':''):'Watch bots')+'</option>').join("")}</select>
-    <button class="start">Open dispatch ↗</button><button id="yard">Garage</button></div><div class="line" id="crewSelect"></div><small>SHIFT ${seed}   /   SPARSE STOCK   /   PLAYTEST</small>`;
+    <button class="start">Open dispatch ↗</button><button id="yard">Garage</button><a style="color:#8df1d5" href="?map=works-xl&shift=royale">Royale XL ↗</a></div><div class="line" id="crewSelect"></div><small>SHIFT ${seed}   /   SPARSE STOCK   /   PLAYTEST</small>`;
   const rows=panel.querySelector("#crewSelect")!;
   for(let j=0;j<count;j++){
    const select=document.createElement("select");select.setAttribute("aria-label","Player "+(j+1)+" crew");

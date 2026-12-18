@@ -4,6 +4,7 @@ import { PhysicalSkyController, DEFAULT_REALISTIC_RENDER_STYLE } from "../../../
 import { SCENE_LIGHTING_PRESETS as presets, type SceneLightEmitter } from "../../../moves-answer/packages/bim-viewer-3d/src/scene-lighting";
 import { SunCsmController } from "../../../moves-answer/packages/bim-viewer-3d/src/csm-shadows";
 import { buildIesSpotTexture } from "../../../moves-answer/packages/bim-viewer-3d/src/ies-cookie";
+import {worksSun,keepYardLight} from "./yard-light";
 import type { Profile } from "./quality";
 
 // D4/D5 adapter. The demo yard has no luminaire or electrical records. These
@@ -30,6 +31,7 @@ export function nightMix(a:ViewAtmosphere) {
 export class YardLights {
   private sky=new PhysicalSkyController();
   private csm=new SunCsmController();
+  private wasCsm=false;
   private readonly palettes=new WeakMap<THREE.Material,THREE.Material["onBeforeCompile"]>();
   private sun=new THREE.DirectionalLight();
   private hemi=new THREE.HemisphereLight();
@@ -39,8 +41,11 @@ export class YardLights {
   private previous="";
   private dome?:THREE.ShaderMaterial;
   private readonly day:typeof presets.noon;
-  constructor(private renderer:THREE.WebGLRenderer,private scene:THREE.Scene,private fixtures=demoFixtures,private siteScale:"crossdock"|"works"="crossdock") {
-    this.day=siteScale==="works"?presets.noon:presets.evening;
+  constructor(private renderer:THREE.WebGLRenderer,private scene:THREE.Scene,private fixtures=demoFixtures,private siteScale:"crossdock"|"works"="crossdock",private aligned=false) {
+    this.day=aligned?{...presets.noon,
+      sunAzimuthDeg:THREE.MathUtils.radToDeg(Math.atan2(worksSun.z,worksSun.x)),
+      sunElevationDeg:THREE.MathUtils.radToDeg(Math.asin(worksSun.y))
+    }:siteScale==="works"?presets.noon:presets.evening;
     this.scene.add(this.sun,this.sun.target,this.hemi);
     this.scene.background=this.background;
     // The Works is 800 × 600 m. Use a long blue haze across its site view;
@@ -89,7 +94,8 @@ export class YardLights {
     this.hemi.intensity=THREE.MathUtils.lerp(day.hemiIntensity,night.hemiIntensity,t)*2.6;
     this.renderer.toneMappingExposure=1.08*cfg.exposure*2**(a.exposureOffset??0);
     mix(this.sun.color,day.sunColorHex,night.sunColorHex);
-    if(this.siteScale==="works")this.sun.position.set(-280,620,340);
+    if(this.aligned)this.sun.position.copy(worksSun).multiplyScalar(98);
+    else if(this.siteScale==="works")this.sun.position.set(-280,620,340);
     else this.sun.position.set(-55,18+44*t,33);
     const intensity=THREE.MathUtils.lerp(day.sunIntensity,night.sunIntensity,t)*1.6;
     this.lamps.forEach((lamp,i)=>{
@@ -101,12 +107,23 @@ export class YardLights {
     const active=this.csm.sync({enabled:q.cascades>0 && this.renderer.capabilities.maxTextures>=16,
       scene:this.scene,camera:cam,cascades:q.cascades,maxFarM:q.shadowDistance,shadowMapSize:q.shadow,
       sunDirection:this.sun.position,sunColorHex:this.sun.color.getHex(),sunIntensity:intensity});
+    // A non-cascaded Works shadow frustum follows the camera in local metres.
+    // CSM takes a direction, so place the legacy target only after sync.
+    if(this.aligned&&!active){
+      cam.getWorldDirection(this.sun.target.position).multiplyScalar(16).add(cam.position);
+      this.sun.position.add(this.sun.target.position);
+    }
     this.sun.visible=!active; this.sun.castShadow=!active && q.shadow>0;
     this.sun.intensity=intensity;
     if (q.shadow && this.sun.shadow.mapSize.width!==q.shadow) {
       this.sun.shadow.map?.dispose(); this.sun.shadow.map=null;
       this.sun.shadow.mapSize.set(q.shadow,q.shadow);
     }
+    // CSM.dispose removes onBeforeCompile on a quality downgrade.
+    if(!active&&this.wasCsm&&this.aligned)this.scene.traverse(o=>{
+      if(o instanceof THREE.Mesh&&o.material instanceof THREE.MeshStandardMaterial)keepYardLight(o.material);
+    });
+    this.wasCsm=active;
     if(active) this.scene.traverse(o=>{
       if (!(o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial))return;
       const m=o.material;
@@ -117,6 +134,7 @@ export class YardLights {
         this.palettes.set(m,m.onBeforeCompile);
       const previous=m.onBeforeCompile;
       this.csm.setupMaterial(m);
+      keepYardLight(m);
       const palette=this.palettes.get(m);
       if(palette&&m.onBeforeCompile!==previous){
         const shadow=m.onBeforeCompile;

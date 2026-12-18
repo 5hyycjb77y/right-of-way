@@ -12,6 +12,7 @@ import telehandlerArt from "./machines/yard/telehandler.glb";
 import telehandlerFar from "./machines/yard/telehandler-lod1.glb";
 import mixerArt from "./machines/yard/mixer.glb";
 import mixerFar from "./machines/yard/mixer-lod1.glb";
+import {launchXL} from "./works-xl/screen";
 import {launchToys} from "./toys/desk";
 import {launchDriven} from "./royale/cockpit";
 import {launchRoyale} from "./royale/screen";
@@ -722,6 +723,7 @@ async function boot(){
   mixer:[mixerArt,mixerFar]
  });
  if(query.has("fleet")){await openYard(testing);return}
+ if(query.get("map")==="works-xl"){launchXL(query,testing);return}
  if(isWorks&&mode&&shift.value==="toys"){await launchToys(quality,testing,radio);return}
  if(isWorks&&mode&&shift.value==="driven"){
   await launchDriven(quality,mode,select("pick").value,select("other").value,testing,radio);return

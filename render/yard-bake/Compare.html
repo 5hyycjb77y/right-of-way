@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Works · Yard light comparison</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101719;color:#edf2ee;font:15px system-ui,sans-serif}
+main{width:min(95vw,max(740px,177.7svh - 320px),1450px);margin:auto;padding:clamp(14px,3vh,34px) 0}
+header,nav,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,footer{justify-content:space-between}
+h1{font-size:clamp(25px,3vw,38px);margin:0;letter-spacing:-.045em}small{font:700 12px ui-monospace,monospace;letter-spacing:.13em;color:#efb958}
+button,a{font:600 14px system-ui,sans-serif;cursor:pointer;color:inherit;text-decoration:none;padding:8px 14px;background:#212e32;border:1px solid #435154;border-radius:4px}
+button[aria-pressed=true],a:hover,button:hover{background:#f8bd55;color:#171e1f;border-color:transparent}
+figure{margin:18px 0 12px;aspect-ratio:16/9;position:relative;overflow:hidden;background:#1e292d;--cut:46%}
+img,input{position:absolute;inset:0;width:100%;height:100%;margin:0}img{object-fit:contain;user-select:none}
+#before{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+b{position:absolute;bottom:3%;background:#111b20e8;font:700 12px ui-monospace,monospace;letter-spacing:.08em;color:white;padding:7px 11px}
+.left{left:2%}.right{right:2%;color:#ffcc66}
+i{position:absolute;left:var(--cut);background:#fff;width:2px;height:100%;box-shadow:0 1px 6px #0006;transform:translateX(-50%)}
+i:after{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);content:"◀  ▶";font:700 12px system-ui;white-space:pre;display:grid;place-items:center;border:2px solid white;background:#16262a;color:#ffc766;border-radius:50%;width:43px;height:43px}
+input{opacity:0;cursor:ew-resize;touch-action:pan-y}figure:focus-within{outline:3px solid #ffbf57;outline-offset:3px}p{margin:0;color:#bdcaca;line-height:1.6}nav{gap:6px}footer div{display:flex;gap:8px}a{padding:6px 11px}header>div{margin-right:12px}
+</style>
+<main>
+<header><div><small>THE WORKS &nbsp;/&nbsp; LIGHT-1</small><h1>Yard lighting</h1></div>
+<nav aria-label="Camera"><button>Dock</button><button>Bridge</button><button>Forge</button><button>Overhead</button></nav></header>
+<figure>
+ <img id="after" alt=""><img id="before" alt="">
+ <b class="left">BEFORE</b><b class="right">AFTER</b><i aria-hidden="true"></i>
+ <input type="range" min="0" max="100" value="46" aria-label="Percentage showing original lighting">
+</figure>
+<footer><p>Drag to compare the original lighting with the baked yard and aligned sun.</p>
+<div><a href="Right-of-Way.html?map=works&amp;shift=yard-tag&amp;mode=solo&amp;pick=flatbed&amp;lightmaps=off">Play before</a>
+<a href="Right-of-Way.html?map=works&amp;shift=yard-tag&amp;mode=solo&amp;pick=flatbed">Play after</a></div></footer>
+</main>
+<script>
+const $=s=>document.querySelector(s),range=$("input"),buttons=[...document.querySelectorAll("button")];
+range.oninput=()=>{
+ $("figure").style.setProperty("--cut",range.value+"%");
+ $(".left").hidden=+range.value<15;
+ $(".right").hidden=+range.value>85;
+};
+for(const button of buttons)button.onclick=()=>{
+ for(const b of buttons)b.setAttribute("aria-pressed",String(b===button));
+ for(const view of ["Before","After"]){
+   const img=$("#"+view.toLowerCase());
+   img.src="Stills/"+button.textContent+"-"+view+".png";
+   img.alt=button.textContent+" · "+view.toLowerCase()+" lighting";
+ }
+};
+buttons[2].click();
+</script>
+</html>

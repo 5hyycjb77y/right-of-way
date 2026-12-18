@@ -1,0 +1,2998 @@
+{
+  "alwaysKeepToyBlockedParentLaneIds": [
+    "lane-crane-spur",
+    "lane-crossdock-rail",
+    "lane-forge-batch",
+    "lane-north-bridge"
+  ],
+  "appendOnlyLaneIds": [
+    "xl-loop",
+    "xl-dock-approach",
+    "xl-west-hub",
+    "xl-west-north-spur",
+    "xl-west-bypass",
+    "xl-nw-coreriser",
+    "xl-crane-escape",
+    "xl-ne-coreriser",
+    "xl-north-east-spur",
+    "xl-northcut",
+    "xl-north-mid-spur",
+    "xl-east-north-hub",
+    "xl-north-arc",
+    "xl-gp-gallery",
+    "xl-east-hub",
+    "xl-south-hub",
+    "xl-batch-doorstep"
+  ],
+  "authoredPavementM": [
+    800,
+    600
+  ],
+  "baseByteSha256": "108a62db406daa66df7e7ebcde72383e428655d4ce599f3d7ababd54e96ef062",
+  "boundsM": {
+    "x": [
+      -650,
+      650
+    ],
+    "y": [
+      -500,
+      500
+    ],
+    "z": [
+      -3,
+      32
+    ]
+  },
+  "briefPavementM": [
+    840,
+    640
+  ],
+  "coreBoundsM": {
+    "x": [
+      -400,
+      400
+    ],
+    "y": [
+      -300,
+      300
+    ],
+    "z": [
+      -3,
+      32
+    ]
+  },
+  "districts": [
+    {
+      "boundsM": {
+        "x": [
+          -262,
+          -186
+        ],
+        "y": [
+          -32,
+          32
+        ]
+      },
+      "levelsM": [
+        {
+          "flatCombatPad": true,
+          "id": "yard",
+          "z": 0
+        },
+        {
+          "flatCombatPad": false,
+          "id": "dock",
+          "stepFreeAccess": "ramp-w-1to12 and scissor-lift-dock",
+          "z": 1.22
+        },
+        {
+          "flatCombatPad": false,
+          "id": "mezzanine",
+          "stepFreeAccess": "scissor-lift-mezz (L4)",
+          "z": 5.2
+        }
+      ],
+      "mechanics": [
+        "#1 Boxed In",
+        "#11 Bay Door (4x 4.27m four-fold + UL 325 photo-eyes)",
+        "#23 Low Bridge (2x 3.20m actual / 3.0m posted pipe racks)",
+        "#32 Glass Office (1145mm panes, 55mm piers)",
+        "#34 Work Light (CIE GR)",
+        "#56 Exit-Only Panic Door (north exterior discharge)",
+        "#73 Breaker Panel (LP-Y)",
+        "#94 Redline Ping"
+      ],
+      "name": "CROSSDOCK 8",
+      "spawns": {
+        "amber": [
+          [
+            -258,
+            -8,
+            0
+          ],
+          [
+            -258,
+            -3,
+            0
+          ],
+          [
+            -258,
+            3,
+            0
+          ],
+          [
+            -258,
+            8,
+            0
+          ]
+        ],
+        "footForward": [
+          [
+            -235.6,
+            4.4,
+            0
+          ],
+          [
+            -212.4,
+            4.4,
+            0
+          ]
+        ],
+        "teal": [
+          [
+            -190,
+            -8,
+            0
+          ],
+          [
+            -190,
+            -3,
+            0
+          ],
+          [
+            -190,
+            3,
+            0
+          ],
+          [
+            -190,
+            8,
+            0
+          ]
+        ]
+      },
+      "toys": [
+        {
+          "envelopeM": {
+            "x": [
+              -231.2,
+              -228.8
+            ],
+            "y": [
+              6.6,
+              9.4
+            ],
+            "z": [
+              0,
+              5.4
+            ]
+          },
+          "id": "toy-crossdock-scissor",
+          "kind": "scissor-lift",
+          "posM": [
+            -230,
+            8,
+            0
+          ],
+          "purpose": "Step-free dock/mezzanine lift for wheelchair & foot crews"
+        }
+      ],
+      "zoneId": "zone-crossdock8"
+    },
+    {
+      "boundsM": {
+        "x": [
+          -34,
+          14
+        ],
+        "y": [
+          -110,
+          110
+        ]
+      },
+      "levelsM": [
+        {
+          "flatCombatPad": false,
+          "id": "channel-bed",
+          "note": "Not proven ground; guardrail edges",
+          "z": -3
+        },
+        {
+          "flatCombatPad": true,
+          "id": "yard",
+          "z": 0
+        }
+      ],
+      "mechanics": [
+        "L4 Counterweight Lift Bridge (certified lower block)",
+        "#11 Bay/Gate Interlock",
+        "#94 Redline Ping"
+      ],
+      "name": "Drainage Channel & Lift Bridge",
+      "spawns": {
+        "neutral": [
+          [
+            -24,
+            10,
+            0
+          ],
+          [
+            8,
+            10,
+            0
+          ]
+        ]
+      },
+      "toys": [
+        {
+          "envelopeM": {
+            "x": [
+              -16,
+              4.003
+            ],
+            "y": [
+              4.4,
+              15.6
+            ],
+            "z": [
+              -0.3,
+              20
+            ]
+          },
+          "id": "toy-lift-bridge",
+          "kind": "counterweight-bridge",
+          "posM": [
+            -6,
+            10,
+            0
+          ],
+          "purpose": "Raising the leaf closes the east-west bridge chord. The ring and causeway stay open."
+        }
+      ],
+      "zoneId": "zone-channel"
+    },
+    {
+      "boundsM": {
+        "x": [
+          174,
+          256
+        ],
+        "y": [
+          -30,
+          40
+        ]
+      },
+      "levelsM": [
+        {
+          "flatCombatPad": true,
+          "id": "yard",
+          "z": 0
+        },
+        {
+          "flatCombatPad": false,
+          "id": "gallery",
+          "stepFreeAccess": "ramp-forge",
+          "z": 1.22
+        }
+      ],
+      "mechanics": [
+        "L2 Forge Gantry & Trunnion Ladle (certified carried/turn refusal)",
+        "#73 Breaker Panel (LP-F forge bay high-bays)",
+        "#32 Glazed Control Pulpit",
+        "#56 Exterior Exit-Only Panic Door"
+      ],
+      "name": "Forge Bay",
+      "spawns": {
+        "amber": [
+          [
+            184,
+            -18,
+            0
+          ],
+          [
+            184,
+            -10,
+            0
+          ]
+        ],
+        "teal": [
+          [
+            246,
+            22,
+            0
+          ],
+          [
+            246,
+            14,
+            0
+          ]
+        ]
+      },
+      "toys": [
+        {
+          "envelopeM": {
+            "x": [
+              196,
+              232
+            ],
+            "y": [
+              -12,
+              22
+            ],
+            "z": [
+              0,
+              11.5
+            ]
+          },
+          "id": "toy-forge-gantry",
+          "kind": "gantry-crane-ladle",
+          "posM": [
+            214,
+            5,
+            0
+          ],
+          "purpose": "L2 The Pour: carried ladle refuses travel over occupied lane (certified); 2s heat-hold pour keep-out (game rule)"
+        }
+      ],
+      "zoneId": "zone-forge"
+    },
+    {
+      "boundsM": {
+        "x": [
+          174,
+          270
+        ],
+        "y": [
+          -183,
+          -103
+        ]
+      },
+      "levelsM": [
+        {
+          "flatCombatPad": true,
+          "id": "yard",
+          "z": 0
+        }
+      ],
+      "mechanics": [
+        "L2 Mixer Chute Swing",
+        "#23 Low Bridge (silo hopper gantry 3.60m actual / 3.40m posted)",
+        "#1 Boxed In (aggregate bin pockets)"
+      ],
+      "name": "Batch Plant",
+      "spawns": {
+        "amber": [
+          [
+            186,
+            -141,
+            0
+          ],
+          [
+            186,
+            -149,
+            0
+          ]
+        ],
+        "teal": [
+          [
+            256,
+            -141,
+            0
+          ],
+          [
+            256,
+            -149,
+            0
+          ]
+        ]
+      },
+      "toys": [
+        {
+          "envelopeM": {
+            "x": [
+              216,
+              228
+            ],
+            "y": [
+              -140,
+              -130
+            ],
+            "z": [
+              0,
+              4.5
+            ]
+          },
+          "id": "toy-mixer-chute",
+          "kind": "eleven-yards-mixer",
+          "posM": [
+            222,
+            -135,
+            0
+          ],
+          "purpose": "AS6 mixer chute yaw and keeper slide, including the 4.412 m fixed rear lip."
+        },
+        {
+          "envelopeM": {
+            "x": [
+              212,
+              236
+            ],
+            "y": [
+              -137,
+              -113
+            ],
+            "z": [
+              0,
+              4.575
+            ]
+          },
+          "id": "toy-batch-belt",
+          "kind": "d14-batch-belt",
+          "posM": [
+            224,
+            -125,
+            4.5
+          ],
+          "purpose": "Retract before slewing. Extend over the haul road or align with the charging hopper."
+        }
+      ],
+      "zoneId": "zone-batch"
+    },
+    {
+      "boundsM": {
+        "x": [
+          174,
+          270
+        ],
+        "y": [
+          140,
+          210
+        ]
+      },
+      "levelsM": [
+        {
+          "flatCombatPad": true,
+          "id": "yard",
+          "note": "Concrete perimeter haul loop undiggable; central 48x34m soft-soil pad diggable via civil.build_grading_surface",
+          "z": 0
+        }
+      ],
+      "mechanics": [
+        "L3 Live Trench Dig & Earthwork Cut/Fill Balance",
+        "L5 Call Before You Dig (Overwatch utility locates)",
+        "#94 Redline Ping"
+      ],
+      "name": "The Dig Site",
+      "spawns": {
+        "amber": [
+          [
+            184,
+            152,
+            0
+          ],
+          [
+            184,
+            160,
+            0
+          ]
+        ],
+        "teal": [
+          [
+            258,
+            192,
+            0
+          ],
+          [
+            258,
+            184,
+            0
+          ]
+        ]
+      },
+      "toys": [
+        {
+          "envelopeM": {
+            "x": [
+              210,
+              230
+            ],
+            "y": [
+              164,
+              184
+            ],
+            "z": [
+              -2.8,
+              7.2
+            ]
+          },
+          "id": "toy-excavator",
+          "kind": "excavator",
+          "posM": [
+            220,
+            174,
+            0
+          ],
+          "purpose": "L3 checkPaveMove dig envelope; composites trench patch onto TIN (Not proven ground); respects L5 located utility keep-outs"
+        }
+      ],
+      "zoneId": "zone-dig"
+    },
+    {
+      "boundsM": {
+        "x": [
+          -300,
+          -174
+        ],
+        "y": [
+          114,
+          202
+        ]
+      },
+      "levelsM": [
+        {
+          "flatCombatPad": true,
+          "id": "yard",
+          "z": 0
+        },
+        {
+          "flatCombatPad": false,
+          "id": "shed-mezz",
+          "stepFreeAccess": "shed-scissor-lift",
+          "z": 3.2
+        }
+      ],
+      "mechanics": [
+        "Shed Bifold Drive-Out (6.0m)",
+        "Commissioning Crane Lift",
+        "#1 Boxed In (precast stacks)"
+      ],
+      "name": "Crane Yard & Shed",
+      "spawns": {
+        "amber": [
+          [
+            -260,
+            154,
+            0
+          ],
+          [
+            -260,
+            162,
+            0
+          ]
+        ],
+        "lobbyShed": [
+          [
+            -284,
+            138,
+            0
+          ]
+        ],
+        "teal": [
+          [
+            -186,
+            178,
+            0
+          ],
+          [
+            -186,
+            170,
+            0
+          ]
+        ]
+      },
+      "toys": [
+        {
+          "envelopeM": {
+            "x": [
+              -254,
+              -194
+            ],
+            "y": [
+              130,
+              190
+            ],
+            "z": [
+              0,
+              28
+            ]
+          },
+          "id": "toy-yard-tower-crane",
+          "kind": "tower-crane",
+          "posM": [
+            -224,
+            160,
+            0
+          ],
+          "purpose": "Slewing overhead load transfers & commissioning lift; refuses swing over occupied exclusion zone (certified)"
+        }
+      ],
+      "zoneId": "zone-crane-yard"
+    },
+    {
+      "boundsM": {
+        "x": [
+          -300,
+          -132
+        ],
+        "y": [
+          -186,
+          -118
+        ]
+      },
+      "levelsM": [
+        {
+          "flatCombatPad": true,
+          "id": "yard",
+          "z": 0
+        }
+      ],
+      "mechanics": [
+        "#23 Low Bridge (rail gantry 3.20m actual / 3.0m posted)",
+        "Time-Trial Certified Gates",
+        "#34 Work Light"
+      ],
+      "name": "Rail Spur & Freight Apron",
+      "spawns": {
+        "amber": [
+          [
+            -276,
+            -142,
+            0
+          ],
+          [
+            -276,
+            -150,
+            0
+          ]
+        ],
+        "teal": [
+          [
+            -188,
+            -142,
+            0
+          ],
+          [
+            -188,
+            -150,
+            0
+          ]
+        ]
+      },
+      "toys": [
+        {
+          "envelopeM": {
+            "x": [
+              -288,
+              -134
+            ],
+            "y": [
+              -171,
+              -157
+            ],
+            "z": [
+              0,
+              10.7
+            ]
+          },
+          "id": "toy-road-train",
+          "kind": "d13-crossing-consist",
+          "posM": [
+            -204,
+            -164,
+            0
+          ],
+          "purpose": "Four cars share a 61 m envelope. Lower both arms before dispatch and reopen only beyond the road band."
+        }
+      ],
+      "zoneId": "zone-rail-spur"
+    }
+  ],
+  "edges": {
+    "lane-batch-spur:145,-150~190,-150": {
+      "a": "145,-150",
+      "b": "190,-150",
+      "laneId": "lane-batch-spur",
+      "lengthM": 45.0
+    },
+    "lane-crane-spur:-190,150~-145,150": {
+      "a": "-190,150",
+      "b": "-145,150",
+      "laneId": "lane-crane-spur",
+      "lengthM": 45.0
+    },
+    "lane-crossdock-rail:-204,-180~-204,-90": {
+      "a": "-204,-180",
+      "b": "-204,-90",
+      "laneId": "lane-crossdock-rail",
+      "lengthM": 90.0
+    },
+    "lane-crossdock-rail:-204,-90~-204,-58": {
+      "a": "-204,-90",
+      "b": "-204,-58",
+      "laneId": "lane-crossdock-rail",
+      "lengthM": 32.0
+    },
+    "lane-crossdock-rail:-224,-58~-204,-58": {
+      "a": "-224,-58",
+      "b": "-204,-58",
+      "laneId": "lane-crossdock-rail",
+      "lengthM": 20.0
+    },
+    "lane-crossdock-rail:-224,-58~-224,-32": {
+      "a": "-224,-58",
+      "b": "-224,-32",
+      "laneId": "lane-crossdock-rail",
+      "lengthM": 26.0
+    },
+    "lane-dig-spur:145,150~190,150": {
+      "a": "145,150",
+      "b": "190,150",
+      "laneId": "lane-dig-spur",
+      "lengthM": 45.0
+    },
+    "lane-dock-east-spur:-182,10~-145,10": {
+      "a": "-182,10",
+      "b": "-145,10",
+      "laneId": "lane-dock-east-spur",
+      "lengthM": 37.0
+    },
+    "lane-dock-east-spur:-186,10~-182,10": {
+      "a": "-186,10",
+      "b": "-182,10",
+      "laneId": "lane-dock-east-spur",
+      "lengthM": 4.0
+    },
+    "lane-dock-west:-345,10~-262,10": {
+      "a": "-345,10",
+      "b": "-262,10",
+      "laneId": "lane-dock-west",
+      "lengthM": 83.0
+    },
+    "lane-forge-batch:214,-150~214,-90": {
+      "a": "214,-150",
+      "b": "214,-90",
+      "laneId": "lane-forge-batch",
+      "lengthM": 60.0
+    },
+    "lane-forge-batch:214,-90~214,-12": {
+      "a": "214,-90",
+      "b": "214,-12",
+      "laneId": "lane-forge-batch",
+      "lengthM": 78.0
+    },
+    "lane-forge-spur:145,10~190,10": {
+      "a": "145,10",
+      "b": "190,10",
+      "laneId": "lane-forge-spur",
+      "lengthM": 45.0
+    },
+    "lane-north-bridge:-145,10~145,10": {
+      "a": "-145,10",
+      "b": "145,10",
+      "laneId": "lane-north-bridge",
+      "lengthM": 290.0
+    },
+    "lane-perimeter:-145,245~0,245": {
+      "a": "-145,245",
+      "b": "0,245",
+      "laneId": "lane-perimeter",
+      "lengthM": 145.0
+    },
+    "lane-perimeter:-170,245~-145,245": {
+      "a": "-170,245",
+      "b": "-145,245",
+      "laneId": "lane-perimeter",
+      "lengthM": 25.0
+    },
+    "lane-perimeter:-345,-245~-345,-90": {
+      "a": "-345,-245",
+      "b": "-345,-90",
+      "laneId": "lane-perimeter",
+      "lengthM": 155.0
+    },
+    "lane-perimeter:-345,-245~0,-245": {
+      "a": "-345,-245",
+      "b": "0,-245",
+      "laneId": "lane-perimeter",
+      "lengthM": 345.0
+    },
+    "lane-perimeter:-345,-90~-345,10": {
+      "a": "-345,-90",
+      "b": "-345,10",
+      "laneId": "lane-perimeter",
+      "lengthM": 100.0
+    },
+    "lane-perimeter:-345,10~-345,245": {
+      "a": "-345,10",
+      "b": "-345,245",
+      "laneId": "lane-perimeter",
+      "lengthM": 235.0
+    },
+    "lane-perimeter:-345,245~-170,245": {
+      "a": "-345,245",
+      "b": "-170,245",
+      "laneId": "lane-perimeter",
+      "lengthM": 175.0
+    },
+    "lane-perimeter:0,-245~345,-245": {
+      "a": "0,-245",
+      "b": "345,-245",
+      "laneId": "lane-perimeter",
+      "lengthM": 345.0
+    },
+    "lane-perimeter:0,245~145,245": {
+      "a": "0,245",
+      "b": "145,245",
+      "laneId": "lane-perimeter",
+      "lengthM": 145.0
+    },
+    "lane-perimeter:145,245~345,245": {
+      "a": "145,245",
+      "b": "345,245",
+      "laneId": "lane-perimeter",
+      "lengthM": 200.0
+    },
+    "lane-perimeter:345,-245~345,-90": {
+      "a": "345,-245",
+      "b": "345,-90",
+      "laneId": "lane-perimeter",
+      "lengthM": 155.0
+    },
+    "lane-perimeter:345,-90~345,245": {
+      "a": "345,-90",
+      "b": "345,245",
+      "laneId": "lane-perimeter",
+      "lengthM": 335.0
+    },
+    "lane-rail-spur:-190,-150~-145,-150": {
+      "a": "-190,-150",
+      "b": "-145,-150",
+      "laneId": "lane-rail-spur",
+      "lengthM": 45.0
+    },
+    "lane-ring:-145,-150~-145,-90": {
+      "a": "-145,-150",
+      "b": "-145,-90",
+      "laneId": "lane-ring",
+      "lengthM": 60.0
+    },
+    "lane-ring:-145,-150~0,-150": {
+      "a": "-145,-150",
+      "b": "0,-150",
+      "laneId": "lane-ring",
+      "lengthM": 145.0
+    },
+    "lane-ring:-145,-68~-145,10": {
+      "a": "-145,-68",
+      "b": "-145,10",
+      "laneId": "lane-ring",
+      "lengthM": 78.0
+    },
+    "lane-ring:-145,-90~-145,-68": {
+      "a": "-145,-90",
+      "b": "-145,-68",
+      "laneId": "lane-ring",
+      "lengthM": 22.0
+    },
+    "lane-ring:-145,10~-145,150": {
+      "a": "-145,10",
+      "b": "-145,150",
+      "laneId": "lane-ring",
+      "lengthM": 140.0
+    },
+    "lane-ring:-145,150~0,150": {
+      "a": "-145,150",
+      "b": "0,150",
+      "laneId": "lane-ring",
+      "lengthM": 145.0
+    },
+    "lane-ring:0,-150~145,-150": {
+      "a": "0,-150",
+      "b": "145,-150",
+      "laneId": "lane-ring",
+      "lengthM": 145.0
+    },
+    "lane-ring:0,150~145,150": {
+      "a": "0,150",
+      "b": "145,150",
+      "laneId": "lane-ring",
+      "lengthM": 145.0
+    },
+    "lane-ring:145,-150~145,-90": {
+      "a": "145,-150",
+      "b": "145,-90",
+      "laneId": "lane-ring",
+      "lengthM": 60.0
+    },
+    "lane-ring:145,-68~145,10": {
+      "a": "145,-68",
+      "b": "145,10",
+      "laneId": "lane-ring",
+      "lengthM": 78.0
+    },
+    "lane-ring:145,-90~145,-68": {
+      "a": "145,-90",
+      "b": "145,-68",
+      "laneId": "lane-ring",
+      "lengthM": 22.0
+    },
+    "lane-ring:145,10~145,150": {
+      "a": "145,10",
+      "b": "145,150",
+      "laneId": "lane-ring",
+      "lengthM": 140.0
+    },
+    "lane-service-east:145,-90~214,-90": {
+      "a": "145,-90",
+      "b": "214,-90",
+      "laneId": "lane-service-east",
+      "lengthM": 69.0
+    },
+    "lane-service-east:214,-90~345,-90": {
+      "a": "214,-90",
+      "b": "345,-90",
+      "laneId": "lane-service-east",
+      "lengthM": 131.0
+    },
+    "lane-service-north:0,150~0,245": {
+      "a": "0,150",
+      "b": "0,245",
+      "laneId": "lane-service-north",
+      "lengthM": 95.0
+    },
+    "lane-service-south:0,-245~0,-150": {
+      "a": "0,-245",
+      "b": "0,-150",
+      "laneId": "lane-service-south",
+      "lengthM": 95.0
+    },
+    "lane-service-west:-182,-90~-145,-90": {
+      "a": "-182,-90",
+      "b": "-145,-90",
+      "laneId": "lane-service-west",
+      "lengthM": 37.0
+    },
+    "lane-service-west:-204,-90~-182,-90": {
+      "a": "-204,-90",
+      "b": "-182,-90",
+      "laneId": "lane-service-west",
+      "lengthM": 22.0
+    },
+    "lane-service-west:-345,-90~-204,-90": {
+      "a": "-345,-90",
+      "b": "-204,-90",
+      "laneId": "lane-service-west",
+      "lengthM": 141.0
+    },
+    "lane-south-culvert:-145,-68~-28,-68": {
+      "a": "-145,-68",
+      "b": "-28,-68",
+      "laneId": "lane-south-culvert",
+      "lengthM": 117.0
+    },
+    "lane-south-culvert:-28,-68~145,-68": {
+      "a": "-28,-68",
+      "b": "145,-68",
+      "laneId": "lane-south-culvert",
+      "lengthM": 173.0
+    },
+    "xl-batch-doorstep:190,-150~214,-150": {
+      "a": "190,-150",
+      "b": "214,-150",
+      "laneId": "xl-batch-doorstep",
+      "lengthM": 24.0
+    },
+    "xl-crane-escape:-170,181~-170,245": {
+      "a": "-170,181",
+      "b": "-170,245",
+      "laneId": "xl-crane-escape",
+      "lengthM": 64.0
+    },
+    "xl-crane-escape:-190,150~-190,181": {
+      "a": "-190,150",
+      "b": "-190,181",
+      "laneId": "xl-crane-escape",
+      "lengthM": 31.0
+    },
+    "xl-crane-escape:-190,181~-170,181": {
+      "a": "-190,181",
+      "b": "-170,181",
+      "laneId": "xl-crane-escape",
+      "lengthM": 20.0
+    },
+    "xl-dock-approach:-182,-90~-182,10": {
+      "a": "-182,-90",
+      "b": "-182,10",
+      "laneId": "xl-dock-approach",
+      "lengthM": 100.0
+    },
+    "xl-east-hub:345,-90~600,-90": {
+      "a": "345,-90",
+      "b": "600,-90",
+      "laneId": "xl-east-hub",
+      "lengthM": 255.0
+    },
+    "xl-east-north-hub:345,245~420,245": {
+      "a": "345,245",
+      "b": "420,245",
+      "laneId": "xl-east-north-hub",
+      "lengthM": 75.0
+    },
+    "xl-east-north-hub:420,245~600,245": {
+      "a": "420,245",
+      "b": "600,245",
+      "laneId": "xl-east-north-hub",
+      "lengthM": 180.0
+    },
+    "xl-gp-gallery:145,245~145,325": {
+      "a": "145,245",
+      "b": "145,325",
+      "laneId": "xl-gp-gallery",
+      "lengthM": 80.0
+    },
+    "xl-gp-gallery:145,325~345,325": {
+      "a": "145,325",
+      "b": "345,325",
+      "laneId": "xl-gp-gallery",
+      "lengthM": 200.0
+    },
+    "xl-loop:-600,-420~-600,10": {
+      "a": "-600,-420",
+      "b": "-600,10",
+      "laneId": "xl-loop",
+      "lengthM": 430.0
+    },
+    "xl-loop:-600,-420~0,-420": {
+      "a": "-600,-420",
+      "b": "0,-420",
+      "laneId": "xl-loop",
+      "lengthM": 600.0
+    },
+    "xl-loop:-600,10~-600,245": {
+      "a": "-600,10",
+      "b": "-600,245",
+      "laneId": "xl-loop",
+      "lengthM": 235.0
+    },
+    "xl-loop:-600,245~-600,420": {
+      "a": "-600,245",
+      "b": "-600,420",
+      "laneId": "xl-loop",
+      "lengthM": 175.0
+    },
+    "xl-loop:-600,420~0,420": {
+      "a": "-600,420",
+      "b": "0,420",
+      "laneId": "xl-loop",
+      "lengthM": 600.0
+    },
+    "xl-loop:0,-420~600,-420": {
+      "a": "0,-420",
+      "b": "600,-420",
+      "laneId": "xl-loop",
+      "lengthM": 600.0
+    },
+    "xl-loop:0,420~345,420": {
+      "a": "0,420",
+      "b": "345,420",
+      "laneId": "xl-loop",
+      "lengthM": 345.0
+    },
+    "xl-loop:345,420~600,420": {
+      "a": "345,420",
+      "b": "600,420",
+      "laneId": "xl-loop",
+      "lengthM": 255.0
+    },
+    "xl-loop:600,-420~600,-90": {
+      "a": "600,-420",
+      "b": "600,-90",
+      "laneId": "xl-loop",
+      "lengthM": 330.0
+    },
+    "xl-loop:600,-90~600,245": {
+      "a": "600,-90",
+      "b": "600,245",
+      "laneId": "xl-loop",
+      "lengthM": 335.0
+    },
+    "xl-loop:600,245~600,420": {
+      "a": "600,245",
+      "b": "600,420",
+      "laneId": "xl-loop",
+      "lengthM": 175.0
+    },
+    "xl-ne-coreriser:145,150~145,245": {
+      "a": "145,150",
+      "b": "145,245",
+      "laneId": "xl-ne-coreriser",
+      "lengthM": 95.0
+    },
+    "xl-north-arc:345,325~420,325": {
+      "a": "345,325",
+      "b": "420,325",
+      "laneId": "xl-north-arc",
+      "lengthM": 75.0
+    },
+    "xl-north-arc:420,245~420,325": {
+      "a": "420,245",
+      "b": "420,325",
+      "laneId": "xl-north-arc",
+      "lengthM": 80.0
+    },
+    "xl-north-east-spur:345,245~345,325": {
+      "a": "345,245",
+      "b": "345,325",
+      "laneId": "xl-north-east-spur",
+      "lengthM": 80.0
+    },
+    "xl-north-east-spur:345,325~345,350": {
+      "a": "345,325",
+      "b": "345,350",
+      "laneId": "xl-north-east-spur",
+      "lengthM": 25.0
+    },
+    "xl-north-east-spur:345,350~345,420": {
+      "a": "345,350",
+      "b": "345,420",
+      "laneId": "xl-north-east-spur",
+      "lengthM": 70.0
+    },
+    "xl-north-mid-spur:0,245~0,350": {
+      "a": "0,245",
+      "b": "0,350",
+      "laneId": "xl-north-mid-spur",
+      "lengthM": 105.0
+    },
+    "xl-north-mid-spur:0,350~0,420": {
+      "a": "0,350",
+      "b": "0,420",
+      "laneId": "xl-north-mid-spur",
+      "lengthM": 70.0
+    },
+    "xl-northcut:0,350~345,350": {
+      "a": "0,350",
+      "b": "345,350",
+      "laneId": "xl-northcut",
+      "lengthM": 345.0
+    },
+    "xl-nw-coreriser:-145,150~-145,245": {
+      "a": "-145,150",
+      "b": "-145,245",
+      "laneId": "xl-nw-coreriser",
+      "lengthM": 95.0
+    },
+    "xl-south-hub:0,-420~0,-245": {
+      "a": "0,-420",
+      "b": "0,-245",
+      "laneId": "xl-south-hub",
+      "lengthM": 175.0
+    },
+    "xl-west-bypass:-390,10~-390,245": {
+      "a": "-390,10",
+      "b": "-390,245",
+      "laneId": "xl-west-bypass",
+      "lengthM": 235.0
+    },
+    "xl-west-hub:-390,10~-345,10": {
+      "a": "-390,10",
+      "b": "-345,10",
+      "laneId": "xl-west-hub",
+      "lengthM": 45.0
+    },
+    "xl-west-hub:-600,10~-390,10": {
+      "a": "-600,10",
+      "b": "-390,10",
+      "laneId": "xl-west-hub",
+      "lengthM": 210.0
+    },
+    "xl-west-north-spur:-390,245~-345,245": {
+      "a": "-390,245",
+      "b": "-345,245",
+      "laneId": "xl-west-north-spur",
+      "lengthM": 45.0
+    },
+    "xl-west-north-spur:-600,245~-390,245": {
+      "a": "-600,245",
+      "b": "-390,245",
+      "laneId": "xl-west-north-spur",
+      "lengthM": 210.0
+    }
+  },
+  "gatesM": {
+    "zone-batch": [
+      190,
+      -150
+    ],
+    "zone-channel": [
+      -28,
+      -68
+    ],
+    "zone-crane-yard": [
+      -190,
+      150
+    ],
+    "zone-crossdock8": [
+      -186,
+      10
+    ],
+    "zone-dig": [
+      190,
+      150
+    ],
+    "zone-forge": [
+      190,
+      10
+    ],
+    "zone-rail-spur": [
+      -190,
+      -150
+    ]
+  },
+  "itemRules": {
+    "backHalfFill": true,
+    "label": "game rule",
+    "leaderIncrement": 1,
+    "padCooldownS": 8,
+    "rank2to4Decision": "unresolved; leave to item lane",
+    "runtimeEnabled": false
+  },
+  "lanes": [
+    {
+      "combatAllowed": true,
+      "from": "lane-ring",
+      "gradePct": 0,
+      "id": "lane-ring",
+      "note": "Central ring with four district corners. Both banks remain accessible when the leaf is raised.",
+      "polylineM": [
+        [
+          -145,
+          150
+        ],
+        [
+          145,
+          150
+        ],
+        [
+          145,
+          -150
+        ],
+        [
+          -145,
+          -150
+        ],
+        [
+          -145,
+          150
+        ]
+      ],
+      "roadClass": "ring",
+      "to": "lane-ring",
+      "widthM": 10
+    },
+    {
+      "combatAllowed": true,
+      "from": "lane-perimeter",
+      "gradePct": 0,
+      "id": "lane-perimeter",
+      "note": "Outer chase circuit passes through all six laydown yards.",
+      "polylineM": [
+        [
+          -345,
+          245
+        ],
+        [
+          345,
+          245
+        ],
+        [
+          345,
+          -245
+        ],
+        [
+          -345,
+          -245
+        ],
+        [
+          -345,
+          245
+        ]
+      ],
+      "roadClass": "ring",
+      "to": "lane-perimeter",
+      "widthM": 10
+    },
+    {
+      "combatAllowed": true,
+      "from": "lane-ring",
+      "gradePct": 0,
+      "id": "lane-north-bridge",
+      "note": "Conditional. Accept only with the leaf seated and locked.",
+      "polylineM": [
+        [
+          -145,
+          10
+        ],
+        [
+          145,
+          10
+        ]
+      ],
+      "roadClass": "crossing",
+      "to": "lane-ring",
+      "widthM": 10
+    },
+    {
+      "combatAllowed": true,
+      "from": "lane-ring",
+      "gradePct": 0,
+      "id": "lane-south-culvert",
+      "note": "Permanent causeway crossing.",
+      "polylineM": [
+        [
+          -145,
+          -68
+        ],
+        [
+          145,
+          -68
+        ]
+      ],
+      "roadClass": "crossing",
+      "to": "lane-ring",
+      "widthM": 10
+    },
+    {
+      "combatAllowed": true,
+      "from": "lane-ring",
+      "gradePct": 0,
+      "id": "lane-crane-spur",
+      "note": "Level district approach. Reserve the junction apron through the turn.",
+      "polylineM": [
+        [
+          -145,
+          150
+        ],
+        [
+          -190,
+          150
+        ]
+      ],
+      "roadClass": "spur",
+      "to": "zone-crane-yard",
+      "widthM": 7
+    },
+    {
+      "combatAllowed": true,
+      "from": "lane-ring",
+      "gradePct": 0,
+      "id": "lane-dig-spur",
+      "note": "Level district approach. Reserve the junction apron through the turn.",
+      "polylineM": [
+        [
+          145,
+          150
+        ],
+        [
+          190,
+          150
+        ]
+      ],
+      "roadClass": "spur",
+      "to": "zone-dig",
+      "widthM": 7
+    },
+    {
+      "combatAllowed": true,
+      "from": "lane-ring",
+      "gradePct": 0,
+      "id": "lane-rail-spur",
+      "note": "Level district approach. Reserve the junction apron through the turn.",
+      "polylineM": [
+        [
+          -145,
+          -150
+        ],
+        [
+          -190,
+          -150
+        ]
+      ],
+      "roadClass": "spur",
+      "to": "zone-rail-spur",
+      "widthM": 7
+    },
+    {
+      "combatAllowed": true,
+      "from": "lane-ring",
+      "gradePct": 0,
+      "id": "lane-batch-spur",
+      "note": "Level district approach. Reserve the junction apron through the turn.",
+      "polylineM": [
+        [
+          145,
+          -150
+        ],
+        [
+          190,
+          -150
+        ]
+      ],
+      "roadClass": "spur",
+      "to": "zone-batch",
+      "widthM": 7
+    },
+    {
+      "combatAllowed": true,
+      "from": "lane-ring",
+      "gradePct": 0,
+      "id": "lane-forge-spur",
+      "note": "Level district approach. Reserve the junction apron through the turn.",
+      "polylineM": [
+        [
+          145,
+          10
+        ],
+        [
+          190,
+          10
+        ]
+      ],
+      "roadClass": "spur",
+      "to": "zone-forge",
+      "widthM": 7
+    },
+    {
+      "combatAllowed": true,
+      "from": "lane-ring",
+      "gradePct": 0,
+      "id": "lane-dock-east-spur",
+      "note": "Level district approach. Reserve the junction apron through the turn.",
+      "polylineM": [
+        [
+          -145,
+          10
+        ],
+        [
+          -186,
+          10
+        ]
+      ],
+      "roadClass": "spur",
+      "to": "zone-crossdock8",
+      "widthM": 7
+    },
+    {
+      "combatAllowed": true,
+      "from": "lane-ring",
+      "gradePct": 0,
+      "id": "lane-service-west",
+      "note": "West laydown link below the dock.",
+      "polylineM": [
+        [
+          -145,
+          -90
+        ],
+        [
+          -345,
+          -90
+        ]
+      ],
+      "roadClass": "spur",
+      "to": "lane-perimeter",
+      "widthM": 7
+    },
+    {
+      "combatAllowed": true,
+      "from": "lane-ring",
+      "gradePct": 0,
+      "id": "lane-service-east",
+      "note": "East laydown link north of Batch.",
+      "polylineM": [
+        [
+          145,
+          -90
+        ],
+        [
+          345,
+          -90
+        ]
+      ],
+      "roadClass": "spur",
+      "to": "lane-perimeter",
+      "widthM": 7
+    },
+    {
+      "combatAllowed": true,
+      "from": "lane-ring",
+      "gradePct": 0,
+      "id": "lane-service-north",
+      "note": "North transfer.",
+      "polylineM": [
+        [
+          0,
+          150
+        ],
+        [
+          0,
+          245
+        ]
+      ],
+      "roadClass": "spur",
+      "to": "lane-perimeter",
+      "widthM": 7
+    },
+    {
+      "combatAllowed": true,
+      "from": "lane-ring",
+      "gradePct": 0,
+      "id": "lane-service-south",
+      "note": "South transfer.",
+      "polylineM": [
+        [
+          0,
+          -150
+        ],
+        [
+          0,
+          -245
+        ]
+      ],
+      "roadClass": "spur",
+      "to": "lane-perimeter",
+      "widthM": 7
+    },
+    {
+      "combatAllowed": true,
+      "from": "zone-crossdock8",
+      "gradePct": 0,
+      "id": "lane-dock-west",
+      "note": "Western host threshold to the outer circuit.",
+      "polylineM": [
+        [
+          -262,
+          10
+        ],
+        [
+          -345,
+          10
+        ]
+      ],
+      "roadClass": "spur",
+      "to": "lane-perimeter",
+      "widthM": 7
+    },
+    {
+      "combatAllowed": true,
+      "from": "zone-crossdock8",
+      "gradePct": 0,
+      "id": "lane-crossdock-rail",
+      "note": "The southern dock port connects to the west service road and continues 16 m beyond the rail centre.",
+      "polylineM": [
+        [
+          -224,
+          -32
+        ],
+        [
+          -224,
+          -58
+        ],
+        [
+          -204,
+          -58
+        ],
+        [
+          -204,
+          -180
+        ]
+      ],
+      "roadClass": "spur",
+      "to": "zone-rail-spur",
+      "widthM": 7
+    },
+    {
+      "combatAllowed": true,
+      "from": "zone-batch",
+      "gradePct": 0,
+      "id": "lane-forge-batch",
+      "note": "Mixer haul to the Forge receiver. The deployed belt restricts headroom.",
+      "polylineM": [
+        [
+          214,
+          -150
+        ],
+        [
+          214,
+          -12
+        ]
+      ],
+      "roadClass": "spur",
+      "to": "zone-forge",
+      "widthM": 7
+    },
+    {
+      "combatAllowed": false,
+      "from": "xl-loop",
+      "gradePct": 0,
+      "id": "xl-loop",
+      "note": "Draft, no generated ground/sweep. Grand Loop",
+      "polylineM": [
+        [
+          -600,
+          420
+        ],
+        [
+          600,
+          420
+        ],
+        [
+          600,
+          -420
+        ],
+        [
+          -600,
+          -420
+        ],
+        [
+          -600,
+          420
+        ]
+      ],
+      "roadClass": "ring",
+      "to": "xl-loop",
+      "widthM": 12
+    },
+    {
+      "combatAllowed": false,
+      "from": "xl-dock-approach",
+      "gradePct": 0,
+      "id": "xl-dock-approach",
+      "note": "Draft, no generated ground/sweep. Approach bridge choice facing east; no turnaround required",
+      "polylineM": [
+        [
+          -182,
+          -90
+        ],
+        [
+          -182,
+          10
+        ]
+      ],
+      "roadClass": "spur",
+      "to": "xl-dock-approach",
+      "widthM": 7
+    },
+    {
+      "combatAllowed": false,
+      "from": "xl-west-hub",
+      "gradePct": 0,
+      "id": "xl-west-hub",
+      "note": "Draft, no generated ground/sweep. Dock straight",
+      "polylineM": [
+        [
+          -600,
+          10
+        ],
+        [
+          -345,
+          10
+        ]
+      ],
+      "roadClass": "spur",
+      "to": "xl-west-hub",
+      "widthM": 10
+    },
+    {
+      "combatAllowed": false,
+      "from": "xl-west-north-spur",
+      "gradePct": 0,
+      "id": "xl-west-north-spur",
+      "note": "Draft, no generated ground/sweep. Crane transfer",
+      "polylineM": [
+        [
+          -600,
+          245
+        ],
+        [
+          -345,
+          245
+        ]
+      ],
+      "roadClass": "spur",
+      "to": "xl-west-north-spur",
+      "widthM": 10
+    },
+    {
+      "combatAllowed": false,
+      "from": "xl-west-bypass",
+      "gradePct": 0,
+      "id": "xl-west-bypass",
+      "note": "Draft, no generated ground/sweep. Covered long line",
+      "polylineM": [
+        [
+          -390,
+          10
+        ],
+        [
+          -390,
+          245
+        ]
+      ],
+      "roadClass": "spur",
+      "to": "xl-west-bypass",
+      "widthM": 9
+    },
+    {
+      "combatAllowed": false,
+      "from": "xl-nw-coreriser",
+      "gradePct": 0,
+      "id": "xl-nw-coreriser",
+      "note": "Draft, no generated ground/sweep. North pit return",
+      "polylineM": [
+        [
+          -145,
+          150
+        ],
+        [
+          -145,
+          245
+        ]
+      ],
+      "roadClass": "spur",
+      "to": "xl-nw-coreriser",
+      "widthM": 8
+    },
+    {
+      "combatAllowed": false,
+      "from": "xl-crane-escape",
+      "gradePct": 0,
+      "id": "xl-crane-escape",
+      "note": "Draft, no generated ground/sweep. Crane alcove backup when the stock toy spur is unavailable",
+      "polylineM": [
+        [
+          -190,
+          150
+        ],
+        [
+          -190,
+          181
+        ],
+        [
+          -170,
+          181
+        ],
+        [
+          -170,
+          245
+        ]
+      ],
+      "roadClass": "spur",
+      "to": "xl-crane-escape",
+      "widthM": 7
+    },
+    {
+      "combatAllowed": false,
+      "from": "xl-ne-coreriser",
+      "gradePct": 0,
+      "id": "xl-ne-coreriser",
+      "note": "Draft, no generated ground/sweep. Forge climb",
+      "polylineM": [
+        [
+          145,
+          150
+        ],
+        [
+          145,
+          245
+        ]
+      ],
+      "roadClass": "spur",
+      "to": "xl-ne-coreriser",
+      "widthM": 9
+    },
+    {
+      "combatAllowed": false,
+      "from": "xl-north-east-spur",
+      "gradePct": 0,
+      "id": "xl-north-east-spur",
+      "note": "Draft, no generated ground/sweep. High line",
+      "polylineM": [
+        [
+          345,
+          245
+        ],
+        [
+          345,
+          420
+        ]
+      ],
+      "roadClass": "spur",
+      "to": "xl-north-east-spur",
+      "widthM": 10
+    },
+    {
+      "combatAllowed": false,
+      "from": "xl-northcut",
+      "gradePct": 0,
+      "id": "xl-northcut",
+      "note": "Draft, no generated ground/sweep. Second grandstand straight",
+      "polylineM": [
+        [
+          0,
+          350
+        ],
+        [
+          345,
+          350
+        ]
+      ],
+      "roadClass": "spur",
+      "to": "xl-northcut",
+      "widthM": 10
+    },
+    {
+      "combatAllowed": false,
+      "from": "xl-north-mid-spur",
+      "gradePct": 0,
+      "id": "xl-north-mid-spur",
+      "note": "Draft, no generated ground/sweep. Starting grid",
+      "polylineM": [
+        [
+          0,
+          245
+        ],
+        [
+          0,
+          420
+        ]
+      ],
+      "roadClass": "spur",
+      "to": "xl-north-mid-spur",
+      "widthM": 10
+    },
+    {
+      "combatAllowed": false,
+      "from": "xl-east-north-hub",
+      "gradePct": 0,
+      "id": "xl-east-north-hub",
+      "note": "Draft, no generated ground/sweep. Highway apron",
+      "polylineM": [
+        [
+          345,
+          245
+        ],
+        [
+          600,
+          245
+        ]
+      ],
+      "roadClass": "spur",
+      "to": "xl-east-north-hub",
+      "widthM": 10
+    },
+    {
+      "combatAllowed": false,
+      "from": "xl-north-arc",
+      "gradePct": 0,
+      "id": "xl-north-arc",
+      "note": "Draft, no generated ground/sweep. Wide Grand Prix bypass",
+      "polylineM": [
+        [
+          420,
+          245
+        ],
+        [
+          420,
+          325
+        ],
+        [
+          345,
+          325
+        ]
+      ],
+      "roadClass": "spur",
+      "to": "xl-north-arc",
+      "widthM": 9
+    },
+    {
+      "combatAllowed": false,
+      "from": "xl-gp-gallery",
+      "gradePct": 0,
+      "id": "xl-gp-gallery",
+      "note": "Draft, no generated ground/sweep. Site governor only",
+      "polylineM": [
+        [
+          145,
+          245
+        ],
+        [
+          145,
+          325
+        ],
+        [
+          345,
+          325
+        ]
+      ],
+      "roadClass": "spur",
+      "to": "xl-gp-gallery",
+      "widthM": 6.4
+    },
+    {
+      "combatAllowed": false,
+      "from": "xl-east-hub",
+      "gradePct": 0,
+      "id": "xl-east-hub",
+      "note": "Draft, no generated ground/sweep. East freight link",
+      "polylineM": [
+        [
+          345,
+          -90
+        ],
+        [
+          600,
+          -90
+        ]
+      ],
+      "roadClass": "spur",
+      "to": "xl-east-hub",
+      "widthM": 10
+    },
+    {
+      "combatAllowed": false,
+      "from": "xl-south-hub",
+      "gradePct": 0,
+      "id": "xl-south-hub",
+      "note": "Draft, no generated ground/sweep. Batch freight link",
+      "polylineM": [
+        [
+          0,
+          -245
+        ],
+        [
+          0,
+          -420
+        ]
+      ],
+      "roadClass": "spur",
+      "to": "xl-south-hub",
+      "widthM": 10
+    },
+    {
+      "combatAllowed": false,
+      "from": "xl-batch-doorstep",
+      "gradePct": 0,
+      "id": "xl-batch-doorstep",
+      "note": "Draft, no generated ground/sweep. Planned approach to stock staging spur; working toy still off",
+      "polylineM": [
+        [
+          190,
+          -150
+        ],
+        [
+          214,
+          -150
+        ]
+      ],
+      "roadClass": "spur",
+      "to": "xl-batch-doorstep",
+      "widthM": 7
+    }
+  ],
+  "mapId": "works-xl",
+  "nodesM": {
+    "-145,-150": [
+      -145,
+      -150
+    ],
+    "-145,-68": [
+      -145,
+      -68
+    ],
+    "-145,-90": [
+      -145,
+      -90
+    ],
+    "-145,10": [
+      -145,
+      10
+    ],
+    "-145,150": [
+      -145,
+      150
+    ],
+    "-145,245": [
+      -145,
+      245
+    ],
+    "-170,181": [
+      -170,
+      181
+    ],
+    "-170,245": [
+      -170,
+      245
+    ],
+    "-182,-90": [
+      -182,
+      -90
+    ],
+    "-182,10": [
+      -182,
+      10
+    ],
+    "-186,10": [
+      -186,
+      10
+    ],
+    "-190,-150": [
+      -190,
+      -150
+    ],
+    "-190,150": [
+      -190,
+      150
+    ],
+    "-190,181": [
+      -190,
+      181
+    ],
+    "-204,-180": [
+      -204,
+      -180
+    ],
+    "-204,-58": [
+      -204,
+      -58
+    ],
+    "-204,-90": [
+      -204,
+      -90
+    ],
+    "-224,-32": [
+      -224,
+      -32
+    ],
+    "-224,-58": [
+      -224,
+      -58
+    ],
+    "-262,10": [
+      -262,
+      10
+    ],
+    "-28,-68": [
+      -28,
+      -68
+    ],
+    "-345,-245": [
+      -345,
+      -245
+    ],
+    "-345,-90": [
+      -345,
+      -90
+    ],
+    "-345,10": [
+      -345,
+      10
+    ],
+    "-345,245": [
+      -345,
+      245
+    ],
+    "-390,10": [
+      -390,
+      10
+    ],
+    "-390,245": [
+      -390,
+      245
+    ],
+    "-600,-420": [
+      -600,
+      -420
+    ],
+    "-600,10": [
+      -600,
+      10
+    ],
+    "-600,245": [
+      -600,
+      245
+    ],
+    "-600,420": [
+      -600,
+      420
+    ],
+    "0,-150": [
+      0,
+      -150
+    ],
+    "0,-245": [
+      0,
+      -245
+    ],
+    "0,-420": [
+      0,
+      -420
+    ],
+    "0,150": [
+      0,
+      150
+    ],
+    "0,245": [
+      0,
+      245
+    ],
+    "0,350": [
+      0,
+      350
+    ],
+    "0,420": [
+      0,
+      420
+    ],
+    "145,-150": [
+      145,
+      -150
+    ],
+    "145,-68": [
+      145,
+      -68
+    ],
+    "145,-90": [
+      145,
+      -90
+    ],
+    "145,10": [
+      145,
+      10
+    ],
+    "145,150": [
+      145,
+      150
+    ],
+    "145,245": [
+      145,
+      245
+    ],
+    "145,325": [
+      145,
+      325
+    ],
+    "190,-150": [
+      190,
+      -150
+    ],
+    "190,10": [
+      190,
+      10
+    ],
+    "190,150": [
+      190,
+      150
+    ],
+    "214,-12": [
+      214,
+      -12
+    ],
+    "214,-150": [
+      214,
+      -150
+    ],
+    "214,-90": [
+      214,
+      -90
+    ],
+    "345,-245": [
+      345,
+      -245
+    ],
+    "345,-90": [
+      345,
+      -90
+    ],
+    "345,245": [
+      345,
+      245
+    ],
+    "345,325": [
+      345,
+      325
+    ],
+    "345,350": [
+      345,
+      350
+    ],
+    "345,420": [
+      345,
+      420
+    ],
+    "420,245": [
+      420,
+      245
+    ],
+    "420,325": [
+      420,
+      325
+    ],
+    "600,-420": [
+      600,
+      -420
+    ],
+    "600,-90": [
+      600,
+      -90
+    ],
+    "600,245": [
+      600,
+      245
+    ],
+    "600,420": [
+      600,
+      420
+    ]
+  },
+  "origin": "site-center",
+  "reloadPads": [
+    {
+      "allValuesLabel": "game rule",
+      "centerM": [
+        -90.0,
+        -66.35
+      ],
+      "centerlineM": [
+        -90,
+        -68
+      ],
+      "edgeId": "lane-south-culvert:-145,-68~-28,-68",
+      "forFork": "bridge",
+      "id": "causeway-west",
+      "kind": "ammo-reload",
+      "laneBandWidthM": 2.4,
+      "line": "causeway",
+      "offsetM": 1.65,
+      "primaryParentLaneId": "lane-south-culvert",
+      "progressFromA": 0.4700854700854701,
+      "reason": "longer-fork-line"
+    },
+    {
+      "allValuesLabel": "game rule",
+      "centerM": [
+        85.0,
+        -66.35
+      ],
+      "centerlineM": [
+        85,
+        -68
+      ],
+      "edgeId": "lane-south-culvert:-28,-68~145,-68",
+      "forFork": "bridge",
+      "id": "causeway-east",
+      "kind": "ammo-reload",
+      "laneBandWidthM": 2.4,
+      "line": "causeway",
+      "offsetM": 1.65,
+      "primaryParentLaneId": "lane-south-culvert",
+      "progressFromA": 0.653179190751445,
+      "reason": "longer-fork-line"
+    },
+    {
+      "allValuesLabel": "game rule",
+      "centerM": [
+        -391.65,
+        180.0
+      ],
+      "centerlineM": [
+        -390,
+        180
+      ],
+      "edgeId": "xl-west-bypass:-390,10~-390,245",
+      "forFork": "west",
+      "id": "covered-one",
+      "kind": "ammo-reload",
+      "laneBandWidthM": 2.4,
+      "line": "covered",
+      "offsetM": 1.65,
+      "primaryParentLaneId": "xl-west-bypass",
+      "progressFromA": 0.723404255319149,
+      "reason": "longer-fork-line"
+    },
+    {
+      "allValuesLabel": "game rule",
+      "centerM": [
+        -391.65,
+        80.0
+      ],
+      "centerlineM": [
+        -390,
+        80
+      ],
+      "edgeId": "xl-west-bypass:-390,10~-390,245",
+      "forFork": "west",
+      "id": "covered-two",
+      "kind": "ammo-reload",
+      "laneBandWidthM": 2.4,
+      "line": "covered",
+      "offsetM": 1.65,
+      "primaryParentLaneId": "xl-west-bypass",
+      "progressFromA": 0.2978723404255319,
+      "reason": "longer-fork-line"
+    },
+    {
+      "allValuesLabel": "game rule",
+      "centerM": [
+        397.0,
+        246.65
+      ],
+      "centerlineM": [
+        397,
+        245
+      ],
+      "edgeId": "xl-east-north-hub:345,245~420,245",
+      "forFork": "gallery",
+      "id": "wide-early",
+      "kind": "ammo-reload",
+      "laneBandWidthM": 2.4,
+      "line": "wide",
+      "offsetM": 1.65,
+      "primaryParentLaneId": "xl-east-north-hub",
+      "progressFromA": 0.6933333333333334,
+      "reason": "longer-fork-line"
+    },
+    {
+      "allValuesLabel": "game rule",
+      "centerM": [
+        418.35,
+        300.0
+      ],
+      "centerlineM": [
+        420,
+        300
+      ],
+      "edgeId": "xl-north-arc:420,245~420,325",
+      "forFork": "gallery",
+      "id": "wide-late",
+      "kind": "ammo-reload",
+      "laneBandWidthM": 2.4,
+      "line": "wide",
+      "offsetM": 1.65,
+      "primaryParentLaneId": "xl-north-arc",
+      "progressFromA": 0.6875,
+      "reason": "longer-fork-line"
+    },
+    {
+      "allValuesLabel": "game rule",
+      "centerM": [
+        143.35,
+        50.0
+      ],
+      "centerlineM": [
+        145,
+        50
+      ],
+      "edgeId": "lane-ring:145,10~145,150",
+      "forFork": "bridge",
+      "id": "forge-clear",
+      "kind": "ammo-reload",
+      "laneBandWidthM": 2.4,
+      "line": null,
+      "offsetM": 1.65,
+      "primaryParentLaneId": "lane-ring",
+      "progressFromA": 0.2857142857142857,
+      "reason": "post-hazard"
+    },
+    {
+      "allValuesLabel": "game rule",
+      "centerM": [
+        -225.0,
+        -88.35
+      ],
+      "centerlineM": [
+        -225,
+        -90
+      ],
+      "edgeId": "lane-service-west:-345,-90~-204,-90",
+      "forFork": "west",
+      "id": "freight-shunt",
+      "kind": "ammo-reload",
+      "laneBandWidthM": 2.4,
+      "line": null,
+      "offsetM": 1.65,
+      "primaryParentLaneId": "lane-service-west",
+      "progressFromA": 0.851063829787234,
+      "reason": "post-hazard"
+    }
+  ],
+  "revision": "Q5-graph-only",
+  "schema": "mutiny.works-xl.graph/1",
+  "siteOnlyGovernorLaneIds": [
+    "xl-gp-gallery"
+  ],
+  "sourceRevision": "BIG-W2-B",
+  "supportPolicy": "Synthetic topology only. No native road bodies, surfaces, slopes, turns, contact, physical clearance or fit proved.",
+  "toyPaperPlacementOverlays": {
+    "neverRunTogether": [
+      {
+        "basis": "Inherited paper workspaces overlap, so actual concurrent activation is unproven.",
+        "toyIds": [
+          "T02",
+          "T09"
+        ]
+      }
+    ],
+    "spareUndeliveredParcels": [
+      {
+        "candidateAnchorM": [
+          192,
+          -116,
+          4.5
+        ],
+        "district": "zone-batch",
+        "note": "Optional spare capacity, not a relocation or a certified approach. Validate overhead/attachment and queue before choosing it.",
+        "reservedFor": "T09",
+        "status": "not_proven",
+        "workspaceRectXYM": [
+          180,
+          -128,
+          204,
+          -104
+        ]
+      }
+    ]
+  },
+  "toySites": [
+    {
+      "anchorM": [
+        214.0,
+        5.0,
+        0.0
+      ],
+      "district": "zone-forge",
+      "id": "T01",
+      "portKey": "PLAY/forge-bay/",
+      "role": "set piece/objective",
+      "sourceLaneConflicts": [
+        "lane-forge-batch"
+      ],
+      "sourcePlacement": "authored",
+      "startsEnabled": false,
+      "status": "not_proven",
+      "title": "The Forge Bell",
+      "workspaceRectXYM": [
+        196.0,
+        -12.0,
+        232.0,
+        22.0
+      ]
+    },
+    {
+      "anchorM": [
+        222.0,
+        -135.0,
+        0.0
+      ],
+      "district": "zone-batch",
+      "id": "T02",
+      "portKey": "PLAY/eleven-yards/",
+      "role": "objective",
+      "sourceLaneConflicts": [
+        "lane-forge-batch"
+      ],
+      "sourcePlacement": "authored",
+      "startsEnabled": false,
+      "status": "not_proven",
+      "title": "Eleven Yards: Chute Out",
+      "workspaceRectXYM": [
+        216.0,
+        -140.0,
+        228.0,
+        -130.0
+      ]
+    },
+    {
+      "anchorM": [
+        220.0,
+        174.0,
+        0.0
+      ],
+      "district": "zone-dig",
+      "id": "T03",
+      "portKey": "PLAY/excavator/",
+      "role": "hazard/objective",
+      "sourceLaneConflicts": [],
+      "sourcePlacement": "authored",
+      "startsEnabled": false,
+      "status": "not_proven",
+      "title": "Dirt Never Lies",
+      "workspaceRectXYM": [
+        210.0,
+        164.0,
+        230.0,
+        184.0
+      ]
+    },
+    {
+      "anchorM": [
+        -6.0,
+        10.0,
+        0.0
+      ],
+      "district": "zone-channel",
+      "id": "T04",
+      "portKey": "PLAY/counterweight-bridge/",
+      "role": "shortcut/hazard",
+      "sourceLaneConflicts": [
+        "lane-north-bridge"
+      ],
+      "sourcePlacement": "authored",
+      "startsEnabled": false,
+      "status": "not_proven",
+      "title": "The Last Truck Across",
+      "workspaceRectXYM": [
+        -16.0,
+        4.4,
+        4.003,
+        15.6
+      ]
+    },
+    {
+      "anchorM": [
+        -204.0,
+        -164.0,
+        0.0
+      ],
+      "district": "zone-rail-spur",
+      "id": "T05",
+      "portKey": "PLAY/gate-garden/",
+      "role": "hazard",
+      "sourceLaneConflicts": [
+        "lane-crossdock-rail"
+      ],
+      "sourcePlacement": "authored",
+      "startsEnabled": false,
+      "status": "not_proven",
+      "title": "The Last Freight",
+      "workspaceRectXYM": [
+        -288.0,
+        -171.0,
+        -134.0,
+        -157.0
+      ]
+    },
+    {
+      "anchorM": [
+        -230.0,
+        8.0,
+        0.0
+      ],
+      "district": "zone-crossdock8",
+      "id": "T06",
+      "portKey": "PLAY/scissor-lift/",
+      "role": "shortcut/objective",
+      "sourceLaneConflicts": [],
+      "sourcePlacement": "authored",
+      "startsEnabled": false,
+      "status": "not_proven",
+      "title": "Step Up to Dispatch",
+      "workspaceRectXYM": [
+        -231.2,
+        6.6,
+        -228.8,
+        9.4
+      ]
+    },
+    {
+      "anchorM": [
+        -224.0,
+        160.0,
+        0.0
+      ],
+      "district": "zone-crane-yard",
+      "id": "T07",
+      "portKey": "PLAY/tower-crane/",
+      "role": "hazard/objective",
+      "sourceLaneConflicts": [
+        "lane-crane-spur"
+      ],
+      "sourcePlacement": "authored",
+      "startsEnabled": false,
+      "status": "not_proven",
+      "title": "The Night Pick",
+      "workspaceRectXYM": [
+        -254.0,
+        130.0,
+        -194.0,
+        190.0
+      ]
+    },
+    {
+      "anchorM": [
+        -284.0,
+        193.0,
+        0.0
+      ],
+      "district": "zone-crane-yard",
+      "id": "T08",
+      "portKey": "PLAY/big-door/",
+      "role": "hazard/shortcut",
+      "sourceLaneConflicts": [],
+      "sourcePlacement": "authored-slot",
+      "startsEnabled": false,
+      "status": "not_proven",
+      "title": "The Wrong Way Through",
+      "workspaceRectXYM": [
+        -289.0,
+        190.0,
+        -279.0,
+        196.0
+      ]
+    },
+    {
+      "anchorM": [
+        224.0,
+        -125.0,
+        4.5
+      ],
+      "district": "zone-batch",
+      "id": "T09",
+      "portKey": "PLAY/telescoping-belt/",
+      "role": "hazard/objective",
+      "sourceLaneConflicts": [
+        "lane-forge-batch"
+      ],
+      "sourcePlacement": "authored",
+      "startsEnabled": false,
+      "status": "not_proven",
+      "title": "Reach for the Hopper",
+      "workspaceRectXYM": [
+        212.0,
+        -137.0,
+        236.0,
+        -113.0
+      ]
+    },
+    {
+      "anchorM": [
+        -241.0,
+        -15.0,
+        1.22
+      ],
+      "district": "zone-crossdock8",
+      "id": "T10",
+      "portKey": "PLAY/dock/",
+      "role": "objective/shortcut",
+      "sourceLaneConflicts": [],
+      "sourcePlacement": "proposed",
+      "startsEnabled": false,
+      "status": "not_proven",
+      "title": "Lip of the Dock",
+      "workspaceRectXYM": [
+        -247.0,
+        -19.0,
+        -235.0,
+        -11.0
+      ]
+    },
+    {
+      "anchorM": [
+        -25.5,
+        -39.0,
+        0.0
+      ],
+      "district": "zone-channel",
+      "id": "T11",
+      "portKey": "PLAY/valve-bench/",
+      "role": "objective",
+      "sourceLaneConflicts": [],
+      "sourcePlacement": "proposed",
+      "startsEnabled": false,
+      "status": "not_proven",
+      "title": "The Pressure Bell",
+      "workspaceRectXYM": [
+        -31.0,
+        -44.0,
+        -20.0,
+        -34.0
+      ]
+    },
+    {
+      "anchorM": [
+        -292.0,
+        151.0,
+        0.0
+      ],
+      "district": "zone-crane-yard",
+      "id": "T12",
+      "portKey": "PLAY/cam-organ/",
+      "role": "ambient life",
+      "sourceLaneConflicts": [],
+      "sourcePlacement": "proposed",
+      "startsEnabled": false,
+      "status": "not_proven",
+      "title": "Clock Off, Cams On",
+      "workspaceRectXYM": [
+        -296.0,
+        148.0,
+        -288.0,
+        154.0
+      ]
+    },
+    {
+      "anchorM": [
+        -205.5,
+        -19.5,
+        0.0
+      ],
+      "district": "zone-crossdock8",
+      "id": "T13",
+      "portKey": "PLAY/hinge-tide/",
+      "role": "hazard/shortcut",
+      "sourceLaneConflicts": [],
+      "sourcePlacement": "proposed",
+      "startsEnabled": false,
+      "status": "not_proven",
+      "title": "The Hinge Tide",
+      "workspaceRectXYM": [
+        -212.0,
+        -24.0,
+        -199.0,
+        -15.0
+      ]
+    },
+    {
+      "anchorM": [
+        -238.0,
+        -137.5,
+        0.0
+      ],
+      "district": "zone-rail-spur",
+      "id": "T14",
+      "portKey": "PLAY/angled-bay/",
+      "role": "objective",
+      "sourceLaneConflicts": [],
+      "sourcePlacement": "proposed",
+      "startsEnabled": false,
+      "status": "not_proven",
+      "title": "The Angled Contract",
+      "workspaceRectXYM": [
+        -245.0,
+        -143.0,
+        -231.0,
+        -132.0
+      ]
+    },
+    {
+      "anchorM": [
+        -159.0,
+        -137.5,
+        0.0
+      ],
+      "district": "zone-rail-spur",
+      "id": "T15",
+      "portKey": "PLAY/service-yard/",
+      "role": "set piece/objective",
+      "sourceLaneConflicts": [],
+      "sourcePlacement": "proposed",
+      "startsEnabled": false,
+      "status": "not_proven",
+      "title": "Four Ways to Turn",
+      "workspaceRectXYM": [
+        -166.0,
+        -143.0,
+        -152.0,
+        -132.0
+      ]
+    },
+    {
+      "anchorM": [
+        -25.5,
+        54.0,
+        0.0
+      ],
+      "district": "zone-channel",
+      "id": "T16",
+      "portKey": "PLAY/linkspan/",
+      "role": "shortcut/objective",
+      "sourceLaneConflicts": [],
+      "sourcePlacement": "proposed",
+      "startsEnabled": false,
+      "status": "not_proven",
+      "title": "The Little Linkspan",
+      "workspaceRectXYM": [
+        -33.0,
+        50.0,
+        -18.0,
+        58.0
+      ]
+    },
+    {
+      "anchorM": [
+        -284.0,
+        169.75,
+        0.0
+      ],
+      "district": "zone-crane-yard",
+      "id": "T17",
+      "portKey": "PLAY/lift-yard/",
+      "role": "shortcut",
+      "sourceLaneConflicts": [],
+      "sourcePlacement": "authored-slot",
+      "startsEnabled": false,
+      "status": "not_proven",
+      "title": "Pocket Lift",
+      "workspaceRectXYM": [
+        -285.0,
+        168.0,
+        -283.0,
+        171.5
+      ]
+    },
+    {
+      "anchorM": [
+        237.0,
+        -22.0,
+        0.0
+      ],
+      "district": "zone-forge",
+      "id": "T18",
+      "portKey": "PLAY/hatchway/",
+      "role": "ambient life/objective",
+      "sourceLaneConflicts": [],
+      "sourcePlacement": "proposed",
+      "startsEnabled": false,
+      "status": "not_proven",
+      "title": "A Vent with a View",
+      "workspaceRectXYM": [
+        231.0,
+        -26.0,
+        243.0,
+        -18.0
+      ]
+    },
+    {
+      "anchorM": [
+        -193.0,
+        196.0,
+        0.0
+      ],
+      "district": "zone-crane-yard",
+      "id": "T19",
+      "portKey": "PLAY/gondola/",
+      "role": "set piece/hazard",
+      "sourceLaneConflicts": [],
+      "sourcePlacement": "proposed",
+      "startsEnabled": false,
+      "status": "not_proven",
+      "title": "The Swinging Lantern",
+      "workspaceRectXYM": [
+        -206.0,
+        192.0,
+        -180.0,
+        200.0
+      ]
+    },
+    {
+      "anchorM": [
+        9.0,
+        -38.0,
+        0.0
+      ],
+      "district": "zone-channel",
+      "id": "T20",
+      "portKey": "PLAY/rolling-bridge/",
+      "role": "objective",
+      "sourceLaneConflicts": [],
+      "sourcePlacement": "proposed",
+      "startsEnabled": false,
+      "status": "not_proven",
+      "title": "Rolling Rack",
+      "workspaceRectXYM": [
+        5.0,
+        -43.0,
+        13.0,
+        -33.0
+      ]
+    },
+    {
+      "anchorM": [
+        254.5,
+        -120.5,
+        0.0
+      ],
+      "district": "zone-batch",
+      "id": "T21",
+      "portKey": "PLAY/plant-room/",
+      "role": "objective",
+      "sourceLaneConflicts": [],
+      "sourcePlacement": "proposed",
+      "startsEnabled": false,
+      "status": "not_proven",
+      "title": "The Intake Puzzle",
+      "workspaceRectXYM": [
+        244.0,
+        -126.0,
+        265.0,
+        -115.0
+      ]
+    },
+    {
+      "anchorM": [
+        253.0,
+        -168.5,
+        0.0
+      ],
+      "district": "zone-batch",
+      "id": "T22",
+      "portKey": "PLAY/grain-leg/",
+      "role": "ambient life/objective",
+      "sourceLaneConflicts": [],
+      "sourcePlacement": "proposed",
+      "startsEnabled": false,
+      "status": "not_proven",
+      "title": "Grain After Midnight",
+      "workspaceRectXYM": [
+        242.0,
+        -178.0,
+        264.0,
+        -159.0
+      ]
+    },
+    {
+      "anchorM": [
+        207.5,
+        32.0,
+        0.0
+      ],
+      "district": "zone-forge",
+      "id": "T23",
+      "portKey": "PLAY/bend-shop/",
+      "role": "objective",
+      "sourceLaneConflicts": [],
+      "sourcePlacement": "proposed",
+      "startsEnabled": false,
+      "status": "not_proven",
+      "title": "The Second Bend",
+      "workspaceRectXYM": [
+        198.0,
+        27.0,
+        217.0,
+        37.0
+      ]
+    },
+    {
+      "anchorM": [
+        239.0,
+        195.0,
+        0.0
+      ],
+      "district": "zone-dig",
+      "id": "T24",
+      "portKey": "PLAY/alarm-paddle/",
+      "role": "hazard/objective",
+      "sourceLaneConflicts": [],
+      "sourcePlacement": "proposed",
+      "startsEnabled": false,
+      "status": "not_proven",
+      "title": "Surveyor\u2019s Paddle",
+      "workspaceRectXYM": [
+        234.0,
+        190.0,
+        244.0,
+        200.0
+      ]
+    }
+  ],
+  "units": "m"
+}

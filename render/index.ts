@@ -8,7 +8,8 @@ import type { ViewAtmosphere } from "../../../moves-answer/packages/bim-kernel/s
 import { sampleCameraPath, type CameraPath } from "../../../moves-answer/packages/bim-kernel/src/camera-path";
 import { APRON,buildYardMeshes } from "./yard";
 import { yardMaterials } from "./materials";
-import { YardLights, type Fixture } from "./lights";
+import {yardLight} from "./yard-light";
+import { YardLights, nightMix, type Fixture } from "./lights";
 import { effect,audit } from "./provenance";
 import { GpuFrameTimer,Quality,profile,tiers } from "./quality";
 import { MACHINE_SPECS as MACHINES } from "../machines/spec";
@@ -41,7 +42,16 @@ export function setup(r:THREE.WebGLRenderer,scene:THREE.Scene,model:ModelState,f
   const decals=new SurfaceDecalRenderer(), mirror=new PlanarReflectionController();
   const site=model.elements.site;
   if (site?.kind==="site") decals.sync(site.visualContext?.decals);
-  const lights=new YardLights(r,scene,fixtures,siteScale);
+  const useBake=siteScale==="works"&&query.get("lightmaps")!=="off";
+  const baked=yardLight(r,useBake);
+  const lightCheck=query.has("test")&&query.has("bench")&&query.has("lightcheck");
+  if(lightCheck)(window as any).lightProbe=async()=>{
+    await baked.ready;
+    const sun:number[][]=[];
+    scene.traverse(o=>{if(o instanceof THREE.DirectionalLight&&o.visible)sun.push(o.position.clone().sub(o.target.position).normalize().toArray())});
+    return {...baked.info,sun,audit:audit(scene,model,MACHINES).unmapped,gl:r.getContext().getError()};
+  };
+  const lights=new YardLights(r,scene,fixtures,siteScale,useBake);
   const post=new RealisticPostProcessBackend(r,scene);
   scene.add(yard,decals.group,mirror.group);
   const apron=yard.children.find(o=>o.userData.elementId===APRON);
@@ -88,6 +98,7 @@ export function setup(r:THREE.WebGLRenderer,scene:THREE.Scene,model:ModelState,f
   }
   function update(cam:THREE.PerspectiveCamera) {
     const a=atmosphere??(query.has("night")?{lightingPreset:"night" as const}:sampleCameraPath(path,Math.min(18,elapsed)).atmosphere!);
+    if(useBake)baked.sync(yard,scene.getObjectByName("saved-model-extras") as THREE.Group|undefined,1-nightMix(a));
     lights.update(cam,config,a,openBreakers);
     const sky=scene.getObjectByName("realistic-physical-sky");
     if(sky) effect(sky,"sky");
@@ -106,6 +117,13 @@ export function setup(r:THREE.WebGLRenderer,scene:THREE.Scene,model:ModelState,f
   const beginFrame=()=>gpuTimer.begin();
   const endFrame=()=>gpuTimer.end();
   function draw(cam:THREE.PerspectiveCamera,k:number,width:number,height:number) {
+    if(lightCheck){
+      const shot=(window as any).lightCamera as number[]|undefined;
+      if(shot?.length===7&&shot.every(Number.isFinite)){
+        cam.position.set(shot[0],shot[2],-shot[1]);cam.lookAt(shot[3],shot[5],-shot[4]);
+        cam.fov=shot[6];cam.updateProjectionMatrix();
+      }
+    }
     if(k===0) {
       update(cam);
       r.shadowMap.needsUpdate=config.shadow>0;
@@ -167,12 +185,12 @@ export function setup(r:THREE.WebGLRenderer,scene:THREE.Scene,model:ModelState,f
     await new Promise(requestAnimationFrame);
   }
   function stats(world:ModelState) {
-    return {...config,detected:detected.tier,wet,lamps:lights.states(),reflections:mirror.group.visible?mirror.group.children.length:0,
+    return {...config,lightmaps:baked.info,detected:detected.tier,wet,lamps:lights.states(),reflections:mirror.group.visible?mirror.group.children.length:0,
       ...audit(scene,world,MACHINES),hitchesOver50:hitches.length,worstMs:hitches.length?Math.max(...hitches):0};
   }
   const warmMaterials:THREE.Material[]=[];
   function dispose() {
-    gpuTimer.dispose();
+    baked.dispose();gpuTimer.dispose();
     for(const m of warmMaterials) m.dispose();
     lights.dispose(); mirror.dispose(); post.dispose();
     for(const [mat,original] of decalTextures) if(mat.map!==original) mat.map?.dispose();
