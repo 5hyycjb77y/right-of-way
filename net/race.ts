@@ -1,7 +1,7 @@
 import {Race,type Runner} from "../prix/race";
 import {survey,type Survey} from "../prix/course";
 import {paddock} from "../prix/pit";
-import {rollingVersion,validatePlan,validKey,type Frame,type Plan} from "./protocol";
+import {isRolling,pacedVersion,validatePlan,validKey,type Frame,type Plan} from "./protocol";
 
 let course:Survey|undefined;
 // Both tables are immutable and cached. Build before the first room
@@ -19,8 +19,9 @@ export class Grid extends Race{
   // row-gp/1 is these exact rules. Pass them explicitly so a later change to
   // a Race default can never replay an old room tape differently.
   validatePlan(plan);
-  if(plan.version===rollingVersion)throw Error("Incompatible GP plan");
-  super({seed:plan.seed,human:false,pick:"flatbed",round:1},fit,"",plan.version==="row-gp/1"?"last-gate":plan.rules.items);
+  if(isRolling(plan))throw Error("Incompatible GP plan");
+  const bots=plan.version===pacedVersion?plan.rules.bots:undefined;
+  super({seed:plan.seed,human:false,pick:"flatbed",round:1,bots},fit,"",plan.version==="row-gp/1"?"last-gate":plan.rules.items,plan.seats);
  }
  override wantsPit(){return false}
  override bot(r:Runner){

@@ -87,14 +87,234 @@ const webProviderPlugin = {
       'response-assets': resolve(ROOT, 'web/response-assets.web.ts'),
       'crew-assets-src': resolve(ROOT, 'web/crew-assets-src.web.ts'),
       'lightmap-src': resolve(ROOT, 'web/lightmap-src.web.ts'),
+      'works-site-init': resolve(ROOT, 'web/works-site-init.web.ts'),
+      'prix-loader': resolve(ROOT, 'web/prix-loader.web.ts'),
     };
-    build.onResolve({ filter: /\/web\/(yard-assets|response-assets|crew-assets-src|lightmap-src)(\.ts)?$/ }, args => {
-      const match = args.path.match(/\/web\/(yard-assets|response-assets|crew-assets-src|lightmap-src)/);
+    build.onResolve({ filter: /\/web\/(yard-assets|response-assets|crew-assets-src|lightmap-src|works-site-init|prix-loader)(\.ts)?$/ }, args => {
+      const match = args.path.match(/\/web\/(yard-assets|response-assets|crew-assets-src|lightmap-src|works-site-init|prix-loader)/);
       if (match && swaps[match[1]]) return { path: swaps[match[1]] };
       return null;
     });
+    build.onResolve({ filter: /(?:^|\/)works-site(\.ts)?$/ }, args => {
+      if (args.importer.endsWith('works-site.web.ts')) return null;
+      return { path: resolve(ROOT, 'web/works-site.web.ts') };
+    });
   },
 };
+
+function bakeWorksSiteAndConstants() {
+  const res = esbuild.buildSync({
+    entryPoints: [join(ROOT, 'works-site.ts')],
+    bundle: true,
+    platform: 'node',
+    format: 'cjs',
+    write: false,
+    logLevel: 'error',
+    nodePaths: [resolve(ROOT, '../../moves-answer/node_modules')],
+  });
+  const mod = { exports: {} };
+  const req = createRequire(import.meta.url);
+  new Function('exports', 'require', 'module', '__filename', '__dirname', res.outputFiles[0].text)(
+    mod.exports, req, mod, join(ROOT, 'works-site.ts'), ROOT
+  );
+  const data = mod.exports.worksSite();
+  const siteDeflated = deflateSync(Buffer.from(JSON.stringify(data)), { level: 9 });
+
+  const rampRes = esbuild.buildSync({
+    entryPoints: [join(ROOT, 'works-patches/haul-ramp.ts')],
+    bundle: true,
+    platform: 'node',
+    format: 'cjs',
+    write: false,
+    logLevel: 'error',
+    nodePaths: [resolve(ROOT, '../../moves-answer/node_modules')],
+  });
+  const rampMod = { exports: {} };
+  new Function('exports', 'require', 'module', '__filename', '__dirname', rampRes.outputFiles[0].text)(
+    rampMod.exports, req, rampMod, join(ROOT, 'works-patches/haul-ramp.ts'), ROOT
+  );
+  return { siteDeflated, haulRampJson: JSON.stringify(rampMod.exports.HAUL_RAMP) };
+}
+
+function makePrixRuntimePlugin(haulRampJson) {
+  const bimKernelSrc = resolve(ROOT, '../../moves-answer/packages/bim-kernel/src');
+  const chairLayersPath = resolve(ROOT, 'avatar/chair-layers.ts');
+  const wheelchairJsonPath = resolve(ROOT, 'avatar/wheelchair.json');
+  const worksDrivePath = resolve(ROOT, 'works-drive.ts');
+  return {
+    name: 'row-prix-runtime',
+    setup(build) {
+      build.onResolve({ filter: /^(?:@permitzip\/bim-kernel|.*bim-kernel\/src(?:\/index(?:\.ts)?)?)$/ }, () => ({
+        path: 'prix-bim-kernel-slim',
+        namespace: 'prix-slim',
+      }));
+      build.onResolve({ filter: /(?:^|\/)works-patches\/haul-ramp(\.ts)?$/ }, () => ({
+        path: 'prix-haul-ramp',
+        namespace: 'prix-slim',
+      }));
+      build.onResolve({ filter: /(?:^|\/)avatar\/wheelchair(\.ts)?$/ }, () => ({
+        path: 'prix-wheelchair-slim',
+        namespace: 'prix-slim',
+      }));
+      build.onResolve({ filter: /^\.\.\/spine\/referee(\.ts)?$/ }, args => {
+        if (args.importer.endsWith('items/dispatch.ts')) {
+          return { path: 'prix-referee-slim', namespace: 'prix-slim' };
+        }
+        return null;
+      });
+      build.onResolve({ filter: /^\.\.\/spine\/bots(\.ts)?$/ }, args => {
+        if (args.importer.endsWith('prix/race.ts')) {
+          return { path: 'prix-bots-roster', namespace: 'prix-slim' };
+        }
+        return null;
+      });
+      build.onResolve({ filter: /^\.\.\/world(\.ts)?$/ }, args => {
+        if (args.importer.endsWith('mech/bodies.ts')) {
+          return { path: 'prix-crossdock-stub', namespace: 'prix-slim' };
+        }
+        return null;
+      });
+      build.onResolve({ filter: /^\.\/(world-shed|mech\/safety|dig\/site)(\.ts)?$/ }, args => {
+        if (args.importer.endsWith('view.ts')) {
+          return { path: 'prix-crossdock-stub', namespace: 'prix-slim' };
+        }
+        return null;
+      });
+      build.onLoad({ filter: /^prix-bots-roster$/, namespace: 'prix-slim' }, () => ({
+        resolveDir: ROOT,
+        contents: `
+import { machine, walker } from "./garage.ts";
+import script from "./scripts/v02-reference.json";
+const modelIds = {"yard-flatbed":"flatbed","counterbalance-forklift":"telehandler","skid-steer-loader":"broom","crash-tender":"tender","runway-broom":"broom","reach-stacker":"reach"};
+export function roster() {
+  return script.crews.map(c => {
+    const def = c.machineType === "walker" ? walker : machine(modelIds[c.machineType]);
+    const y = ({"amber-1":-9800,"amber-2":-18000,"amber-3":-22500,"teal-1":-18000,"teal-2":-10100,"teal-3":-22400})[c.id] ?? c.spawn.y;
+    const pose = {...c.spawn, y, ...(def.type !== "walker" ? {x: c.team ? 32700 : -32700} : {})};
+    return {id:c.id, team:c.team, def, human:false, pose, zones:[pose.level], v:0, steer:0, mast:def.mast?.loweredTop ?? 0, holdUntil:0, pinnedSince:null, carrying:false};
+  });
+}
+`,
+      }));
+      build.onLoad({ filter: /^prix-bim-kernel-slim$/, namespace: 'prix-slim' }, () => ({
+        resolveDir: bimKernelSrc,
+        contents: `
+export * from "./types.ts";
+export * from "./store.ts";
+export * from "./geometry.ts";
+export * from "./model.ts";
+export * from "./parts.ts";
+export * from "./part-model";
+export * from "./part-mount.ts";
+export * from "./part-placed.ts";
+export * from "./part-model/intake-hood.ts";
+export * from "./part-model/sections.ts";
+export * from "./part-model/schema-2.ts";
+export * from "./part-model/schema-3.ts";
+export * from "./canonical.ts";
+export * from "./authorship/canonical.ts";
+export * from "./levels.ts";
+export * from "./materials";
+export * from "./spatial-occlusion.ts";
+export * from "./spatial.ts";
+export * from "./site.ts";
+export * from "./view-atmosphere.ts";
+export * from "./camera-path.ts";
+export * from "./routing/types.ts";
+export * from "./routing/geometry.ts";
+export * from "./routing/flex.ts";
+export * from "./routing/fittings/geometry.ts";
+export * from "./routing/orientation.ts";
+export * from "./routing/run-insulation.ts";
+export * from "./routing/system-graphics.ts";
+export * from "./organization/typicals.ts";
+export * from "./organization/typical-copies.ts";
+export * from "./elements/types.ts";
+export * from "./elements/starter-types.ts";
+export * from "./registry/element-kinds.ts";
+export * from "./registry/kind-row-faces.ts";
+export * from "./kinds/class-solids-point.ts";
+export * from "./kinds/rows.ts";
+export * from "./kinds/hosted.ts";
+export * from "./qto/hosted.ts";
+export * from "./ceilings/types.ts";
+export * from "./ceilings/index.ts";
+export * from "./surfaces";
+export * from "./placement/slab-top.ts";
+export * from "./placement/top-tie.ts";
+export * from "./placement/surface-bind.ts";
+export * from "./placement/area-pieces.ts";
+export * from "./placement/area-holes.ts";
+export * from "./joins/solve.ts";
+export * from "./hosting/voids.ts";
+export * from "./hosting/rows.ts";
+export * from "./fields/providers/level-room.ts";
+export * from "./categories/index.ts";
+export * from "./rendering-photometrics.ts";
+export * from "./registry/index.ts";
+export * from "./routing/levels-across.ts";
+export * from "./drawing/insulation.ts";
+export * from "./elements/read.ts";
+export * from "./routing/rules.ts";
+export * from "./routing/validate.ts";
+export * from "./routing/run-label.ts";
+export * from "./routing/pipe/geometry.ts";
+export function executeCommand() { throw new Error("executeCommand unavailable in Grand Prix runtime"); }
+export function withUpgradePolicy(_p, fn) { return fn(); }
+`,
+      }));
+      build.onLoad({ filter: /^prix-haul-ramp$/, namespace: 'prix-slim' }, () => ({
+        contents: `export const HAUL_RAMP = ${haulRampJson};`,
+      }));
+      build.onLoad({ filter: /^prix-wheelchair-slim$/, namespace: 'prix-slim' }, () => ({
+        resolveDir: ROOT,
+        contents: `
+import CHAIR from ${JSON.stringify(wheelchairJsonPath)};
+export { CHAIR_LAYERS } from ${JSON.stringify(chairLayersPath)};
+export function casterSwingLayer() {
+  const c = CHAIR.chair, reach = c.casterTrail + c.casterDiameter / 2;
+  return { id: "chair \\u00b7 caster swing (conservative)", x: [c.casterX - reach, c.casterX + reach], y: [-(c.casterY + reach), c.casterY + reach], z: [0, c.casterDiameter] };
+}
+`,
+      }));
+      build.onLoad({ filter: /^prix-referee-slim$/, namespace: 'prix-slim' }, () => ({
+        resolveDir: bimKernelSrc,
+        contents: `
+import { rayIntersectsAabb } from "./spatial-occlusion.ts";
+import { worksSight } from ${JSON.stringify(worksDrivePath)};
+const rad = Math.PI / 180;
+function intersect(o, a, b) {
+  if (o.kind !== "box") return false;
+  const h = -(o.rotDeg ?? 0) * rad, C = Math.cos(h), S = Math.sin(h), cx = (o.x[0] + o.x[1]) / 2, cy = (o.y[0] + o.y[1]) / 2;
+  const x = a.x - cx, y = a.y - cy, dx = b.x - a.x, dy = b.y - a.y;
+  return rayIntersectsAabb(...o.x, ...o.y, ...o.z, cx + C * x - S * y, cy + S * x + C * y, a.z, C * dx - S * dy, S * dx + C * dy, b.z - a.z);
+}
+export function worksBeam(base, live) {
+  return { id: "works-beam", sight(_m, { from, to }) {
+    const transmission = worksSight(typeof base === "function" ? base() : base, from, to);
+    return { transmission: transmission && live().some(o => intersect(o, from, to)) ? 0 : transmission };
+  } };
+}
+export function sight(m, mechanics, from, to, purpose) {
+  let t = 1;
+  for (const mech of mechanics) t *= mech.sight?.(m, { from, to }, purpose).transmission ?? 1;
+  return t;
+}
+`,
+      }));
+      build.onLoad({ filter: /^prix-crossdock-stub$/, namespace: 'prix-slim' }, () => ({
+        contents: `
+export const shedParkedAngles = {};
+export function shedDoorLeaves() { return []; }
+export function doorViews() { return []; }
+export const portals = [];
+export const DIG_SITE = { pad: { x: 0, y: 0, halfX: 0, halfY: 0 } };
+export function obstaclesFromModel() { throw new Error("Crossdock obstacles unavailable in Works Grand Prix runtime"); }
+`,
+      }));
+    },
+  };
+}
 
 async function main() {
   const t0 = performance.now();
@@ -140,6 +360,44 @@ async function main() {
     }
   }
   if (!entryRelPath) throw new Error('Failed to locate ui.ts entry output');
+
+  // 1b. Pre-baked deterministic Works site model + standalone lean Works Grand Prix runtime.
+  const { siteDeflated, haulRampJson } = bakeWorksSiteAndConstants();
+  emitHashedAsset('works/site.bin', 'works-site', '.bin', siteDeflated, assetMap, filesMap);
+
+  const prixResult = await esbuild.build({
+    entryPoints: [join(ROOT, 'web/prix-entry.ts')],
+    bundle: true,
+    splitting: true,
+    format: 'esm',
+    target: 'es2022',
+    minify: true,
+    outdir: ASSETS_DIR,
+    entryNames: 'prix-runtime-[hash]',
+    chunkNames: 'prix-lazy-[name]-[hash]',
+    metafile: true,
+    logLevel: 'error',
+    plugins: [makePrixRuntimePlugin(haulRampJson), webProviderPlugin],
+    nodePaths: [resolve(ROOT, '../../moves-answer/node_modules')],
+  });
+  let prixEntryRel = '';
+  const prixPreloads = [];
+  for (const [outFile, info] of Object.entries(prixResult.metafile.outputs)) {
+    const abs = resolve(ROOT, outFile);
+    const rel = relative(OUT, abs).replaceAll('\\', '/');
+    const buf = readFileSync(abs);
+    filesMap[rel] = { bytes: buf.length, sha256: sha256(buf), cache: 'immutable' };
+    if (info.entryPoint === 'web/prix-entry.ts') {
+      prixEntryRel = rel;
+      for (const imp of info.imports) {
+        if (imp.kind === 'import-statement') {
+          prixPreloads.push(relative(OUT, resolve(ROOT, imp.path)).replaceAll('\\', '/'));
+        }
+      }
+    }
+  }
+  if (!prixEntryRel) throw new Error('Failed to locate web/prix-entry.ts output');
+  assetMap['runtime/prix.js'] = prixEntryRel;
 
   // 2. Standalone content-hashed Web Worker bundles (loaded only when invoked).
   const workerTargets = [
@@ -212,7 +470,8 @@ async function main() {
   let html = readFileSync(join(ROOT, 'template.html'), 'utf8').replace('/*LOCKER_CSS*/', lockerCss);
   const preloads = entryImports.map(p => `<link rel="modulepreload" href="${p}">`).join('');
   const assetsTag = `<script id="row-assets" type="application/json">${JSON.stringify(assetMap)}</script>`;
-  const entryTag = `${preloads}${assetsTag}<script type="module" src="${entryRelPath}"></script>`;
+  const prixDepsTag = `<script id="row-prix-deps" type="application/json">${JSON.stringify(prixPreloads)}</script>`;
+  const entryTag = `${preloads}${assetsTag}${prixDepsTag}<script type="module" src="${entryRelPath}"></script>`;
   html = html.replace('<script>/*APP*/</script>', entryTag);
   if (html.includes('/*APP*/')) throw new Error('Failed to inject web entry into template.html');
   const htmlBuf = Buffer.from(html);

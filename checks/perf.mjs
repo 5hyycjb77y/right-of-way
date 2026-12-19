@@ -470,12 +470,13 @@ async function runSuite(label, rootDir, { singleFile, tier }) {
 
       // Browser session 2: Grand Prix cold & warm first race frame
       const prixUrl = `${entryBase}?map=works&shift=prix&mode=solo&tier=${tier}&pick=flatbed`;
+      const prixReadyExpr = "Boolean((document.getElementById('gp') && document.getElementById('stage')?.hidden) || document.querySelector('#actions .go'))";
       await withChrome(`${label}-prixload`, srv.origin, async ctx => {
         const { loadPage } = makeHelpers(ctx);
         stepLog('prixCold');
-        prixCold = await loadPage(prixUrl, "Boolean(document.querySelector('#actions .go'))", { cold: true });
+        prixCold = await loadPage(prixUrl, prixReadyExpr, { cold: true });
         stepLog(`prixCold done (${prixCold.elapsedMs}ms)`);
-        prixWarm = await loadPage(prixUrl, "Boolean(document.querySelector('#actions .go'))", { cold: false });
+        prixWarm = await loadPage(prixUrl, prixReadyExpr, { cold: false });
         stepLog(`prixWarm done (${prixWarm.elapsedMs}ms)`);
         allErrors.push(...ctx.errors);
       });
@@ -483,8 +484,8 @@ async function runSuite(label, rootDir, { singleFile, tier }) {
       // Browser session 3: Grand Prix solo live steady-state (8 crews)
       await withChrome(`${label}-prix`, srv.origin, async ctx => {
         const { loadPage, measureSteadyFrames } = makeHelpers(ctx);
-        await loadPage(prixUrl, "Boolean(document.querySelector('#actions .go'))", { cold: false });
-        await ctx.evaluate("document.querySelector('#actions .go').click()");
+        await loadPage(prixUrl, prixReadyExpr, { cold: false });
+        await ctx.evaluate("if (document.querySelector('#actions .go') && !document.getElementById('stage')?.hidden) document.querySelector('#actions .go').click()");
         await pause(250);
         await ctx.key('KeyE', 'keyDown'); await pause(80); await ctx.key('KeyE', 'keyUp');
         await pause(1200);

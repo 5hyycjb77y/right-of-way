@@ -1,6 +1,6 @@
 import {Grid} from "./race";
 import {Rolling} from "./rolling";
-import {rollingVersion,validatePlan,type Frame,type Plan,type Tape} from "./protocol";
+import {isRolling,validatePlan,type Frame,type Plan,type Tape} from "./protocol";
 
 export interface RoomGame{
  readonly plan:Plan;
@@ -16,7 +16,7 @@ export interface RoomGame{
 }
 export function createGame(plan:Plan){
  validatePlan(plan);
- return plan.version===rollingVersion?new Rolling(plan):new Grid(plan);
+ return isRolling(plan)?new Rolling(plan):new Grid(plan);
 }
 export type CatchUp={snapshot:ReturnType<RoomGame["snapshot"]>,frames:Frame[],hash?:string};
 // The renderer holds the same live instance across handback and repair.

@@ -18,8 +18,10 @@ import {createWorksView,WORKS_LOBBY_CAMERA} from "./works-view";
 import {CHAIR_VISUAL} from "./chair";
 import {dressCourse} from "./prix/track";
 import {fleet,cab,bed} from "./spine/boarding";
-import {getCrewKit,crewSpec} from "./crew";
-import {CrewView,machineForCrew} from "./crew-view";
+import {getCrewKit,getCrewViewCtor,crewSpec} from "./crew";
+import type {CrewKit} from "./avatar/runtime";
+import type {CrewView} from "./crew-view";
+const machineForCrew=(c:Match["crews"][number])=>MACHINE_SPECS[c.def.type];
 const team=[0xff802f,0x1ee5d1],V=(x:number,y:number,z:number)=>new T.Vector3(x/1000,z/1000,-y/1000);
 function paint(w:number,h:number,fn:(g:CanvasRenderingContext2D)=>void){
  const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;fn(canvas.getContext("2d")!);
@@ -35,7 +37,8 @@ function asphalt(){
 }
 export function createView(canvas:HTMLCanvasElement,tier:QualityPreset|"auto",m:Match){
  const worksMap=m.state.options?.map==="works";
- const crewKit=getCrewKit(),crewView=crewKit?new CrewView(crewKit):undefined;
+ const crewKit=getCrewKit(),CrewViewCtor=getCrewViewCtor();
+ let crewView:CrewView|undefined=crewKit&&CrewViewCtor?new CrewViewCtor(crewKit):undefined;
  const renderer=new T.WebGLRenderer({canvas,antialias:tier==="standard",powerPreference:"high-performance",logarithmicDepthBuffer:worksMap});
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.shadowMap.type=T.PCFShadowMap;
  const scene=new T.Scene(),ownedObjects=new Set<T.Object3D>();
@@ -457,7 +460,23 @@ function wheelchair(color:number){
   setMapCameraFocus(camera,eye,target);
   focused.set(index,{eye:new T.Vector3(eye[0],eye[2],-eye[1]),target:new T.Vector3(target[0],target[2],-target[1])});
  }
-  return {draw,focus,mount:own,modelGroup:(model=renderedModel)=>{syncModelScene(model);return modelScene.group},setAccessCamera(options:typeof cameraOptions){cameraOptions=options;if(options.reduceMotion)focused.clear()},dispose(){crewView?.dispose();worksView?.dispose();retireOwned(...ownedObjects);gfx.dispose();renderer.dispose()},stats(){const {post,shadow,reflections}=gfx.stats(m.model);return {post,shadow,reflections,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles,skinnedCrews:crewView?.size??0,
+ function attachCrewKit(kit:CrewKit){
+  const Ctor=getCrewViewCtor();
+  if(crewView||!Ctor)return;
+  crewView=new Ctor(kit);
+  for(const c of m.crews){
+   const g=actors.get(c.id);
+   if(!g||c.def.type==="mixer")continue;
+   if(c.def.type==="walker"||c.def.type==="chair"){
+    g.removeFromParent();ownedObjects.delete(g);retireOwned(g);
+    buildActor(c);
+   }else{
+    crewView.attach(g,c,crewSpec(c),machineForCrew(c));
+   }
+  }
+  gfx.markSceneDirty();
+ }
+  return {draw,focus,attachCrewKit,mount:own,modelGroup:(model=renderedModel)=>{syncModelScene(model);return modelScene.group},setAccessCamera(options:typeof cameraOptions){cameraOptions=options;if(options.reduceMotion)focused.clear()},dispose(){crewView?.dispose();worksView?.dispose();retireOwned(...ownedObjects);gfx.dispose();renderer.dispose()},stats(){const {post,shadow,reflections}=gfx.stats(m.model);return {post,shadow,reflections,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles,skinnedCrews:crewView?.size??0,
    duplicateLeaves:[...modelScene.bayLeafMeshes].filter(([id,leaves])=>doors.get(id)?.visible&&leaves.some(l=>l.visible)).length,
    projectedLeaves:[...doors.values()].filter(o=>o.visible).length,
    instancedModelParts:modelScene.instancedParts,individualModelParts:modelScene.individualParts,worksDistricts:worksView?.districtCount??0,worksRoads:worksView?.roadCount??0,logarithmicDepth:worksMap}}};

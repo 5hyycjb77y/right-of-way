@@ -1,22 +1,44 @@
+import {isBotPace,type BotPace} from "../bot-pace";
+
 // The lobby uses one transport. The host chooses a game at start.
 export const roomVersion="row-room/1";
 export const rollingVersion="row-rolling/1";
 export const version="row-gp/2";
 export const rules={items:"last-gate"} as const;
+export const pacedVersion="row-gp/3";
+export const pacedRollingVersion="row-rolling/2";
 export const engines=["V8","JavaScriptCore","SpiderMonkey","unknown"] as const;
 export type Engine=typeof engines[number];
 export type Member={id:number,seat:number,engine:Engine,signature:string};
 type RacePlan={seed:number,seats:number[],limit:number};
-export type RollingPlan=RacePlan & {version:typeof rollingVersion};
-export type Plan=RollingPlan|RacePlan & ({version:"row-gp/1"}|{version:typeof version,rules:typeof rules});
+type BotRules={bots:BotPace};
+export type RollingPlan=RacePlan & ({version:typeof rollingVersion}|{version:typeof pacedRollingVersion,rules:BotRules});
+export type Plan=RollingPlan|RacePlan & (
+ {version:"row-gp/1"}|{version:typeof version,rules:typeof rules}|{version:typeof pacedVersion,rules:typeof rules & BotRules});
+export function isRolling(plan:Plan):plan is RollingPlan{
+ return plan.version===rollingVersion||plan.version===pacedRollingVersion;
+}
+// Old starts and recordings retain their original plan shape. Only the host
+// chooses a rule. Clients, spectators and replays always take it from the plan.
+export function roomPlan(rolling:boolean,base:RacePlan,bots?:BotPace):Plan{
+ if(rolling)return bots===undefined?{...base,version:rollingVersion}:{...base,version:pacedRollingVersion,rules:{bots}};
+ return bots===undefined?{...base,version,rules}:{...base,version:pacedVersion,rules:{...rules,bots}};
+}
 export function validatePlan(plan:Plan){
- if(plan.version===rollingVersion){
+ if(isRolling(plan)){
+  if(plan.version===pacedRollingVersion&&(!isBotPace(plan.rules?.bots)||Object.keys(plan.rules).length!==1))
+   throw Error("Incompatible Rolling rules");
   if(!Number.isSafeInteger(plan.seed)||!Array.isArray(plan.seats)||!plan.seats.length||
     plan.seats.some(i=>!Number.isInteger(i)||i<0||i>=8)||new Set(plan.seats).size!==plan.seats.length)
    throw Error("Incompatible Rolling seats or seed");
   return;
  }
  if(plan.version==="row-gp/1")return;
+ if(plan.version===pacedVersion){
+  if(plan.rules?.items!==rules.items||!isBotPace(plan.rules.bots)||Object.keys(plan.rules).length!==2)
+   throw Error("Incompatible race rules");
+  return;
+ }
  if(plan.version!==version||plan.rules?.items!==rules.items||Object.keys(plan.rules).length!==1)
   throw Error("Incompatible race version or rules");
 }

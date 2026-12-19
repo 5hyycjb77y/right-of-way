@@ -1,3 +1,4 @@
+import type {BotPace} from "../bot-pace";
 import {loadMatchKit} from "../crew-assets";
 import {newMatch} from "../spine/match";
 import {roster} from "../spine/bots";
@@ -12,14 +13,15 @@ import {course} from "./course";
 import {mapView,clock,crewName} from "./map";
 import type {YardRadio} from "../sound";
 import type {QualityPreset} from "../render/quality";
-import {mountTouchControls} from "../web/touch";
+import {mountTouchControls,touchHelp,isTouchViewport} from "../web/touch";
+import {isActionKey,rollingAction,rollingKeys,bearing} from "../web/actions";
 
 const ink="#081724ed",paper="#fff7ea",mint="#73f3cb",gold="#ffb347",muted="#b2c8d2",warn="#ff806c";
 const keys=[["KeyW","KeyS","KeyA","KeyD","KeyE","KeyF"],["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Enter","Slash"]];
 const definitions=R.roles.map(name=>name==="Mixer"?{...rigs[0],type:"mixer",name:"Transit mixer",cab:2900}:rigs.find(x=>x.type===name.toLowerCase())!);
 export async function launchDriven(tier:QualityPreset|"auto",mode:string,pick:string,other:string,test:boolean,radio:YardRadio,
  // Online hook. The room supplies the seated match and owns all inputs and ticks.
- room?:{match:Driven,ready:(draw:(seat:number,map:boolean,watching:boolean)=>void)=>void}){
+ room?:{match:Driven,ready:(draw:(seat:number,map:boolean,watching:boolean)=>void)=>void},bots?:BotPace){
  const params=new URLSearchParams(location.search),seed=room?.match.seed??(Number(params.get("seed"))||384+Math.floor(Math.random()*64));
  let count=room?0:mode==="watch"?0:mode==="split"?2:1;
  const occupied:number[]=[];
@@ -30,7 +32,7 @@ export async function launchDriven(tier:QualityPreset|"auto",mode:string,pick:st
  }
  const kit=loadMatchKit(),game=await newMatch(seed,undefined,undefined,undefined,{map:"works",mode:"yard-tag"});await kit;
  const world=game.m,actors=roster(),scene=document.getElementById("scene") as HTMLCanvasElement;
- const m=room?.match??new Driven(seed,occupied),track=course(m);
+ const m=room?.match??new Driven(seed,occupied,true,bots),track=course(m);
  world.crews.splice(0,world.crews.length,...actors);world.state.rolling=track;
  actors.forEach((actor,i)=>{
   actor.def=definitions[m.crews[i].rig];actor.human=m.seats.includes(i);
@@ -50,7 +52,16 @@ export async function launchDriven(tier:QualityPreset|"auto",mode:string,pick:st
  #drive .go{background:#ffb347;font-weight:800;color:#081824}#drive [hidden]{display:none}
  </style><canvas width="1440" height="900"></canvas><article hidden></article>`;
  const hud=root.querySelector("canvas")!,ctx=hud.getContext("2d")!,dialog=root.querySelector("article")!;
- const disposeTouch=!count||test?()=>{}:mountTouchControls("driven",()=>!dialog.hidden||showMap);
+ const currentAction=()=>rollingAction(m,occupied[0],R.driven.stockWindow);
+ const order=(code:string)=>m.order(occupied[0],rollingKeys[code]);
+ const pad=!count||test?undefined:mountTouchControls({
+  blocked:()=>!running||!dialog.hidden||m.finished,
+  action:currentAction,press:order,swipe:side=>order(side<0?"KeyA":"KeyD"),
+  map:()=>{showMap=!showMap},pause:()=>menu(),
+  soundOn:()=>radio.enabled,sound:()=>{radio.setEnabled(!radio.enabled);return radio.enabled}
+ });
+ const compact=!!pad?.touch||!!room&&isTouchViewport();
+ let lastPost="";
  const board=document.createElement("canvas");board.width=1440;board.height=900;const chart=mapView(board);
  let running=false,showMap=false,watch=occupied[0]??0,debt=0,prev=0,seen=0;
  const held=[0,0],yaw=Array(8).fill(NaN) as number[];
@@ -83,7 +94,7 @@ export async function launchDriven(tier:QualityPreset|"auto",mode:string,pick:st
   g.fillStyle="#091621";g.fillRect(0,660,1440,240);
   g.font="bold 24px Helvetica";g.fillStyle=mint;g.fillText(m.crews[seat].ko?"OUT  /  "+m.crews[seat].ko.toUpperCase()+"  ·  GAME RULE":"DISPATCH  /  LIVE MAP",36,704);
   g.font="bold 19px Menlo";g.fillStyle=paper;
-  g.fillText(room?"V  Follow next crew     TAB  Return to driving":"V  Follow next crew     TAB  Return to driving     ESC  Pause",36,754);
+  g.fillText(compact?"Tap the map again to return":room?"V  Follow next crew     TAB  Return to driving":"V  Follow next crew     TAB  Return to driving     ESC  Pause",36,754);
   const c=m.crews[observer()],p=c.offers[c.pick];
   g.fillText(crewName(c)+"   /   "+(c.done?"Receipt "+c.last.toFixed(2)+" s":p?.name??"Refuge")+"   /   "+c.score+" points",36,800);
   g.fillText("Mint stays inside · Wet roads set in 13 s · Game-rule route estimates assume empty lanes.",36,848);
@@ -154,7 +165,14 @@ export async function launchDriven(tier:QualityPreset|"auto",mode:string,pick:st
   });
   world.tick=m.frame;view.draw(world,eyes.map(i=>actors[i].id),false,false);
   const w=1440/eyes.length;
-  eyes.forEach((i,j)=>{if(m.crews[i].ko)fullMap(w*j,w,i);else hudPane(i,j,w)});
+  if(compact){
+   const i=eyes[0],c=m.crews[i],a=actors[i],dest=m.destination(c);
+   const hop=c.trip?.b??nextHop(c.at,dest),p=position(c,time);
+   pad?.status({place:"#"+(m.live.sort(rank).indexOf(c)+1),progress:"Wave "+(m.wave+1)+" · "+c.score+" pt",
+    speed:a.v*.0036,turn:hop===undefined?undefined:bearing({...p,h:a.pose.h},nodes[hop])});
+   const post=c.job?.kind??(c.out?"Outside the zone":c.detour?"Depot":c.renew?"Kiosk":c.done?"Banked":c.offers[c.pick]?.name??"Refuge");
+   if(post!==lastPost){pad?.toast(post,!!c.out||c.done);lastPost=post}
+  }else eyes.forEach((i,j)=>{if(m.crews[i].ko)fullMap(w*j,w,i);else hudPane(i,j,w)});
   if(count===2)box(718,0,4,900,"#081622",0);
   if(m.finished){
    box(425,152,590,77);text(459,202,m.winner<0?"DRAW":"WINNER    /    "+crewName(m.crews[m.winner]).toUpperCase(),34,mint,530,true);
@@ -165,19 +183,24 @@ export async function launchDriven(tier:QualityPreset|"auto",mode:string,pick:st
   const heading=end?m.winner<0?"Draw":crewName(m.crews[m.winner])+" wins":m.frame?"On hold":"Last Crew Rolling";
   dialog.innerHTML='<small>▰▰▰   THE WORKS   /   DRIVEN   /   '+seed+'</small><h2>'+heading+'</h2>'+
    (end?'<p>'+m.crews.slice().sort((a,b)=>Number(!!a.ko)-Number(!!b.ko)||rank(a,b)).map(c=>crewName(c)+"   ·   "+(c.ko?c.ko+" out":c.score+" pts")).join("<br>")+'</p>':
+   compact?touchHelp("Swipe to choose a post. Follow the arrow, scan and return inside the zone. A requests a depot, kiosk or refuge. The map shows the next close. Survive five closes and lead on points."):
    '<p>'+(count?occupied.map((i,j)=>"P"+(j+1)+" · "+R.roles[m.crews[i].rig]+"   /   "+(j?"Arrows to drive and choose · Enter to swap · / for refuge":"W/S to drive and brake · A/D to choose · E to swap · F for refuge")).join("<br>"):"Watch eight crews. V changes your camera.")+'</p><p>Follow the mint line. Choose your next post before the scan starts. After banking, choose another post to reposition. The five closes run continuously. Tab opens the live Dispatch map. Esc pauses and N toggles sound.</p><p>Use a depot early to board or swap. In the final, choose Boundary and add a kiosk stop at East for nine extra seconds if you have a receipt. Keep driving back after the scan.</p><p>Game rules · Tender and broom scan a second faster before the final and earn +1 in wave four. Trailers get +1 in wave four and hand carries +1 in the final. Survive the zone and lead on points.</p>')+
    '<div class="actions"><button class="go">'+(end?"Run again":m.frame?"Resume":"Start shift ↗")+'</button><button id="yard">Garage</button></div>';
   dialog.querySelector<HTMLButtonElement>(".go")!.onclick=()=>end?location.reload():resume();
+  if(compact&&!end&&m.frame){
+   const restart=document.createElement("button");restart.textContent="Restart";
+   restart.onclick=()=>location.reload();dialog.querySelector("#yard")!.before(restart);
+  }
   dialog.querySelector<HTMLButtonElement>("#yard")!.onclick=()=>location.search="?map=works&shift=driven";
  }
  function resume(){dialog.hidden=true;radio.wake();prev=performance.now();running=true}
  function frame(now:number){
   if(running){
    debt+=Math.max(0,Math.min(250,now-prev))*.06;
-   while(debt>=1&&!m.finished){m.tick(held);debt--}
+   while(debt>=1&&!m.finished){m.tick(pad?.touch?[pad.drive(held[0]),held[1]]:held);debt--}
    draw();
    const watched=actors[eyes[0]];
-   radio.update(watched.v,0,[],[]);
+   radio.update(watched.v,0,[],[],watched.def.type);
    for(const e of m.log.slice(seen))if(e.action==="knockout")radio.signal({kind:"alarm",label:e.detail,source:"Game rule"});
    seen=m.log.length;
    if(m.finished){
@@ -187,7 +210,7 @@ export async function launchDriven(tier:QualityPreset|"auto",mode:string,pick:st
   }
   prev=now;requestAnimationFrame(frame);
  }
- window.addEventListener("pagehide",()=>{disposeTouch();view.dispose();game.close()});
+ window.addEventListener("pagehide",()=>{pad?.dispose();view.dispose();game.close()});
  if(room){
   room.ready((seat,map,watching)=>{showMap=map;count=Number(!watching);watch=seat;eyes[0]=seat;draw()});
   return;
@@ -197,6 +220,7 @@ export async function launchDriven(tier:QualityPreset|"auto",mode:string,pick:st
   if(e.code==="Escape"){if(!m.finished&&!e.repeat)running?menu():resume();return}
   if(!running&&!test)return;
   e.preventDefault();if(e.repeat)return;
+  if(count&&isActionKey(e.code)&&!(count===2&&e.code==="Enter")){order(currentAction().code);return}
   if(e.code==="Tab"){showMap=!showMap;return}
   if(e.code==="KeyV"){follow();return}
   if(e.code==="KeyN"){radio.setEnabled(!radio.enabled);radio.wake();return}

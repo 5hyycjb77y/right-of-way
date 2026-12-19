@@ -22,20 +22,28 @@ export function assetUrl(key: string): string | undefined {
   return manifest()?.[key];
 }
 
-const byteCache = new Map<string, Promise<Uint8Array>>();
+const byteCache: Map<string, Promise<Uint8Array>> =
+  ((globalThis as { __rowByteCache?: Map<string, Promise<Uint8Array>> }).__rowByteCache ??= new Map());
 
-export function fetchAssetBytes(key: string): Promise<Uint8Array> {
+export function fetchAssetBytes(key: string, opts?: { priority?: "high" | "low" }): Promise<Uint8Array> {
   const existing = byteCache.get(key);
   if (existing) return existing;
   const url = assetUrl(key);
   if (!url) return Promise.reject(new Error(`Missing web asset: ${key}`));
-  const task = fetch(url).then(async response => {
+  const init: RequestInit & { priority?: string } = opts?.priority ? { priority: opts.priority } : {};
+  const task = fetch(url, init).then(async response => {
     if (!response.ok) throw new Error(`Failed to fetch ${key} (${response.status})`);
     return new Uint8Array(await response.arrayBuffer());
   });
   byteCache.set(key, task);
   task.catch(() => { byteCache.delete(key); });
   return task;
+}
+
+export function prefetchAssetBytes(key: string): void {
+  const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  if (conn?.saveData || !assetUrl(key) || byteCache.has(key)) return;
+  void fetchAssetBytes(key, { priority: "low" }).catch(() => {});
 }
 
 export function fetchAssetGroup(

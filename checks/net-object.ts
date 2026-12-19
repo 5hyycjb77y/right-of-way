@@ -20,15 +20,21 @@ export async function wakeRoom(mixed=false){
   const received:({type:string,frame:Frame,plan:Tape["plan"],reason:string}&CatchUp)[]=[];
   return {close(){},deserializeAttachment:()=>state,send:(s:string)=>received.push(JSON.parse(s)),received};
  });
- const ctx={storage:{sql},getWebSockets:()=>sockets,blockConcurrencyWhile:(fn:()=>Promise<void>)=>fn()};
+ let synced=false;
+ const ctx={storage:{sql,async sync(){synced=true}},getWebSockets:()=>sockets,blockConcurrencyWhile:(fn:()=>Promise<void>)=>fn()};
  const room=new MatchRoom(ctx as unknown as DurableObjectState);
  const wire=(i:number,value:unknown)=>room.webSocketMessage(sockets[i] as unknown as WebSocket,JSON.stringify(value));
  const realTimer=globalThis.setTimeout;
- let run:(()=>void)|undefined;
+ let run:(()=>void)|undefined,delay=0;
  try{
-  globalThis.setTimeout=((cb:()=>void)=>{run=cb;return 0}) as unknown as typeof setTimeout;
+  globalThis.setTimeout=((cb:()=>void,ms:number)=>{run=cb;delay=ms;return 0}) as unknown as typeof setTimeout;
   await wire(1,{type:"start"});assert.equal(run,undefined);
   await wire(0,{type:"start",format:"dash"});
+  assert(synced);
+  const fallback=run as unknown as ()=>void;
+  assert.equal(typeof fallback,"function");
+  assert.equal(delay,8000);
+  await wire(7,{type:"input",seq:0,keys:[-1,1,1]});
   const grids=sockets.map(({received})=>{
    const start=received.shift()!;assert.equal(start.type,"start");
    return new Grid(start.plan);
@@ -40,6 +46,17 @@ export async function wakeRoom(mixed=false){
     if(seq===6&&i===4)await wire(i,{type:"input",seq:7,keys:[9,9,9]});
     if(seq===4&&i===2)await wire(i,{type:"input",seq:3,keys:[1,1,1]});
     await wire(i,{type:"input",seq,keys:[1,1,1]});
+    if(seq===0&&i<7){
+     assert.equal(run,fallback);
+     // Exercise the bounded start with one driver still missing.
+     if(mixed&&i===6){fallback();assert.notEqual(run,fallback)}
+    }
+   }
+   if(seq===0){
+    assert.notEqual(run,fallback);
+    assert(delay>0&&delay<=1000);
+    const scheduled:(()=>void)|undefined=run;
+    fallback();assert.equal(run,scheduled);
    }
    const pulse=run as unknown as ()=>void;
    run=undefined;pulse();await new Promise<void>(resolve=>setImmediate(resolve));

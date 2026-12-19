@@ -1,3 +1,4 @@
+import type {BotPace} from "../bot-pace";
 import {roomVersion,type Resync,type Assistance,lead,reportTicks,type Frame,type Member,type Split,type Plan} from "./protocol";
 import {signature} from "./signature";
 import {catchUp,createGame,type CatchUp} from "./game";
@@ -107,6 +108,6 @@ export function connectRoom(code:string,input:()=>number,
  window.addEventListener("pagehide",()=>{leave();ws.close()});
  window.addEventListener("pageshow",rejoin);
  open();
- return {start:(format:"prix"|"sprint"|"dash"|"rolling")=>send({type:"start",format}),
+ return {start:(format:"prix"|"sprint"|"dash"|"rolling",bots:BotPace)=>send({type:"start",format,bots}),
   stats:()=>({hashes,latency,idles,rtt,seat,ended,tick:race?.tick??0})};
 }

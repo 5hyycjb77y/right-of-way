@@ -217,11 +217,9 @@ async function main() {
       await ctx.waitFor("Boolean(document.getElementById('net') && document.getElementById('lobby').hidden)");
       assert.equal(await ctx.evaluate("new URLSearchParams(location.search).get('room')"), 'TEST42', '/?room=<code> must be preserved');
 
-      // Smoke test Low preset + touch controls overlay in Grand Prix solo.
+      // Smoke test Low preset + touch controls overlay in Grand Prix solo (MENU-1: straight to grid, no pre-race wall).
       await ctx.call('Page.navigate', { url: `${srv.origin}/?map=works&shift=prix&mode=solo&tier=low&touch=1&pick=flatbed` });
-      await ctx.waitFor("Boolean(document.querySelector('#actions .go'))");
-      await ctx.evaluate("document.querySelector('#actions .go').click()");
-      await ctx.waitFor("Boolean(document.getElementById('touchPad') && !document.getElementById('touchPad').hidden)");
+      await ctx.waitFor("Boolean(document.getElementById('gp') && document.getElementById('stage')?.hidden && document.getElementById('touchPad') && !document.getElementById('touchPad').hidden)");
     });
 
     // Session 2: Grand Prix replay determinism from dist/web over local Node HTTP
@@ -246,9 +244,44 @@ async function main() {
       gpEvents = actualTape.events.length;
     });
 
+    // Session 3: Launch Crossdock 8 Capture the Beacon and every other mode x map in dist/web
+    // so no blank screen or circular-init failure can get past all.sh.
+    const matchReady = "Boolean(document.getElementById('lobby')?.hidden && !document.getElementById('hud')?.hidden && window.row?.ready && document.getElementById('scene')?.width > 0)";
+    const matrix = [
+      ['crossdock/capture-the-beacon', '/?mode=solo&map=crossdock&shift=capture-the-beacon&tier=low', matchReady],
+      ['crossdock/yard-tag', '/?mode=solo&map=crossdock&shift=yard-tag&tier=low', matchReady],
+      ['crossdock/infection', '/?mode=solo&map=crossdock&shift=infection&tier=low', matchReady],
+      ['crossdock/commissioning', '/?mode=solo&map=crossdock&shift=commissioning&tier=low', matchReady],
+      ['works/driven', '/?mode=solo&map=works&shift=driven&tier=low', "Boolean(document.getElementById('lobby')?.hidden && document.getElementById('drive') && document.getElementById('scene')?.width > 0)"],
+      ['works/royale', '/?mode=solo&map=works&shift=royale&tier=low', "Boolean(document.getElementById('lobby')?.hidden && document.getElementById('rolling')?.querySelector('canvas'))"],
+      ['works/free', '/?mode=solo&map=works&shift=free&tier=low&pick=ambulance&other=pumper', "Boolean(document.getElementById('lobby')?.hidden && document.getElementById('free') && document.getElementById('scene')?.width > 0)"],
+      ['works/toys', '/?mode=solo&map=works&shift=toys&tier=low', "Boolean(document.getElementById('lobby')?.hidden && document.querySelector('section#signals canvas') && document.getElementById('scene')?.width > 0)"],
+      ['works/capture-the-beacon', '/?mode=solo&map=works&shift=capture-the-beacon&tier=low', matchReady],
+      ['works/yard-tag', '/?mode=solo&map=works&shift=yard-tag&tier=low', matchReady],
+      ['works/infection', '/?mode=solo&map=works&shift=infection&tier=low', matchReady],
+      ['works/the-pour', '/?mode=solo&map=works&shift=the-pour&tier=low', matchReady],
+      ['works/certified-time-trial', '/?mode=solo&map=works&shift=certified-time-trial&tier=low', matchReady],
+      ['works/relay', '/?mode=watch&map=works&shift=relay&tier=low', matchReady],
+      ['works-xl', '/?map=works-xl', "Boolean(document.getElementById('lobby')?.hidden && document.getElementById('xl'))"],
+    ];
+    await withChrome(async ctx => {
+      for (const [label, path, readyExpr] of matrix) {
+        await ctx.call('Page.navigate', { url: 'about:blank' });
+        await ctx.pause(50);
+        await ctx.call('Page.navigate', { url: `${srv.origin}${path}` });
+        try {
+          await ctx.waitFor(readyExpr, 45000);
+        } catch (err) {
+          throw new Error(`${label} failed (${err.message})`);
+        }
+        const centerErr = await ctx.evaluate("document.getElementById('center')?.textContent || ''");
+        assert.ok(!/Error:/i.test(centerErr), `${label} surfaced error in #center: ${centerErr}`);
+      }
+    });
+
     console.log(
       `web gate ok (${product}): ${staticReport.fileCount} files (<25 MiB, max ${staticReport.maxFile} ${(staticReport.maxBytes / 1048576).toFixed(2)} MiB), ` +
-      `menu ${(menuBytes / 1024).toFixed(1)} KiB, room link opens the lobby, Low+touch ok, Grand Prix ${gpTicks} ticks & ${gpEvents} events matched`
+      `menu ${(menuBytes / 1024).toFixed(1)} KiB, room link opens the lobby, Low+touch ok, ${matrix.length + 1} mode x map launches ok, Grand Prix ${gpTicks} ticks & ${gpEvents} events matched`
     );
   } finally {
     await srv.close();

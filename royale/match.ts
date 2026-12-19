@@ -1,3 +1,4 @@
+import type {BotPace} from "../bot-pace";
 import {digest} from "../spine/history";
 import {R,final} from "./rules";
 import {nodes,starts,edge,links,other,adj,path,radius,tree,posts,kiosk,depots,refuge,options,center,inward,duration,eta,type Offer} from "./roads";
@@ -5,9 +6,11 @@ import {nodes,starts,edge,links,other,adj,path,radius,tree,posts,kiosk,depots,re
 type Trip={a:number,b:number,start:number,end:number,progress?:number};
 type Job={kind:"board"|"depot"|"renew"|"scan",end:number};
 export type RecordRow={t:number,i:number,wave:number,action:string,detail:string,points:number};
-function crew(i:number,seed:number){
+// Same rotating deal as Steady. Occupied seats always keep their original tier.
+const fastTiers=[1,1,1,1,2,2,2,2];
+function crew(i:number,seed:number,tiers=R.tiers){
  const role=(i+seed%8)%8;
- return {i,role,rig:role,skill:R.tiers[(i+Math.floor(seed/8))%8],at:starts[i],score:0,last:Infinity,
+ return {i,role,rig:role,skill:tiers[(i+Math.floor(seed/8))%8],at:starts[i],score:0,last:Infinity,
   trip:null as Trip|null,job:null as Job|null,arrive:0,box:0,out:0,total:0,ko:"",gone:-1,
   offers:[] as Offer[],pick:0,visited:[] as number[],release:0,credit:false,done:false,
   target:-1,depot:-1,detour:false,checked:false,renew:false,voucher:false,spent:false,extra:0,expires:0,
@@ -33,8 +36,9 @@ export class Match{
  t=-1;wave=-1;active=-1;finished=false;winner=-1;
  stock=R.stock.slice();crews:Crew[];log:RecordRow[]=[];
  bids:{i:number,lag:number}[]=[];claims:{i:number,id:number,time:number,entry:number}[]=[];
- constructor(public seed:number,public seats:number[]=[],public renewalWorks=true,defer=false){
-  this.crews=starts.map((_,i)=>crew(i,seed));if(!defer)this.step();
+ constructor(public seed:number,public seats:number[]=[],public renewalWorks=true,defer=false,bots?:BotPace){
+  this.crews=starts.map((_,i)=>crew(i,seed,bots==="fast"&&!seats.includes(i)?fastTiers:R.tiers));
+  if(!defer)this.step();
  }
  hash(){return digest(this)}
  get live(){return this.crews.filter(c=>!c.ko)}

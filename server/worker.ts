@@ -1,5 +1,6 @@
 import {rollingLimit} from "../net/rolling";
-import {roomVersion,rollingVersion,version,interval,rules,assistance,type Assistance,type Transfer,type Member,type Tape} from "../net/protocol";
+import {isBotPace} from "../bot-pace";
+import {roomVersion,roomPlan,interval,assistance,type Assistance,type Transfer,type Member,type Tape} from "../net/protocol";
 import {engineOf} from "../net/signature";
 import {Lockstep} from "./lockstep";
 import {roomHub} from "./hub";
@@ -38,6 +39,8 @@ export class MatchRoom{
  private snapshot?:ReturnType<Lockstep["race"]["snapshot"]>;
  private snapshotSeq=0;
  private timer?:ReturnType<typeof setTimeout>;
+ private opening?:Set<number>;
+ private earliest=0;
  private serial=0;
  private log:Member[]=[];
  private sql:SqlStorage;
@@ -88,7 +91,7 @@ export class MatchRoom{
    const {frame,hashes}=JSON.parse(row.data);
    tape.frames.push(frame);tape.hashes.push(...hashes);
   }
-  if(meta.plan.version===version||meta.plan.version===rollingVersion){
+  if(meta.plan.version!=="row-gp/1"){
    const changes:Transfer[]=[];
    for(const row of this.sql.exec<{data:string}>("SELECT data FROM transfers ORDER BY n"))changes.push(JSON.parse(row.data));
    tape.transfers=changes;
@@ -148,6 +151,7 @@ export class MatchRoom{
   if(msg?.type==="ping"){send(ws,{type:"pong"});return}
   if(!this.match){
    if(msg?.type!=="start"||this.drivers()[0]!==p.member)return;
+   if(msg.bots!==undefined&&!isBotPace(msg.bots))return;
    if(msg.format!==undefined&&!["prix","dash","sprint","rolling"].includes(msg.format))return;
    await this.ctx.blockConcurrencyWhile(async()=>{
     const drivers=this.drivers();
@@ -155,22 +159,32 @@ export class MatchRoom{
     this.log=[...this.peers.values()].map(p=>p.member);
     const limit=msg.format==="dash"?720:msg.format==="sprint"?1800:36000;
     const seats=drivers.map(m=>m.seat);
-    const plan=msg.format==="rolling"?
-     {version:rollingVersion,seed:389,seats,limit:rollingLimit} as const:
-     {version,rules,seed:5308,seats,limit} as const;
+    const rolling=msg.format==="rolling";
+    const plan=roomPlan(rolling,{seed:rolling?389:5308,seats,limit:rolling?rollingLimit:limit},msg.bots);
     this.match=new Lockstep(plan,drivers,this.log);
     this.saveRoster();
     this.snapshot=this.match.race.snapshot();
+    // A cold course build can take longer than the whole silence window.
+    // Cross a real I/O boundary before reading the Workers clock. Finish the
+    // roster write before sending start, so its output gate cannot hold it.
+    await this.ctx.storage.sync();
+    this.opening=new Set(drivers.map(m=>m.id));
+    this.earliest=Date.now()+1000;
     for(const [client,peer] of this.peers){
      this.attach(client,peer);send(client,{type:"start",plan,self:peer.member,token:this.match.seats.issue(peer.member),seq:0,frames:[]});
     }
-    this.schedule(Date.now()+1000);
+    // Input 0 is the existing clients' acknowledgement. Bound the wait so
+    // a connected but unresponsive driver cannot hold the room forever.
+    this.timer=setTimeout(()=>this.begin(),8000);
    });
    return;
   }
   const game=this.match;
   if(p.member.seat<0||game.seats.watching(p.member))return;
-  if(msg?.type==="input"){game.input(p.member,msg.seq,msg.keys);return}
+  if(msg?.type==="input"){
+   if(game.input(p.member,msg.seq,msg.keys)&&msg.seq===0)this.ready(p.member.id);
+   return;
+  }
   if(msg?.type==="away"){this.detach(ws);game.away(p.member,"hidden")}
   else if(msg?.type==="hash")game.report(p.member,msg.end,msg.hashes);
   else if(msg?.type==="confirm")game.confirm(p.member,msg.tick,msg.hash);
@@ -197,9 +211,19 @@ export class MatchRoom{
    this.sql.exec("INSERT INTO transfers VALUES(?,?)",this.saved,JSON.stringify(c));
    if(c.rule==="takeover")for(const [ws,{member}] of this.peers)if(member.id===c.id){
     if(c.reason==="repair")send(ws,{type:"watch"});
-    else this.detach(ws);
+    else this.detach(ws,c.reason==="silent"?"Driver silent":"Left room");
    }
+   if(c.rule==="takeover")this.ready(c.id);
   }
+ }
+ private ready(id:number){
+  if(this.opening?.delete(id)&&!this.opening.size)this.begin();
+ }
+ private begin(){
+  if(!this.opening||this.finish)return;
+  this.opening=undefined;
+  clearTimeout(this.timer);
+  this.schedule(Math.max(this.earliest,Date.now()+interval));
  }
  private schedule(due:number){
   this.timer=setTimeout(()=>this.pulse(due).catch(()=>this.seal("room error")),Math.max(1,due-Date.now()));
@@ -228,9 +252,9 @@ export class MatchRoom{
   this.finish={assisted:game.tape.assisted,awayTicks:game.tape.awayTicks,reason:game.tape.reason,split:game.tape.split,unreported:game.tape.unreported};
   this.write(-2,this.finish);this.broadcast({type:"end",...this.finish});
  }
- private detach(ws:WebSocket){
+ private detach(ws:WebSocket,reason="Left room"){
   this.returning.delete(ws);
-  ws.close(1000,"Left room");
+  ws.close(1000,reason);
   this.off.get(ws)?.();this.off.delete(ws);this.peers.delete(ws);
  }
  webSocketClose(ws:WebSocket){

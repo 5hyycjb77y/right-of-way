@@ -1,21 +1,23 @@
+import type {BotPace} from "../bot-pace";
+import {rules} from "../items/rules";
 import {itemHud} from "../items/visual";
 import {itemSound} from "../items/calls";
 import {bindings,accessHTML} from "../items/access";
 import {alternatives,best,type Change} from "./decision";
-import {film} from "./film";
 import {caption} from "./score";
 import {panel as panelRead,tools,routeNames,toggle,duration,verdict} from "./pit";
 import {Race,Key,points,elapsed,leg,type Config} from "./race";
 import {survey,point,rigs} from "./course";
 import {orders,keys} from "./orders";
-import {loadMatchKit} from "../crew-assets";
-import {newMatch} from "../spine/match";
 import {createView} from "../view";
 import {digest} from "../spine/history";
+import type {Match} from "../spine/contract";
+import {worksSite} from "../works-site";
 import {cup,cupLabel,cupStorage} from "./cup";
 import type {YardRadio} from "../sound";
 import type {QualityPreset} from "../render/quality";
-import {mountTouchControls} from "../web/touch";
+import {mountTouchControls,touchHelp} from "../web/touch";
+import {bearing,isActionKey,raceAction,raceKeys,RaceAssist} from "../web/actions";
 export {cupLabel};
 
 const shortRig:Record<string,string>={telehandler:"TELE",forklift:"FORK",spreader:"SPREAD",bulldozer:"DOZER",excavator:"DIG",flatbed:"FLATBED",wheelchair:"CHAIR",reachstacker:"REACH",firetruck:"PUMPER",ambulance:"MEDIC"};
@@ -25,7 +27,7 @@ const clock=(ticks:number)=>Math.floor(ticks/3600)+":"+((ticks%3600)/60).toFixed
 const $=(id:string)=>document.getElementById(id)!;
 const palette=["#ffb252","#81f2db","#fbd0d8","#eff46e","#8cbeff","#dde8ef","#cc9fff","#79dff7"];
 const bellTitles=["Batch → Forge","Crossdock 8","Ring → Dig"];
-const keymap:Record<string,number>={KeyP:Key.Box,Digit1:Key.One,Digit2:Key.Two,Digit3:Key.Three,Enter:Key.Leave,KeyW:Key.Gas,ArrowUp:Key.Gas,KeyS:Key.Brake,ArrowDown:Key.Brake,KeyA:Key.Inside,KeyD:Key.Wide,Space:Key.Order,KeyE:Key.Cab,KeyH:Key.H,KeyX:Key.X,KeyO:Key.O,KeyF:Key.Miss};
+const keymap:Record<string,number>={...raceKeys,ArrowUp:Key.Gas,ArrowDown:Key.Brake};
 const paper="#0b1722",mint="#77f1d3",gold="#ffb247",white="#fff9eb";
 function findLast<T>(arr:readonly T[],pred:(x:T)=>boolean,maxBack=arr.length):T|undefined{
  const lo=Math.max(0,arr.length-maxBack);
@@ -33,7 +35,7 @@ function findLast<T>(arr:readonly T[],pred:(x:T)=>boolean,maxBack=arr.length):T|
  return undefined;
 }
 const planCache=new WeakMap<HTMLCanvasElement,{key:string;bg:HTMLCanvasElement}>();
-function plan(ctx:CanvasRenderingContext2D,race:Race,follow:number,all:boolean){
+export function plan(ctx:CanvasRenderingContext2D,race:Race,follow:number,all:boolean){
  const {gates}=race.fit;
  const {width:w,height:h}=ctx.canvas;
  const activeGate=race.runners[follow].gate;
@@ -68,19 +70,44 @@ function plan(ctx:CanvasRenderingContext2D,race:Race,follow:number,all:boolean){
  }
  ctx.restore();
 }
-export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:string,test:boolean,radio:YardRadio){
+export interface PrixLaunchOptions{
+ readonly skipBriefing?:boolean;
+ readonly items?:boolean;
+ readonly bell?:boolean;
+ readonly cup?:boolean;
+ readonly chief?:boolean;
+ readonly bots?:BotPace;
+ readonly onGarage?:()=>void;
+ readonly onNext?:(next:{bell?:boolean;cup?:boolean;chief?:boolean;items?:boolean;pick?:string;bots?:BotPace})=>void;
+}
+export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:string,test:boolean,radio:YardRadio,options?:PrixLaunchOptions){
  const controls=bindings(),params=new URLSearchParams(location.search);
+ const botsPreference:BotPace=options?.bots??(params.get("bots")==="steady"?"steady":"fast");
  const saved=cup(),round=watch||saved.round===3?1:saved.round+1;
- let fit=survey(round===2);
+ const cupMode=!test&&!watch&&(options?.cup??params.get("cup")==="1");
+ const bellMode=test?round===2:(cupMode?round===2:(options?.bell??params.get("bell")==="1"));
+ let fit=survey(bellMode);
  const grid=watch?0:saved.grid??0;
  const demo=test&&new URLSearchParams(location.search).has("pitclip");
  if(demo){watch=false;pick="telehandler"}
- const initial={seed:watch?5323:5307+round,human:!watch,pick,round,grid,bell:fit.bell,chief:false};
+ const chiefMode=!test&&!watch&&(options?.chief??params.get("chief")==="1");
+ const itemsMode=test?false:(cupMode?false:(options?.items??params.get("items")!=="0"));
+ const initial={seed:watch?5323:5307+round,human:!watch,pick,round,grid,bell:fit.bell,chief:chiefMode,bots:test?options?.bots:botsPreference};
  const itemTest=test&&params.has("items");
  if(itemTest){initial.seed=Number(params.get("seed"))||640;fit=survey(params.get("bell")==="1");initial.bell=fit.bell}
- let race=new Race(itemTest?{...initial,items:true}:initial,fit);
- const kit=loadMatchKit(),game=await newMatch(5308,undefined,undefined,undefined,{map:"works",mode:"yard-tag"});await kit;
- const m=game.m;let view:ReturnType<typeof createView>;
+ let race=new Race(itemTest?{...initial,items:true}:test?initial:{...initial,items:itemsMode,cup:cupMode},fit);
+ // Reuse worksSite().model directly instead of running newMatch() + buildWorks() a second time.
+ const prixModel=worksSite().model;
+ const m={
+  model:prixModel,
+  crews:[] as Match["crews"],
+  mech:new Map(),
+  tick:0,
+  scores:[0,0] as [number,number],
+  modeState:{mode:"yard-tag",state:{}},
+  state:{options:{map:"works",mode:"yard-tag"},foam:[],shots:[],pings:[],beacon:{x:0,y:0,z:0},prix:race,fleet:race.pit},
+ } as unknown as Match;
+ let view:ReturnType<typeof createView>;
  function scene(current=race){
   view?.dispose();
   m.crews.splice(0,m.crews.length,...current.runners.map(r=>r.c));m.state.prix=current;m.state.fleet=current.pit;
@@ -103,16 +130,41 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
  #gp .actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:16px}#gp button{font-size:13px;padding:12px 16px}
  #gp .go{background:#ffb247;color:#08141e;font-weight:850}#gp .strip{position:absolute;right:22px;top:22px;display:flex;gap:6px}
  #gp .strip button{padding:9px 13px;font-weight:700;background:#0a1726ee}
+ #gp.thumb .strip{display:none}
+ #gp.thumb .sheet:has(.touchHelp){padding:12px}
+ #gp.thumb .board:has(.touchHelp){width:min(510px,calc(100vw - 24px));padding:18px}
+ #gp.thumb .board:has(.touchHelp) h2{font-size:36px}
+ #gp.thumb .board:has(.touchHelp) button{min-height:44px}
  @media(max-width:740px){#gp .cols{grid-template-columns:1fr}#gp .mapbox{display:none}#gp .board{padding:18px}}
  `;document.head.append(style);
  root.innerHTML='<canvas width="1280" height="800" style="height:100%" id="dash"></canvas><div class="strip"><button id="audio">Sound</button><button id="hold">Ⅱ Esc</button></div><div class="sheet" id="stage"></div>';
  const ctx=($("dash") as HTMLCanvasElement).getContext("2d")!;
  const stage=$("stage");stage.hidden=true;
- const disposeTouch=watch||test?()=>{}:mountTouchControls("prix",()=>!stage.hidden);
  let active=test,follow=watch?3:0,recorded=false,mark=0,pressed=0,tap=0,review:any=null,prev=0,debt=0,seen=0,autocut=watch;
  const inputs:number[]=[],trace:string[]=[];
  let busy=false,clip:Blob|undefined,decision:Change|undefined,finishTask:Promise<void>|undefined;
  const score=radio.score;
+ const mobilePlan=document.createElement("canvas");
+ mobilePlan.width=446;mobilePlan.height=365;mobilePlan.hidden=true;
+ mobilePlan.style.cssText="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(88vw,78vh,480px);background:#091925ee;border:1px solid #8cf7e0;border-radius:12px";
+ root.append(mobilePlan);
+ let assist=new RaceAssist(),gate=-1;
+ const currentAction=():ReturnType<typeof raceAction>=>raceAction(race,follow,false,!!(pressed&Key.Brake)||!!pad?.brake);
+ function act(code:string){
+  if(code==="KeyF"){assist.drill=race.runners[follow].gate;pad?.toast("Miss drill armed");return}
+  tap|=code==="KeyQ"?rules.keys.laser:keymap[code];
+ }
+ const pad=test||watch?undefined:mountTouchControls({
+  blocked:()=>!active||!!review||race.done,action:currentAction,press:act,
+  swipe:side=>{assist.swipe(side);pad?.toast(side<0?"Next fork · Inside":"Next fork · Bypass")},
+  map:()=>{mobilePlan.hidden=!mobilePlan.hidden},pause,
+  soundOn:()=>radio.enabled,sound:()=>{radio.setEnabled(!radio.enabled);return radio.enabled}
+ });
+ const compact=!!pad?.touch;
+ if(compact)root.classList.add("thumb");
+ function driverInput(){
+  return assist.sample(race,follow,pad?.drive(pressed)??pressed,tap,compact);
+ }
  const downloadBlob=(blob:Blob,name:string)=>{
   const a=document.createElement("a"),url=URL.createObjectURL(blob);
   a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),15000);
@@ -148,6 +200,8 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
     return $("scene") as HTMLCanvasElement;
    };
    document.querySelector<HTMLElement>("#gp .strip")!.hidden=true;
+   mobilePlan.hidden=true;
+   const {film}=await import("./film");
    const reel=await film(race,inputs,decision,names,render,ctx.canvas,radio,watch||decision.winner===0,itemTest?Number(params.get("part")):0);
    clip=reel?.blob;clipSound=!!reel?.sound;
   }
@@ -161,17 +215,78 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
   const a=document.createElement("a"),url=URL.createObjectURL(new Blob([save()],{type:"application/json"}));
   a.href=url;a.download="Works-Cup.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
  }
- function garage(){location.search="?map=works&shift=prix&pick="+encodeURIComponent(pick)+"&tier="+tier}
+ let disposed=false,rafId=0;
+ function cleanup(){
+  if(disposed)return;disposed=true;
+  active=false;if(rafId)cancelAnimationFrame(rafId);
+  window.removeEventListener("keydown",onKeyDown,true);
+  window.removeEventListener("keyup",onKeyUp,true);
+  window.removeEventListener("blur",onBlur);
+  window.removeEventListener("pagehide",cleanup);
+  pad?.dispose();score?.stop();radio.quiet();view.dispose();
+  root.remove();style.remove();
+ }
+ function garage(){
+  if(options?.onGarage){cleanup();options.onGarage();return}
+  location.search="?map=works&shift=prix&pick="+encodeURIComponent(pick)+"&tier="+tier;
+ }
+ function launchNext(next:{bell?:boolean;cup?:boolean;chief?:boolean;items?:boolean}){
+  if(options?.onNext){cleanup();options.onNext({...next,pick,bots:botsPreference});return}
+  const q=new URLSearchParams({map:"works",shift:"prix",mode:watch?"watch":"solo",tier,pick,bots:botsPreference});
+  if(next.bell)q.set("bell","1");
+  if(next.cup)q.set("cup","1");
+  if(next.chief)q.set("chief","1");
+  if(next.items===false)q.set("items","0");
+  location.search="?"+q.toString();
+ }
  function panel(title:string,heading:string,content:string,buttons:[string,()=>void][]){
   active=false;radio.quiet();pressed=tap=0;stage.hidden=false;
   stage.innerHTML='<div class="board"><div class="k">▰▰▰ &nbsp; '+heading+'</div><h2>'+title+'</h2>'+content+'<div class="actions" id="actions"></div></div>';
   controls.panel(stage);
   buttons.forEach(([text,fn],i)=>{const b=document.createElement("button");b.textContent=text;b.onclick=fn;if(!i)b.className="go";$("actions").append(b)});
  }
- function start(){if(!race.tick)score?.play("cue.countdown");stage.hidden=true;active=true;debt=0;prev=performance.now();radio.wake()}
+ let postStartScheduled=false;
+ function schedulePostStart(){
+  if(postStartScheduled||test)return;
+  postStartScheduled=true;
+  // Wait until after the initial grid frames paint before starting post-start upgrades
+  // (LOD0 rig swap and crew avatars) so nothing steals bandwidth from frame 1.
+  setTimeout(()=>{
+   if(disposed)return;
+   void import("../web/yard-assets").then(({upgradeYardRigsLod0,GP_YARD_KINDS})=>upgradeYardRigsLod0(GP_YARD_KINDS));
+  },520);
+  setTimeout(()=>{
+   if(disposed)return;
+   void import("../crew-assets").then(({loadMatchKit})=>loadMatchKit()).then(kit=>{
+    if(!disposed)view.attachCrewKit?.(kit);
+   }).catch(()=>{});
+  },950);
+ }
+ function start(){
+  const fresh=!race.tick;
+  radio.wake();
+  if(!fresh)score.resume();
+  root.classList.toggle("thumb",compact&&!review);
+  stage.scrollTop=0;
+  stage.hidden=true;active=true;debt=0;prev=performance.now();
+  if(fresh&&!test){
+   // Music after the first painted frames (MENU-1); a Restart replays the countdown at once.
+   const first=!postStartScheduled;
+   schedulePostStart();
+   setTimeout(()=>{if(!disposed&&active)score.play("cue.countdown")},first?300:0);
+  }
+  if(compact&&fresh&&!review)pad?.toast(race.runners[0].pit?"Tap A to board":"Auto drive · Hold left to brake");
+ }
  function pause(){
   if(!active||race.done)return;
-  score?.stop();panel("On hold","The Works  /  "+clock(race.tick),guide,[["Resume",start],["Save replay",download],["Garage",garage]]);
+  score.pause();mobilePlan.hidden=true;
+  if(compact&&!review){
+   const help=touchHelp("Follow the arrow through each gate. Swipe left for the inside or right for the bypass. Tap the map to check your route. Use an order, signal a crossing or swap at the Forge with A. To practise a miss, brake and tap DRILL. Auto drive backs up to reset the gate.");
+   panel("On hold","The Works  /  "+clock(race.tick),help,[["Resume",start],["Restart",()=>{
+    score.stop();race=new Race(race.config,fit);inputs.length=seen=0;gate=-1;assist=new RaceAssist();scene();start();
+   }],["Garage",garage]]);return;
+  }
+  panel("On hold","The Works  /  "+clock(race.tick),guide,[["Resume",start],["Save replay",download],["Garage",garage]]);
  }
  function result(){
   if(recorded)return;recorded=true;
@@ -185,7 +300,15 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
    if(round===3)msg+=" · Champion "+names[totals.indexOf(Math.max(...totals))];
   }
   const rows=ranked.map((r,n)=>'<tr style="color:'+palette[r.i]+'"><td>'+String(n+1).padStart(2,"0")+'　'+names[r.i]+'</td><td>'+r.c.def.name+'</td><td>+'+r.penalty/60+' s</td><td>'+clock(elapsed(r))+'</td><td>'+points[n]+'</td><td>'+(watch||review||!race.config.cup?"—":totals[r.i])+'</td></tr>').join("");
-  panel(names[ranked[0].i]+" wins",msg,'<table><tr><th>Place / Crew</th><th>Machine</th><th>Penalty</th><th>Time</th><th>Points</th><th>Cup</th></tr>'+rows+'</table><p>Game rules · Adjusted time includes three seconds per named certified contact. Points follow adjusted time.</p>',[...(clip?[["Share · WebM + JSON"+(clipSound?" · sound":" · silent"),share] as [string,()=>void],["WebM only"+(clipSound?"":" · silent"),()=>downloadBlob(clip!,"Finish.webm")] as [string,()=>void]]:[]),["Save JSON",download],["Garage",garage],["Race again",()=>location.reload()]]);
+  const nextCup=cup(),nextRound=nextCup.round===3?1:nextCup.round+1;
+  const nextButtons:[string,()=>void][]=[
+   ...(clip?[["Share · WebM + JSON"+(clipSound?" · sound":" · silent"),share] as [string,()=>void],["WebM only"+(clipSound?"":" · silent"),()=>downloadBlob(clip!,"Finish.webm")] as [string,()=>void]]:[]),
+   ["Next: Race again",()=>launchNext({bell:fit.bell,items:!race.config.cup,cup:false})],
+   ...(!watch?[["Yard Cup · "+nextRound+"/3",()=>launchNext({cup:true,items:false})] as [string,()=>void],["Switch to "+(fit.bell?"Works circuit":"First Bell"),()=>launchNext({bell:!fit.bell,items:true,cup:false})] as [string,()=>void],["Driver + chief",()=>launchNext({chief:true,bell:fit.bell,items:true,cup:false})] as [string,()=>void],["Works XL",()=>{cleanup();location.search="?map=works-xl"}] as [string,()=>void]]:[]),
+   ["Save JSON",download],
+   ["Garage",garage],
+  ];
+  panel(names[ranked[0].i]+" wins",msg,'<table><tr><th>Place / Crew</th><th>Machine</th><th>Penalty</th><th>Time</th><th>Points</th><th>Cup</th></tr>'+rows+'</table><p>Game rules · Adjusted time includes three seconds per named certified contact. Points follow adjusted time.</p>',nextButtons);
  }
  const guide='<p style="color:#89f6d7" data-item-guide>'+controls.guide()+'</p><p>Drive over battery or canister pads to reload. P5–8 at the last gate refill. A red dot gives half a second of warning. Brush crews clear foam. Foot and chair crews carry the laser only.</p>'+accessHTML+'<p><b>W</b> drives the line. <b>S</b> brakes or backs up after a miss. Hold <b>A</b> for inside or <b>D</b> for bypass. Auto takes a clear line. <b>F</b> drills a missed gate.</p><p><b>Space</b> uses your order. Pick up cards at the start and gates 2, 5 and 7. Rank and gap favour crews behind. Stop or reverse and you get a Ping. <b>H / X / O</b> signal bridge, train or bay.</p><p><b>E</b> boards at the start. Press <b>E</b> during the Forge stop to exit, then again to board the swap. Named contact adds 3 s. An unproven line holds without penalty.</p>';
  async function load(){
@@ -235,6 +358,22 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
   if(driver.service){const q=race.pose(driver),x=q.x/1000,y=q.y/1000,dir=q.h===180?-1:1;view.focus([x+9*dir,y-11*dir,6],[x+1*dir,y,2])}
   else if(autocut&&race.held(0)&&t>=race.signals[0].due-55&&t<race.signals[0].due+145)view.focus([23,-24,19],[-6,10,5]);else view.focus();
   view.draw(m,[driver.c.id],false,false);ctx.clearRect(0,0,1280,800);
+  if(compact&&!review&&!busy){
+   const next=gates[driver.gate],route=next?.routes[driver.route>=0?driver.route:driver.gate?0:driver.startLane];
+   const pose=race.pose(driver);
+   pad!.status({place:"P"+(rank+1),progress:driver.finish?"FLAG":"Gate "+(driver.gate+1)+"/"+gates.length,
+    speed:driver.speed*.0036,turn:route?bearing(pose,route.end):undefined});
+   if(!mobilePlan.hidden)plan(mobilePlan.getContext("2d")!,race,follow,watch||driver.reveal>t);
+   if(gate!==driver.gate){
+    if(gate!==-1)pad!.toast(driver.finish?"Flag · "+clock(elapsed(driver)):next.name,true);
+    gate=driver.gate;
+   }
+   const event=findLast(race.events,e=>e.i===follow&&["contact","hold","cab","warning","miss","return","outside","shortcut","ping","swap","service","empty","tag","reload"].includes(e.kind),race.events.length-seen);
+   if(event){
+    const msg=event.kind==="swap"?"Forge · A to swap":event.kind==="miss"?"Gate missed · Reversing":event.text;
+    pad!.toast(msg,["contact","miss","swap","service"].includes(event.kind));
+   }
+  }else{
   tile(22,22,278,82);text(39,47,"▰▰▰  THE WORKS  /  GRAND PRIX",13,mint);
   text(38,84,"0"+leg(driver.gate,bell)+"   "+titles[leg(driver.gate,bell)-1],24,white,"left",true);
   tile(460,22,360,76);text(480,48,"GATE  "+Math.min(11,driver.gate+1)+" / 11",14,gold);
@@ -301,6 +440,7 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
   }
   if(t<75){tile(507,303,266,103);text(640,377,"GO!",76,gold,"center",true)}
   if(race.items&&!driver.service)itemHud(ctx,race,follow,controls.labels,names);
+  }
   const recent=race.events.slice(seen);seen=race.events.length;
   if(recent.some(e=>e.kind==="adjust"&&e.i===follow))radio.wrench();
   for(const e of recent){
@@ -315,41 +455,52 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
     if(call){score?.fire(call.event,call.basis);if(call.event==="travel.blocked"||call.event==="travel.not-proven")score?.safety()}
    }
   }
+  if(!compact||review){
   const verdictEvent=findLast(race.events,e=>e.i===follow&&t-e.tick<120&&["flip","contact","hold","gate","shortcut","outside"].includes(e.kind));
   const line=verdictEvent&&caption(verdictEvent);
   if(line){tile(355,582,565,49);text(637,613,(line.basis==="certified"?"CERTIFIED":"HOLD")+"   /   "+line.text,15,mint,"center")}
   const signal=findLast(race.events,e=>e.kind==="warning"&&t-e.tick<140);
   if(signal){tile(363,524,535,40);text(630,550,"SIGNAL   /   "+signal.text,15,gold,"center")}
-  radio.update(driver.speed,0,[],[]);
+  }
+  radio.update(driver.speed,0,[],[],driver.c.def.type);
   if(race.done&&!test)finish();
  }
  function step(key:number){
   inputs.push(key);race.step(key);race.sync();
  }
  function frame(now:number){
+  if(disposed)return;
   if(active){
    debt=Math.min(10,debt+Math.max(0,now-prev)*.06);
    while(debt>=1&&!race.done){
     if(review&&race.tick>=review.inputs.length){panel(race.fingerprint()===review.final?"Replay matched":"Replay differs","Recorded section","",[["Garage",garage]]);break}
-    step(review?review.inputs[race.tick]:pressed|tap);tap=0;debt--;
+    step(review?review.inputs[race.tick]:driverInput());tap=0;debt--;
    }
    draw();
   }
-  prev=now;requestAnimationFrame(frame);
+  prev=now;rafId=requestAnimationFrame(frame);
  }
  $("hold").onclick=pause;$("audio").onclick=()=>{radio.setEnabled(!radio.enabled);$("audio").textContent=radio.enabled?"Sound on":"Muted"};
- window.addEventListener("keydown",e=>{
+ const onKeyDown=(e:KeyboardEvent)=>{
   e.stopImmediatePropagation();
   if(busy||e.repeat||e.metaKey||e.ctrlKey)return;
   if(!active){if(e.code==="Escape"&&race.tick&&!race.done)start();return}
   e.preventDefault();if(e.code==="Escape"){pause();return}
   if(e.code==="KeyV"&&watch){autocut=false;follow=(follow+1)%8}
+  if(!watch&&!review&&isActionKey(e.code)){act(currentAction().code);return}
   const k=keymap[e.code]??(race.items?controls.lookup(e.code):0);if(k<=8)pressed|=k;else if(k)tap|=k;
- },true);
- window.addEventListener("keyup",e=>{e.stopImmediatePropagation();pressed&=~(keymap[e.code]??0)},true);
- window.addEventListener("blur",()=>{if(!test&&active)pause()},true);
- window.addEventListener("pagehide",()=>{disposeTouch();score?.stop();view.dispose();game.close()});
- if(!test){draw();briefing();requestAnimationFrame(frame);return}
+ };
+ const onKeyUp=(e:KeyboardEvent)=>{e.stopImmediatePropagation();pressed&=~(keymap[e.code]??0)};
+ const onBlur=()=>{if(!test&&active)pause()};
+ window.addEventListener("keydown",onKeyDown,true);
+ window.addEventListener("keyup",onKeyUp,true);
+ window.addEventListener("blur",onBlur);
+ window.addEventListener("pagehide",cleanup);
+ const skipWall=options?.skipBriefing??(!params.has("wall"));
+ if(!test){
+  if(skipWall){start();draw();rafId=requestAnimationFrame(frame);return}
+  draw();briefing();rafId=requestAnimationFrame(frame);return;
+ }
  const control=(t:number)=>demo?Key.Gas|(t===0?Key.Box:t===760?Key.One:t===1110?Key.Leave:0):0;
  const reel=new Race(race.config,fit);while(!reel.done&&reel.tick<36000)reel.step(control(reel.tick));
  (window as any).row={ready:true,stats:()=>({tick:race.tick}),trace,tape:save,finish:()=>{finish();return finishTask},sound:(on:boolean)=>{radio.setEnabled(on);score?.play("cue.boot")},status:()=>({decision,bytes:clip?.size,played:score?.played,failed:score?.failed}),

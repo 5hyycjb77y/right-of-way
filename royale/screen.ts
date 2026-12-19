@@ -1,10 +1,12 @@
+import type {BotPace} from "../bot-pace";
 import {Match,runTrace,rank} from "./match";
 import {mapView,colors,crewName,keys,clock} from "./map";
 import {R,final} from "./rules";
 import {nodes,refuge,eta,posts,inward,depots} from "./roads";
 import type {YardRadio} from "../sound";
+import {mountTouchControls} from "../web/touch";
 
-export function launchRoyale(watch:boolean,test:boolean,radio:YardRadio){
+export function launchRoyale(watch:boolean,test:boolean,radio:YardRadio,bots?:BotPace){
  const query=new URLSearchParams(location.search);
  const seed=Number(query.get("seed"))||384+Math.floor(Math.random()*64);
  const root=document.createElement("section");root.id="rolling";
@@ -23,7 +25,7 @@ export function launchRoyale(watch:boolean,test:boolean,radio:YardRadio){
  #rolling [hidden]{display:none}
  </style><canvas width="1440" height="900" tabindex="0" aria-label="Dispatch map. V changes crew, space pauses, arrow up changes speed."></canvas><article></article>`;
  const canvas=root.querySelector("canvas")!,panel=root.querySelector("article")!,g=canvas.getContext("2d")!,map=mapView(canvas);
- let m=new Match(seed),focus=0,paused=true,rate=1,debt=0,prev=0,count=watch?0:1;
+ let m=new Match(seed,[],true,false,bots),focus=0,paused=true,rate=1,debt=0,prev=0,count=watch?0:1;
  let roster=[0,1,2,3],seen=0,buttons:{x:number,y:number,w:number,h:number,fn:()=>void}[]=[];
  const ink="#091621",mint="#6aebc0",paper="#f6f3e8",gold="#ffb44f",muted="#a4bbc5";
  function text(x:number,y:number,s:string,size:number,color=paper,w=1370){
@@ -48,6 +50,13 @@ export function launchRoyale(watch:boolean,test:boolean,radio:YardRadio){
   radio.wake();paused=!paused;prev=performance.now();
   if(!paused&&m.pending)m.dispatch();
  }
+ const pad=test?undefined:mountTouchControls({
+  blocked:()=>!panel.hidden,dispatch:true,press:toggle,
+  action:()=>({code:"Space",label:m.finished?"AGAIN":paused?"RUN":"PAUSE"})
+ });
+ const touch=!!pad?.touch;
+ if(touch)canvas.setAttribute("aria-label","Dispatch map. Tap a crew to follow. Tap A to run or pause.");
+ window.addEventListener("pagehide",()=>pad?.dispose());
  function speed(){rate=rate===1?2:rate===2?5:1}
  function garage(){location.search="?map=works&shift=royale"}
  function draw(frac=0){
@@ -58,7 +67,7 @@ export function launchRoyale(watch:boolean,test:boolean,radio:YardRadio){
   for(const [j,i] of players.entries()){
    const c=m.crews[i],x=32+j*width,w=width-7,human=m.seats.includes(i),wide=players.length<=2;
    box(x,661,w,165,"#142c3b");
-   const key=(b:number)=>human?keys[j][b]+"  ":"";
+   const key=(b:number)=>human&&!touch?keys[j][b]+"  ":"";
    const a=c.trip?.b??c.at,start=Math.ceil(c.trip?.end??m.t),wait=Math.max(start,m.t);
    const safe=refuge(a,m.wave),etaTo=(to:number)=>eta(a,to,c.rig,c.skill,wait)-m.t;
    const back=eta(posts[2].id,inward,c.rig,c.skill,0);
@@ -83,16 +92,16 @@ export function launchRoyale(watch:boolean,test:boolean,radio:YardRadio){
    const ready=m.eligible(c)||m.depotPossible(c),side=c.voucher?"Saved +9s":c.spent?"Used +9s":last?"Kiosk +9s":m.depotPossible(c)&&m.stock[depots.indexOf(c.depot)]>=0?"Spare":"Depot +9s";
    button(x+10,759,(w-26)/2,30,key(3)+side,()=>order(i,3),c.renew||c.detour,ready&&human&&!locked);
    button(x+16+(w-26)/2,759,(w-26)/2,30,key(4)+"Refuge",()=>order(i,4),c.pick===4,!locked&&human);
-   const detail=c.ko?c.ko+" · game rule · V to watch":c.done?"Receipt "+c.last.toFixed(2)+"s   ·   "+c.score+" pts":
+   const detail=c.ko?c.ko+(touch?" · tap to follow":" · game rule · V to watch"):c.done?"Receipt "+c.last.toFixed(2)+"s   ·   "+c.score+" pts":
     c.job?"Locked for "+Math.ceil(c.job.end-m.t)+"s":c.renew?"Stopping at East, then "+(c.offers[c.pick]?.name??"refuge"):
     c.detour?"Depot stop · 3s":last?"Choose until scan · "+(isFinite(c.last)?"kiosk closes "+clock(R.renewUntil-m.t):"kiosk unearned"):
     "Safe via "+nodes[safe].x.toFixed(0)+", "+nodes[safe].y.toFixed(0)+" m   ·   "+(c.credit?"earned help":"game rule");
    text(x+12,813,detail,14,paper,w-23);
   }
-  button(32,841,201,39,m.finished?"↻   Play again":paused?"▶   Run   [Space]":"Ⅱ   Pause   [Space]",toggle,true);
-  button(243,841,201,39,"V    Follow next crew",next);
+  button(32,841,201,39,m.finished?"↻   Play again":touch?(paused?"▶   Run":"Ⅱ   Pause"):paused?"▶   Run   [Space]":"Ⅱ   Pause   [Space]",toggle,true);
+  button(243,841,201,39,touch?"Follow next crew":"V    Follow next crew",next);
   button(454,841,138,39,"↑    Speed  "+rate+"×",speed);
-  button(602,841,135,39,radio.enabled?"N    Sound on":"N    Muted",()=>{radio.setEnabled(!radio.enabled);radio.wake()});
+  button(602,841,135,39,(touch?"":"N    ")+(radio.enabled?"Sound on":"Muted"),()=>{radio.setEnabled(!radio.enabled);radio.wake()});
   button(747,841,122,39,"Garage",garage);
   text(896,867,m.finished?"Points → less outside → exact receipt":last?"Post first, then add a kiosk stop. Auto-return is on.":"Tap a crew to follow. Each wave pauses for orders.",16,muted,504);
  }
@@ -116,7 +125,7 @@ export function launchRoyale(watch:boolean,test:boolean,radio:YardRadio){
   prev=now;draw(m.finished?0:debt);requestAnimationFrame(frame);
  }
  function start(){
-  m=new Match(seed,roster.slice(0,count));focus=m.seats[0]??0;paused=count>0;
+  m=new Match(seed,roster.slice(0,count),true,false,bots);focus=m.seats[0]??0;paused=count>0;
   panel.hidden=true;canvas.focus();radio.wake();prev=performance.now();requestAnimationFrame(frame);
  }
  function lobby(){
@@ -124,7 +133,7 @@ export function launchRoyale(watch:boolean,test:boolean,radio:YardRadio){
    <h2>Last Crew Rolling</h2>
    <p>Pick a ticket. Your crew follows the roads and scans on arrival. Mint roads stay inside at the next close. Leave the wet concrete before it sets. Six ticks with every exit denied outside, running out of grace or travelling on cured concrete knocks you out.</p>
    <p>In the final, West and East pay 2. Boundary pays 5 and sends you back to East. Earn a ticket first to unlock the East kiosk. Select your post, then add a three-second kiosk stop for one +9s renewal. Change course until scanning starts.</p>
-   <p>Fastest relative delivery earns +1. Earned catch-up and hand-carry points appear on the buttons. The first surviving claimant at each final post earns +2 at the horn. Each wave pauses for local orders. Use the keys on your panel or click. Most points wins among survivors, then less time outside, then the exact last receipt. A lone survivor wins from 4:00. All route estimates and knockouts are game rules.</p>
+   <p>Fastest relative delivery earns +1. Earned catch-up and hand-carry points appear on the buttons. The first surviving claimant at each final post earns +2 at the horn. Each wave pauses for local orders. ${touch?"Tap a post, then tap A or press gamepad A to run.":"Use the keys on your panel or click."} Most points wins among survivors, then less time outside, then the exact last receipt. A lone survivor wins from 4:00. All route estimates and knockouts are game rules.</p>
    <div class="line"><select aria-label="Local players" id="seats">${[0,1,2,3,4].map(i=>'<option value="'+i+'" '+(i===count?'selected':'')+'>'+(i?i+' local player'+(i>1?'s':''):'Watch bots')+'</option>').join("")}</select>
     <button class="start">Open dispatch ↗</button><button id="yard">Garage</button><a style="color:#8df1d5" href="?map=works-xl&shift=royale">Royale XL ↗</a></div><div class="line" id="crewSelect"></div><small>SHIFT ${seed}   /   SPARSE STOCK   /   PLAYTEST</small>`;
   const rows=panel.querySelector("#crewSelect")!;
@@ -150,7 +159,7 @@ export function launchRoyale(watch:boolean,test:boolean,radio:YardRadio){
   e.stopImmediatePropagation();
   if(!panel.hidden)return;
   e.preventDefault();const key=e.key.toUpperCase();
-  if(key===" "||key==="ESCAPE")toggle();
+  if(key===" "||key==="ENTER"||key==="ESCAPE")toggle();
   else if(key==="V"||key==="TAB")next();
   else if(key==="ARROWUP")speed();
   else if(key==="N"){radio.setEnabled(!radio.enabled);radio.wake()}

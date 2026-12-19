@@ -26,26 +26,112 @@ export const files=library.files;
 export const dip=Math.pow(10,-16/20);
 export class Score{
  capture?:{ctx:AudioContext,bus:GainNode,data:Record<string,string>};
+ private ctx?:AudioContext;
+ private live=new Set<{source:AudioBufferSourceNode;level:GainNode;music:boolean}>();
+ private cache=new Map<string,Promise<{file:string;buffer:AudioBuffer}>>();
+ private cue?:{id:string;offset:number;started?:number};
+ private serial=0;
+ private epoch=0;
  private bed?:HTMLAudioElement;
  private voices=new Set<HTMLAudioElement>();
  private ramp=0;private restore=0;private gain=1;
  enabled=true;played:string[]=[];failed:string[]=[];
- set(on:boolean){this.enabled=on;for(const a of this.voices)a.muted=!on}
- stop(){for(const a of this.voices)a.pause();this.voices.clear();this.bed=undefined}
+ connect(ctx:AudioContext){
+  this.ctx=ctx;
+  if(this.cue&&this.enabled&&!this.bed)this.resume();
+ }
+ private localMasters(){
+  if(location.protocol==="file:")return (window as Window & {reelMasters?:Record<string,string>}).reelMasters;
+ }
+ private load(f:typeof files[number]){
+  const existing=this.cache.get(f.id);if(existing)return existing;
+  const ctx=this.ctx!,data=this.capture?.data??this.localMasters();
+  const decode=async(file:string)=>{
+   let bytes:ArrayBuffer;
+   if(data?.[file])bytes=Uint8Array.from(atob(data[file]),c=>c.charCodeAt(0)).buffer;
+   else{
+    const response=await fetch(assetUrl("audio/"+file)??"audio/"+file);
+    if(!response.ok)throw Error(file);
+    bytes=await response.arrayBuffer();
+   }
+   return {file,buffer:await ctx.decodeAudioData(bytes)};
+  };
+  const task=document.createElement("audio").canPlayType('audio/ogg; codecs="opus"')
+    ?decode(f.ogg).catch(()=>decode(f.m4a)):decode(f.m4a);
+  // Keep short stings warm but only one decoded music master on a phone.
+  if(f.kind==="cue")for(const id of this.cache.keys())if(id.startsWith("cue."))this.cache.delete(id);
+  this.cache.set(f.id,task);
+  task.catch(()=>{if(this.cache.get(f.id)===task)this.cache.delete(f.id)});
+  return task;
+ }
+ async prepareReel(){
+  await Promise.all(["cue.reel-a","sting.win.take1","sting.lose.take1","sting.blocked.take1","sting.tag.take1"].map(id=>this.load(files.find(f=>f.id===id)!)));
+ }
+ private silence(musicOnly=false){
+  this.serial++;
+  if(!musicOnly)this.epoch++;
+  for(const v of this.live)if(!musicOnly||v.music){
+   v.source.stop();v.source.disconnect();v.level.disconnect();this.live.delete(v);
+  }
+  for(const a of this.voices)if(!musicOnly||a===this.bed){a.pause();this.voices.delete(a)}
+  this.bed=undefined;
+ }
+ set(on:boolean){
+  this.enabled=on;
+  for(const a of this.voices)a.muted=!on;
+  for(const v of this.live)v.level.gain.value=on?(v.music?.52*this.gain:.75):0;
+  if(on&&this.cue&&this.cue.started===undefined&&this.ctx)this.resume();
+ }
+ pause(){
+  if(this.cue?.started!==undefined&&this.ctx){
+   this.cue.offset+=this.ctx.currentTime-this.cue.started;
+   this.cue.started=undefined;
+  }
+  if(this.cue&&this.bed)this.cue.offset=this.bed.currentTime;
+  this.silence();
+ }
+ resume(){if(this.cue)this.play(this.cue.id,this.cue.offset)}
+ stop(){
+  this.silence();this.cue=undefined;
+  clearInterval(this.ramp);clearTimeout(this.restore);this.gain=1;
+ }
  play(id:string,startSeconds=0){
-  if(!this.enabled||typeof Audio==="undefined")return;
+  if(typeof Audio==="undefined")return;
   const f=files.find(row=>row.id===id);if(!f)throw Error("Missing master "+id);
+  const music=f.kind==="cue";
+  if(music){this.silence(true);this.cue={id,offset:startSeconds}}
+  if(!this.enabled)return;
+  const ctx=this.ctx,capture=this.capture;
+  // Local files cannot fetch adjacent audio under file://. The offline
+  // monitor uses media elements, exports always use embedded reel masters.
+  if(!capture&&location.protocol==="file:"&&(!ctx||!this.localMasters()?.[f.m4a])){this.offline(f,startSeconds);return}
+  if(!ctx)return; // connect() starts the pending bed on the first gesture.
+  const serial=this.serial,epoch=this.epoch;
+  const current=()=>epoch===this.epoch&&(!music||serial===this.serial)&&capture===this.capture;
+  void this.load(f).then(({file,buffer})=>{
+   if(!current()||!this.enabled)return;
+   const source=ctx.createBufferSource(),level=ctx.createGain(),voice={source,level,music};
+   source.buffer=buffer;source.loop=id==="cue.drive-out"||id==="cue.final-leg";
+   level.gain.value=music?.52*this.gain:.75;
+   source.connect(level).connect(capture?.bus??ctx.destination);
+   source.onended=()=>{
+    this.live.delete(voice);source.disconnect();level.disconnect();
+    if(music&&current())this.cue=undefined;
+   };
+   source.start(0,source.loop?startSeconds%buffer.duration:startSeconds);
+   if(music&&this.cue)this.cue.started=ctx.currentTime;
+   this.live.add(voice);this.played.push(file);
+  }).catch(()=>{if(current())this.failed.push(f.m4a)});
+ }
+ private offline(f:typeof files[number],startSeconds:number){
   const music=f.kind==="cue",a=new Audio();
   if(music){if(this.bed){this.bed.pause();this.voices.delete(this.bed)}this.bed=a}
   this.voices.add(a);a.volume=music?.52*this.gain:.75;
-  const capture=this.capture;
-  const source=capture?.ctx.createMediaElementSource(a);
-  if(capture)source!.connect(capture.bus);
-  const finish=()=>{a.pause();source?.disconnect();this.voices.delete(a)};
+  const finish=()=>{a.pause();this.voices.delete(a)};
   let fallback=!a.canPlayType('audio/ogg; codecs="opus"');
   const open=()=>{
    const file=fallback?f.m4a:f.ogg;
-   a.src=capture?.data[file]?"data:audio/"+(fallback?"mp4":"ogg")+";base64,"+capture.data[file]:(assetUrl("audio/"+file)??new URL("audio/"+file,location.href).href);
+   a.src=new URL("audio/"+file,location.href).href;
    if(startSeconds)a.currentTime=startSeconds;
    a.onplaying=()=>{this.played.push(file);window.setTimeout(finish,Math.ceil(1000*f.durationS))};
    a.onended=finish;
@@ -57,7 +143,10 @@ export class Score{
  safety(){
   clearInterval(this.ramp);clearTimeout(this.restore);
   const from=this.gain,at=performance.now();
-  const volume=(v:number)=>{this.gain=v;if(this.bed)this.bed.volume=.52*v};
+  const volume=(v:number)=>{
+   this.gain=v;if(this.bed)this.bed.volume=.52*v;
+   for(const voice of this.live)if(voice.music)voice.level.gain.value=this.enabled?.52*v:0;
+  };
   this.ramp=window.setInterval(()=>{
    const k=Math.min(1,(performance.now()-at)/30);volume(from+(dip-from)*k);
    if(k===1)clearInterval(this.ramp);

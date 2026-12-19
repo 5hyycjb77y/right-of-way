@@ -25,6 +25,7 @@ step gp-replay    zsh heavy.sh zsh checks/run.sh queue replay
 step net          zsh heavy.sh zsh checks/run.sh net
 step net-away     zsh heavy.sh zsh checks/run.sh net-away
 step net-rolling  zsh heavy.sh zsh checks/run.sh net-rolling
+step tapes        zsh heavy.sh zsh checks/run.sh tapes
 step items        zsh heavy.sh zsh checks/run.sh items 160 640
 step items-verify zsh heavy.sh zsh checks/run.sh items-verify replay
 step hero-fit     zsh heavy.sh zsh checks/run.sh hero-fit

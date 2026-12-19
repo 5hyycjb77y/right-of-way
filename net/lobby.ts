@@ -9,11 +9,15 @@ import {YardRadio} from "../sound";
 import {type Member} from "./protocol";
 import {connectRoom} from "./client";
 import {orders} from "../prix/orders";
+import {mountTouchControls,isTouchViewport} from "../web/touch";
+import {bearing,isActionKey,raceAction,rollingAction,rollingKeys} from "../web/actions";
+import {R} from "../royale/rules";
+import {nodes} from "../royale/roads";
+import {position} from "../royale/match";
 import type {QualityPreset} from "../render/quality";
 
 const $=(id:string)=>document.getElementById(id)!;
 const label=(m:Member)=>m.seat<0?"Spectator "+m.id:"Crew "+(m.seat+1);
-const rollingKeys:Record<string,number>={KeyW:1,KeyS:2,KeyA:4,KeyD:8,KeyE:16,KeyF:32};
 const keys:Record<string,number>={KeyW:1,KeyS:2,KeyA:4,KeyD:8,Space:16,KeyH:64,KeyX:128,KeyO:256};
 export async function online(query:URLSearchParams,tier:QualityPreset|"auto"){
  if(!/^https?:$/.test(location.protocol))return false;
@@ -34,23 +38,20 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto"){
  #net p{color:#cedce4}#net a{color:#79f6da}#net input{color:white;background:#172e40;border:0;padding:10px;min-width:0;flex:1}
  #net nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#net button{touch-action:none;user-select:none;-webkit-user-select:none}
  #net .go{color:#081621;background:#ffac50}#net-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:16px 0}
- #net-grid div,#net-status,#net-pad{padding:10px;background:#091925e8}
+ #net-grid div,#net-status{padding:10px;background:#091925e8}
  #net-status{position:absolute;top:3%;left:3%;white-space:pre-line}
- #net-pad{position:absolute;bottom:3%;pointer-events:auto;justify-content:center;max-width:96vw}
- #net.rolling #net-pad{bottom:1%;padding:4px}
- #net.rolling #net-pad button{padding:7px}
- @media(pointer:fine){#net.rolling #net-pad{display:none}}
- #net-pad button{padding:12px}#net-pad button:active{color:#081621;background:#79f6da}
+ #net-next{position:absolute;bottom:3%;pointer-events:auto}
+ #net-plan{position:absolute;width:min(88vw,78vh,480px);background:#091925ef;border-radius:12px}
  </style><article id="net-card"><small>The Works　 /　 Online rooms</small><h2 id="net-title">Lining up</h2>
  <p id="net-info">Preparing the track…</p>
  <div id="net-join" hidden><nav><input id="net-link" aria-label="Room link" readonly><button id="net-copy">Copy link</button></nav>
  <div id="net-grid"></div><p id="net-people"></p>
- <p>W to drive · S to brake. Empty seats play as bots.</p>
+ ${isTouchViewport()?"<p>Auto drive · Hold left to brake. Swipe to choose a line or post. Tap A for the action shown.</p>":` <p>W to drive · S to brake. Empty seats play as bots.</p>
  <p><strong>Last Crew Rolling</strong><br>A/D choose a post · E service · F refuge · Tab dispatch map</p>
- <p><strong>Grand Prix</strong><br>A inside · D bypass · Space for an order</p>
+ <p><strong>Grand Prix</strong><br>A inside · D bypass · Space for an order</p>`}
  <nav id="net-host"><button class="go" id="net-rolling">Last Crew Rolling</button><button id="net-start">Start Grand Prix</button><button id="net-short">30 s sprint</button><button id="net-dash">12 s Dock Dash</button></nav></div>
  <p><a href="/">Garage</a>　<a id="net-save" hidden>Save tape</a></p></article>
- <div id="net-status" hidden></div><nav id="net-pad" hidden></nav>`;
+ <div id="net-status" hidden></div><button id="net-next" hidden>Next crew ↗</button><canvas id="net-plan" width="446" height="365" hidden></canvas>`;
  if(!/^[0-9a-f]{32}$/.test(code)){$("net-info").textContent="Invalid room link";return true}
  const link=$("net-link") as HTMLInputElement;
  link.value=location.origin+"/?room="+code;
@@ -62,7 +63,24 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto"){
  prepareGrid();await kit;
  let race:Grid|Rolling,follow=0,paint=false,live=false,watching=false,map=false,tap=0,held=0;
  let render:(seat:number,map:boolean,watching:boolean)=>void=()=>{};
- function draw(){paint=false;if(live)render(follow,map,watching)}
+ const canvas=$("net-plan") as HTMLCanvasElement;
+ let drawPlan:typeof import("../prix/screen").plan|undefined;
+ let pad:ReturnType<typeof mountTouchControls>|undefined,line=0;
+ function draw(){
+  paint=false;if(!live)return;
+  render(follow,map,watching);
+  if(!pad?.touch)return;
+  if(race instanceof Rolling){
+   const m=race.match,c=m.crews[follow],p=position(c,m.frame/60);
+   pad.status({place:c.ko?"OUT":"#"+(m.live.sort(rank).indexOf(c)+1),progress:"Wave "+(m.wave+1)+" · "+c.score+" pt",
+    speed:c.trip?R.speeds[c.rig]*m.throttle[c.i]*3.6:0,turn:c.trip?bearing({...p,h:m.headings[c.i]},nodes[c.trip.b]):undefined});
+  }else{
+   const r=race.runners[follow],gate=race.fit.gates[r.gate];
+   if(map)drawPlan?.(canvas.getContext("2d")!,race,follow,r.reveal>race.tick);
+   pad.status({place:"P"+(race.standings().indexOf(r)+1),progress:r.finish?"Flag":"Gate "+(r.gate+1)+"/"+race.fit.gates.length,
+    speed:r.speed*.0036,turn:gate?bearing(race.pose(r),gate.routes[Math.max(0,r.route)].end):undefined});
+  }
+ }
  async function mount(game:Grid|Rolling){
   if(game instanceof Rolling){
    await launchDriven(tier,"watch","","",false,new YardRadio(),{
@@ -78,7 +96,16 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto"){
   }
  }
  function press(k:number){held|=k;tap|=k}
- function clear(){tap=held=0}
+ function clear(){line=tap=held=0}
+ const currentAction=()=>race instanceof Rolling?rollingAction(race.match,follow,R.driven.stockWindow):raceAction(race,follow,true);
+ function act(code:string){tap|=bindings[code]}
+ function toggleMap(){
+  map=!map;
+  if(race instanceof Grid){
+   canvas.hidden=!map;
+   if(map&&!drawPlan)void import("../prix/screen").then(module=>{drawPlan=module.plan});
+  }
+ }
  function next(){
   for(let n=0;n<8;n++){
    follow=(follow+1)%8;
@@ -90,29 +117,34 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto"){
  document.addEventListener("visibilitychange",clear);
  window.addEventListener("keydown",e=>{
   if(!live||e.ctrlKey||e.metaKey||e.altKey)return;
-  if(bindings[e.code]||["Escape","Tab","KeyV"].includes(e.code)){e.preventDefault();e.stopImmediatePropagation()}
+  if(isActionKey(e.code)||bindings[e.code]||["Escape","Tab","KeyV"].includes(e.code)){e.preventDefault();e.stopImmediatePropagation()}
   if(e.repeat)return;
-  if(race instanceof Rolling&&e.code==="Tab")map=!map;
+  if(!watching&&isActionKey(e.code)){act(currentAction().code);return}
+  if(race instanceof Rolling&&e.code==="Tab")toggleMap();
   if(e.code==="KeyV"&&(watching||race instanceof Rolling&&race.match.crews[follow].ko))next();
   if(bindings[e.code]&&!watching)press(bindings[e.code]);
  },true);
  window.addEventListener("keyup",e=>{held&=~bindings[e.code]});
- function pad(rolling:boolean){
-  const node=$("net-pad");node.replaceChildren();
-  const labels=watching?["Next crew ↗"]:rolling?["Left","Brake","Drive","Right","Cab","Refuge"]:["Inside","Brake","Drive","Bypass","Order"];
-  labels.forEach((title,i)=>{
-   const b=document.createElement("button");b.textContent=title;
-   const k=[4,2,1,8,16,32][i];
-   if(watching)b.onclick=next;
-   else{
-    b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);press(k)};
-    b.onlostpointercapture=()=>{held&=~k};
+ function mountPad(rolling:boolean){
+  pad?.dispose();pad=undefined;map=false;canvas.hidden=true;
+  $("net-next").hidden=!watching;$("net-next").onclick=next;
+  if(watching)return;
+  pad=mountTouchControls({blocked:()=>!live,action:currentAction,press:act,map:toggleMap,
+   swipe:side=>{
+    const k=side<0?4:8;
+    if(rolling)tap|=k;else line=k;
    }
-   node.append(b);
   });
-  node.hidden=false;
  }
- const client=connectRoom(code,()=>{const key=held&race.heldMask|tap;tap=0;return key},{
+ const client=connectRoom(code,()=>{
+  if(watching)return 0;
+  const key=(pad?.drive(held&race.heldMask)??0)|tap|line;
+  if(line&&race instanceof Grid){
+   const r=race.runners[follow];
+   if(r.route<0&&race.fit.gates[r.gate]?.routes.length===2)line=0;
+  }
+  tap=0;return key;
+ },{
   lobby({self,host,members}){
    $("net-join").hidden=false;$("net-host").hidden=host!==self.id;
    $("net-title").textContent=label(self);
@@ -129,9 +161,9 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto"){
   start(me,game){
    const first=!race,rolling=game instanceof Rolling;
    race=game;live=true;watching=me.seat<0;follow=watching?race.plan.seats[0]:me.seat;
-   bindings=rolling?rollingKeys:keys;clear();pad(rolling);
+   bindings=rolling?rollingKeys:keys;clear();mountPad(rolling);
    root.classList.toggle("rolling",rolling);
-   $("net-card").hidden=true;$("net-status").hidden=rolling;
+   $("net-card").hidden=true;$("net-status").hidden=rolling||!!pad?.touch;
    $("net-status").textContent=label(me)+"　 /　 Get ready";
    if(first)mount(game).catch(e=>{$("net-status").hidden=false;$("net-status").textContent="View unavailable · "+String(e)});
   },
@@ -144,7 +176,8 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto"){
     (idle?"Late packet · idle":r.item>=0?"Order · "+orders[r.item]:"Gate "+r.verified+" / 11");
   },
   end({reason,split,assisted,awayTicks}){
-   live=false;$("net-card").hidden=false;$("net-join").hidden=true;$("net-pad").hidden=$("net-status").hidden=true;
+   live=false;$("net-card").hidden=false;$("net-join").hidden=true;$("net-next").hidden=$("net-status").hidden=canvas.hidden=true;
+   pad?.dispose();pad=undefined;clear();
    $("net-title").textContent=split?"Split at tick "+split.tick:reason==="finish"?"Flag down":"Race stopped";
    $("net-info").textContent=split?split.groups.map(g=>[...(g.referee?["Room"]:[]),...g.clients.map(m=>label(m)+" ("+m.engine+")")].join(", ")).join(" vs "):
     reason==="finish"&&race instanceof Rolling?
@@ -160,9 +193,11 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto"){
    const save=$("net-save") as HTMLAnchorElement;save.href="/room/"+code+"/tape";save.hidden=false;
   }
  });
- $("net-rolling").onclick=()=>client.start("rolling");
- $("net-start").onclick=()=>client.start("prix");$("net-short").onclick=()=>client.start("sprint");
- $("net-dash").onclick=()=>client.start("dash");
+ const bots=query.get("bots")==="steady"?"steady":"fast";
+ $("net-rolling").onclick=()=>client.start("rolling",bots);
+ $("net-start").onclick=()=>client.start("prix",bots);$("net-short").onclick=()=>client.start("sprint",bots);
+ $("net-dash").onclick=()=>client.start("dash",bots);
+ window.addEventListener("pagehide",()=>pad?.dispose());
  if(query.has("test"))Object.assign(window,{netStats:client.stats});
  return true;
 }

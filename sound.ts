@@ -5,7 +5,8 @@ import type { Signal } from "./access/cues";
 export class YardRadio {
   score=new Score();
   private ctx?: AudioContext;
-  private motor?: OscillatorNode;
+  private harmonics:OscillatorNode[]=[];
+  private filter?:BiquadFilterNode;
   private gain?: GainNode;
   private master?: GainNode;
   private seen = 0;
@@ -18,12 +19,19 @@ export class YardRadio {
       const mix = this.master = a.createGain();
       mix.gain.value = .26;
       mix.connect(a.destination);
-      const motor = this.motor = a.createOscillator();
-      motor.type = "triangle";
-      const gain = this.gain = a.createGain();
-      gain.gain.value = 0;
-      motor.connect(gain).connect(mix);
-      motor.start();
+      this.score.connect(a);
+      const gain=this.gain=a.createGain();
+      gain.gain.value=0;gain.connect(mix);
+      const air=a.createBuffer(1,a.sampleRate*2,a.sampleRate);
+      const samples=air.getChannelData(0);
+      for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
+      const noise=a.createBufferSource(),filter=this.filter=a.createBiquadFilter();
+      filter.type="bandpass";filter.Q.value=.65;
+      noise.buffer=air;noise.loop=true;noise.connect(filter).connect(gain);noise.start();
+      for(const level of [.20,.085,.045]){
+        const shaft=a.createOscillator(),trim=a.createGain();trim.gain.value=level;
+        shaft.connect(trim).connect(gain);shaft.start();this.harmonics.push(shaft);
+      }
     }
     void this.ctx.resume().catch(() => {});
   }
@@ -51,6 +59,10 @@ export class YardRadio {
     bus.connect(ctx.destination);bus.connect(send);master.connect(send);
     send.connect(limit).connect(ceiling).connect(dest);
     this.score.capture={ctx,bus,data:host.reelMasters};
+    try{await this.score.prepareReel()}catch(error){
+      this.score.capture=undefined;master.disconnect(send);bus.disconnect();
+      dest.stream.getTracks().forEach(t=>t.stop());throw error;
+    }
     return {track:dest.stream.getAudioTracks()[0],close:()=>{
       this.quiet();this.score.stop();this.score.capture=undefined;
       master.disconnect(send);send.disconnect();limit.disconnect();ceiling.disconnect();bus.disconnect();dest.stream.getTracks().forEach(t=>t.stop());
@@ -85,11 +97,16 @@ export class YardRadio {
     } else if (cue.kind === "alarm") { this.note(780, 650, .12); this.note(780, 650, .12, .18); }
   }
   reset() { this.seen = 0; this.seconds = -1; }
-  update(speed:number,countdown:number,events:readonly {crew?:string;call?:{text:string};shot?:unknown}[],ids:string[]) {
+  update(speed:number,countdown:number,events:readonly {crew?:string;call?:{text:string};shot?:unknown}[],ids:string[],machine="flatbed") {
     const a=this.ctx;
     if (a && this.enabled) {
-      this.motor!.frequency.setTargetAtTime(42+Math.abs(speed)*.006,a.currentTime,.09);
-      this.gain!.gain.setTargetAtTime(Math.min(.21,Math.abs(speed)/48000),a.currentTime,.08);
+      const road=Math.min(1,Math.abs(speed)/9000);
+      const heavy=/dozer|excavator|spreader|reach|mixer/.test(machine);
+      const base=heavy?37:/fork|tele|broom/.test(machine)?63:49;
+      const hz=base*(1+road*.86);
+      this.harmonics.forEach((osc,i)=>osc.frequency.setTargetAtTime(hz*(i+1),a.currentTime,.13));
+      this.filter!.frequency.setTargetAtTime(hz*(heavy?4:7),a.currentTime,.14);
+      this.gain!.gain.setTargetAtTime(/walker|chair/.test(machine)?0:.052*road,a.currentTime,.09);
       const s=Math.ceil(countdown);
       if(this.seconds!==s && (s || this.seconds>0)) this.note(s?440:880,s?440:880,s?.12:.43);
       this.seconds=s;

@@ -1,3 +1,4 @@
+import type {BotPace} from "../bot-pace";
 import {Match,type Crew} from "./match";
 import {R,final} from "./rules";
 import {depots,tree,kiosk,options,inward,refuge,nodes,links,edge,path,duration,type Offer} from "./roads";
@@ -42,8 +43,8 @@ export class Driven extends Match{
  headings=Array(8).fill(0) as number[];
  reserved=Array(8).fill(-1) as number[];
  coast=Array(8).fill(false) as boolean[];
- constructor(seed:number,seats:number[]=[],renewal=true){
-  super(seed,seats,renewal,true);this.step();
+ constructor(seed:number,seats:number[]=[],renewal=true,bots?:BotPace){
+  super(seed,seats,renewal,true,bots);this.step();
  }
  override reaction(c:Crew,lag:number,ann:number){return ann+lag*D.reaction[c.skill]-(c.credit?D.help:0)}
  override releaseFor(c:Crew,early:number,ready:number){

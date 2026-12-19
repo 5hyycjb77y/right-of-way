@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Right of Way · The Works &amp; Crossdock 8</title>
 <style>
 :root{color-scheme:dark;--amber:#ff9448;--teal:#58ecd7;--ink:#0d151d;--white:#fbf5e9;--line:#e4f1ff38;font:15px "Helvetica Neue",Helvetica,sans-serif;color:var(--white);background:var(--ink)}
@@ -146,32 +146,237 @@ body.web-menu #scene{background:radial-gradient(ellipse at 72% 42%,#19364a 0%,#0
 #webProgress #webProgressFill{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--amber),var(--teal));transition:width .15s ease-out}
 #webProgress #webProgressLabel{display:block;margin-top:8px;font:700 12px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:#d6e5ee}
 #webProgress.fullscreen #webProgressLabel{margin-top:0}
+#hud.thumb{background:none}
+#hud.thumb>:is(#station,#score,#objective,#info,#yard,#signals,#panels,#yardCue,#equipment,#center){display:none}
+#hud.thumb #caption{bottom:calc(118px + env(safe-area-inset-bottom));max-width:90vw;font-size:13px;white-space:normal}
+#dialog.thumb :is(#controls,#pauseAccess,#save,#findings){display:none}
+#dialog.thumb article{padding:22px}
+#dialog.thumb .row{gap:6px;flex-wrap:wrap}
+#dialog.thumb .row button{padding:13px 11px}
+/*MENU-1_CSS_START*/
+body.web-menu #scene{background:radial-gradient(ellipse at 50% 38%,#183549 0%,#0d1f2d 50%,#071018 100%)}
+#lobby{position:fixed;inset:0;width:100%;height:100dvh;overflow:hidden;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;align-items:stretch;justify-content:stretch;background:radial-gradient(ellipse at 50% 42%,#1531458c 0%,#0b1a26c8 56%,#071018ee 100%)}
+#lobby #shade{position:fixed;inset:0;background:radial-gradient(circle at 50% 42%,transparent 22%,#060f17b8 100%),linear-gradient(180deg,#071018cc 0%,transparent 18%,transparent 64%,#060e16f2 100%);pointer-events:none;z-index:0}
+#topBar,#heroStage,#thumbDock{position:relative;z-index:2;width:100%;max-width:980px;margin:0 auto}
+#topBar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px}
+.brand-wrap{display:flex;align-items:center;gap:11px;min-width:0}
+.brand-wrap .stripes{width:28px;height:12px;flex:none}
+#lobby .brand-title{font:1000 italic clamp(21px,4.4vw,30px)/.95 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.05em;margin:0;text-transform:uppercase;white-space:nowrap;text-shadow:0 3px 12px #020c1480}
+#venuePill{font:700 10px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.11em;text-transform:uppercase;color:#98d7ce;padding:4px 8px;border:1px solid #58ecd73b;border-radius:999px;background:#0a1c28c8;white-space:nowrap}
+.icon-btn{min-width:44px;min-height:44px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:10px;background:#0c1c28d9;border:1px solid #d9ecff38;color:var(--white);font-size:14px;font-weight:700;backdrop-filter:blur(8px)}
+.icon-btn svg{width:19px;height:19px;display:block;flex:none}
+.icon-btn:focus-visible,#lobby button:focus-visible,#lobby select:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+#heroStage{display:flex;flex-direction:column;justify-content:flex-end;position:relative;min-height:0;border-radius:16px;overflow:hidden}
+#menuStage{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+#menuStage:active{cursor:grabbing}
+.stage-nav{position:absolute;top:46%;transform:translateY(-50%);z-index:3;width:44px;height:44px;padding:0;border-radius:999px;display:grid;place-items:center;background:#0a1824b8;border:1px solid #d9ecff38;color:var(--white);font-size:20px;line-height:1;backdrop-filter:blur(6px)}
+#cardPrev{left:4px}#cardNext{right:4px}
+#cardCaption{position:relative;z-index:3;pointer-events:none;text-align:center;padding:8px 48px 4px;background:linear-gradient(180deg,transparent,#07111ae6 72%)}
+#cardName{font:900 italic clamp(22px,4.8vw,34px)/1.02 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.04em;text-transform:uppercase;color:var(--white);text-shadow:0 3px 14px #040c14}
+#lobby #special{font:600 clamp(13px,2.8vw,15px)/1.35 "Helvetica Neue",Helvetica,sans-serif;color:#cfe2ed;margin-top:4px;text-shadow:0 2px 10px #040c14}
+#cardDots{display:flex;justify-content:center;align-items:center;gap:0;margin-top:2px;pointer-events:auto}
+#cardDots button{min-width:44px;min-height:44px;margin:-8px 0;padding:0;border:none;background:transparent;display:grid;place-items:center}
+#cardDots button span{width:8px;height:8px;border-radius:999px;background:#dcebf742;transition:width .18s ease,background .18s ease}
+#cardDots button[aria-current="true"] span{width:22px;background:var(--amber)}
+#thumbDock{display:flex;flex-direction:column;gap:9px;padding-top:2px}
+#modeGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mode-tile{min-height:48px;padding:10px 12px;border-radius:11px;text-align:left;background:#0c1b27e6;border:1px solid #d9ecff30;color:#d6e4ee;font-size:14px;font-weight:700;line-height:1.2;display:flex;align-items:center;justify-content:space-between;gap:8px;transition:border-color .14s,background .14s,color .14s}
+.mode-tile small{display:none}
+.mode-tile[aria-pressed="true"]{border-color:var(--amber);background:linear-gradient(110deg,#44281ae8,#132331f0);color:#fff5e6;box-shadow:inset 3px 0 0 var(--amber)}
+.mode-tile .tile-dot{width:7px;height:7px;border-radius:50%;background:transparent;flex:none}
+.mode-tile[aria-pressed="true"] .tile-dot{background:var(--amber)}
+.mode-tile[data-mode-tile="rooms"]{border-color:#58ecd740;color:#ccf6ef}
+#playRow{display:flex;gap:8px;align-items:stretch}
+#lobby #solo{flex:1;min-height:58px;padding:14px 20px;border-radius:13px;background:linear-gradient(180deg,#ffaa5c,#ff8c38);border:1px solid #ffc78e;color:#0a151e;font:900 20px/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:.05em;text-transform:uppercase;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 10px 28px #ff8c3836}
+#lobby #solo .pad-hint{font:800 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:0;padding:4px 7px;border-radius:999px;background:#0a151e22;border:1px solid #0a151e45;color:#0a151e}
+#lobby #moreBtn{min-width:86px;min-height:58px;padding:12px 15px;border-radius:13px;background:#0e202ee8;border:1px solid #d9ecff38;color:var(--white);font-size:14px;font-weight:700}
+#lobby #load{min-height:0;padding:0;margin:0;text-align:center;font-size:10px;line-height:1.35;color:#9bb5c7;max-width:none}
+#lobby #load:empty,#lobby #load.quiet{display:none}
+.menu-sheet{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center;padding:max(14px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:#040a11c8;backdrop-filter:blur(6px)}
+.sheet-card{width:min(620px,100%);max-height:min(86dvh,740px);overflow:auto;-webkit-overflow-scrolling:touch;background:#0d1a26fa;border:1px solid #d8ebff3d;border-radius:16px;padding:18px 18px 20px;box-shadow:0 24px 70px #00000090}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.sheet-head h2{font:900 italic 24px/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.04em;text-transform:uppercase;margin:0}
+.sheet-close{min-width:44px;min-height:44px;padding:8px 14px;border-radius:10px;background:#152736;border:1px solid #d9ecff38;font-size:13px}
+.sheet-group{margin:14px 0 0;padding-top:14px;border-top:1px solid #d9ecff22}
+.sheet-group:first-of-type{margin-top:0;padding-top:0;border-top:none}
+.sheet-label{display:block;font:700 11px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.11em;text-transform:uppercase;color:#8fb7ca;margin:0 0 9px}
+.sheet-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sheet-grid button,.sheet-btn{min-height:46px;padding:10px 12px;border-radius:10px;background:#122331;border:1px solid #d9ecff30;color:var(--white);font-size:13px;font-weight:700;text-align:left}
+.sheet-grid button small{display:block;margin-top:3px;font:500 11px/1.3 ui-monospace,Menlo,monospace;color:#9eb5c4}
+.sheet-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sheet-row>*{flex:1 1 130px;min-height:44px}
+.sheet-field{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;padding:8px 12px;border-radius:10px;background:#122331;border:1px solid #d9ecff29;font-size:14px;font-weight:600}
+.sheet-field select{min-height:38px;padding:6px 10px;border-radius:8px;background:#0a1620;border:1px solid #d9ecff38;min-width:130px}
+.sheet-field input[type="checkbox"]{width:20px;height:20px;margin:0}
+.seg-toggle{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg-toggle button{min-height:48px;padding:10px 12px;border-radius:10px;background:#122331;border:1px solid #d9ecff30;color:#d6e4ee;font-size:14px;font-weight:700;text-align:left}
+.seg-toggle button small{display:block;margin-top:3px;font:500 11px/1.3 ui-monospace,Menlo,monospace;color:#9eb5c4}
+.seg-toggle button[aria-pressed="true"]{border-color:var(--amber);background:linear-gradient(110deg,#44281ae8,#132331f0);color:#fff5e6;box-shadow:inset 3px 0 0 var(--amber)}
+#moreSheet #venue{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+#moreSheet #venue button{min-height:48px;padding:10px 12px;border-radius:10px}
+#moreSheet #eventSelect{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+#moreSheet #eventSelect select,#moreSheet #other,#moreSheet #movementSelect select{min-height:44px;padding:9px 10px;border-radius:9px;font-size:13px;width:100%}
+#moreSheet #rules{font-size:13px;line-height:1.45;color:#c9d8e2;margin:8px 0 10px;min-height:0;max-width:none}
+#moreSheet #machine{margin:8px 0 10px;border-left:2px solid var(--amber);padding:2px 0 2px 10px}
+#moreSheet #pick{display:none}
+#gearSheet #club{position:static;inset:auto;width:100%;margin:0;padding:14px;border-radius:12px;background:#10202e;border:1px solid #d9ecff28;box-shadow:none}
+#gearSheet #club #crewPhoto{width:100%;height:150px;float:none;margin:6px 0 8px;border-radius:8px}
+#gearSheet #club h3{font-size:20px;margin:0 0 8px}
+#gearSheet #club .crewRow button{min-height:44px}
+#gearSheet #club label{min-height:44px;margin:10px 0 4px}
+#gearSheet #club label select{min-height:40px}
+#gearSheet #nightOpen{min-height:44px;margin-top:10px}
+#gearSheet .stamp{position:static;text-align:left;font-size:11px;color:#8ba4b5;margin-top:12px;display:block}
+#clearanceBox{margin-top:10px;padding:12px;border-radius:10px;background:#091520;border:1px solid #d9ecff26}
+#clearanceBox table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+#clearanceBox th,#clearanceBox td{padding:7px 4px;border-bottom:1px solid #ffffff1c;text-align:right}
+#clearanceBox th:first-child,#clearanceBox td:first-child{text-align:left}
+#clearanceBox th{font:700 10px/1.3 ui-monospace,Menlo,monospace;letter-spacing:.07em;text-transform:uppercase;color:#93b7c8}
+#clearanceBox .c-fit{color:var(--teal);font-weight:700}#clearanceBox .c-block{color:#ff9b6a;font-weight:700}#clearanceBox .c-hold{color:#ffd275;font-weight:700}
+@media(min-width:860px) and (min-height:560px){
+ #lobby{padding:20px clamp(24px,4vw,56px) 22px;gap:12px}
+ #modeGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+ .mode-tile{min-height:52px;padding:12px 15px;font-size:14px}
+ #playRow{max-width:520px;width:100%;margin:0 auto}
+ .menu-sheet{align-items:center}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #lobby{grid-template-columns:minmax(0,1.25fr) minmax(260px,360px);grid-template-rows:auto minmax(0,1fr);column-gap:14px;row-gap:6px;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+ #topBar{grid-column:1 / -1;min-height:40px}
+ #heroStage{grid-column:1;grid-row:2}
+ #thumbDock{grid-column:2;grid-row:2;justify-content:center;gap:8px;padding-top:0}
+ #modeGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .mode-tile{min-height:44px;padding:8px 10px;font-size:13px}
+ #lobby #solo,#lobby #moreBtn{min-height:48px;font-size:17px}
+ #cardCaption{padding:4px 44px 2px}
+ #cardName{font-size:20px}
+ #lobby #special{font-size:12px;margin-top:2px}
+ .stage-nav{width:44px;height:44px}
+ .menu-sheet{align-items:center}
+}
+@media(max-width:420px){
+ #venuePill{display:none}
+ .mode-tile{font-size:13px;padding:9px 10px}
+}
+/*MENU-1_CSS_END*/
 </style></head><body>
 <div id="webProgress" hidden aria-live="polite"><div class="bar"><span id="webProgressFill"></span></div><small id="webProgressLabel">Loading…</small></div>
 <canvas id="scene" tabindex="-1" aria-label="The Works and Crossdock 8 yard view"></canvas>
 <main id="lobby"><div id="shade"></div>
-<section id="menu">
-<div class="eyebrow"><span class="stripes"></span>MutinyBIM &nbsp; / &nbsp; Yard league &nbsp; / &nbsp; 04</div>
-<h1>Right<br><em>of Way</em></h1>
-<nav id="venue" aria-label="Select a map"><button id="works" aria-pressed="true">THE WORKS<small>48 ha · 7 districts</small></button><button id="crossdock" aria-pressed="false">CROSSDOCK 8<small>Close quarters · 4 bays</small></button></nav>
-<div id="eventSelect"><select id="event" aria-label="Game mode"><option value="prix">Grand Prix · Main Event</option><option value="toys">Works toys · The Forge Bell</option><option value="driven">Last Crew Rolling · Driven</option><option value="royale">Last Crew Rolling · Dispatch</option><option value="capture-the-beacon">Capture the Beacon</option><option value="relay">Watch bots · Cab relay</option><option value="yard-tag">Yard Tag · Classic</option><option value="infection">Yard Tag · Infection</option><option value="the-pour">The Pour</option><option value="certified-time-trial">Certified Time Trial</option><option value="commissioning">Commissioning · Practice</option></select><select id="route" aria-label="District or gate trip"></select></div>
-<label id="movementSelect">Movement <select id="movement" aria-label="Movement"><option value="classic">Classic</option><option value="surface">Surface physics · preview</option></select></label>
-<p id="rules">Stop in the gold ring for 0.7 seconds, then bring the Beacon back to your pad. First to three wins, or lead at the buzzer.</p>
-<div class="row"><select id="pick" aria-label="Amber crew"></select><select id="other" aria-label="Teal crew"></select></div>
-<div id="machine" class="small"><div id="special"></div><div id="garage"></div><div id="tune"></div></div>
-<div class="row"><button id="solo" class="primary" disabled>Drive solo ↗</button><button id="split" disabled>Split screen</button><button id="watch" disabled>Watch bots</button></div>
-<div class="setup"><button class="link" id="guide">Controls &amp; rules</button><button class="link" id="openAccess">Accessibility</button><button class="link" id="loadReplay" disabled>Open replay</button><input type="file" id="take" accept=".json,application/json" hidden><label class="small"><input id="rain" type="checkbox"> Rain</label><select id="tier" aria-label="Quality"><option value="auto">Auto</option><option value="low">Low</option><option value="constrained">Constrained</option><option value="standard">Standard</option></select></div>
-<div class="mono" id="load">Warming up the yard…</div>
+<header id="topBar">
+ <div class="brand-wrap">
+  <span class="stripes" aria-hidden="true"></span>
+  <h1 class="brand-title">Right <em>of Way</em></h1>
+  <span id="venuePill">The Works</span>
+ </div>
+ <button type="button" id="gearBtn" class="icon-btn" aria-label="Settings" aria-haspopup="dialog" aria-controls="gearSheet">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .68.4 1.3 1.02 1.51.16.05.33.08.49.08H21a2 2 0 1 1 0 4h-.09c-.68 0-1.3.4-1.51 1.02z"/></svg>
+ </button>
+</header>
+<section id="heroStage" aria-label="Choose your machine">
+ <canvas id="menuStage" aria-label="3D machine turntable"></canvas>
+ <button type="button" id="cardPrev" class="stage-nav" aria-label="Previous machine">‹</button>
+ <button type="button" id="cardNext" class="stage-nav" aria-label="Next machine">›</button>
+ <div id="cardCaption">
+  <div id="cardName">Yard flatbed</div>
+  <div id="special">Fast on the open apron</div>
+  <div id="cardDots" role="tablist" aria-label="Machines"></div>
+ </div>
 </section>
-<aside id="club" aria-label="Crew and site preparation">
-<div class="eyebrow"><span>CREW ROOM</span><span>01 / 08</span></div>
-<canvas id="crewPhoto" width="470" height="360" aria-label="Your crew member"></canvas>
-<h3 id="crewName">Your crew</h3>
-<div class="crewRow"><button id="crewEdit" disabled>Locker room</button><button id="crewTour" disabled>Walk garage</button></div>
-<label>Body rules<select id="bodyMode"><option value="ranked">Ranked</option><option value="casual">Casual</option></select></label>
-<small id="bodyRule"></small>
-<button id="nightOpen" hidden>△ Night readiness</button></aside>
-<div class="stamp mono"><span id="venueStamp">5.520 km of roads</span><br>04 × 04 &nbsp; / &nbsp; v0.4</div></main>
+<section id="thumbDock" aria-label="Play and modes">
+ <div id="modeGrid" role="group" aria-label="Game modes">
+  <button type="button" class="mode-tile" data-mode-tile="prix" aria-pressed="true"><span>Grand Prix</span><span class="tile-dot" aria-hidden="true"></span></button>
+  <button type="button" class="mode-tile" data-mode-tile="driven" aria-pressed="false"><span>Last Crew Rolling</span><span class="tile-dot" aria-hidden="true"></span></button>
+  <button type="button" class="mode-tile" data-mode-tile="free" aria-pressed="false"><span>Free drive</span><span class="tile-dot" aria-hidden="true"></span></button>
+  <button type="button" class="mode-tile" id="net-create" data-mode-tile="rooms" aria-pressed="false"><span>Online rooms</span><span class="tile-dot" aria-hidden="true"></span></button>
+ </div>
+ <div id="playRow">
+  <button type="button" id="solo" class="primary" disabled><span>Play</span><span class="pad-hint" aria-hidden="true">A</span></button>
+  <button type="button" id="moreBtn" aria-haspopup="dialog" aria-controls="moreSheet">More</button>
+ </div>
+ <div class="mono quiet" id="load">Warming up the yard…</div>
+</section>
+
+<div id="moreSheet" class="menu-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="moreTitle">
+ <div class="sheet-card">
+  <div class="sheet-head">
+   <h2 id="moreTitle">More modes</h2>
+   <button type="button" class="sheet-close" id="closeMore">Done</button>
+  </div>
+  <div class="sheet-group" id="botsGroup">
+   <span class="sheet-label">Bots</span>
+   <div class="seg-toggle" id="botsToggle" role="group" aria-label="Bot pace">
+    <button type="button" data-bots="fast" aria-pressed="true">Fast<small>Default race pace</small></button>
+    <button type="button" data-bots="steady" aria-pressed="false">Steady<small>Classic yard pace</small></button>
+   </div>
+  </div>
+  <div class="sheet-group" id="prixMoreGroup">
+   <span class="sheet-label">Grand Prix events</span>
+   <div class="sheet-grid">
+    <button type="button" id="moreCup">Yard Cup<small id="moreCupSub">3-race cup · items off</small></button>
+    <button type="button" id="moreBell">First Bell<small>Batch → Forge → Dock 8</small></button>
+    <button type="button" id="moreChief">Driver + chief<small>2-player local pit desk</small></button>
+    <button type="button" id="moreXL">Works XL<small>Expanded loop</small></button>
+   </div>
+  </div>
+  <div class="sheet-group" id="moreMenuAnchor">
+   <span class="sheet-label">Other shifts &amp; map</span>
+   <section id="menu">
+    <nav id="venue" aria-label="Select a map"><button type="button" id="works" aria-pressed="true">THE WORKS<small>48 ha · 7 districts</small></button><button type="button" id="crossdock" aria-pressed="false">CROSSDOCK 8<small>Close quarters · 4 bays</small></button></nav>
+    <div id="eventSelect"><select id="event" aria-label="Game mode"><option value="prix">Grand Prix · Main Event</option><option value="toys">Works toys · The Forge Bell</option><option value="driven">Last Crew Rolling · Driven</option><option value="royale">Last Crew Rolling · Dispatch</option><option value="capture-the-beacon">Capture the Beacon</option><option value="relay">Watch bots · Cab relay</option><option value="yard-tag">Yard Tag · Classic</option><option value="infection">Yard Tag · Infection</option><option value="the-pour">The Pour</option><option value="certified-time-trial">Certified Time Trial</option><option value="commissioning">Commissioning · Practice</option></select><select id="route" aria-label="District or gate trip"></select></div>
+    <label id="movementSelect">Movement <select id="movement" aria-label="Movement"><option value="classic">Classic</option><option value="surface">Surface physics · preview</option></select></label>
+    <select id="pick" aria-label="Amber crew"></select>
+    <div class="sheet-row" style="margin:6px 0"><select id="other" aria-label="Teal crew"></select></div>
+    <p id="rules">Stop in the gold ring for 0.7 seconds, then bring the Beacon back to your pad. First to three wins, or lead at the buzzer.</p>
+    <div id="machine" class="small"><div id="garage"></div><div id="tune"></div></div>
+    <div class="sheet-row"><button type="button" id="moreLaunch" class="primary">Start selected shift</button><button type="button" id="split" disabled>Split screen</button><button type="button" id="watch" disabled>Watch bots</button></div>
+   </section>
+  </div>
+  <div class="sheet-group" id="clearanceGroup">
+   <span class="sheet-label">Yard clearances</span>
+   <button type="button" class="sheet-btn" id="moreClearance" style="width:100%">How the yard is measured</button>
+   <div id="clearanceBox" hidden></div>
+  </div>
+ </div>
+</div>
+
+<div id="gearSheet" class="menu-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="gearTitle">
+ <div class="sheet-card">
+  <div class="sheet-head">
+   <h2 id="gearTitle">Settings</h2>
+   <button type="button" class="sheet-close" id="closeGear">Done</button>
+  </div>
+  <div class="sheet-group">
+   <span class="sheet-label">Graphics &amp; weather</span>
+   <div class="sheet-row">
+    <label class="sheet-field"><span>Quality</span><select id="tier" aria-label="Quality"><option value="auto">Auto</option><option value="low">Low</option><option value="constrained">Constrained</option><option value="standard">Standard</option></select></label>
+    <label class="sheet-field"><span>Rain</span><input id="rain" type="checkbox"></label>
+   </div>
+  </div>
+  <div class="sheet-group">
+   <span class="sheet-label">Controls &amp; tools</span>
+   <div class="sheet-grid">
+    <button type="button" id="openAccess">Accessibility</button>
+    <button type="button" id="guide">Controls &amp; rules</button>
+    <button type="button" id="loadReplay" disabled>Open replay</button>
+    <button type="button" id="nightOpen" hidden>Night readiness</button>
+   </div>
+   <input type="file" id="take" accept=".json,application/json" hidden>
+  </div>
+  <div class="sheet-group">
+   <aside id="club" aria-label="Crew and site preparation">
+    <div class="eyebrow"><span>CREW ROOM</span><span>01 / 08</span></div>
+    <canvas id="crewPhoto" width="470" height="360" aria-label="Your crew member"></canvas>
+    <h3 id="crewName">Your crew</h3>
+    <div class="crewRow"><button type="button" id="crewEdit" disabled>Locker room</button><button type="button" id="crewTour" disabled>Walk garage</button></div>
+    <label>Body rules<select id="bodyMode"><option value="ranked">Ranked</option><option value="casual">Casual</option></select></label>
+    <small id="bodyRule"></small>
+   </aside>
+   <div class="stamp mono"><span id="venueStamp">5.520 km of roads</span> &nbsp; / &nbsp; v0.4</div>
+  </div>
+ </div>
+</div>
+</main>
 <section id="hud" hidden><div id="divider" hidden></div><div id="station" class="eyebrow"><span class="stripes"></span><span id="stationLabel">Crossdock 8</span><span id="circuit"></span></div>
 <div id="score" class="tile"><span class="squad amber">Amber</span><b id="amber">0</b><span id="clock">05:00</span><b id="teal">0</b><span class="squad teal">Teal</span></div>
 <div id="objective"></div><div id="info"><button id="dig">Dig G</button><button id="sound">Sound on</button><button id="map">Plan M</button><button id="pause">Ⅱ &nbsp; Esc</button></div>

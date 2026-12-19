@@ -16,7 +16,7 @@ import {buildShed,SHED,shedExit,shedObstacles,shedSight,type ShedPlacement} from
 import {chairObstacles} from "./avatar/wheelchair";
 export const SHED_ANNEX_PLACEMENT:ShedPlacement={origin:{x:50000,y:0},rotationDeg:270};
 export const SHED_TRANSFER_START={x:32000,y:0}; // Teal loading apron.
-const PORTAL_JAMB_HALF_MM=BAY_TRIM_HALF_MM+30;
+// Computed inside buildWorldCore() to avoid circular-import TDZ/undefined with mech/safety.ts under ESM code splitting.
 export const BLOCKS:{id:string;x:readonly [number,number];y:readonly [number,number];kind:"stack"}[]=[
  {id:"stack-sw",x:[-26200,-14000],y:[-28400,-26000],kind:"stack"},
  {id:"stack-se",x:[14000,26200],y:[-28400,-26000],kind:"stack"},
@@ -39,6 +39,7 @@ function wall(id:string,x1:number,y1:number,x2:number,y2:number,t:number,h:numbe
  return {wallId:id,start:{x:x1,y:y1},end:{x:x2,y:y2},thicknessMm:t,heightMm:h,wallType:label};
 }
 export function buildWorldCore():ModelState {
+ const portalJambHalfMm=BAY_TRIM_HALF_MM+30;
  const m0:ModelState={modelId:"crossdock-8",revision:0 as Revision,elements:{},connections:[],settings:DEFAULT_SETTINGS};
  const walls:any[]=[];
  // Yard enclosure. Centre lines meet at corners to close sight slits.
@@ -59,7 +60,7 @@ export function buildWorldCore():ModelState {
    for(const side of [-1,1]){
      const xx=x+4000*side;
      walls.push(wall("tunnel-"+x+"-"+side,xx,-6000,xx,8000,160,4500));
-     for(const y of [-6000,8000])walls.push(wall("jamb-"+x+"-"+side+"-"+y,x+side*PORTAL_JAMB_HALF_MM,y,xx,y,120,4500));
+     for(const y of [-6000,8000])walls.push(wall("jamb-"+x+"-"+side+"-"+y,x+side*portalJambHalfMm,y,xx,y,120,4500));
    }
  }
  // Real split-wall doors on the dock. A wardrobe of clear gaps avoids solid hosted doors.
@@ -113,7 +114,7 @@ export function buildWorldCore():ModelState {
    model=apply(model,part(`north-rail-lower-${i}`,(a+b)/2,railY,50,b-a,80,400));
    model=apply(model,part(`north-rail-upper-${i}`,(a+b)/2,railY,550,b-a,80,80));
  }
- for(const x of [-16000,16000])for(const y of [-6000,8000])for(const side of [-1,1])model=apply(model,part("trim-"+x+"-"+y+"-"+side,x+side*(PORTAL_JAMB_HALF_MM-30),y,0,62,120,4500));
+ for(const x of [-16000,16000])for(const y of [-6000,8000])for(const side of [-1,1])model=apply(model,part("trim-"+x+"-"+y+"-"+side,x+side*(portalJambHalfMm-30),y,0,62,120,4500));
  for(const x of [-8000,8000])for(const y of [-21800,-14200])model=apply(model,part("rack-post-"+x+"-"+y,x,y,0,400,400,4200));
  for(const x of [-7000,7000])model=apply(model,part(x<0?"wl-w":"wl-e",x,-9000,0,380,380,4200));
  const landXml='<LandXML version="1.2"><Units><Metric linearUnit="meter"/></Units><Surfaces><Surface name="Apron"><Definition surfType="TIN"><Pnts><P id="1">20 -38 0</P><P id="2">20 38 0</P><P id="3">32 38 -0.3</P><P id="4">32 -38 -0.3</P></Pnts><Faces><F>1 2 3</F><F>1 3 4</F></Faces></Definition></Surface></Surfaces></LandXML>';

@@ -1,3 +1,4 @@
+import {isBotPace,type BotPace} from "../bot-pace";
 import {Items,type Receipt,type ItemPolicy} from "../items/dispatch";
 import {rules} from "../items/rules";
 import {tools,duration,initial,toggle,rig,inspect,paddock,panel,routeNames,verdict} from "./pit";
@@ -14,7 +15,7 @@ import type {CrewState,Match,Pose} from "../spine/contract";
 
 export const points=[8,6,5,4,3,2,1,0];
 export const enum Key { Gas=1,Brake=2,Inside=4,Wide=8,Order=16,Cab=32,H=64,X=128,O=256,Miss=512,Box=1024,One=2048,Two=4096,Three=8192,Leave=16384 }
-export type Config={seed:number;human:boolean;pick:string;round:number;off?:boolean;grid?:number;stagger?:boolean;bell?:boolean;chief?:boolean;items?:boolean;cup?:boolean};
+export type Config={seed:number;human:boolean;pick:string;round:number;off?:boolean;grid?:number;stagger?:boolean;bell?:boolean;chief?:boolean;items?:boolean;cup?:boolean;bots?:BotPace};
 export type Event=Receipt&{tick:number;i:number;kind:string;text:string;gate:number;order?:number;use?:string;proof?:Proof;proofs?:Proof[]};
 export type Runner={
  parts:MachineConfig;receipts:Proof[][];receipt:string;queued:boolean;service:boolean;work:number;job?:{end:number;to:MachineConfig;index:number};
@@ -65,7 +66,8 @@ export class Race{
  signals=orders.slice(0,3).map(()=>({due:-1,until:-1,ready:0,by:-1}));
  pitMatch:Match;ops:ReturnType<typeof dispatcher>;seen=0;
  readonly shop:ReturnType<typeof paddock>;
- constructor(readonly config:Config,readonly fit:Survey,readonly omit="",readonly itemPolicy:ItemPolicy="last-gate"){
+ constructor(readonly config:Config,readonly fit:Survey,readonly omit="",readonly itemPolicy:ItemPolicy="last-gate",private readonly seats:readonly number[]=[]){
+  if(config.bots!==undefined&&!isBotPace(config.bots))throw Error("Incompatible bot pace");
   this.shop=paddock(fit);
   const {seed,human,pick}=config,gates=fit.gates;
   if(!rigs.some(d=>d.type===pick))throw Error("Unknown selection");
@@ -78,7 +80,11 @@ export class Race{
    const slot=(i+(human?0:Math.floor(seed/5))+(config.grid??(config.round-1)*3))%8;
    const startLane=fit.bell?(config.stagger?slot:slot%2):0;
    c.pose={...gates[0].routes[startLane].start};c.human=i===0&&human;
-   const pace=c.human?1:.835+(rand(seed,i,19)%1651)/10000;
+   // Grid routes every seat through bot(). Only unoccupied rigs draw Fast pace.
+   const roll=rand(seed,i,19)%1651;
+   const fast=config.bots==="fast";
+   const pace=c.human||fast&&seats.includes(i)?1:
+    fast ? .99+roll/1650*.04 : .835+roll/10000;
    this.runners.push({parts,receipts:base?.table??fit.table[entry],receipt:base?.id??"",queued:false,service:false,work:0,track:fit,startLane,start:config.stagger?slot*77:0,priority:(slot+Math.floor(seed/40)+seed%8+config.round)%8,c,i,entry,gate:0,route:-1,mm:0,speed:0,pace,slot,pass:false,dust:0,bagged:false,penalty:0,finish:0,
     held:0,item:-1,reveal:0,miss:0,retry:false,input:0,verified:0,stamp:"",swap:false,pit:false,deposits:0,used:0});
   }
@@ -241,7 +247,9 @@ export class Race{
    const j=gates[r.gate].switchId;
    if(j!==undefined&&r.route===0&&r.mm>=approach[j]&&!this.held(j))r.pass=true;
    const hold=j!==undefined&&r.route===0&&this.held(j)&&!r.pass;
-   const legPace=r.c.human?1:.80+(rand(this.config.seed,r.i,leg(r.gate,this.fit.bell),910)%2001)/10000;
+   const fast=this.config.bots==="fast",roll=rand(this.config.seed,r.i,leg(r.gate,this.fit.bell),910);
+   const legPace=r.c.human||fast&&this.seats.includes(r.i)?1:
+    fast ? .98+(roll%201)/10000 : .80+(roll%2001)/10000;
    const speed=(sprint[def.type]??def.maxSpeed)*r.pace*legPace;
    const cruise=speed*(r.gate===this.fit.fork?(r.route?1:this.fit.bell?.80:.76):(this.fit.bell?.705:1)*(r.gate&&r.route===1?.87:1));
    const limit=hold?Math.sqrt(Math.max(0,2*def.accel*(stop[j!]-r.mm))):Infinity;

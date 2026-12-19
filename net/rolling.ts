@@ -1,13 +1,13 @@
 import {Driven,Input} from "../royale/driven";
 import {R} from "../royale/rules";
 import {encode,decode} from "../spine/history";
-import {rollingVersion,validatePlan,type Frame,type Plan,type RollingPlan} from "./protocol";
+import {isRolling,pacedRollingVersion,validatePlan,type Frame,type Plan,type RollingPlan} from "./protocol";
 import type {RoomGame} from "./game";
 
 export const rollingLimit=R.end*R.driven.hz;
 const orders=[Input.Left,Input.Right,Input.Cab,Input.Safe];
 const valid=(k:number)=>Number.isInteger(k)&&k>=0&&k<=63;
-type State={tick:number,version:typeof rollingVersion,body:string,lanes:ReturnType<Driven["laneOrder"]>};
+type State={tick:number,version:RollingPlan["version"],body:string,lanes:ReturnType<Driven["laneOrder"]>};
 
 export class Rolling implements RoomGame{
  readonly plan:RollingPlan;
@@ -17,8 +17,8 @@ export class Rolling implements RoomGame{
  private readonly order:number[];
  constructor(plan:Plan){
   validatePlan(plan);
-  if(plan.version!==rollingVersion||plan.limit!==rollingLimit)throw Error("Incompatible Rolling plan");
-  this.plan=plan;this.match=new Driven(plan.seed,plan.seats.slice());
+  if(!isRolling(plan)||plan.limit!==rollingLimit)throw Error("Incompatible Rolling plan");
+  this.plan=plan;this.match=new Driven(plan.seed,plan.seats.slice(),true,plan.version===pacedRollingVersion?plan.rules.bots:undefined);
   this.order=plan.seats.map((_,j)=>j).sort((a,b)=>plan.seats[a]-plan.seats[b]);
  }
  get tick(){return this.match.frame}
@@ -26,10 +26,10 @@ export class Rolling implements RoomGame{
  fingerprint(){return this.match.hash()}
  snapshot():State{
   // JSON alone would turn an unbanked crew's infinite last time into null.
-  return {version:rollingVersion,tick:this.tick,body:JSON.stringify(this.match,encode),lanes:this.match.laneOrder()};
+  return {version:this.plan.version,tick:this.tick,body:JSON.stringify(this.match,encode),lanes:this.match.laneOrder()};
  }
  restore(s:State){
-  if(s.version!==rollingVersion)throw Error("Wrong snapshot mode");
+  if(s.version!==this.plan.version)throw Error("Wrong snapshot mode");
   const state:Driven=JSON.parse(s.body,decode);
   if(state.seed!==this.plan.seed||state.frame!==s.tick||state.seats.join()!==this.plan.seats.join())
    throw Error("Wrong Rolling snapshot");

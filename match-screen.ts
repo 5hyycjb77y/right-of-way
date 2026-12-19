@@ -33,7 +33,10 @@ import {modeLeaderboards,modeResult} from "./mode-host";
 import {createDirectorState,updateWatchDirector} from "./director";
 import {assetUrl,hideBootProgress,showBootProgress,yieldToPaint} from "./web/assets";
 import type {QualityPreset} from "./render/quality";
-import {mountTouchControls} from "./web/touch";
+import {mountTouchControls,touchHelp} from "./web/touch";
+import {bearing,yardAction,type Target} from "./web/actions";
+import {BRIDGE_SITE} from "./mech/toys/bridge";
+import {SCISSOR_SITE} from "./mech/toys/scissor";
 
 export interface MatchHostContext {
   arena: "works" | "crossdock";
@@ -156,7 +159,7 @@ export async function launchMatch(host: MatchHostContext) {
       if (record.inputs.some((f: any) => crews.some(c => !f[c.id] || !Number.isFinite(f[c.id].throttle) || !Number.isFinite(f[c.id].steer)))) throw Error("Missing recorded controls.");
       const next = await newMatch(record.seed, crews, undefined, record.worker, record.options);
       try { validateArena(record, next.m); next.warmup(); } catch (e) { next.close(); throw e; }
-      game.close(); view.dispose(); game = next; playback = record;
+      game.close(); view.dispose(); game = next; playback = record;$("hud").classList.remove("thumb");
       ids = crews.filter(c => c.human).map(c => c.id).slice(0, 2); if (!ids.length) ids = [crews[0].id];
       const chosen = select("tier").value;
       const tierForView: QualityPreset | "auto" = chosen === "low" || chosen === "constrained" || chosen === "standard" || chosen === "auto" ? chosen : quality;
@@ -196,10 +199,18 @@ export async function launchMatch(host: MatchHostContext) {
     for (const id of ["restart", "save", "findings"]) $(id).hidden = !started;
     if (started && !game.m.tick) $("save").hidden = true;
     if (playback) { $("save").hidden = true; $("findings").hidden = true; }
-    if (show) $("pauseAccess").focus(); else if (started) canvas.focus(); else $("guide").focus();
+    const compact=!!pad?.touch && started && !ended && !playback;
+    $("dialog").classList.toggle("thumb",compact);
+    touchGuide.hidden=restart.hidden=!compact;
+    if(show&&compact) $("resume").focus(); else if (show) $("pauseAccess").focus(); else if (started) canvas.focus(); else $("guide").focus();
   }
   $("resume").onclick = () => dialog(false); $("guide").onclick = () => dialog(true); $("pause").onclick = () => dialog(true);
   $("restart").onclick = () => navigate("");
+  const restart=document.createElement("button"),touchGuide=document.createElement("div");
+  restart.hidden=touchGuide.hidden=true;restart.textContent="Restart";
+  restart.onclick=()=>location.reload();$("restart").before(restart);
+  touchGuide.innerHTML=touchHelp("Use the arrow to find your objective. Hold a swipe to turn. Stop beside a cab to board or leave. A operates nearby equipment or fires the laser. Tap the map to send a ping.");
+  $("controls").before(touchGuide);
   function download(file: string, value: any) {
     const a = document.createElement("a"), u = URL.createObjectURL(new Blob([file === "match-findings.json" ? JSON.stringify(value, encode) : serializeReplay(value)], { type: "application/json" }));
     a.href = u; a.download = file; a.click(); setTimeout(() => URL.revokeObjectURL(u), 2000);
@@ -329,6 +340,43 @@ export async function launchMatch(host: MatchHostContext) {
   $("director").onclick = toggleDirector;
   $("sound").onclick = sound;
 
+  function currentAction(){
+    const m=game.m,c=m.crews.find(p=>p.id===ids[0])!,rides=fleet(m);
+    const {x,y}=c.pose,foot=c.def.type==="walker"||c.def.type==="chair";
+    const nearby:Target[]=[];
+    const target=(code:string,label:string,x:number,y:number,radius=15000)=>nearby.push({code,label,x,y,radius});
+    const kiosk=!foot||rides?.stations.some(p=>Math.hypot(x-p.x,y-p.y)<=8300);
+    if(kiosk||!isWorks){
+      const signal=(j:number,code:string,label:string,x:number,y:number)=>{
+        if(!(rides?.signals[switches[j]]?.ready!>m.tick))target(code,label,x,y,isWorks?55000:9000);
+      };
+      if(isWorks){
+        signal(0,"KeyH","BRIDGE",-6000,10000);
+        signal(1,"KeyX","TRAIN",-204000,-164000);
+        signal(2,"KeyO","BAY",-284000,193000);
+      }else signal(0,"KeyH","BRIDGE",BRIDGE_SITE.nearX,BRIDGE_SITE.y);
+    }
+    if(isWorks){
+      const stage=m.state.worksTrench?.stage;
+      target("KeyG",stage==="cut"?"BOX":stage==="boxed"?"FILL":"DIG",145000,Math.max(10000,Math.min(150000,y)),30000);
+      target("KeyB","PICK",-208000,150000,30000);
+      target("KeyP","MIXER",222000,-135000,30000);
+      target("KeyY","LADLE",214000,-18200,30000);
+    }else{
+      if(!m.state.earthwork?.pending)target("KeyG",m.state.earthwork?.open?"FILL":"DIG",DIG_SITE.pad.x,DIG_SITE.pad.y,11000);
+      for(const p of portals)target("KeyF","USE",p.x,p.y,6000);
+    }
+    const lift=isWorks?{x:-284000,y:169750}:SCISSOR_SITE;
+    const opened=["yard","mezz"].some(s=>m.mech.get("d10-scissor-gate-"+s)?.value===1);
+    const aboard=Math.hypot(x-lift.x,y-lift.y)<1200;
+    const gate=opened||(!aboard&&foot);
+    target(gate?"KeyK":"KeyJ",gate?"GATE":"LIFT",lift.x,lift.y,8000);
+    return yardAction({x,y,nearby,boarding:!!rides?.boarding[c.id],
+      canBoard:!!rides&&foot&&!rides.riding[c.id]&&!!closest(m,c),
+      canExit:!!rides&&!!(rides.driver[c.id]||rides.riding[c.id])&&c.v===0,
+      pouring:m.modeState.mode==="the-pour"&&c.team===attackingCrew(m)});
+  }
+
   window.addEventListener("keydown", e => {
     if (e.repeat || e.defaultPrevented || access.open || document.querySelector("dialog[open]") || e.metaKey || e.altKey || (e.ctrlKey && !e.code.startsWith("Control"))) return;
     const code = translateKey(access.options, e.code);
@@ -342,6 +390,11 @@ export async function launchMatch(host: MatchHostContext) {
     if (code === "KeyN") { sound(); return; }
     if (code === "KeyC") { toggleDirector(); return; }
     if (code === "KeyV" && mode === "watch") { if (direct && !access.options.reduceMotion) toggleDirector(); const list = game.m.crews; ids[0] = list[(list.findIndex(c => c.id === ids[0]) + 1) % list.length].id; return; }
+    if(pad&&!playback&&(code==="Space"||code==="Enter"&&mode!=="split")){
+      const chosen=currentAction().code;
+      if(chosen!=="Space"){taps.add(chosen);return}
+      if(code==="Enter"){taps.add("Space");return}
+    }
     if (access.options.toggleDrive && applyDriveLatch(driveLatches, code)) return;
     keys.add(code); taps.add(code);
   });
@@ -351,7 +404,15 @@ export async function launchMatch(host: MatchHostContext) {
 
   function controls(c: CrewState, i: number): Input {
     const [f, b, l, r, laser, foam, use, mast] = i ? ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Comma", "Period", "Enter", "ShiftRight"] : ["KeyW", "KeyS", "KeyA", "KeyD", "Space", "KeyQ", "KeyF", "KeyR"];
-    const on = (s: string) => Number(keys.has(s) || taps.has(s) || driveLatches.has(s));
+    const assisted=i===0&&pad?.touch?pad.drive():0;
+    const on = (s: string) => {
+      if(assisted){
+        if(s===f&&!(keys.has(b)||driveLatches.has(b)))return Number(!!(assisted&1));
+        if(s===b&&(assisted&2))return Number(c.v>0);
+        if(s===l&&(assisted&4)||s===r&&(assisted&8))return 1;
+      }
+      return Number(keys.has(s)||taps.has(s)||driveLatches.has(s));
+    };
     if (taps.has(i ? "Slash" : "KeyE")) return { ...idle, buttons: Button.Use, action: { elementId: "cab" } };
     const switchId = !isWorks && i === 0 && (taps.has("KeyB") ? "lp-y" : taps.has("KeyL") ? (c.pose.x < 0 ? "wl-w" : "wl-e") : null);
     if (switchId) return { throttle: on(f) - on(b), steer: on(l) - on(r), buttons: Button.Use, action: { elementId: switchId } };
@@ -469,7 +530,15 @@ export async function launchMatch(host: MatchHostContext) {
       const run = trial ? m.modeState.state.runs[id] : undefined;
       const target = trial ? m.state.worksMap.gates?.[run?.gates ?? 0] : pour ? { x: 222000, y: -135000 } : undefined;
       const dest = target ?? (c.carrying ? m.modeState.config.beaconBoard.pads[c.team] : b), dx = dest.x - c.pose.x, dy = dest.y - c.pose.y;
-      const bearing = Math.atan2(dy, dx) - c.pose.h * Math.PI / 180, turn = Math.atan2(Math.sin(bearing), Math.cos(bearing));
+      const radians = Math.atan2(dy, dx) - c.pose.h * Math.PI / 180, turn = Math.atan2(Math.sin(radians), Math.cos(radians));
+      if(!i&&pad?.touch&&!playback){
+        const progress=trial?"Gate "+Math.min(10,(run?.gates??0)+1)+"/10":$("clock").textContent!;
+        pad.status({place:trial?"TT":m.scores.join("–"),progress,speed:c.v*.0036,turn:bearing(c.pose,dest)});
+        const count=Math.ceil(countdown);
+        if(count!==lastCount)pad.toast(count?String(count):"Go!",true);
+        else if(hint&&hint!==lastHint)pad.toast(hint);
+        lastHint=hint;
+      }
       const arrow = Math.abs(turn) < .25 ? "↑" : Math.abs(turn) > 2.7 ? "↓" : turn > 0 ? "←" : "→";
       panel.status.textContent = hint ?? call?.text ?? (climb ? use + "  ·  Dock stairs" : near ? use + "  ·  " + (game.m.state.doors[near.id].target ? "Close" : "Open") + " bay" : foot ? "Spot and ping for your team" : arrow + "  " + Math.round(Math.hypot(dx, dy) / 1000) + " m to Beacon");
       setVerdict(panel.verdict, !hint && call ? verdictOf(call) : undefined);
@@ -502,7 +571,8 @@ export async function launchMatch(host: MatchHostContext) {
       if (!hint && !call && commission) panel.status.textContent = "Commissioning  ·  " + m.scores[0] + " stamps";
     });
     if (!paused) {
-      radio.update(m.crews.find(c => c.id === ids[0])!.v, countdown, m.log, ids);
+      const driver=m.crews.find(c=>c.id===ids[0])!;
+      radio.update(driver.v,countdown,m.log,ids,driver.def.type);
       const now = performance.now(), count = Math.ceil(countdown);
       let line = "";
       if (count !== lastCount && (count || lastCount > 0)) line = count ? "Starter · countdown " + count : "Starter · start bell";
@@ -685,8 +755,16 @@ export async function launchMatch(host: MatchHostContext) {
     } : {}),
     stats: () => ({ firstLitMs, bodyMode: game.m.state.options.bodyMode, physics: game.m.state.options.physics ?? "classic", map: game.m.state.options.map, mode: game.m.modeState.mode, scores: game.m.scores, tick: game.m.tick, crews: game.m.crews.length, pings: game.m.state.pings.length, review, frames, quality, postLines, ...view.stats() })
   };
-  const disposeTouch = testing ? () => {} : mountTouchControls("match", () => !started || paused || ended || !$("sheet").hidden);
-  window.addEventListener("pagehide", () => { disposeTouch(); disposePortrait?.(); game?.close(); dispatchTrap.close(); view?.dispose(); });
+  let lastHint:string|null=null;
+  const pad=testing||!mode||mode==="watch"?undefined:mountTouchControls({
+    blocked:()=>!started||paused||ended||!!playback||busy||access.open||!$("sheet").hidden,
+    action:currentAction,press:code=>{radio.wake();taps.add(code)},
+    map:plan,pause:()=>dialog(true),soundOn:()=>radio.enabled,sound:()=>{sound();return radio.enabled}
+  });
+  if(pad?.touch){
+    $("hud").classList.add("thumb");$("closeplan").textContent="Close";
+  }
+  window.addEventListener("pagehide", () => { pad?.dispose(); disposePortrait?.(); game?.close(); dispatchTrap.close(); view?.dispose(); });
 
   const types = mode === "split" ? [host.pickValue, host.otherValue] : mode === "solo" ? [host.pickValue] : [];
   const grid = startingGrid(types, arena), crews = grid.crews;

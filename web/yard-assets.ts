@@ -13,8 +13,15 @@ import mixerFar from "../machines/yard/mixer-lod1.glb";
 import {installYard} from "../render/yard-rig";
 import type {Kind} from "../machines/yard/motion";
 
+export const ALL_YARD_KINDS:readonly Kind[]=["flatbed","tender","broom","reach","telehandler","mixer"];
+export const GP_YARD_KINDS:readonly Kind[]=["flatbed","tender","broom","reach","telehandler"];
+export interface EnsureYardOptions{
+ readonly lod1Only?:boolean;
+ readonly priority?:"high"|"low";
+}
+
 let installed=false;
-export async function ensureYardRigs(_kinds?:readonly Kind[],onProgress?:(done:number,total:number)=>void):Promise<void>{
+export async function ensureYardRigs(_kinds?:readonly Kind[],onProgress?:(done:number,total:number)=>void,_opts?:EnsureYardOptions):Promise<void>{
  if(!installed){
   installYard({
    flatbed:[flatbedArt,flatbedFar],
@@ -28,3 +35,5 @@ export async function ensureYardRigs(_kinds?:readonly Kind[],onProgress?:(done:n
  }
  onProgress?.(1,1);
 }
+
+export async function upgradeYardRigsLod0(_kinds?:readonly Kind[]):Promise<void>{}
