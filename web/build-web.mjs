@@ -526,6 +526,26 @@ async function main() {
   // 6. Generate dist/web/index.html (menu-first shell).
   const lockerCss = readFileSync(join(ROOT, 'locker.css'), 'utf8');
   let html = readFileSync(join(ROOT, 'template.html'), 'utf8').replace('/*LOCKER_CSS*/', lockerCss);
+  // Hosting can set the canonical origin without putting it in a room link.
+  const origin = process.env.ROW_PUBLIC_ORIGIN ? new URL(process.env.ROW_PUBLIC_ORIGIN).origin : '';
+  const art = name => '/' + emitHashedAsset(null, name.split('.')[0], extname(name),
+    readFileSync(join(ROOT, 'web', name)), assetMap, filesMap);
+  const image = art('crew-grid.jpg');
+  const description = 'Race heavy machines through The Works. Share one link with up to eight drivers, or watch from the sidelines.';
+  html = html.replace('</title>', `</title>
+<meta name="description" content="${description}">
+<meta property="og:title" content="Right of Way · The Works">
+<meta property="og:description" content="${description}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="${origin}/">
+<meta property="og:image" content="${origin}${image}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Eight machines line up on the Batch Release grid at The Works.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ff9448">
+<link rel="icon" type="image/svg+xml" href="${art('flag.svg')}">
+<link rel="apple-touch-icon" href="${art('touch-icon.png')}">`);
   const preloads = entryImports.map(p => `<link rel="modulepreload" href="${p}">`).join('');
   const assetsTag = `<script id="row-assets" type="application/json">${JSON.stringify(assetMap)}</script>`;
   const prixDepsTag = `<script id="row-prix-deps" type="application/json">${JSON.stringify(prixPreloads)}</script>`;

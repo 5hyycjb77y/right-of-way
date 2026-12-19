@@ -1,0 +1,12 @@
+# CLIP-1 · highlights from replay evidence
+
+`pickRoomHighlights(tape,{recent})` validates the native room frame history, then selects from the reconstituted gameplay events and positional samples. Pass the last six selected cue kinds from previous room matches; a bounded penalty suppresses repeated kinds when there is more than one eligible option. Each result has one 10–12 second window, the seat, cue, one caption and a plain-text share line, and exactly linked source rows with a typed fact. The routine spawn cluster is excluded. No overlap and never two picks of the same kind.
+
+- A numerical certificate requires a real numeric witness. The logged first-contact coordinate describes the proposed sweep, not distance actually traveled. A bare Clear state has no exported clearance and cannot become a squeeze caption.
+- Photo finish uses recorded penalty-adjusted times, two decimal places, and a half-second threshold. Late passes, comeback and group proximity are finite replay samples; visibility and continuous clearance are not established. Rolling knockout is a game-rule result, not a collision.
+- The stock native GP/Last Crew Rolling tapes do not provide spine's optional boxed-tagout, foam, or measured-clearance event rows. The pure picker can use verified matching spine rows supplied by a future separate adapter; the room adapter never fabricates them.
+- The proposal surfaces one A action, Watch then Copy. It depends on an integration callback and is not a renderer, public link, or hosted change.
+
+Run `zsh checks/run.sh highlights` with Node 22.23.5 and the pinned sibling Moves engine. Full cohort: GP seeds 7600–7700; Rolling seeds 7699–7799. The two occupied seats use normal Gas and recorded native bot handoff controls (seat 1); six remaining seats are native. All use fast bots and stock mode-specific Toybox. One seeded input family, not human multiplayer coverage. The checks accept arguments such as `highlights gp 7600 7650`, `highlights rolling 7699 7749`, and the separate test-only `highlights gp-contact 7601 7601` for a forced inside route. A flow can use the CLI one cohort at a time; diversity history is scoped per invocation.
+
+Optional: set `CLIP_TAPE_OUT` to a new filename ending in .json.gz for one single-seed invocation. This creates a verified demo envelope with its original inputs and native observations; it is not a drop-in web renderer or an admission token.

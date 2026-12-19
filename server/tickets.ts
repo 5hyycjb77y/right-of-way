@@ -1,4 +1,4 @@
-export type Role="host"|"seat"|"spectator";
+export type Role="host"|"seat"|"spectator"|"crew"|"standby";
 export type AgentPass={role:"agent",seat:number,sponsor:string,quota:{messages:number,bytes:number}};
 export type Ticket={room:string,exp:number,jti:string}&({role:Role}|AgentPass);
 export const agentQuota={messages:32,bytes:4608};
@@ -30,7 +30,7 @@ export async function verify(secret:string,token:string,room:string):Promise<Tic
   if(!await crypto.subtle.verify("HMAC",await key(secret),unpack(mac),bytes.encode(body)))return;
   const t=JSON.parse(new TextDecoder().decode(unpack(body)));
   if(t.room===room&&Number.isSafeInteger(t.exp)&&t.exp>Date.now()&&/^[a-f0-9]{32}$/.test(t.jti)&&
-     (["host","seat","spectator"].includes(t.role)||t.role==="agent"&&Number.isInteger(t.seat)&&
+     (["host","seat","spectator","crew","standby"].includes(t.role)||t.role==="agent"&&Number.isInteger(t.seat)&&
       t.seat>=0&&t.seat<8&&/^[0-9a-f]{32}$/.test(t.sponsor)&&
       t.quota?.messages===agentQuota.messages&&t.quota?.bytes===agentQuota.bytes))return t;
  }catch{return}

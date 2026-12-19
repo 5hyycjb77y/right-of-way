@@ -103,6 +103,34 @@ function socket(origin:string,room:string,token:string,protocol=false){
  }
  return {ws,take,closeCode,send:(msg:any)=>ws.send(JSON.stringify(msg))};
 }
+async function crew(){
+ await lab(options({ROOMS_LIVE:"4"}),async origin=>{
+  const a=await (await post(origin)).json(),b=await (await post(origin)).json();
+  const host=socket(origin,a.room,a.host);await host.take("lobby");
+  const path="/api/rooms/"+a.room,redeem=(t:string)=>post(origin,path+"/redeem",t);
+  assert.equal((await redeem(b.crew)).status,401);
+  assert.equal((await redeem(await sign(secret,{room:a.room,role:"crew",jti:randomId(),exp:Date.now()-1}))).status,401);
+  assert.equal((await fetch(origin+"/room/"+a.room+"/tape",{headers:headers(a.crew)})).status,403);
+  const {crew}=await (await post(origin,path+"/invite",a.host)).json();
+  assert.equal((await redeem(a.crew)).status,403);
+  const claims=await Promise.all(Array.from({length:9},async()=>await (await redeem(crew)).json()));
+  assert.equal(new Set(claims.map(c=>c.ticket)).size,9);
+  const seats=claims.filter(c=>!c.watch);assert.equal(seats.length,7);
+  const drivers=seats.map(c=>socket(origin,a.room,c.ticket));
+  const members=await Promise.all(drivers.map(async c=>(await c.take("lobby")).self));
+  assert.deepEqual(members.map(m=>m.seat).sort(),[1,2,3,4,5,6,7]);
+  const watch=socket(origin,a.room,claims.find(c=>c.watch).ticket);
+  assert.equal((await watch.take("lobby")).self.seat,-1);
+  assert.equal((await post(origin,path+"/kick?id="+members[0].id,seats[1].ticket)).status,403);
+  assert.equal((await post(origin,path+"/kick?id="+members[0].id,a.host)).status,204);
+  assert((await watch.take("promoted")).ticket);
+  assert.equal((await watch.take("lobby")).self.seat,members[0].seat);
+  await assert.rejects(socket(origin,a.room,seats[0].ticket).take("lobby"),/403/);
+  await fetch(origin+"/lab-expire/"+a.room);
+  assert.equal((await redeem(crew)).status,410);
+  console.log("Crew scope, expiry, rotation, seven concurrent seats, standby, host removal and promotion passed");
+ });
+}
 async function agents(){
  await lab(options({ROOMS_LIVE:"4"}),async origin=>{
   const a=await (await post(origin)).json(),b=await (await post(origin)).json();
@@ -205,7 +233,7 @@ async function sprint(on:boolean){
 }
 async function main(){
  if(process.argv.includes("--live")){await sprint(true);await sprint(false);return}
- await admission();await agents();
+ await admission();await crew();await agents();
  if(process.argv.includes("--admission"))return;
  if(process.env.BASE_GAME)await measure(process.env.BASE_GAME,"before");
  await measure(".","after");

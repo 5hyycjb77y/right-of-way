@@ -22,6 +22,7 @@ const chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
+  '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.png': 'image/png',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.glb': 'model/gltf-binary',
@@ -179,7 +180,25 @@ async function withChrome(fn) {
       }
       throw Error(`Timed out waiting for ${expr}`);
     };
-    await fn({ product, call, evaluate, waitFor, pause, errors });
+    async function profile(){
+      const {browserContextId}=await send("Target.createBrowserContext");
+      const {targetId}=await send("Target.createTarget",{url:"about:blank",browserContextId,newWindow:true});
+      const {sessionId}=await send("Target.attachToTarget",{targetId,flatten:true});
+      const call=(m,p)=>send(m,p,sessionId);
+      const evaluate=async expression=>{
+        const r=await call("Runtime.evaluate",{expression,userGesture:true,returnByValue:true,awaitPromise:true});
+        if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description);
+        return r.result.value;
+      };
+      async function waitFor(expr,timeout=45000){
+        const end=Date.now()+timeout;
+        while(Date.now()<end){if(await evaluate(expr))return;await pause(50)}
+        throw Error("Timeout "+expr+" "+await evaluate("document.body.innerText.slice(-400)"));
+      }
+      await call("Page.enable");await call("Runtime.enable");
+      return {call,evaluate,waitFor,product,pause,close:()=>send("Target.disposeBrowserContext",{browserContextId})};
+    }
+    await fn({ product, call, evaluate, waitFor, pause, errors, profile });
     assert.deepEqual(errors, [], `Browser errors encountered: ${errors.join('; ')}`);
   } finally {
     if (proc.exitCode === null) await send('Browser.close').catch(() => {});
@@ -189,10 +208,28 @@ async function withChrome(fn) {
   }
 }
 
+export async function checkPreview(origin){
+  const headers={'User-Agent':'Discordbot/2.0'};
+  const request=async suffix=>(await fetch(origin+suffix,{headers})).text();
+  const page=await request('/?room='+'a'.repeat(32)+'#ticket=never-on-the-wire');
+  assert.equal(page,await request('/'));
+  const tags=page.split('</head>')[0].split('\n').filter(l=>/^<(meta|link) .*?(og:|twitter:|description|theme-color|icon)/.test(l));
+  for(const key of ['og:title','og:description','og:url','og:image','twitter:card','theme-color','apple-touch-icon','icon'])
+    assert(tags.some(line=>line.includes('"'+key+'"')),key);
+  assert(!tags.join('').includes('ticket'));
+  for(const line of tags.filter(t=>/="(og:image|icon|apple-touch-icon)"/.test(t))){
+    const url=new URL(line.match(/(?:href|content)="([^"]+)"/)[1],origin);
+    const response=await fetch(origin+url.pathname,{headers});
+    assert.equal(response.status,200);assert.match(response.headers.get('content-type'),/^image\//);
+  }
+  console.log(tags.join('\n'));
+}
+
 async function main() {
   const staticReport = verifyStaticOutput();
   const srv = await startServer();
   try {
+    await checkPreview(srv.origin);
     let menuBytes = 0;
     let gpTicks = 0;
     let gpEvents = 0;
@@ -211,6 +248,9 @@ async function main() {
       const tierValues = await ctx.evaluate("Array.from(document.getElementById('tier').options).map(o => o.value)");
       assert.ok(tierValues.includes('low') && tierValues.includes('auto'), 'Menu quality selector must include auto and low');
 
+      await ctx.call('Page.navigate',{url:srv.origin+'/?touch=1&mode=solo&shift=free&intro=0'});
+      await ctx.waitFor("window.row?.ready && !document.getElementById('lobby').hidden");
+      assert(await ctx.evaluate("!document.querySelector('[data-mode-tile=free],#event option[value=free],#free') && !!document.getElementById('net-create')"));
       // A room link skips the menu and opens the room lobby (NET-1/2, ROYALE-NET).
       // The lobby chunk loads only here; this static server has no room Worker behind it.
       await ctx.call('Page.navigate', { url: `${srv.origin}/?room=TEST42` });

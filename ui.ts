@@ -18,6 +18,7 @@ import type {QualityPreset} from "./render/quality";
 import {isWebBuild,showBootProgress,hideBootProgress,yieldToPaint,prefetchAssetBytes} from "./web/assets";
 import {ensureWorksSite} from "./web/works-site-init";
 import {bootPrixMode,prefetchPrixRuntime} from "./web/prix-loader";
+import {isTouchViewport} from "./web/viewport";
 import type {StageHandle} from "./web/menu-stage";
 
 const MENU_STORAGE="row.menu.v1";
@@ -49,7 +50,17 @@ function getRadio(){
 }
 const $=(id:string)=>document.getElementById(id)!;
 const select=(id:string)=>$(id) as HTMLSelectElement;
-const query=new URLSearchParams(location.search),bench=query.get("bench"),mode=query.get("mode")??(bench?"watch":"");
+const query=new URLSearchParams(location.search),bench=query.get("bench");
+const touchMenu=isTouchViewport();
+// Free drive still needs a keyboard. Old phone bookmarks return to the garage.
+if(touchMenu){
+ document.querySelector('[data-mode-tile="free"]')?.remove();
+ if(query.get("shift")==="free"&&!query.has("room")){
+  for(const key of ["mode","shift","pick","other"])query.delete(key);
+  history.replaceState(null,"",location.pathname+"?"+query+location.hash);
+ }
+}
+const mode=query.get("mode")??(bench?"watch":"");
 const rawTier=bench??query.get("tier");
 const quality:QualityPreset|"auto"=rawTier==="low"||rawTier==="constrained"||rawTier==="standard"||rawTier==="workstation"?rawTier:"auto";
 const testing=!!bench&&query.has("test");
@@ -96,7 +107,7 @@ const shifts:Record<string,{choice:MatchOptions;rules:string}>={
  "commissioning":{choice:{mode:"commissioning"},rules:"Practice as one crew. Work a manual chain and interrupt a closing door’s photo-eye to earn stamps. The full checklist is still in development."}
 };
 const shift=select("event");
-if(isWorks)shift.add(new Option("Free drive · Response crews","free"),1);
+if(isWorks&&!touchMenu)shift.add(new Option("Free drive · Response crews","free"),1);
 for(const option of Array.from(shift.options))if(isWorks?option.value==="commissioning":["toys","driven","royale","prix","relay","the-pour","certified-time-trial"].includes(option.value))option.remove();
 shift.value=query.get("shift")??(isWorks&&!bench?"prix":"capture-the-beacon");
 if(!shift.value)shift.selectedIndex=0;
@@ -338,7 +349,7 @@ $("cardNext").onclick=()=>stepMachine(1);
 function openOnlineRoom(){
  if(!/^https?:$/.test(location.protocol))return;
  syncMenuUrl();
- void import("./net/invite").then(m=>m.createRoom(toysOn).catch(m.resting));
+ void import("./net/invite").then(m=>m.createRoom(toysOn).catch(m.connectionError));
 }
 if(!/^https?:$/.test(location.protocol)){
  const roomsTile=document.getElementById("net-create");
@@ -814,7 +825,7 @@ async function bootWebMenu(){
    for(const id of ["restart","save","findings"])$(id).hidden=true;
    $("modelChecks").textContent="Model checks run once a shift starts.";
    $("pauseAccess").focus();
-  }else $("gearBtn").focus();
+  }else{setSheet("gear");$("guide").focus()}
  };
  $("guide").onclick=()=>openMenuGuide(true);
  $("resume").onclick=()=>openMenuGuide(false);
@@ -888,13 +899,9 @@ async function boot(){
  if(query.has("room")&&/^https?:$/.test(location.protocol)){
   const web=isWebBuild();
   if(web){$("lobby").hidden=true;showBootProgress("Joining room…",0.1,true);await yieldToPaint()}
-  const {ensureYardRigs}=await import("./web/yard-assets");
-  await Promise.all([ensureWorksSite(),ensureYardRigs(undefined,(done,total)=>{
-   if(web)showBootProgress(`Loading yard fleet (${done}/${total})…`,0.1+0.6*(done/Math.max(1,total)),true);
-  })]);
   const {online}=await import("./net/lobby");
   hideBootProgress();
-  if(await online(query,quality,await getRadio(),toysOn))return;
+  if(await online(query,quality,getRadio,toysOn))return;
  }
  const web=isWebBuild();
  const directMode=Boolean(mode)||query.has("fleet")||query.get("map")==="works-xl";

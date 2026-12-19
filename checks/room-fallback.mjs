@@ -32,6 +32,8 @@ try{
    }
    await waitFor("document.querySelector('#rooms-resting')?.open");
    assert.equal(await evaluate("document.querySelector('#rooms-resting button').textContent"),"Play solo");
+   assert.equal(await evaluate("document.querySelector('#rooms-resting h2').textContent"),
+    reason==="room_expired"?"This room has ended":"Online rooms are resting");
    if(reason==="429"){
     await evaluate("document.querySelector('#rooms-resting button').click()");
     await waitFor("!!document.getElementById('gp') && document.getElementById('stage')?.hidden");
@@ -40,7 +42,7 @@ try{
     assert.equal(chosen.toys,"off");assert.equal(chosen.bots,"steady");assert.equal(chosen.room,undefined);
     assert.equal(await evaluate("window.apiCalls"),0);
    }
-   console.log(product,reason,"resting card passed");
+   console.log(product,reason,"room message passed");
   }
  });
 }finally{await server.close()}

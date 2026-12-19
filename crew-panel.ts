@@ -23,8 +23,9 @@ function portrait(canvas:HTMLCanvasElement,kit:CrewKit){
   const chair=spec.mobility.mode==="manual-wheelchair",a=new CrewAvatar(kit,spec);
   scene.add(a.root);a.setAction(chair?"chair_push":"idle");
   const h=spec.body.statureMm/1000;
-  const aim=chair? .82:h*.76;
-  camera.position.set(.64,aim+.17,chair?2.9:1.06*h);
+  // Frame the whole body, hat to boots, with a little air.
+  const top=chair?1.35:h+.12,aim=top/2-.02,dist=(top+.1)/(2*Math.tan(15*Math.PI/180))*1.08;
+  camera.position.set(dist*.17,aim+.17,dist);
   camera.lookAt(0,aim,0);
   a.root.rotation.y=-.19;a.update(.04,camera);renderer.render(scene,camera);
   scene.remove(a.root);a.dispose();

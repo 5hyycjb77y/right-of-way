@@ -75,7 +75,9 @@ try{
  await a.until("document.querySelector('#net-grid').innerText.split('Bot').length===7");
  console.log("two seats ready");
  const sprint=process.argv.includes("--sprint"),ticks=sprint?1800:720;
- await a.evaluate("document.querySelector('#net-"+(rolling?"rolling":sprint?"short":"dash")+"').click()");
+ await a.evaluate("const mode=document.getElementById('net-mode');mode.value='"+(rolling?"rolling":sprint?"sprint":"dash")+"';mode.dispatchEvent(new Event('change'))");
+ await a.until("!document.getElementById('net-start').disabled");
+ await a.evaluate("document.getElementById('net-start').click()");
  for(const p of [a,b]){
   await p.until("netStats().seat>=0");await p.drive();
  }

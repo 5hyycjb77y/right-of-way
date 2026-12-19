@@ -1,12 +1,7 @@
 import {driveBits,type Action} from "./actions";
 
-export function isTouchViewport(): boolean {
-  if (typeof window === "undefined") return false;
-  const q = new URLSearchParams(location.search);
-  if (q.get("touch") === "1") return true;
-  if (q.get("touch") === "0") return false;
-  return Boolean(window.matchMedia?.("(pointer: coarse)").matches || (navigator.maxTouchPoints ?? 0) > 0);
-}
+import {isTouchViewport} from "./viewport";
+export {isTouchViewport};
 
 export type Hud = {place:string; progress:string; speed:number; turn?:number};
 type Options = {

@@ -1,6 +1,6 @@
 import {roomVersion} from "../net/protocol";
 import {budget,type Env} from "./budget";
-import {issue,randomId,verify} from "./tickets";
+import {issue,randomId,sign,verify} from "./tickets";
 
 const bad=(status:number)=>new Response("Room unavailable",{status});
 const resting=(status=429)=>Response.json({mode:"offline_fallback"},{status});
@@ -31,19 +31,24 @@ export default {
    const room=randomId();
    if(!(await budget(env,room,"reserve")).ok)return resting();
    try{
-    const init=await env.ROOMS.get(env.ROOMS.idFromName(room)).fetch("https://room/init/"+room,{method:"POST"});
+    const jti=randomId();
+    const init=await env.ROOMS.get(env.ROOMS.idFromName(room)).fetch("https://room/init/"+room,{method:"POST",headers:{"X-Crew":jti}});
     if(!init.ok)throw Error("Room registration failed");
     const [host,seat,spectator]=await Promise.all([issue(secret!,room,"host"),issue(secret!,room,"seat"),issue(secret!,room,"spectator")]);
-    return json({room,host,seat,spectator});
+    const crew=await sign(secret!,{room,jti,role:"crew",exp:Date.now()+1800000});
+    return json({room,host,seat,spectator,crew});
    }catch{await budget(env,room,"release");return resting(503)}
   }
-  const path=api?/^\/api\/rooms\/([0-9a-f]{32})\/(invite|agent-pass|kick-agent)$/.exec(url.pathname):
+  const path=api?/^\/api\/rooms\/([0-9a-f]{32})\/(invite|status|redeem|kick|agent-pass|kick-agent)$/.exec(url.pathname):
    /^\/room\/([0-9a-f]{32})(?:\/(tape))?$/.exec(url.pathname);
   if(!path||!api&&req.method!=="GET")return bad(404);
   const room=path[1],ticket=secret&&await verify(secret,credential(req),room);
   if(!ticket)return bad(401);
+  if((ticket.role==="crew")!==(path[2]==="redeem"))return bad(403);
+  if((path[2]==="redeem"||path[2]==="status")&&url.searchParams.has("v")&&url.searchParams.get("v")!==roomVersion)return bad(426);
+  if(ticket.role==="standby"&&(api&&path[2]!=="status"||url.searchParams.has("resume")))return bad(403);
   if(ticket.role==="agent"&&(api||path[2]||url.searchParams.has("resume")||url.searchParams.has("watch")))return bad(403);
-  if(api&&(ticket.role==="spectator"||path[2]==="invite"&&ticket.role!=="host"))return bad(403);
+  if(api&&path[2]!=="status"&&(ticket.role==="spectator"||path[2]==="invite"&&ticket.role!=="host"))return bad(403);
   if(!api&&!path[2]&&(req.headers.get("Upgrade")?.toLowerCase()!=="websocket"||
      url.searchParams.get("v")!==roomVersion||!/^[0-9a-f]{16}$/.test(url.searchParams.get("sig")??"")))return bad(400);
   // Forward verified claims only. Never copy caller-supplied internal headers.

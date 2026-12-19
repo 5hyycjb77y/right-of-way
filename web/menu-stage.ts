@@ -247,7 +247,8 @@ export function createMenuStage(
   if(!dragging||e.pointerId!==dragId)return;
   dragging=false;dragId=-1;
   const totalX=e.clientX-startX,totalY=e.clientY-startY,dt=performance.now()-startAt;
-  if(Math.abs(totalX)>Math.abs(totalY)*1.25&&((dt<360&&Math.abs(totalX)>38)||Math.abs(totalX)>82)){
+  // A drag inspects the machine. Only a quick touch flick switches it; the mouse uses the arrows.
+  if(e.pointerType!=="mouse"&&Math.abs(totalX)>Math.abs(totalY)*1.25&&dt<360&&Math.abs(totalX)>38){
    onSwipe?.(totalX<0?1:-1);
   }
  };

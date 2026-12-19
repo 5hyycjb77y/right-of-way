@@ -1,40 +1,31 @@
-import {authorize,createRoom,credentials,resting,roomRequest} from "./invite";
-import {prixScene} from "../prix/scene";
-import {loadMatchKit} from "../crew-assets";
-import {createView} from "../view";
-import {Grid} from "./race";
-import {Rolling} from "./rolling";
-import {launchDriven} from "../royale/cockpit";
-import {rank} from "../royale/match";
-import {YardRadio} from "../sound";
-import {type Member} from "./protocol";
+import {roomVersion} from "./protocol";
+import {connectionError,problem,authorize,createRoom,credentials,rememberTicket,resting,roomRequest} from "./invite";
+import type {Grid} from "./race";
+import type {Rolling} from "./rolling";
+import type {YardRadio} from "../sound";
+import type {Member} from "./protocol";
 import {connectRoom} from "./client";
-import {orders} from "../prix/orders";
-import {mountTouchControls,isTouchViewport} from "../web/touch";
-import {bearing,isActionKey,raceAction,rollingAction,rollingKeys} from "../web/actions";
-import {R} from "../royale/rules";
-import {nodes} from "../royale/roads";
-import {position} from "../royale/match";
+import {isTouchViewport} from "../web/viewport";
 import type {QualityPreset} from "../render/quality";
 
 const $=(id:string)=>document.getElementById(id)!;
 const label=(m:Member)=>m.seat<0?"Spectator "+m.id:"Crew "+(m.seat+1);
 const keys:Record<string,number>={KeyW:1,KeyS:2,KeyA:4,KeyD:8,Space:16,KeyH:64,KeyX:128,KeyO:256};
-export async function online(query:URLSearchParams,tier:QualityPreset|"auto",radio:YardRadio,toysOn=true){
+export async function online(query:URLSearchParams,tier:QualityPreset|"auto",getRadio:()=>Promise<YardRadio>,toysOn=true){
  if(!/^https?:$/.test(location.protocol))return false;
  const code=query.get("room");
  if(code===null){
   const create=document.createElement("button");
   create.textContent="Online rooms ↗";create.className="link";create.id="net-create";
-  create.onclick=()=>void createRoom(toysOn).catch(resting);
+  create.onclick=()=>void createRoom(toysOn).catch(connectionError);
   $("guide").before(create);return false;
  }
  $("lobby").hidden=true;$("hud").hidden=true;
  const root=document.createElement("section");root.id="net";document.body.append(root);
  root.innerHTML=`<style>
  #net{position:fixed;inset:0;z-index:50;display:grid;place-items:center;overflow:auto;pointer-events:none;color:#fff9ed;font:600 15px/1.45 Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
- #net article{pointer-events:auto;background:#091925f7;border-top:6px solid #ffa158;width:min(92vw,580px);margin:auto;padding:clamp(16px,4vw,36px);box-shadow:0 20px 80px #0007}
- #net h2{font:italic 1000 clamp(32px,6vw,60px)/1 Helvetica;letter-spacing:-.05em;text-transform:uppercase;margin:12px 0}
+ #net article{pointer-events:auto;background:#091925f7;border-top:6px solid #ffa158;width:min(96vw,680px);margin:auto;padding:clamp(15px,3vw,28px);border-radius:12px;box-shadow:0 20px 80px #0007}
+ #net h2{font:italic 1000 clamp(26px,5vw,44px)/1 Helvetica;letter-spacing:-.05em;text-transform:uppercase;margin:12px 0}
  #net small,#net strong{color:#79f6da;font:700 12px/1.5 Menlo,monospace;letter-spacing:.05em;text-transform:uppercase}
  #net p{color:#cedce4}#net a{color:#79f6da}#net input{color:white;background:#172e40;border:0;padding:10px;min-width:0;flex:1}
  #net nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#net button{touch-action:none;user-select:none;-webkit-user-select:none}
@@ -43,41 +34,68 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",rad
  #net-status{position:absolute;top:3%;left:3%;white-space:pre-line}
  #net-next{position:absolute;bottom:3%;pointer-events:auto}
  #net-plan{position:absolute;width:min(88vw,78vh,480px);background:#091925ef;border-radius:12px}
- </style><article id="net-card"><small>The Works　 /　 Online rooms</small><h2 id="net-title">Lining up</h2>
+ #net:has(#net-card:not([hidden])){pointer-events:auto;background:radial-gradient(ellipse at 20% 10%,#284559,#08131e 73%);padding:12px 0}
+ #net [hidden]{display:none!important}#net p{margin:9px 0}#net p:empty{display:none}
+ #net #net-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:12px 0}
+ #net-grid>div{position:relative;border-radius:6px;background:#142b3a;padding:9px 11px;font-size:14px}
+ #net-grid .driver{display:block;background:#1c3949}#net-grid .me{box-shadow:inset 3px 0 #79f6da}
+ #net-grid span{display:block;font-size:12px;color:#c5d4df;font-weight:500}
+ #net-grid b{float:right;color:#79f6da;font-size:11px}#net-grid b.busy{color:#ffb96c}
+ #net-grid button{padding:3px 5px;font-size:11px;position:absolute;right:9px;bottom:6px}#net-grid .bot{color:#a4b8c6}
+ #net-host select{flex:1;min-width:0}#net-host button{flex:1;font-size:18px;font-weight:800}
+ #net details{padding:8px 0}#net summary{cursor:pointer;color:#bcd1dd}
+ #net-extras{display:flex;gap:18px;flex-wrap:wrap}#net-extras details[open]{width:100%}
+ #net-extras nav{margin-top:8px}#net-help{font-size:13px;background:#102433;padding:10px;border-radius:6px}
+ #net-copy{min-width:140px}#net-people{font-size:13px}#net-info{font-size:14px}
+ @media(max-width:540px){#net-grid b{float:none;display:block}#net-grid button{position:static;display:block;margin-top:4px}#net-grid>div{padding:7px}#net-host button,#net-host select{padding:12px 6px;font-size:15px}#net-extras{gap:8px}}
+ </style><article id="net-card"><small>The Works　 /　 Online room</small><h2 id="net-title">Lining up</h2>
  <p id="net-info">Preparing the track…</p>
- <div id="net-join" hidden><nav id="net-invites"><input id="net-link" aria-label="Room link" readonly><button id="net-copy">Copy link</button><button id="net-fresh">New link</button></nav>
- <nav id="net-agent" hidden><button id="net-pass">Invite agent</button>
+ <div id="net-join" hidden><nav id="net-invites"><input id="net-link" aria-label="Room link" readonly hidden><button class="go" id="net-copy">Copy link</button><button id="net-fresh">New link</button></nav>
+ <p id="net-people"></p><div id="net-grid"></div>
+ <nav id="net-host"><select id="net-mode" aria-label="Race mode">
+ <option value="prix">Grand Prix</option><option value="rolling">Last Crew Rolling</option>
+ <option value="sprint">30 s Sprint</option><option value="dash">12 s Dock Dash</option></select>
+ <button class="go" id="net-start" disabled>Start</button></nav>
+ <p id="net-help"></p>
+ <div id="net-extras"><details id="net-connection"><summary>Connection</summary></details>
+ <details id="net-agent" hidden><summary>Agents</summary><nav><button id="net-pass">Invite agent</button>
  <input id="net-token" aria-label="Private agent pass" readonly hidden><button id="net-pass-copy" hidden>Copy pass</button></nav>
- <p id="net-agent-info" aria-live="polite"></p><div id="net-grid"></div><p id="net-people"></p>
- ${isTouchViewport()?"<p>Auto drive · Hold left to brake. Swipe to choose a line or post. Tap A for the action shown.</p>":` <p>W to drive · S to brake. Empty seats play as bots.</p>
- <p><strong>Last Crew Rolling</strong><br>A/D choose a post · E service · F refuge · Tab dispatch map</p>
- <p><strong>Grand Prix</strong><br>A inside · D bypass · Space for an order</p>`}
- <nav id="net-host"><button class="go" id="net-rolling">Last Crew Rolling</button><button id="net-start">Start Grand Prix</button><button id="net-short">30 s sprint</button><button id="net-dash">12 s Dock Dash</button></nav></div>
+ <p id="net-agent-info" aria-live="polite"></p></details></div></div>
  <p><a href="/">Garage</a>　<a id="net-save" hidden>Save tape</a></p></article>
  <div id="net-status" hidden></div><button id="net-next" hidden>Next crew ↗</button><canvas id="net-plan" width="446" height="365" hidden></canvas>`;
- if(!/^[0-9a-f]{32}$/.test(code)){$("net-info").textContent="Invalid room link";return true}
- const fm=radio.settings();
- if(fm){
-  const panel=document.createElement("details");
-  panel.id="roomRadio";
-  panel.style.cssText="position:fixed;top:calc(64px + env(safe-area-inset-top));right:12px;z-index:66;color:white;background:#091925f7;padding:12px;border-radius:10px;max-width:min(340px,94vw);max-height:70dvh;overflow:auto";
-  panel.innerHTML="<summary>Radio settings</summary>";
-  panel.append($("fm"));document.body.append(panel);
-  panel.addEventListener("toggle",()=>{if(panel.open)clear()});
+ if(!/^[0-9a-f]{32}$/.test(code)){problem("link");return true}
+ let radio:YardRadio,fm:ReturnType<YardRadio["settings"]>;
+ let track:typeof import("./track");
+ async function prepare(){
+  [track,radio]=await Promise.all([import("./track"),getRadio()]);
+  await Promise.all([track.ensureWorksSite(),track.ensureYardRigs(),track.loadMatchKit()]);
+  fm=radio.settings();
+  if(fm){
+   const panel=document.createElement("details");
+   panel.id="roomRadio";
+   panel.innerHTML="<summary>Radio settings</summary>";
+   panel.append($("fm"));$("net-extras").append(panel);
+   panel.addEventListener("toggle",()=>{if(panel.open)clear()});
+  }
  }
  const link=$("net-link") as HTMLInputElement;
- const auth=credentials(code),ticket=auth.get("ticket")??"";
- if(!ticket){$("net-info").textContent="Ask the host for a new invite link.";return true}
- const invite=(seat:string)=>{link.value=location.origin+"/?room="+code+"#ticket="+seat};
+ const auth=await credentials(code).catch(()=>{connectionError();return new URLSearchParams()});
+ let ticket=auth.get("ticket")??"";
+ if(!ticket){problem("link");return true}
+ const invite=(seat:string)=>{link.value=location.origin+"/?room="+code+"#ticket="+seat+"&crew=1"};
  if(auth.has("invite"))invite(auth.get("invite")!);
  $("net-fresh").onclick=async()=>{
-  const response=await roomRequest("/api/rooms/"+code+"/invite",{method:"POST",headers:authorize(ticket)});
-  if(!response.ok){$("net-info").textContent="Could not issue an invite.";return}
-  invite((await response.json()).seat);$("net-copy").textContent="Copy link";
+  const fresh=$("net-fresh") as HTMLButtonElement;fresh.disabled=true;
+  try{
+   const response=await roomRequest("/api/rooms/"+code+"/invite",{method:"POST",headers:authorize(ticket)});
+   if(!response.ok){$("net-info").textContent="Could not issue an invite.";return}
+   auth.set("invite",(await response.json()).crew);rememberTicket(code,auth);
+   invite(auth.get("invite")!);$("net-copy").textContent="Copy link";
+  }catch{connectionError()}finally{fresh.disabled=false}
  };
  $("net-copy").onclick=async()=>{
   try{await navigator.clipboard.writeText(link.value);$("net-copy").textContent="Copied"}
-  catch{link.select();$("net-copy").textContent="Select & copy"}
+  catch{link.hidden=false;link.select();$("net-copy").textContent="Select & copy"}
  };
  const sponsored=new Set<number>();
  const agentAction=(path:string)=>roomRequest("/api/rooms/"+code+"/"+path,{method:"POST",headers:authorize(ticket)});
@@ -96,7 +114,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",rad
   try{await navigator.clipboard.writeText(token.value);$("net-pass-copy").textContent="Copied"}
   catch{token.select()}
  };
- await loadMatchKit();
+
  let race:Grid|Rolling,follow=0,paint=false,live=false,watching=false,map=false,tap=0,held=0;
  let render:(seat:number,map:boolean,watching:boolean)=>void=()=>{};
  let disposePrix:(()=>void)|undefined;
@@ -106,33 +124,33 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",rad
  }
  const canvas=$("net-plan") as HTMLCanvasElement;
  let drawPlan:typeof import("../prix/screen").plan|undefined;
- let pad:ReturnType<typeof mountTouchControls>|undefined,line=0;
+ let pad:ReturnType<typeof track.mountTouchControls>|undefined,line=0;
  function draw(){
   paint=false;if(!live)return;
   render(follow,map,watching);
   if(!pad?.touch)return;
-  if(race instanceof Rolling){
-   const m=race.match,c=m.crews[follow],p=position(c,m.frame/60);
-   pad.status({place:c.ko?"OUT":"#"+(m.live.sort(rank).indexOf(c)+1),progress:"Wave "+(m.wave+1)+" · "+c.score+" pt",
-    speed:c.trip?R.speeds[c.rig]*m.throttle[c.i]*3.6:0,turn:c.trip?bearing({...p,h:m.headings[c.i]},nodes[c.trip.b]):undefined});
+  if(race instanceof track.Rolling){
+   const m=race.match,c=m.crews[follow],p=track.position(c,m.frame/60);
+   pad.status({place:c.ko?"OUT":"#"+(m.live.sort(track.rank).indexOf(c)+1),progress:"Wave "+(m.wave+1)+" · "+c.score+" pt",
+    speed:c.trip?track.R.speeds[c.rig]*m.throttle[c.i]*3.6:0,turn:c.trip?track.bearing({...p,h:m.headings[c.i]},track.nodes[c.trip.b]):undefined});
   }else{
    const r=race.runners[follow],gate=race.fit.gates[r.gate];
    if(map)drawPlan?.(canvas.getContext("2d")!,race,follow,r.reveal>race.tick);
    pad.status({place:"P"+(race.standings().indexOf(r)+1),progress:r.finish?"Flag":"Gate "+(r.gate+1)+"/"+race.fit.gates.length,
-    speed:r.speed*.0036,turn:gate?bearing(race.pose(r),gate.routes[Math.max(0,r.route)].end):undefined});
+    speed:r.speed*.0036,turn:gate?track.bearing(race.pose(r),gate.routes[Math.max(0,r.route)].end):undefined});
   }
  }
  async function mount(game:Grid|Rolling){
-  if(game instanceof Rolling){
-   await launchDriven(tier,"watch","","",false,radio,{
+  if(game instanceof track.Rolling){
+   await track.launchDriven(tier,"watch","","",false,radio,{
     match:game.match,ready:fn=>{render=fn;draw()}
    });
   }else{
    // Let begin() send the initial input window before mounting WebGL.
    await Promise.resolve();
    if(!live||disposePrix)return;
-   const m=prixScene(game);
-   const view=createView($("scene") as HTMLCanvasElement,tier,m);
+   const m=track.prixScene(game);
+   const view=track.createView($("scene") as HTMLCanvasElement,tier,m);
    render=i=>{m.tick=game.tick;view.draw(m,[game.runners[i].c.id],false,false)};
    disposePrix=()=>{render=()=>{};view.dispose()};
    draw();
@@ -140,11 +158,11 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",rad
  }
  function press(k:number){held|=k;tap|=k}
  function clear(){line=tap=held=0}
- const currentAction=()=>race instanceof Rolling?rollingAction(race.match,follow,R.driven.stockWindow):raceAction(race,follow,true);
+ const currentAction=()=>race instanceof track.Rolling?track.rollingAction(race.match,follow,track.R.driven.stockWindow):track.raceAction(race,follow,true);
  function act(code:string){tap|=bindings[code]}
  function toggleMap(){
   map=!map;
-  if(race instanceof Grid){
+  if(race instanceof track.Grid){
    canvas.hidden=!map;
    if(map&&!drawPlan)void import("../prix/screen").then(module=>{drawPlan=module.plan});
   }
@@ -152,7 +170,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",rad
  function next(){
   for(let n=0;n<8;n++){
    follow=(follow+1)%8;
-   if(!(race instanceof Rolling)||!race.match.crews[follow].ko)break;
+   if(!(race instanceof track.Rolling)||!race.match.crews[follow].ko)break;
   }
  }
  let bindings=keys,heard=0;
@@ -160,11 +178,11 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",rad
  document.addEventListener("visibilitychange",clear);
  window.addEventListener("keydown",e=>{
   if(!live||e.ctrlKey||e.metaKey||e.altKey||(e.target as Element)?.closest?.("#roomRadio[open]"))return;
-  if(isActionKey(e.code)||bindings[e.code]||["Escape","Tab","KeyV"].includes(e.code)){e.preventDefault();e.stopImmediatePropagation()}
+  if(track.isActionKey(e.code)||bindings[e.code]||["Escape","Tab","KeyV"].includes(e.code)){e.preventDefault();e.stopImmediatePropagation()}
   if(e.repeat)return;
-  if(!watching&&isActionKey(e.code)){act(currentAction().code);return}
-  if(race instanceof Rolling&&e.code==="Tab")toggleMap();
-  if(e.code==="KeyV"&&(watching||race instanceof Rolling&&race.match.crews[follow].ko))next();
+  if(!watching&&track.isActionKey(e.code)){act(currentAction().code);return}
+  if(race instanceof track.Rolling&&e.code==="Tab")toggleMap();
+  if(e.code==="KeyV"&&(watching||race instanceof track.Rolling&&race.match.crews[follow].ko))next();
   if(bindings[e.code]&&!watching)press(bindings[e.code]);
  },true);
  window.addEventListener("keyup",e=>{held&=~bindings[e.code]});
@@ -172,34 +190,56 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",rad
   pad?.dispose();pad=undefined;map=false;canvas.hidden=true;
   $("net-next").hidden=!watching;$("net-next").onclick=next;
   if(watching)return;
-  pad=mountTouchControls({blocked:()=>!live,action:currentAction,press:act,map:toggleMap,
+  pad=track.mountTouchControls({blocked:()=>!live,action:currentAction,press:act,map:toggleMap,
    swipe:side=>{
     const k=side<0?4:8;
     if(rolling)tap|=k;else line=k;
    }
   });
  }
+ const mode=$("net-mode") as HTMLSelectElement,start=$("net-start") as HTMLButtonElement;
+ function help(){
+  let pad=false;try{pad=Array.from(navigator.getGamepads?.()??[]).some(Boolean)}catch{}
+  $("net-help").textContent=isTouchViewport()?"Auto drive · Hold left to brake · Swipe to steer · Tap A for the action":
+   pad?"Gamepad A for the shown action · Drive with W/S and steer with A/D":
+   "W drive · S brake · A/D "+(mode.value==="rolling"?"pick a post · Tab map":"choose a line")+" · Space for the action";
+ }
+ window.addEventListener("gamepadconnected",help);window.addEventListener("gamepaddisconnected",help);
  const client=connectRoom(code,ticket,()=>{
   if(watching)return 0;
   const key=(pad?.drive(held&race.heldMask)??0)|tap|line;
-  if(line&&race instanceof Grid){
+  if(line&&race instanceof track.Grid){
    const r=race.runners[follow];
    if(r.route<0&&race.fit.gates[r.gate]?.routes.length===2)line=0;
   }
   tap=0;return key;
  },{
+  prepare,
+  promoted:value=>{ticket=value;auth.set("ticket",value);rememberTicket(code,auth)},
   radio:msg=>fm?.follow(msg),
-  lobby({self,host,members,counters}){
+  lobby({self,host,members,counters,machines,loading,format}){
+   mode.value=format;help();
+   start.disabled=loading.length>0;
+   start.textContent=loading.length?"Waiting for "+loading.length:"Start race";
+   $("net-connection").hidden=!counters;
    showStats(counters);
    $("net-invites").hidden=host!==self.id;
    $("net-agent").hidden=self.seat<0;
    $("net-join").hidden=false;$("net-host").hidden=host!==self.id;
-   $("net-title").textContent=label(self);
-   $("net-info").textContent=host===self.id?"Share one link per driver. Choose New link for the next invite.":"Waiting for the host to start.";
+   $("net-title").textContent=mode.selectedOptions[0].text;
+   $("net-info").textContent=host===self.id?"Paste this in your Discord. Anyone can join until the seats fill.":self.seat<0?"Room's full. You're watching, and you're in for the next race if a seat opens.":"Waiting for the host to start.";
    const grid=$("net-grid");grid.replaceChildren();
    for(let i=0;i<8;i++){
     const peer=members.find(p=>p.seat===i),row=document.createElement("div");
-    row.textContent=(i+1)+"　"+(peer?peer.engine+(peer.id===host?" · Host":""):"Bot");
+    row.className=peer?"driver":"bot";
+    const name=(i<4?"Amber ":"Teal ")+(i%4+1);
+    if(peer){
+     const chip=document.createElement("b"),busy=loading.includes(peer.id);
+     chip.textContent=busy?"Loading…":"Ready";chip.className=busy?"busy":"";
+     row.append(chip);
+    }
+    row.append(name+(peer?(peer.id===self.id?" · You":"")+(peer.id===host?" · Host":""):" · Bot"));
+    const machine=document.createElement("span");machine.textContent=machines[i];row.append(machine);
     if(peer?.agent){
      row.append(" · Agent");
      if(self.id===host||sponsored.has(i)){
@@ -213,17 +253,22 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",rad
       row.append(remove);
      }
     }
-    if(peer?.id===self.id)row.style.color="#79f6da";
+    if(peer&&!peer.agent&&peer.id!==host&&self.id===host){
+     const kick=document.createElement("button");kick.textContent="Remove";
+     kick.setAttribute("aria-label","Remove "+name);
+     kick.onclick=()=>void agentAction("kick?id="+peer.id).catch(connectionError);row.append(kick);
+    }
+    if(peer?.id===self.id)row.classList.add("me");
     grid.append(row);
    }
-   $("net-people").textContent=members.filter(p=>p.seat<0).length+" watching";
+   $("net-people").textContent=members.filter(p=>p.seat>=0).length+" / 8 drivers　·　"+members.filter(p=>p.seat<0).length+" watching　·　Bots fill open seats";
   },
   start(me,game){
-   const first=!race,rolling=game instanceof Rolling;
+   const first=!race,rolling=game instanceof track.Rolling;
    race=game;live=true;watching=me.seat<0;follow=watching?race.plan.seats[0]:me.seat;
    heard=rolling?game.match.log.length:game.events.length;
    fm?.join(()=>race.tick,me.seat===game.plan.seats[0]?client.radio:undefined);
-   bindings=rolling?rollingKeys:keys;clear();mountPad(rolling);
+   bindings=rolling?track.rollingKeys:keys;clear();mountPad(rolling);
    root.classList.toggle("rolling",rolling);
    $("net-card").hidden=true;$("net-status").hidden=rolling||!!pad?.touch;
    $("net-status").textContent=label(me)+"　 /　 Get ready";
@@ -231,7 +276,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",rad
   },
   frame(seat,idle){
    if(!paint){paint=true;requestAnimationFrame(draw)}
-   if(race instanceof Rolling){
+   if(race instanceof track.Rolling){
     fm?.mode(race.match.crews[follow].rig<2);
     const log=race.match.log;
     for(;heard<log.length;heard++)if(log[heard]?.action==="knockout")radio.safety();
@@ -245,20 +290,28 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",rad
    }
    $("net-status").textContent=(seat<0?"Watching ":"")+"Crew "+(follow+1)+"　 /　 P"+pos+"　 /　 "+Math.ceil((race.plan.limit-race.tick)/60)+" s\n"+
     (r.finish?"Finished":race.fit.gates[r.gate].name)+"　 ·　 "+Math.round(r.speed*.0036)+" km/h\n"+
-    (idle?"Late packet · idle":r.item>=0?"Order · "+orders[r.item]:"Gate "+r.verified+" / 11");
+    (idle?"Late packet · idle":r.item>=0?"Order · "+track.orders[r.item]:"Gate "+r.verified+" / 11");
   },
   end({reason,split,assisted,awayTicks,counters}){
    showStats(counters);
    live=false;$("net-card").hidden=false;$("net-join").hidden=true;$("net-next").hidden=$("net-status").hidden=canvas.hidden=true;
    closeView();
-   if(reason==="room_expired"||reason==="offline_fallback"){resting();return}
+   if(reason==="assets"){problem("assets");return}
+   if(reason==="room_expired"){problem("ended");return}
+   if(reason==="offline_fallback"){resting();return}
+   if(reason==="Seat removed"){problem("removed");return}
+   if(reason==="disconnected"){
+    void agentAction("status?v="+roomVersion).then(r=>problem(r.status===409?"full":
+     r.status===401||r.status===403?"link":"network")).catch(connectionError);
+    return;
+   }
    $("net-title").textContent=split?"Split at tick "+split.tick:reason==="finish"?"Flag down":"Race stopped";
    $("net-info").textContent=split?split.groups.map(g=>[...(g.referee?["Room"]:[]),...g.clients.map(m=>label(m)+" ("+m.engine+")")].join(", ")).join(" vs "):
-    reason==="finish"&&race instanceof Rolling?
+    reason==="finish"&&race instanceof track.Rolling?
      (race.match.winner<0?"Draw":"Crew "+(race.match.winner+1)+" wins")+" · "+
-     race.match.crews.slice().sort((a,b)=>Number(!!a.ko)-Number(!!b.ko)||rank(a,b))
+     race.match.crews.slice().sort((a,b)=>Number(!!a.ko)-Number(!!b.ko)||track.rank(a,b))
       .map(c=>"Crew "+(c.i+1)+" "+(c.ko?c.ko+" out":c.score+" pts")).join(" · "):
-    reason==="finish"&&race instanceof Grid?race.standings().map((r,i)=>"P"+(i+1)+" Crew "+(r.i+1)).join("  ·  "):reason;
+    reason==="finish"&&race instanceof track.Grid?race.standings().map((r,i)=>"P"+(i+1)+" Crew "+(r.i+1)).join("  ·  "):reason;
    if(assisted){
     $("net-title").textContent+=" · Assisted";
     $("net-info").textContent+=" — Unranked. Time away · "+Object.entries(awayTicks!).map(([s,t])=>
@@ -288,13 +341,11 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",rad
    const tr=body.insertRow();
    for(const v of [+seat+1,s.late,s.takeovers,s.handbacks,s.idles,s.rttMs??"—"])tr.insertCell().textContent=String(v);
   }
-  $("net-info").after(table);
+  $("net-connection").append(table);
  }
  const bots=query.get("bots")==="steady"?"steady":"fast";
- const start=(format:"prix"|"sprint"|"dash"|"rolling")=>client.start(format,bots,toysOn);
- $("net-rolling").onclick=()=>start("rolling");
- $("net-start").onclick=()=>start("prix");$("net-short").onclick=()=>start("sprint");
- $("net-dash").onclick=()=>start("dash");
+ mode.onchange=()=>{start.disabled=true;client.format(mode.value)};
+ start.onclick=()=>client.start(mode.value as Parameters<typeof client.start>[0],bots,toysOn);
  window.addEventListener("pagehide",()=>{live=false;closeView()});
  if(query.has("test"))Object.assign(window,{netStats:client.stats});
  return true;

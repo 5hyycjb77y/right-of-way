@@ -1,14 +1,13 @@
 import type {BotPace} from "../bot-pace";
-import {voice} from "../voice/runtime";
 import {toyRule} from "../toybox/rules";
 import type {NowPlaying} from "../radio/model";
 import {roomVersion,type Resync,type Assistance,lead,reportTicks,type Frame,type Member,type Split,type Plan} from "./protocol";
 import {signature} from "./signature";
 import {InputWindow} from "./input-window";
-import {catchUp,type CatchUp} from "./game";
-import {createLiveGame} from "./live";
+import type {CatchUp} from "./game";
+import type {createLiveGame} from "./live";
 
-type Lobby={self:Member,members:Member[],host:number,counters?:import("./protocol").Counters};
+type Lobby={format:string,machines:string[],loading:number[],self:Member,members:Member[],host:number,counters?:import("./protocol").Counters};
 type Grant={id:number,seat:number,token:string};
 type Start={token?:string,seq:number,at?:number,self:Member,plan:Plan,snapshot?:CatchUp["snapshot"],frames:Frame[],hash?:string};
 export type Result={reason:string,split?:Split,counters?:Lobby["counters"]}&Partial<Assistance>;
@@ -17,7 +16,8 @@ export function roomStart(format:"prix"|"sprint"|"dash"|"rolling",bots:BotPace,t
  return {type:"start",format,bots,...(toys?{toys}:{})};
 }
 export function connectRoom(code:string,ticket:string,input:()=>number,
- events:{radio?:(msg:NowPlaying)=>void,lobby:(info:Lobby)=>void,start:(me:Member,game:ReturnType<typeof createLiveGame>)=>void,frame:(seat:number,idle:boolean)=>void,end:(r:Result)=>void}){
+ events:{prepare?:()=>Promise<void>,promoted?:(ticket:string)=>void,radio?:(msg:NowPlaying)=>void,lobby:(info:Lobby)=>void,start:(me:Member,game:ReturnType<typeof createLiveGame>)=>void,frame:(seat:number,idle:boolean)=>void,end:(r:Result)=>void}){
+ let runtime:typeof import("./simulation");
  let race:ReturnType<typeof createLiveGame>;
  const url=new URL("/room/"+code,location.href);
  url.protocol=location.protocol==="https:"?"wss:":"ws:";
@@ -47,26 +47,26 @@ export function connectRoom(code:string,ticket:string,input:()=>number,
  }
  function begin(msg:Start){
   if(msg.plan.version==="row-gp/1")throw Error("Archive only");
-  if(!race)race=createLiveGame(msg.plan);
+  if(!race)race=runtime.createLiveGame(msg.plan);
   else if(JSON.stringify(race.plan)!==JSON.stringify(msg.plan))throw Error("Room plan changed");
   seat=msg.self.seat;
   if(msg.token)remember({id:msg.self.id,seat,token:msg.token});
   first=msg.at??msg.seq;retries=0;sent.clear();
   timing=new InputWindow();
   if(msg.snapshot){
-   const {matched,suffix}=catchUp(race,{...msg,snapshot:msg.snapshot});
+   const {matched,suffix}=runtime.catchUp(race,{...msg,snapshot:msg.snapshot});
    if(!matched)throw Error("Room catch-up differs");
    hashes.length=msg.seq*3-suffix.length;hashes.push(...suffix);
   }
   events.start(msg.self,race);
-  voice?.room(race,seat,true);
+  runtime.voice?.room(race,seat,true);
   if(document.hidden&&grant)return leave();
   for(let i=first;i<msg.seq+lead;i++)sample(i);
  }
  function correct(msg:CatchUp & {rule:Resync}){
-  const {suffix}=catchUp(race,msg);
+  const {suffix}=runtime.catchUp(race,msg);
   hashes.splice(hashes.length-suffix.length,suffix.length,...suffix);
-  voice?.room(race,seat,true);
+  runtime.voice?.room(race,seat,true);
   // Report the local result of restore + replay, never echo the host hash.
   if(hashes.length!==msg.rule.confirmTick)throw Error("Out of order correction");
   send({type:"confirm",tick:hashes.length,hash:race.fingerprint()});
@@ -80,45 +80,61 @@ export function connectRoom(code:string,ticket:string,input:()=>number,
   hashes.push(...race.play(frame));
   if(seat>=0&&hashes.length>first*3&&hashes.length%reportTicks===0)send({type:"hash",end:hashes.length,hashes:hashes.slice(-reportTicks)});
   events.frame(seat,idle);
-  voice?.room(race,seat);
+  runtime.voice?.room(race,seat);
  }
  let me:Member;
  function open(){
   if(ended||ws&&ws.readyState!==WebSocket.CLOSED)return;
   const address=new URL(url);
   if(grant)address.searchParams.set("resume","1");
+  if(events.prepare&&!runtime)address.searchParams.set("loading","1");
   ws=new WebSocket(address,["row.v1","row.auth."+ticket]);
   let probe=0;
-  ws.onopen=()=>{if(!grant){probe=performance.now();send({type:"ping"})}};
-  ws.onmessage=e=>{
+
+  const pending:MessageEvent[]=[];
+  const receive=(e:MessageEvent)=>{
    if(ended||ws.readyState!==WebSocket.OPEN)return;
    try{
     const msg=JSON.parse(e.data);
+    // Late spectators can receive a snapshot while their scene is loading.
+    if(!runtime&&(pending.length||msg.type==="start")){pending.push(e);return}
     switch(msg.type){
      case "identify":send({type:"resume",...grant});break;
      case "refused":stop({reason:"Seat unavailable"});break;
      case "pong":rtt=performance.now()-probe;send({type:"echo",at:msg.at});break;
      case "probe":send({type:"echo",at:msg.at});break;
+     case "promoted":ticket=msg.ticket;events.promoted?.(ticket);break;
      case "lobby":events.lobby(msg);break;
      case "radio":queueMicrotask(()=>events.radio?.(msg));break;
      case "start":me=msg.self;begin(msg);break;
      case "resync":correct(msg);break;
-     case "watch":remember();seat=-1;events.start({...me,seat},race);voice?.room(race,seat,true);break;
+     case "watch":remember();seat=-1;events.start({...me,seat},race);runtime.voice?.room(race,seat,true);break;
      case "frame":play(msg.frame);break;
      case "end":stop(msg);break;
     }
    }catch(e){stop({reason:String(e)})}
   };
+  ws.onmessage=receive;
+  ws.onopen=()=>{
+   if(!grant){probe=performance.now();send({type:"ping"})}
+   if(runtime)return;
+   void prepare().then(()=>{
+    if(ended||ws.readyState!==WebSocket.OPEN)return;
+    send({type:"ready"});
+    for(const event of pending)receive(event);
+    pending.length=0;
+   }).catch(()=>stop({reason:"assets"}));
+  };
   ws.onclose=e=>{
    if(ended)return;
    // Browsers hide HTTP errors during the WebSocket handshake behind 1006.
-   if(e.code===1013||e.reason==="room_expired"||e.code===1006&&!grant)
-    return stop({reason:"offline_fallback"});
-   if(!grant||retries>=8)return stop({reason:"Room closed or full"});
+   if(e.code===1013)return stop({reason:"offline_fallback"});
+   if(e.reason==="room_expired"||e.reason==="Seat removed")return stop({reason:e.reason});
+   if(!grant||retries>=8)return stop({reason:"disconnected"});
    if(!document.hidden)setTimeout(rejoin,Math.min(2000,150*2**retries++));
   };
  }
- function rejoin(){if(grant&&!document.hidden)open()}
+ function rejoin(){if(grant&&runtime&&!document.hidden)open()}
  function leave(){
   if(!grant||ws.readyState!==WebSocket.OPEN)return;
   send({type:"away"});ws.close();
@@ -126,8 +142,13 @@ export function connectRoom(code:string,ticket:string,input:()=>number,
  document.addEventListener("visibilitychange",()=>document.hidden?leave():rejoin());
  window.addEventListener("pagehide",()=>{leave();ws.close()});
  window.addEventListener("pageshow",rejoin);
- open();
- return {start:(format:"prix"|"sprint"|"dash"|"rolling",bots:BotPace,toysOn=true)=>send(roomStart(format,bots,toysOn)),
+ async function prepare(){
+  const [simulation]=await Promise.all([import("./simulation"),events.prepare?.()]);
+  runtime=simulation;
+ }
+ if(grant||!events.prepare)void prepare().then(open).catch(()=>events.end({reason:"assets"}));
+ else open();
+ return {format:(format:string)=>send({type:"format",format}),start:(format:"prix"|"sprint"|"dash"|"rolling",bots:BotPace,toysOn=true)=>send(roomStart(format,bots,toysOn)),
   radio:(song:NowPlaying)=>{if(!ended&&ws.readyState===WebSocket.OPEN)send({type:"radio",...song})},
   stats:()=>({hashes,latency,idles,rtt,seat,ended,tick:race?.tick??0})};
 }
