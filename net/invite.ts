@@ -2,7 +2,7 @@ import {roomVersion} from "./protocol";
 // Only carry game choices into solo. Never forward a room ID, grant or pass.
 function choices(){
  const source=new URLSearchParams(location.search),next=new URLSearchParams();
- for(const name of ["map","shift","pick","other","bodies","physics","route","tier","rain","bots","toys","items","bell","cup","chief","touch"]){
+ for(const name of ["map","shift","pick","other","bodies","physics","route","tier","rain","bots","toys","items","bell","cup","chief","touch","intro"]){
   const value=source.get(name);if(value!==null)next.set(name,value);
  }
  if(!next.has("map"))next.set("map","works");
@@ -61,6 +61,7 @@ export async function createRoom(toys:boolean){
  const {room,host,crew}=await response.json();
  const next=choices();next.set("room",room);next.set("toys",toys?"on":"off");
  location.href="/?"+next+"#"+new URLSearchParams({ticket:host,invite:crew});
+ return true;
 }
 export function rememberTicket(room:string,params:URLSearchParams){
  try{sessionStorage.setItem("room-tickets/"+room,params.toString())}catch{}

@@ -9,6 +9,8 @@ try{
   await call("Page.navigate",{url:origin+"/?intro=0&tier=low&pick=telehandler&toys=off"});
   await waitFor("window.row?.ready && !document.getElementById('solo').disabled");
   await click("net-create");
+  assert(await evaluate("document.getElementById('net-create').ariaPressed==='true' && document.getElementById('solo').textContent.includes('Host a room')"));
+  await click("solo");
   await pause(3000);
   console.log("Lobby",await evaluate("({title:document.getElementById('net-title')?.textContent,info:document.getElementById('net-info')?.textContent,room:new URL(location.href).searchParams.has('room'),resting:!!document.getElementById('rooms-resting')})"));
   await waitFor("document.getElementById('net-grid')?.innerText.includes('Host')",12000);

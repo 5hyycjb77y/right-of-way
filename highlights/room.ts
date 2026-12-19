@@ -1,4 +1,5 @@
 import {createGame} from "../net/game";
+import {replayDemo} from "../modes/demo-day/game";
 import {Grid} from "../net/race";
 import type {Rolling} from "../net/rolling";
 import type {Tape} from "../net/protocol";
@@ -46,6 +47,13 @@ export function replayRoomLog(tape:Tape,onTick?:(tick:number)=>void){
  if(!Number.isSafeInteger(max)||max<600||max>36000||!tape.frames.length||
    tape.frames.length*3!==tape.hashes.length||tape.frames.length*3>max+2)
   throw Error("Invalid highlight tape bounds");
+ if(tape.plan.version==="row-demo/1"){
+  const game=replayDemo(tape);
+  for(let i=1;i<=game.tick;i++)onTick?.(i);
+  if(!game.done)throw Error("Incomplete Demo Day tape");
+  return {done:true,verified:game.tick,log:{mode:"yard" as const,seed:tape.plan.seed,endTick:game.tick,rigs:game.state.machines.map(m=>m.rig),
+   observations:game.state.calls.filter(c=>c.kind==="collapse").map(c=>({tick:c.tick,seat:c.seat,kind:"collapse" as const,value:c.points}))}};
+ }
  const game=createGame(tape.plan),observations:Observation[]=[],old:number[]=[];
  let verified=0;
  for(const [i,f] of tape.frames.entries()){

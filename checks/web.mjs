@@ -22,7 +22,7 @@ const chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
-  '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.png': 'image/png',
+  '.mp4': 'video/mp4', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.png': 'image/png',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.glb': 'model/gltf-binary',
@@ -117,10 +117,10 @@ function startServer() {
   });
 }
 
-async function withChrome(fn) {
+async function withChrome(fn,{visible=false}={}) {
   const profile = mkdtempSync(join(tmpdir(), 'row-web-gate-'));
   const proc = spawn(chrome, [
-    '--headless=new', '--enable-automation', '--no-first-run', '--no-default-browser-check',
+    visible?'--new-window':'--headless=new', '--enable-automation', '--no-first-run', '--no-default-browser-check',
     '--disable-background-networking', '--log-level=3',
     '--user-data-dir=' + profile, '--remote-debugging-pipe',
     '--disable-renderer-backgrounding', '--disable-background-timer-throttling',

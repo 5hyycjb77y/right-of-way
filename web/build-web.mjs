@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { basename, extname, join, relative, resolve } from 'node:path';
-import { deflateSync, inflateSync } from 'node:zlib';
+import { deflateSync, inflateSync, gzipSync } from 'node:zlib';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const OUT = join(ROOT, 'dist', 'web');
@@ -531,6 +531,8 @@ async function main() {
   const art = name => '/' + emitHashedAsset(null, name.split('.')[0], extname(name),
     readFileSync(join(ROOT, 'web', name)), assetMap, filesMap);
   const image = art('crew-grid.jpg');
+  // Silent excerpt of the game's Works camera path, seconds 6–15.
+  emitHashedAsset('yard-flight.mp4', 'yard-flight', '.mp4', readFileSync(join(ROOT, 'web/yard-flight.mp4')), assetMap, filesMap);
   const description = 'Race heavy machines through The Works. Share one link with up to eight drivers, or watch from the sidelines.';
   html = html.replace('</title>', `</title>
 <meta name="description" content="${description}">
@@ -572,6 +574,26 @@ async function main() {
   const headersBuf = Buffer.from(headersText);
   writeFileSync(join(OUT, '_headers'), headersBuf);
   filesMap['_headers'] = { bytes: headersBuf.length, sha256: sha256(headersBuf), cache: 'short' };
+
+  // An independent entry keeps the garage and single-file legacy page byte-identical.
+  const demo = await esbuild.build({
+    entryPoints:['modes/demo-day/screen.ts'], bundle:true, minify:true, write:false, format:'iife',metafile:true,
+    target:'es2022',nodePaths:[resolve(ROOT,'../../moves-answer/node_modules')],
+    plugins:[{name:'demo-runtime',setup(build){
+      build.onResolve({filter:/^\.\/simulation$/},args=>args.importer===join(ROOT,'net/client.ts')?
+        {path:join(ROOT,'modes/demo-day/runtime.ts')}:undefined);
+    }}]
+  });
+  const js=demo.outputFiles[0].contents, compressed=gzipSync(js).length;
+  writeFileSync(join(ROOT,'checks/out/demo-meta.json'),JSON.stringify(demo.metafile));
+  if(compressed>=300000)throw Error('Demo Day chunk exceeds budget: '+compressed);
+  const src=emitHashedAsset(null,'demolition','.js',js,assetMap,filesMap);
+  const demoPage=readFileSync(join(ROOT,'modes/demo-day/index.html'),'utf8');
+  const page=Buffer.from(demoPage.replace('<script>/*DEMO*/</script>',`<script src="${src}"></script>`));
+  writeFileSync(join(OUT,'demo-day.html'),page);
+  filesMap['demo-day.html']={bytes:page.length,sha256:sha256(page),cache:'short'};
+  writeFileSync(join(ROOT,'dist','Demolition-Day.html'),demoPage.replace('/*DEMO*/',()=>demo.outputFiles[0].text));
+  console.log('Demolition Day',js.length,'bytes,',compressed,'gzip including clips');
 
   // 8. Validate every file strictly < 25 MiB and write dist/web/manifest.json.
   let maxFile = { path: '', bytes: 0 };

@@ -2,7 +2,8 @@
 export const minute=60000;
 export type Reservation={jti:string,sponsor:string,exp:number,member?:number,grant?:string};
 export type Lifetime={
- format?:string,seed?:number,crew?:string,holds?:Record<number,{jti:string,until:number}>,removed?:string[],
+ leader?:string,hostDue?:number,crewExp?:number,
+ round?:number,format?:string,seed?:number,crew?:string,holds?:Record<number,{jti:string,until:number}>,removed?:string[],
  room?:string,agents?:Record<number,Reservation>,sponsors?:Record<string,number[]>,admitted?:Record<number,string>,born:number,empty?:number,last:number,hard:number,startBy?:number};
 export function lifetime(now:number):Lifetime{
  return {born:now,last:now,empty:now,hard:now+5*minute};

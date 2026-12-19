@@ -3,6 +3,7 @@
 /audio/export.js
 /checks/out/
 /dist/
+/.wrangler/cache/cf.json
 /chump-fm/
 /voice-clips/
 /proof/

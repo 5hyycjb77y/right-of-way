@@ -1,3 +1,5 @@
+import {assetUrl} from "../web/assets";
+import {readCinePrefs} from "../cine/prefs";
 import {roomVersion} from "./protocol";
 import {connectionError,problem,authorize,createRoom,credentials,rememberTicket,resting,roomRequest} from "./invite";
 import type {Grid} from "./race";
@@ -11,7 +13,7 @@ import type {QualityPreset} from "../render/quality";
 const $=(id:string)=>document.getElementById(id)!;
 const label=(m:Member)=>m.seat<0?"Spectator "+m.id:"Crew "+(m.seat+1);
 const keys:Record<string,number>={KeyW:1,KeyS:2,KeyA:4,KeyD:8,Space:16,KeyH:64,KeyX:128,KeyO:256};
-export async function online(query:URLSearchParams,tier:QualityPreset|"auto",getRadio:()=>Promise<YardRadio>,toysOn=true){
+export async function online(query:URLSearchParams,tier:QualityPreset|"auto",getRadio:()=>Promise<YardRadio>,toysOn=true,reduceMotion=false){
  if(!/^https?:$/.test(location.protocol))return false;
  const code=query.get("room");
  if(code===null){
@@ -35,6 +37,10 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
  #net-next{position:absolute;bottom:3%;pointer-events:auto}
  #net-plan{position:absolute;width:min(88vw,78vh,480px);background:#091925ef;border-radius:12px}
  #net:has(#net-card:not([hidden])){pointer-events:auto;background:radial-gradient(ellipse at 20% 10%,#284559,#08131e 73%);padding:12px 0}
+ #net #net-flight{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;filter:brightness(.8)}
+ #net article{position:relative}
+ #net:has(#net-flight) article{margin-left:clamp(18px,4vw,80px);width:min(92vw,620px);background:#091925ed}
+ @media(max-width:760px){#net:has(#net-flight) article{margin:clamp(40px,14vh,130px) auto 0;width:95vw}}
  #net [hidden]{display:none!important}#net p{margin:9px 0}#net p:empty{display:none}
  #net #net-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:12px 0}
  #net-grid>div{position:relative;border-radius:6px;background:#142b3a;padding:9px 11px;font-size:14px}
@@ -49,7 +55,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
  #net-copy{min-width:140px}#net-people{font-size:13px}#net-info{font-size:14px}
  @media(max-width:540px){#net-grid b{float:none;display:block}#net-grid button{position:static;display:block;margin-top:4px}#net-grid>div{padding:7px}#net-host button,#net-host select{padding:12px 6px;font-size:15px}#net-extras{gap:8px}}
  </style><article id="net-card"><small>The Works　 /　 Online room</small><h2 id="net-title">Lining up</h2>
- <p id="net-info">Preparing the track…</p>
+ <p id="net-handoff" role="status" hidden>You’re the host now</p><p id="net-result" hidden></p><p id="net-info">Preparing the track…</p>
  <div id="net-join" hidden><nav id="net-invites"><input id="net-link" aria-label="Room link" readonly hidden><button class="go" id="net-copy">Copy link</button><button id="net-fresh">New link</button></nav>
  <p id="net-people"></p><div id="net-grid"></div>
  <nav id="net-host"><select id="net-mode" aria-label="Race mode">
@@ -64,6 +70,24 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
  <p><a href="/">Garage</a>　<a id="net-save" hidden>Save tape</a></p></article>
  <div id="net-status" hidden></div><button id="net-next" hidden>Next crew ↗</button><canvas id="net-plan" width="446" height="365" hidden></canvas>`;
  if(!/^[0-9a-f]{32}$/.test(code)){problem("link");return true}
+ // This decoration never participates in the ready handshake or the race clock.
+ const motion=matchMedia("(prefers-reduced-motion: reduce)");
+ let film:HTMLVideoElement|undefined,shown=false;
+ function stopFilm(){
+  if(!film)return;
+  film.pause();film.removeAttribute("src");film.load();film.remove();film=undefined;
+ }
+ function flyover(){
+  const src=assetUrl("yard-flight.mp4");
+  if(shown||!src||reduceMotion||motion.matches||query.get("intro")==="0"||readCinePrefs().disabled)return;
+  shown=true;
+  const video=film=document.createElement("video");
+  video.id="net-flight";video.muted=true;video.playsInline=true;video.setAttribute("aria-hidden","true");
+  video.src=src;root.prepend(video);
+  void video.play().catch(stopFilm);
+ }
+ motion.addEventListener("change",()=>{if(motion.matches)stopFilm()});
+ window.addEventListener("pagehide",stopFilm);
  let radio:YardRadio,fm:ReturnType<YardRadio["settings"]>;
  let track:typeof import("./track");
  async function prepare(){
@@ -117,9 +141,9 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
 
  let race:Grid|Rolling,follow=0,paint=false,live=false,watching=false,map=false,tap=0,held=0;
  let render:(seat:number,map:boolean,watching:boolean)=>void=()=>{};
- let disposePrix:(()=>void)|undefined;
+ let disposeView:(()=>void)|undefined;
  function closeView(){
-  disposePrix?.();disposePrix=undefined;
+  disposeView?.();disposeView=undefined;
   pad?.dispose();pad=undefined;clear();
  }
  const canvas=$("net-plan") as HTMLCanvasElement;
@@ -143,16 +167,19 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
  async function mount(game:Grid|Rolling){
   if(game instanceof track.Rolling){
    await track.launchDriven(tier,"watch","","",false,radio,{
-    match:game.match,ready:fn=>{render=fn;draw()}
+    match:game.match,ready:(fn,dispose)=>{
+     if(!live||game!==race){dispose();return}
+     disposeView=()=>{render=()=>{};dispose()};render=fn;draw();
+    }
    });
   }else{
    // Let begin() send the initial input window before mounting WebGL.
    await Promise.resolve();
-   if(!live||disposePrix)return;
+   if(!live||disposeView)return;
    const m=track.prixScene(game);
    const view=track.createView($("scene") as HTMLCanvasElement,tier,m);
    render=i=>{m.tick=game.tick;view.draw(m,[game.runners[i].c.id],false,false)};
-   disposePrix=()=>{render=()=>{};view.dispose()};
+   disposeView=()=>{render=()=>{};view.dispose()};
    draw();
   }
  }
@@ -215,18 +242,26 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
   tap=0;return key;
  },{
   prepare,
-  promoted:value=>{ticket=value;auth.set("ticket",value);rememberTicket(code,auth)},
+  promoted:(value,crew)=>{
+   ticket=value;auth.set("ticket",value);
+   if(crew){
+    auth.set("invite",crew);invite(crew);
+    $("net-handoff").hidden=false;
+   }
+   rememberTicket(code,auth);
+  },
   radio:msg=>fm?.follow(msg),
-  lobby({self,host,members,counters,machines,loading,format}){
+  lobby({self,host,members,counters,machines,loading,format,rematch}){
+   if(loading.length&&!rematch)flyover();
    mode.value=format;help();
    start.disabled=loading.length>0;
-   start.textContent=loading.length?"Waiting for "+loading.length:"Start race";
+   start.textContent=loading.length?"Waiting for "+loading.length:rematch?"Run it back":"Start race";
    $("net-connection").hidden=!counters;
    showStats(counters);
    $("net-invites").hidden=host!==self.id;
    $("net-agent").hidden=self.seat<0;
    $("net-join").hidden=false;$("net-host").hidden=host!==self.id;
-   $("net-title").textContent=mode.selectedOptions[0].text;
+   $("net-title").textContent=rematch?"Flag down · "+mode.selectedOptions[0].text:mode.selectedOptions[0].text;
    $("net-info").textContent=host===self.id?"Paste this in your Discord. Anyone can join until the seats fill.":self.seat<0?"Room's full. You're watching, and you're in for the next race if a seat opens.":"Waiting for the host to start.";
    const grid=$("net-grid");grid.replaceChildren();
    for(let i=0;i<8;i++){
@@ -264,7 +299,9 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
    $("net-people").textContent=members.filter(p=>p.seat>=0).length+" / 8 drivers　·　"+members.filter(p=>p.seat<0).length+" watching　·　Bots fill open seats";
   },
   start(me,game){
-   const first=!race,rolling=game instanceof track.Rolling;
+   stopFilm();
+   const first=race!==game,rolling=game instanceof track.Rolling;
+   $("net-handoff").hidden=$("net-result").hidden=true;map=false;
    race=game;live=true;watching=me.seat<0;follow=watching?race.plan.seats[0]:me.seat;
    heard=rolling?game.match.log.length:game.events.length;
    fm?.join(()=>race.tick,me.seat===game.plan.seats[0]?client.radio:undefined);
@@ -272,7 +309,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
    root.classList.toggle("rolling",rolling);
    $("net-card").hidden=true;$("net-status").hidden=rolling||!!pad?.touch;
    $("net-status").textContent=label(me)+"　 /　 Get ready";
-   if(first||!rolling&&!disposePrix)mount(game).catch(e=>{$("net-status").hidden=false;$("net-status").textContent="View unavailable · "+String(e)});
+   if(first||!rolling&&!disposeView)mount(game).catch(e=>{$("net-status").hidden=false;$("net-status").textContent="View unavailable · "+String(e)});
   },
   frame(seat,idle){
    if(!paint){paint=true;requestAnimationFrame(draw)}
@@ -292,8 +329,8 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
     (r.finish?"Finished":race.fit.gates[r.gate].name)+"　 ·　 "+Math.round(r.speed*.0036)+" km/h\n"+
     (idle?"Late packet · idle":r.item>=0?"Order · "+track.orders[r.item]:"Gate "+r.verified+" / 11");
   },
-  end({reason,split,assisted,awayTicks,counters}){
-   showStats(counters);
+  end({reason,split,assisted,awayTicks,counters,round}){
+   stopFilm();showStats(counters);
    live=false;$("net-card").hidden=false;$("net-join").hidden=true;$("net-next").hidden=$("net-status").hidden=canvas.hidden=true;
    closeView();
    if(reason==="assets"){problem("assets");return}
@@ -317,13 +354,16 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
     $("net-info").textContent+=" — Unranked. Time away · "+Object.entries(awayTicks!).map(([s,t])=>
      "Crew "+(+s+1)+" "+(t/60).toFixed(2)+" s").join(" · ");
    }
+   $("net-result").textContent=$("net-info").textContent;
+   $("net-result").hidden=reason!=="finish";
    const save=$("net-save") as HTMLAnchorElement;save.href="#";save.hidden=false;
+   save.textContent="Save race "+round;
    save.onclick=async e=>{
     e.preventDefault();
-    const response=await roomRequest("/room/"+code+"/tape",{headers:authorize(ticket)});
+    const response=await roomRequest("/room/"+code+"/tape?race="+round,{headers:authorize(ticket)});
     if(!response.ok){save.textContent="Tape unavailable";return}
     const a=document.createElement("a");a.href=URL.createObjectURL(await response.blob());
-    a.download="Right-of-Way.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+    a.download="Right-of-Way-"+round+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
    };
   }
  });
@@ -345,7 +385,20 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
  }
  const bots=query.get("bots")==="steady"?"steady":"fast";
  mode.onchange=()=>{start.disabled=true;client.format(mode.value)};
- start.onclick=()=>client.start(mode.value as Parameters<typeof client.start>[0],bots,toysOn);
+ start.onclick=()=>{
+  start.disabled=true;
+  client.start(mode.value as Parameters<typeof client.start>[0],bots,toysOn);
+ };
+ // Require a fresh A press when the result card opens.
+ let heldA=true;
+ function confirm(){
+  const down=Array.from(navigator.getGamepads?.()??[]).some(p=>p?.buttons[0]?.pressed);
+  if(down&&!heldA&&!live&&start.offsetParent&&!start.disabled&&!root.querySelector("details[open]"))start.click();
+  heldA=down;
+  requestAnimationFrame(confirm);
+ }
+ if(Array.from(navigator.getGamepads?.()??[]).some(Boolean))confirm();
+ else window.addEventListener("gamepadconnected",confirm,{once:true});
  window.addEventListener("pagehide",()=>{live=false;closeView()});
  if(query.has("test"))Object.assign(window,{netStats:client.stats});
  return true;

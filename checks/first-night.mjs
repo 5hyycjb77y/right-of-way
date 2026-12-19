@@ -13,7 +13,7 @@ try{
  await withChrome(async host=>{
   await go(host,origin+"/?intro=0&tier=low");
   await host.waitFor("window.row?.ready");
-  await click(host,"net-create");await host.waitFor(lobby);
+  await click(host,"net-create");await click(host,"solo");await host.waitFor(lobby);
   const link=await host.evaluate("document.getElementById('net-link').value");
   const friends=[];
   for(let n=1;n<=8;n++){

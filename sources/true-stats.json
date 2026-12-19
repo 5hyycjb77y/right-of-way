@@ -2006,5 +2006,57 @@
       "year": 2012
     },
     "note": "(1800-1626)/1626x100; >10% flag"
+  },
+  {
+    "type": "telehandler",
+    "field": "demo_chassis_mass",
+    "value": 4800,
+    "unit": "kg",
+    "basis": "sourced",
+    "source": {
+      "title": "Compact handler, unladen with forks",
+      "url": "https://www.manitou.com/sites/default/files/2025-03/brochure_document_MT625_700765_0823_manitou%20%281%29.pdf#page=7",
+      "accessed": "2026-12-19",
+      "year": null
+    }
+  },
+  {
+    "type": "loader",
+    "field": "demo_chassis_mass",
+    "value": 18849,
+    "unit": "kg",
+    "basis": "sourced",
+    "source": {
+      "title": "Medium wheel loader operating weight",
+      "url": "https://www.cat.com/en_US/products/new/equipment/wheel-loaders/medium-wheel-loaders/1000029532.html",
+      "accessed": "2026-12-19",
+      "year": null
+    }
+  },
+  {
+    "type": "reach",
+    "field": "demo_chassis_mass",
+    "value": 65000,
+    "unit": "kg",
+    "basis": "sourced",
+    "source": {
+      "title": "Reach stacker overall weight, 65 tonnes",
+      "url": "https://www.sanyglobal.com/product/port_machinery/reach_stacker/58/540",
+      "accessed": "2026-12-19",
+      "year": null
+    }
+  },
+  {
+    "type": "flatbed",
+    "field": "demo_chassis_mass",
+    "value": 5300,
+    "unit": "kg",
+    "basis": "sourced",
+    "source": {
+      "title": "Medium chassis cab kerb weight, short cab",
+      "url": "https://www.iveco.com/SouthAfrica/collections/technical_sheets/Documents/eurocargo/EUROCARGO%20RIGID%204X2/ML140E22.pdf#page=1",
+      "accessed": "2026-12-19",
+      "year": null
+    }
   }
 ]

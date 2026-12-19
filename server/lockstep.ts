@@ -1,5 +1,6 @@
 import type {RoomGame} from "../net/game";
 import {createLiveGame} from "../net/live";
+import {DemoGame} from "../modes/demo-day/game";
 import {signature} from "../net/signature";
 import {assistance,compare,validHashes,reportTicks,lead,type Keys,type Member,type Plan,type Tape,type Resync,type Transfer,type AwayReason} from "../net/protocol";
 import {Seats} from "./seats";
@@ -15,7 +16,7 @@ export class Lockstep{
  private checked=0;
  private suspect=false;
  constructor(plan:Plan,readonly drivers:Member[],log:Member[]){
-  this.race=createLiveGame(plan);
+  this.race=plan.version==="row-demo/1"?new DemoGame(plan):createLiveGame(plan);
   if(drivers.length!==plan.seats.length||drivers.some((m,j)=>m.seat!==plan.seats[j]))throw Error("Roster differs from plan");
   this.tape={plan,log,frames:[],hashes:[],referee:signature(),resyncs:[],transfers:[]};
   this.seats=new Seats(drivers,this.tape.transfers);

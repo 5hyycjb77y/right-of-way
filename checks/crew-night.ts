@@ -1,0 +1,257 @@
+/** CREW-8 local rehearsal. All traffic remains in a synthetic local Node fixture. */
+import assert from "node:assert/strict";
+import {DatabaseSync} from "node:sqlite";
+import {writeFileSync} from "node:fs";
+import {gzipSync} from "node:zlib";
+import worker,{BudgetGate,MatchRoom} from "../server/worker";
+import type {Env} from "../server/budget";
+import {createGame,catchUp,replay,type RoomGame} from "../net/game";
+import {lead,reportTicks,roomVersion,type Member,type Frame,type Tape} from "../net/protocol";
+import {signature} from "../net/signature";
+type Message={type:string;ticket?:string;invite?:string;round?:number;self?:Member;host?:number;plan?:Tape["plan"];frame?:Frame;seq?:number;at?:number;token?:string;snapshot?:{tick:number};frames?:Frame[];hash?:string;reason?:string};
+type Passes={room:string;host:string;crew:string;spectator:string};
+const ORIGIN="https://crew.test",SIG=signature(),real={now:Date.now,set:setTimeout,clear:clearTimeout,Response};
+const yieldIo=()=>new Promise<void>(r=>setImmediate(r));
+class Sock{
+ attachment:unknown;closed?:string;closedAt?:number;messages:Message[]=[];receive?:(m:Message)=>void;bytes=0;
+ send(raw:string){this.bytes+=Buffer.byteLength(raw);const m=JSON.parse(raw) as Message;if(this.receive)this.receive(m);else this.messages.push(m)}
+ serializeAttachment(data:unknown){this.attachment=structuredClone(data)}
+ deserializeAttachment(){return structuredClone(this.attachment)}
+ close(_code?:number,msg=""){this.closed=msg;this.closedAt??=Date.now()}
+}
+class Upgrade extends real.Response{
+ private upgrade:boolean;
+ constructor(body?:BodyInit|null,init?:ResponseInit){super(body,init?.status===101?{status:200,headers:init.headers}:init);this.upgrade=init?.status===101}
+ override get status(){return this.upgrade?101:super.status}
+}
+class Clock{
+ now=Date.UTC(2026,0,10,9);next=0;
+ timers=new Map<number,{at:number;job:()=>unknown}>();alarms=new Map<MatchRoom,number>();
+ add(at:number,job:()=>unknown){const id=++this.next;this.timers.set(id,{at,job});return id}
+ async to(end:number){
+  for(;;){
+   const a=[...this.alarms].sort((x,y)=>x[1]-y[1])[0],t=[...this.timers].sort((x,y)=>x[1].at-y[1].at||x[0]-y[0])[0];
+   const next=Math.min(a?.[1]??Infinity,t?.[1].at??Infinity);
+   if(next>end)break;
+   this.now=Math.max(this.now,next);
+   if(a&&a[1]<=(t?.[1].at??Infinity)){this.alarms.delete(a[0]);await a[0].alarm()}
+   else {this.timers.delete(t[0]);await t[1].job()}
+   await yieldIo();
+  }
+  this.now=end;
+ }
+}
+class Rig{
+ clock=new Clock();
+ slots=new Map<string,{obj:MatchRoom;db:DatabaseSync;sockets:Sock[]}>();
+ stores=new Map<string,unknown>();env:Env;
+ constructor(){
+  const transaction={get:async(k:string)=>structuredClone(this.stores.get(k)),put:async(k:string,v:unknown)=>{this.stores.set(k,structuredClone(v))}};
+  const ns=(f:(id:string)=>{fetch(r:Request):unknown})=>({idFromName:(id:string)=>id,get:(id:string)=>({fetch:(r:string|Request,init?:RequestInit)=>f(id).fetch(typeof r==="string"?new Request(r,init):r)})});
+  this.env={ROOM_LOCAL:"1",API_RATE:{limit:async()=>({success:true})},ROOMS:ns(id=>this.room(id).obj),
+   BUDGET:ns(()=>gate),ASSETS:{fetch(){throw Error("no browser/asset requests")}}} as unknown as Env;
+  const gate=new BudgetGate({storage:{transaction:async(fn:(x:typeof transaction)=>unknown)=>fn(transaction)}} as unknown as DurableObjectState,this.env);
+ }
+ room(id:string){
+  if(this.slots.has(id))return this.slots.get(id)!;
+  const db=new DatabaseSync(":memory:"),sockets:Sock[]=[];let obj:MatchRoom;
+  const storage={sql:{exec(q:string,...args:(string|number)[]){const rows=db.prepare(q).all(...args);return Object.assign(rows,{toArray:()=>rows})}},
+   sync:async()=>{},getAlarm:async()=>this.clock.alarms.get(obj)??null,setAlarm:async(ms:number)=>{this.clock.alarms.set(obj,ms)},
+   deleteAlarm:async()=>{this.clock.alarms.delete(obj)},
+   deleteAll:async()=>db.exec("DROP TABLE IF EXISTS tape; DROP TABLE IF EXISTS transfers; DROP TABLE IF EXISTS recovery; DROP TABLE IF EXISTS races")};
+  obj=new MatchRoom({storage,acceptWebSocket:(s:Sock)=>sockets.push(s),getWebSockets:()=>sockets.filter(x=>x.closed===undefined),
+   blockConcurrencyWhile:(f:()=>Promise<void>)=>f()} as unknown as DurableObjectState,this.env);
+  const slot={obj,db,sockets};this.slots.set(id,slot);return slot;
+ }
+ async route(path:string,method="GET",ticket?:string){
+  const h=new Headers({Origin:ORIGIN});if(ticket)h.set("Authorization","Bearer "+ticket);
+  const u=new URL(path,ORIGIN);
+  if(u.pathname.startsWith("/room/")&&!u.pathname.endsWith("/tape")){h.set("Upgrade","websocket");h.set("Sec-WebSocket-Protocol","row.v1")}
+  return worker.fetch(new Request(u,{method,headers:h}),this.env);
+ }
+ async open(seed=7505){
+  // Only the room seed is fixed. Tickets go through normal local admission.
+  const original=crypto.getRandomValues,call=original.bind(crypto);
+  crypto.getRandomValues=((a:ArrayBufferView)=>{if(a instanceof Uint32Array&&a.length===1){a[0]=seed;return a}return call(a)}) as typeof original;
+  try{
+   const r=await this.route("/api/rooms","POST");assert.equal(r.status,200);
+   return await r.json() as Passes;
+  }finally{crypto.getRandomValues=original}
+ }
+ async redeem(g:Passes){
+  const r=await this.route("/api/rooms/"+g.room+"/redeem?v="+roomVersion,"POST",g.crew);
+  assert.equal(r.status,200);return (await r.json() as {ticket:string}).ticket;
+ }
+ async admit(g:Passes,pass:string,resume=false){
+  const before=performance.now(),clock=this.clock.now;
+  const q=new URLSearchParams({v:roomVersion,sig:SIG});if(resume)q.set("resume","1");
+  const r=await this.route("/room/"+g.room+"?"+q,"GET",pass);assert.equal(r.status,101);
+  return {ws:this.room(g.room).sockets.at(-1)!,joinHandlerMs:performance.now()-before,joinVirtualMs:this.clock.now-clock};
+ }
+ async wire(g:Passes,s:Sock,data:unknown){const raw=JSON.stringify(data);await this.room(g.room).obj.webSocketMessage(s as unknown as WebSocket,raw);return Buffer.byteLength(raw)}
+ close(g:Passes,s:Sock){this.room(g.room).obj.webSocketClose(s as unknown as WebSocket)}
+ async tape(g:Passes,round?:number){const r=await this.route("/room/"+g.room+"/tape"+(round?"?race="+round:""),"GET",g.host);assert.equal(r.status,200);return await r.json() as Tape}
+ rows(g:Passes){const db=this.room(g.room).db;return Object.fromEntries(["tape","transfers","recovery"].map(t=>[t,db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t)?Number(db.prepare("SELECT count(*) n FROM "+t).get()!.n):0]))}
+ budget(){const s=this.stores.get("budget") as {count:number;live:Record<string,unknown>}|undefined;return {daily:s?.count??0,live:Object.keys(s?.live??{}).length}}
+}
+type Peer={round?:number;invite?:string;ws:Sock;pass:string;member?:Member;host?:number;game?:RoomGame;token?:string;seq:number;next:number;epoch:number;connected:boolean;lag:boolean;hash:string[];first?:number;end?:string;start?:number;discarded:number;catchup?:number;down:number;up:number;delay:number[];joinHandlerMs:number;joinVirtualMs:number};
+function bind(r:Rig,g:Passes,p:Peer,started:()=>number){
+ const c=r.clock;
+ const send=async(m:unknown)=>{p.up+=await r.wire(g,p.ws,m)};
+ const drive=(seq:number,delay:number)=>{
+  const epoch=p.epoch,before=c.now;
+  c.add(before+delay,async()=>{if(p.connected&&p.epoch===epoch&&p.ws.closed===undefined){p.delay.push(c.now-before);await send({type:"input",seq,keys:[1,1,1]})}});
+ };
+ p.ws.receive=m=>{
+  if(m.type==="promoted"){p.pass=m.ticket!;p.invite=m.invite;return}
+  if(m.type==="lobby"){p.round=m.round;p.member=m.self;p.host=m.host;return}
+  if(m.type==="start"){
+   p.end=undefined;p.member=m.self;p.token=m.token??p.token;p.start=c.now;
+   const t=performance.now();p.game=createGame(m.plan!);p.seq=m.seq??0;p.hash=[];p.next=m.at??1;
+   if(m.snapshot){
+    const v=catchUp(p.game,{snapshot:m.snapshot,frames:m.frames!,hash:m.hash});assert(v.matched);
+    const n=(p.seq*3)%reportTicks;p.hash=n?v.suffix.slice(-n):[];
+    p.catchup=performance.now()-t;
+   }
+   if(p.member!.seat>=0){if(!m.snapshot)drive(0,0);else if(m.at!==undefined)drive(m.at,0)}
+   return;
+  }
+  if(m.type==="end"){p.end=m.reason;return}
+  if(m.type==="resync")throw Error("unexpected peer resync");
+  if(m.type!=="frame"||!p.game)return;
+  p.first??=c.now-started();const f=m.frame!;
+  assert.equal(f.seq,p.seq++);const h=p.game.play(f);const seat=p.member!.seat;if(seat<0)return;
+  p.hash.push(...h);if(f.idle&(1<<seat))p.discarded+=3;
+  if((p.seq*3)%reportTicks===0){
+   const hashes=p.hash.splice(0),end=p.seq*3;
+   if(hashes.length===reportTicks)c.add(c.now,()=>send({type:"hash",end,hashes}));
+  }
+  while(p.next<=f.seq+lead){
+   const seq=p.next++,delay=p.lag?Math.ceil((c.now+75+(seq*47+seat*19)%126)/50)*50-c.now:0;
+   drive(seq,delay);
+  }
+ };
+ for(const m of p.ws.messages.splice(0))p.ws.receive(m);
+}
+async function join(r:Rig,g:Passes,pass:string,started:()=>number,lag=false){
+ const a=await r.admit(g,pass),p:Peer={...a,pass,seq:0,next:0,epoch:0,connected:true,lag,hash:[],discarded:0,down:0,up:0,delay:[]};bind(r,g,p,started);return p;
+}
+async function drop(r:Rig,g:Passes,p:Peer,hidden=false){p.connected=false;p.epoch++;if(hidden)await r.wire(g,p.ws,{type:"away"});else r.close(g,p.ws)}
+async function resume(r:Rig,g:Passes,p:Peer,started:()=>number){
+ const m=p.member!,token=p.token!;p.down+=p.ws.bytes;p.ws=(await r.admit(g,p.pass,true)).ws;
+ assert(p.ws.messages.some(m=>m.type==="identify"));p.connected=true;p.epoch++;
+ bind(r,g,p,started);await r.wire(g,p.ws,{type:"resume",id:m.id,seat:m.seat,token});
+ assert.equal(p.member?.id,m.id);assert(p.catchup!==undefined);assert.equal(p.ws.closed,undefined);
+}
+async function start(r:Rig,g:Passes,p:Peer,seed:number,format:string){
+ await r.wire(g,p.ws,{type:"start",format,bots:"fast",round:p.round});
+ assert.equal(p.game?.plan.seed,seed);
+}
+async function night(r:Rig){
+ const c=r.clock,seed=7501,g=await r.open(seed),at=c.now;
+ let epoch=at;const begin=()=>epoch;
+ const host=await join(r,g,g.host,begin);
+ const a=await join(r,g,await r.redeem(g),begin),b=await join(r,g,await r.redeem(g),begin);
+ await drop(r,g,host);await yieldIo();
+ await c.to(at+14999);assert.equal(a.host,undefined);
+ await r.wire(g,a.ws,{type:"start",format:"dash"});assert(!a.game);
+ await c.to(at+15001);assert.equal(a.host,a.member!.id);
+ // The Worker signs asynchronously. Observe delivery, not a guessed wall delay.
+ for(let i=0;i<100&&!a.invite;i++)await yieldIo();
+ assert.equal(a.invite===g.crew,true);
+ const old=await join(r,g,g.host,begin);assert.equal(old.member?.seat,0);assert.equal(old.host,a.member!.id);
+ const api="/api/rooms/"+g.room;
+ assert.equal((await r.route(api+"/invite","POST",g.host)).status,403);
+ await r.wire(g,old.ws,{type:"start",format:"dash"});assert(!old.game);
+ const extra=await join(r,g,await r.redeem(g),begin);
+ assert.equal((await r.route(api+"/kick?id="+extra.member!.id,"POST",a.pass)).status,204);
+ assert.equal(extra.ws.closed,"Seat removed");
+ const peers=[a,b,old],records:Tape[]=[];
+ for(let round=1;round<=4;round++){
+  epoch=c.now;const leader=round<=2?a:b;
+  await start(r,g,leader,seed,"dash");assert.equal(leader.start,epoch);
+  if(round===1){
+   await c.to(epoch+1800);
+   const late=await join(r,g,await r.redeem(g),begin);assert.equal(late.member!.seat,-1);peers.push(late);
+  }
+  if(round===2){await c.to(epoch+1950);await drop(r,g,a)}
+  await c.to(epoch+17500);
+  const tape=await r.tape(g,round);assert.equal(tape.reason,"finish");assert(!tape.split);
+  assert.equal(tape.hashes.length,720);assert.equal(tape.plan.seed,seed);
+  assert.equal(tape.plan.seats.length,round===2?4:3);
+  const final=replay(tape).fingerprint();
+  for(const p of peers.filter(p=>p.connected)){
+   assert.equal(p.end,"finish");assert.equal(p.game!.fingerprint(),final);
+  }
+  if(round===1)assert.equal(peers[3].member!.seat,3);
+  if(round===2){assert(tape.transfers?.some(t=>t.rule==="takeover"&&t.seat===1));assert.equal(b.host,b.member!.id)}
+  assert.deepEqual(r.budget(),{daily:1,live:1});records.push(tape);
+ }
+ for(const [i,tape] of records.entries())assert.deepEqual(await r.tape(g,i+1),tape);
+ assert.equal((await r.route(api+"/invite","POST",b.pass)).status,200);
+ assert.equal((await r.route(api+"/redeem","POST",g.crew)).status,403);
+ await c.to(c.now+301000);
+ assert.deepEqual(r.budget(),{daily:1,live:0});
+ assert(!r.room(g.room).db.prepare("SELECT 1 FROM sqlite_master WHERE name='races'").get());
+ return {rounds:records.length,ticks:records.map(t=>t.hashes.length),handoffMs:15000,latePromoted:true,oldHostDemoted:true,midRaceDrop:true,archivesMatched:true,allocationReleased:true};
+}
+async function game(r:Rig,seed:number,mode:string,incident=false){
+ const c=r.clock,g=await r.open(seed),joined=c.now;let epoch=joined;const begin=()=>epoch;
+ const peers:Peer[]=[];
+ for(let i=0;i<(incident?8:mode==="dash"?2:3);i++){
+  if(incident)await c.to(joined+Math.floor(90_000*i/7));
+  const peer=await join(r,g,i===0?g.host:await r.redeem(g),begin,i===5);assert.equal(peer.member?.seat,i);peers.push(peer);
+ }
+ const ninth=incident?await join(r,g,await r.redeem(g),begin):undefined,late=incident?await r.redeem(g):undefined;
+ if(ninth)assert.equal(ninth.member?.seat,-1);
+ epoch=c.now;const t=performance.now();await start(r,g,peers[0],seed,mode);const startHandlerMs=performance.now()-t;
+ if(incident){
+  c.add(epoch+1500,async()=>{for(const p of peers.slice(0,3))await drop(r,g,p)});
+  c.add(epoch+5000,()=>drop(r,g,peers[4],true));
+  c.add(epoch+6000,async()=>{const p=await join(r,g,late!,begin);assert.equal(p.member?.seat,-1);peers.push(p)});
+  c.add(epoch+8000,()=>drop(r,g,peers[6]));c.add(epoch+9000,()=>drop(r,g,peers[7]));
+  c.add(epoch+28000,()=>resume(r,g,peers[6],begin));c.add(epoch+45000,()=>resume(r,g,peers[4],begin));
+ }
+ let ms=0;const limit=peers[0].game!.plan.limit*1000/60+12000;
+ while(!peers.some(p=>p.end)&&ms<limit){ms+=1000;await c.to(epoch+ms)}
+ const tape=await r.tape(g);assert.equal(tape.reason,"finish");assert(!tape.split);assert.equal(tape.unreported?.length??0,0);
+ const final=replay(tape),clients=[...peers,...(ninth?[ninth]:[])];
+ const live=clients.filter(p=>p.connected&&p.seq===tape.frames.length);assert(live.length>=2);
+ for(const p of live)assert.equal(p.game!.fingerprint(),final.fingerprint());
+ // A stale Start without a round cannot accidentally replay an old command.
+ const control=incident?peers[3]:peers[0],before=control.start;
+ await r.wire(g,control.ws,{type:"start",format:mode==="rolling"?"prix":"rolling",bots:"fast"});await c.to(c.now+250);
+ const same=await r.tape(g);assert.equal(same.plan.seed,seed);assert.equal(same.frames.length,tape.frames.length);assert.equal(control.start,before);
+ if(incident){
+  for(const i of [0,1,2,4,6,7])assert(tape.transfers?.some(x=>x.rule==="takeover"&&x.seat===i));
+  for(const i of [4,6])assert(tape.transfers?.some(x=>x.rule==="handback"&&x.seat===i));
+ }
+ return {seed,mode,finish:tape.reason,ticks:tape.hashes.length,matchingConnected:live.length,ms,startHandlerMs,
+  rows:r.rows(g),ninthAtEntry:incident?-1:null,lateAtEntry:incident?-1:null,staleStartIgnored:true,transfers:tape.transfers,
+  clients:clients.map(p=>{const d=p.delay.sort((x,y)=>x-y);const q=(f:number)=>d.length?Math.round(d[Math.floor(d.length*f)]*0.06):null;
+   return {seat:p.member?.seat,firstVirtualMs:p.first,joinVirtualMs:p.joinVirtualMs,joinHandlerMs:p.joinHandlerMs,catchUpLocalMs:p.catchup,idleTicks:p.discarded,
+    inputFlightTicksP50:q(.5),inputFlightTicksP95:q(.95),incomingBps:Math.round((p.ws.bytes+p.down)*1000/ms),outgoingBps:Math.round(p.up*1000/ms),closed:p.ws.closed};})};
+}
+async function lobby(r:Rig,seedLabel:number,mode:"drop"|"idle"|"empty"){
+ const c=r.clock,at=c.now,g=await r.open(),h=await join(r,g,g.host,()=>at),p=await join(r,g,await r.redeem(g),()=>at);
+ if(mode==="drop"){await drop(r,g,h);await r.wire(g,p.ws,{type:"start",format:"prix",bots:"fast"});assert(!p.game)}
+ if(mode==="empty"){await drop(r,g,h);await drop(r,g,p)}
+ await yieldIo();
+ const b=r.budget(),alarm=c.alarms.get(r.room(g.room).obj);assert(alarm!==undefined);await c.to(at+301000);
+ const a=r.budget(),rows=r.rows(g);assert.equal(a.live,b.live-1);assert.equal(a.daily,b.daily);assert.deepEqual(rows,{tape:0,transfers:0,recovery:0});
+ return {seedLabel,mode,hostShown:p.host,start:Boolean(p.game),close:p.ws.closed,closedAtMs:p.ws.closedAt===undefined?null:p.ws.closedAt-at,firstAlarmMs:alarm-at,before:b,after:a,rows};
+}
+async function main(){
+ const r=new Rig(),c=r.clock,which=process.argv.find(x=>x.startsWith("--only="))?.slice(7)??"quick";
+ Date.now=()=>c.now;globalThis.setTimeout=((cb:()=>void,ms=0)=>c.add(c.now+ms,cb)) as unknown as typeof setTimeout;
+ globalThis.clearTimeout=((id:number)=>c.timers.delete(id)) as unknown as typeof clearTimeout;
+ globalThis.Response=Upgrade as typeof Response;
+ Object.assign(globalThis,{WebSocketPair:class{0=new Sock();1=new Sock()}});
+ try{
+  const rows=which==="quick"?[await night(r),await lobby(r,7506,"idle"),await lobby(r,7507,"empty")]:which==="lobby"?[await lobby(r,7505,"drop"),await lobby(r,7506,"idle"),await lobby(r,7507,"empty")]:
+   [await (which==="incident"?game(r,7500,"prix",true):which==="rolling-a"?game(r,7502,"rolling"):which==="prix-b"?game(r,7503,"prix"):which==="rolling-b"?game(r,7504,"rolling"):game(r,7501,"dash"))];
+  const data=JSON.stringify(rows,null,2)+"\n",p=process.argv.find(x=>x.startsWith("--ledger="))?.slice(9);
+  if(p)writeFileSync(p,gzipSync(data));console.log(data);
+ }finally{Date.now=real.now;globalThis.setTimeout=real.set;globalThis.clearTimeout=real.clear;globalThis.Response=real.Response;for(const {db} of r.slots.values())db.close()}
+}
+main().catch(e=>{console.error(e);process.exitCode=1});

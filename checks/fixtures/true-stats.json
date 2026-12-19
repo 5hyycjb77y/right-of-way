@@ -906,6 +906,20 @@
       }
     },
     {
+      "id": "flatbed.demo_chassis_mass",
+      "basis": "sourced",
+      "value": {
+        "value": 5300,
+        "unit": "kg"
+      },
+      "source": {
+        "title": "Medium chassis cab kerb weight, short cab",
+        "url": "https://www.iveco.com/SouthAfrica/collections/technical_sheets/Documents/eurocargo/EUROCARGO%20RIGID%204X2/ML140E22.pdf#page=1",
+        "accessed": "2026-12-19",
+        "year": null
+      }
+    },
+    {
       "id": "hazmat.derivedPartBoxesMm.body",
       "basis": "DERIVED model box",
       "value": [
@@ -1711,6 +1725,20 @@
           "accessed": "2026-12-18",
           "year": 2025
         }
+      }
+    },
+    {
+      "id": "loader.demo_chassis_mass",
+      "basis": "sourced",
+      "value": {
+        "value": 18849,
+        "unit": "kg"
+      },
+      "source": {
+        "title": "Medium wheel loader operating weight",
+        "url": "https://www.cat.com/en_US/products/new/equipment/wheel-loaders/medium-wheel-loaders/1000029532.html",
+        "accessed": "2026-12-19",
+        "year": null
       }
     },
     {
@@ -3200,6 +3228,20 @@
         385,
         "PLATFORM"
       ]
+    },
+    {
+      "id": "reach.demo_chassis_mass",
+      "basis": "sourced",
+      "value": {
+        "value": 65000,
+        "unit": "kg"
+      },
+      "source": {
+        "title": "Reach stacker overall weight, 65 tonnes",
+        "url": "https://www.sanyglobal.com/product/port_machinery/reach_stacker/58/540",
+        "accessed": "2026-12-19",
+        "year": null
+      }
     },
     {
       "id": "reach_stacker.boom_angle_range",
@@ -5211,6 +5253,51 @@
       }
     },
     {
+      "id": "sources/safety-zones.json.demo-day.Empty containers",
+      "basis": "sourced",
+      "value": {
+        "value": "Single rows are more vulnerable to wind than multiple rows",
+        "unit": "qualitative",
+        "jurisdiction": "International"
+      },
+      "source": {
+        "title": "CTU Code Annex 2 section 5.2",
+        "url": "https://unece.org/sites/default/files/2023-09/CTU_Code_English.pdf#page=46",
+        "accessed": "2026-12-19",
+        "year": null
+      }
+    },
+    {
+      "id": "sources/safety-zones.json.demo-day.Exclusion areas",
+      "basis": "sourced",
+      "value": {
+        "value": "Provide marked exclusion zones and safe areas",
+        "unit": "qualitative",
+        "jurisdiction": "UK"
+      },
+      "source": {
+        "title": "HSE Structural stability during demolition",
+        "url": "https://www.hse.gov.uk/Construction/safetytopics/buildings.htm",
+        "accessed": "2026-12-19",
+        "year": null
+      }
+    },
+    {
+      "id": "sources/safety-zones.json.demo-day.Exterior walls and floors",
+      "basis": "sourced",
+      "value": {
+        "value": "Work downward from the top, subject to preparatory exceptions",
+        "unit": "qualitative",
+        "jurisdiction": "US"
+      },
+      "source": {
+        "title": "OSHA 1926.850(j)",
+        "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.850",
+        "accessed": "2026-12-19",
+        "year": null
+      }
+    },
+    {
       "id": "sources/safety-zones.json.exclusion.Cat 320 max reach at ground level",
       "basis": "sourced",
       "value": {
@@ -6214,6 +6301,20 @@
       "basis": "conventional gravity constant",
       "value": "9806.65",
       "note": "Not a per-vehicle test result."
+    },
+    {
+      "id": "telehandler.demo_chassis_mass",
+      "basis": "sourced",
+      "value": {
+        "value": 4800,
+        "unit": "kg"
+      },
+      "source": {
+        "title": "Compact handler, unladen with forks",
+        "url": "https://www.manitou.com/sites/default/files/2025-03/brochure_document_MT625_700765_0823_manitou%20%281%29.pdf#page=7",
+        "accessed": "2026-12-19",
+        "year": null
+      }
     },
     {
       "id": "telehandler_3_4t.bucket_width_max",

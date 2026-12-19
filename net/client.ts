@@ -7,16 +7,16 @@ import {InputWindow} from "./input-window";
 import type {CatchUp} from "./game";
 import type {createLiveGame} from "./live";
 
-type Lobby={format:string,machines:string[],loading:number[],self:Member,members:Member[],host:number,counters?:import("./protocol").Counters};
+type Lobby={rematch:boolean,round:number,format:string,machines:string[],loading:number[],self:Member,members:Member[],host:number,counters?:import("./protocol").Counters};
 type Grant={id:number,seat:number,token:string};
 type Start={token?:string,seq:number,at?:number,self:Member,plan:Plan,snapshot?:CatchUp["snapshot"],frames:Frame[],hash?:string};
-export type Result={reason:string,split?:Split,counters?:Lobby["counters"]}&Partial<Assistance>;
-export function roomStart(format:"prix"|"sprint"|"dash"|"rolling",bots:BotPace,toysOn:boolean){
+export type Result={round?:number,reason:string,split?:Split,counters?:Lobby["counters"]}&Partial<Assistance>;
+export function roomStart(format:"prix"|"sprint"|"dash"|"rolling"|"demo",bots:BotPace,toysOn:boolean){
  const toys=toyRule(format==="rolling",toysOn);
  return {type:"start",format,bots,...(toys?{toys}:{})};
 }
 export function connectRoom(code:string,ticket:string,input:()=>number,
- events:{prepare?:()=>Promise<void>,promoted?:(ticket:string)=>void,radio?:(msg:NowPlaying)=>void,lobby:(info:Lobby)=>void,start:(me:Member,game:ReturnType<typeof createLiveGame>)=>void,frame:(seat:number,idle:boolean)=>void,end:(r:Result)=>void}){
+ events:{prepare?:()=>Promise<void>,promoted?:(ticket:string,invite?:string)=>void,radio?:(msg:NowPlaying)=>void,lobby:(info:Lobby)=>void,start:(me:Member,game:ReturnType<typeof createLiveGame>)=>void,frame:(seat:number,idle:boolean)=>void,end:(r:Result)=>void}){
  let runtime:typeof import("./simulation");
  let race:ReturnType<typeof createLiveGame>;
  const url=new URL("/room/"+code,location.href);
@@ -33,7 +33,7 @@ export function connectRoom(code:string,ticket:string,input:()=>number,
  if(!url.searchParams.has("watch"))try{grant=JSON.parse(sessionStorage.getItem(storage)??"null")}catch{}
  const send=(msg:unknown)=>ws.send(JSON.stringify(msg));
  const hashes:string[]=[],latency:number[]=[],sent=new Map<number,number>();
- let seat=-1,ended=false,idles=0,rtt=0;
+ let round=1,finished=false,seat=-1,ended=false,idles=0,rtt=0;
  let timing=new InputWindow();
  function stop(result:Result){
   if(ended)return;
@@ -47,7 +47,10 @@ export function connectRoom(code:string,ticket:string,input:()=>number,
  }
  function begin(msg:Start){
   if(msg.plan.version==="row-gp/1")throw Error("Archive only");
-  if(!race)race=runtime.createLiveGame(msg.plan);
+  if(finished){
+   finished=false;hashes.length=latency.length=idles=0;
+   race=runtime.createLiveGame(msg.plan);
+  }else if(!race)race=runtime.createLiveGame(msg.plan);
   else if(JSON.stringify(race.plan)!==JSON.stringify(msg.plan))throw Error("Room plan changed");
   seat=msg.self.seat;
   if(msg.token)remember({id:msg.self.id,seat,token:msg.token});
@@ -103,14 +106,16 @@ export function connectRoom(code:string,ticket:string,input:()=>number,
      case "refused":stop({reason:"Seat unavailable"});break;
      case "pong":rtt=performance.now()-probe;send({type:"echo",at:msg.at});break;
      case "probe":send({type:"echo",at:msg.at});break;
-     case "promoted":ticket=msg.ticket;events.promoted?.(ticket);break;
-     case "lobby":events.lobby(msg);break;
+     case "promoted":ticket=msg.ticket;events.promoted?.(ticket,msg.invite);break;
+     case "lobby":round=msg.round;events.lobby(msg);break;
      case "radio":queueMicrotask(()=>events.radio?.(msg));break;
      case "start":me=msg.self;begin(msg);break;
      case "resync":correct(msg);break;
      case "watch":remember();seat=-1;events.start({...me,seat},race);runtime.voice?.room(race,seat,true);break;
      case "frame":play(msg.frame);break;
-     case "end":stop(msg);break;
+     case "end":
+      if(msg.reason!=="finish"||msg.split){stop(msg);break}
+      finished=true;remember();sent.clear();events.end(msg);break;
     }
    }catch(e){stop({reason:String(e)})}
   };
@@ -148,7 +153,7 @@ export function connectRoom(code:string,ticket:string,input:()=>number,
  }
  if(grant||!events.prepare)void prepare().then(open).catch(()=>events.end({reason:"assets"}));
  else open();
- return {format:(format:string)=>send({type:"format",format}),start:(format:"prix"|"sprint"|"dash"|"rolling",bots:BotPace,toysOn=true)=>send(roomStart(format,bots,toysOn)),
+ return {format:(format:string)=>send({type:"format",format}),start:(format:"prix"|"sprint"|"dash"|"rolling"|"demo",bots:BotPace,toysOn=true)=>send({...roomStart(format,bots,toysOn),round}),
   radio:(song:NowPlaying)=>{if(!ended&&ws.readyState===WebSocket.OPEN)send({type:"radio",...song})},
-  stats:()=>({hashes,latency,idles,rtt,seat,ended,tick:race?.tick??0})};
+  stats:()=>({hashes,latency,idles,rtt,seat,ended:ended||finished,tick:race?.tick??0})};
 }

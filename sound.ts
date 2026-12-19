@@ -97,6 +97,11 @@ export class YardRadio {
     if (this.master) this.master.gain.setTargetAtTime(this.enabled ? .26 : 0, this.ctx!.currentTime, .015);
   }
   get unlocked(){return this.ctx?.state==="running"}
+  confirmRoom(){
+    if(!this.enabled)return;
+    this.wake();
+    void this.ctx?.resume().then(()=>this.note(520,780,.11,0,.15)).catch(()=>{});
+  }
   introTone(hz:number,end:number,duration:number,volume=.12){this.note(hz,end,duration,0,volume)}
   private note(hz:number, end:number, duration:number, delay=0,volume=.34) {
     const a=this.ctx;

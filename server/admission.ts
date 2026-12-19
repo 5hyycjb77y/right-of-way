@@ -31,11 +31,11 @@ export default {
    const room=randomId();
    if(!(await budget(env,room,"reserve")).ok)return resting();
    try{
-    const jti=randomId();
-    const init=await env.ROOMS.get(env.ROOMS.idFromName(room)).fetch("https://room/init/"+room,{method:"POST",headers:{"X-Crew":jti}});
+    const jti=randomId(),exp=Date.now()+1800000;
+    const init=await env.ROOMS.get(env.ROOMS.idFromName(room)).fetch("https://room/init/"+room,{method:"POST",headers:{"X-Crew":jti,"X-Crew-Expiry":String(exp)}});
     if(!init.ok)throw Error("Room registration failed");
     const [host,seat,spectator]=await Promise.all([issue(secret!,room,"host"),issue(secret!,room,"seat"),issue(secret!,room,"spectator")]);
-    const crew=await sign(secret!,{room,jti,role:"crew",exp:Date.now()+1800000});
+    const crew=await sign(secret!,{room,jti,role:"crew",exp});
     return json({room,host,seat,spectator,crew});
    }catch{await budget(env,room,"release");return resting(503)}
   }

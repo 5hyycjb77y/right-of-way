@@ -24,7 +24,7 @@ const keys=[["KeyW","KeyS","KeyA","KeyD","KeyE","KeyF"],["ArrowUp","ArrowDown","
 const definitions=R.roles.map(name=>name==="Mixer"?{...rigs[0],type:"mixer",name:"Transit mixer",cab:2900}:rigs.find(x=>x.type===name.toLowerCase())!);
 export async function launchDriven(tier:QualityPreset|"auto",mode:string,pick:string,other:string,test:boolean,radio:YardRadio,
  // Online hook. The room supplies the seated match and owns all inputs and ticks.
- room?:{match:Driven,ready:(draw:(seat:number,map:boolean,watching:boolean)=>void)=>void},bots?:BotPace,toysMode?:ToyboxRule){
+ room?:{match:Driven,ready:(draw:(seat:number,map:boolean,watching:boolean)=>void,dispose:()=>void)=>void},bots?:BotPace,toysMode?:ToyboxRule){
  const params=new URLSearchParams(location.search),seed=room?.match.seed??(Number(params.get("seed"))||384+Math.floor(Math.random()*64));
  let count=room?0:mode==="watch"?0:mode==="split"?2:1;
  const occupied:number[]=[];
@@ -219,11 +219,11 @@ export async function launchDriven(tier:QualityPreset|"auto",mode:string,pick:st
   }
   prev=now;requestAnimationFrame(frame);
  }
- window.addEventListener("pagehide",()=>{pad?.dispose();view.dispose();game.close()});
  if(room){
-  room.ready((seat,map,watching)=>{showMap=map;count=Number(!watching);watch=seat;eyes[0]=seat;draw()});
+  room.ready((seat,map,watching)=>{showMap=map;count=Number(!watching);watch=seat;eyes[0]=seat;draw()},()=>{root.remove();view.dispose();game.close()});
   return;
  }
+ window.addEventListener("pagehide",()=>{pad?.dispose();view.dispose();game.close()});
  window.addEventListener("keydown",e=>{
   if(e.metaKey||e.ctrlKey||e.altKey)return;e.stopImmediatePropagation();
   if(e.code==="Escape"){if(!m.finished&&!e.repeat)running?menu():resume();return}

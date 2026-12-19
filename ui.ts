@@ -141,10 +141,12 @@ function refreshMenuShortcuts(){
 }
 
 const modeTiles=Array.from(document.querySelectorAll<HTMLButtonElement>("#modeGrid .mode-tile"));
+let roomsSelected=false,openingRoom=false;
 function syncModeTiles(){
+ $("solo").querySelector("span")!.textContent=openingRoom?"Opening a room…":roomsSelected?"Host a room":"Play";
  for(const tile of modeTiles){
   const kind=tile.dataset.modeTile;
-  const active=isWorks&&(kind===shift.value);
+  const active=roomsSelected?kind==="rooms":isWorks&&kind===shift.value;
   tile.setAttribute("aria-pressed",String(active));
  }
 }
@@ -180,7 +182,8 @@ function garageMusic(){
  if(radio){radio.score.streamScene("garage");radio.wake();radio.voice?.garage()}
  else void getRadio().then(()=>{if(webMenuActive)garageMusic()}).catch(()=>{});
 }
-for(const event of ["pointerdown","keydown","click"])window.addEventListener(event,()=>{
+for(const event of ["pointerdown","keydown","click"])window.addEventListener(event,e=>{
+ if(roomsSelected||(e.target as Element)?.closest?.("#net-create"))return;
  if(webMenuActive)garageMusic();
 },true);
 window.addEventListener("pointerdown",()=>radio?.wake(),{once:true});
@@ -282,7 +285,7 @@ function drivePicks(){
  renderCardDots();
 }
 shift.onchange=()=>{
- showShift();
+ roomsSelected=false;showShift();
  const wasFree=responseTypes.includes(select("pick").value as ResponseType);
  if(wasFree!==(shift.value==="free"))fillGarage();
  drivePicks();stats();
@@ -336,6 +339,7 @@ function syncMenuUrl(map:string=arena){
  });
  const room=query.get("room");
  if(room)next.set("room",room);
+ if(query.get("intro")==="0")next.set("intro","0");
  url.search=next.toString();
  history.replaceState(null,"",url.href);
 }
@@ -346,19 +350,34 @@ $("cardPrev").onclick=()=>stepMachine(-1);
 $("cardNext").onclick=()=>stepMachine(1);
 
 // 4 mode tiles: Grand Prix, Last Crew Rolling, Free drive, Online rooms.
-function openOnlineRoom(){
- if(!/^https?:$/.test(location.protocol))return;
- syncMenuUrl();
- void import("./net/invite").then(m=>m.createRoom(toysOn).catch(m.connectionError));
+async function openOnlineRoom(){
+ if(openingRoom||!/^https?:$/.test(location.protocol))return;
+ openingRoom=true;syncModeTiles();syncMenuUrl();
+ const play=$("solo") as HTMLButtonElement;
+ play.disabled=true;play.setAttribute("aria-busy","true");
+ for(const tile of modeTiles)tile.disabled=true;
+ try{
+  const m=await import("./net/invite");
+  if(await m.createRoom(toysOn).catch(m.connectionError))return;
+ }catch(e){fail(e)}
+ openingRoom=false;syncModeTiles();
+ play.disabled=false;play.removeAttribute("aria-busy");
+ for(const tile of modeTiles)tile.disabled=false;
 }
 if(!/^https?:$/.test(location.protocol)){
  const roomsTile=document.getElementById("net-create");
- if(roomsTile)roomsTile.title="Online rooms require an HTTP/HTTPS server";
+ if(roomsTile){roomsTile.title="Online rooms require an HTTP/HTTPS server";(roomsTile as HTMLButtonElement).disabled=true}
 }
 for(const tile of modeTiles){
  tile.onclick=()=>{
   const kind=tile.dataset.modeTile;
-  if(kind==="rooms"){openOnlineRoom();return}
+  if(kind==="rooms"){
+   if(roomsSelected)return;
+   roomsSelected=true;syncModeTiles();$("solo").hidden=false;
+   void getRadio().then(r=>r.confirmRoom());
+   return;
+  }
+  roomsSelected=false;syncModeTiles();$("solo").hidden=shift.value==="relay";
   if(!isWorks){
    const url=new URL(location.href);
    url.search=new URLSearchParams({map:"works",shift:kind!,tier:select("tier").value,pick:select("pick").value,toys:toysParam("works",kind!)}).toString();
@@ -471,7 +490,7 @@ function startPadLoop(){
    if(left&&!prevLeft)stepMachine(-1);
    if(right&&!prevRight)stepMachine(1);
    if((up&&!prevUp)||(down&&!prevDown)){
-    const selectable=modeTiles.filter(t=>t.dataset.modeTile!=="rooms");
+    const selectable=modeTiles.filter(t=>!t.disabled);
     const idx=Math.max(0,selectable.findIndex(t=>t.getAttribute("aria-pressed")==="true"));
     selectable[(idx+(down?1:-1)+selectable.length)%selectable.length]?.click();
    }
@@ -517,13 +536,13 @@ function setupGarageInput(){
     const idx=Math.max(0,modeTiles.findIndex(t=>t.getAttribute("aria-pressed")==="true"));
     const nextIdx=(idx+(e.code==="ArrowDown"?1:-1)+modeTiles.length)%modeTiles.length;
     const target=modeTiles[nextIdx]!;
-    if(target.dataset.modeTile!=="rooms")target.click();
+    target.click();
     target.focus();
     return;
    }
    if((e.code==="Enter"||e.code==="Space")&&!inControl){
     const activeEl=document.activeElement as HTMLElement|null;
-    if(!activeEl||activeEl===document.body||activeEl===$("solo")||activeEl===$("menuStage")){
+    if(!activeEl||roomsSelected&&activeEl===$("net-create")||activeEl===document.body||activeEl===$("solo")||activeEl===$("menuStage")){
      const play=$("solo") as HTMLButtonElement;
      if(!play.disabled&&!play.hidden){e.preventDefault();play.click()}
     }
@@ -777,7 +796,7 @@ function navigate(nextMode:string,map:string=arena,extra?:Record<string,string>)
  }
  location.replace(url.href);
 }
-for(const id of ["solo","split","watch"])$(id).onclick=()=>navigate(id);
+for(const id of ["solo","split","watch"])$(id).onclick=()=>id==="solo"&&roomsSelected?void openOnlineRoom():navigate(id);
 
 function readSavedCrewName():string{
  try{const raw=localStorage.getItem("row.avatar.v1");if(raw){const p=JSON.parse(raw);if(typeof p?.nameTag==="string"&&p.nameTag)return p.nameTag}}catch{}
@@ -901,7 +920,7 @@ async function boot(){
   if(web){$("lobby").hidden=true;showBootProgress("Joining room…",0.1,true);await yieldToPaint()}
   const {online}=await import("./net/lobby");
   hideBootProgress();
-  if(await online(query,quality,getRadio,toysOn))return;
+  if(await online(query,quality,getRadio,toysOn,access.options.reduceMotion))return;
  }
  const web=isWebBuild();
  const directMode=Boolean(mode)||query.has("fleet")||query.get("map")==="works-xl";

@@ -1,3 +1,4 @@
 {
-  "bot-only": ["spine/bots.ts"]
+  "bot-only": ["spine/bots.ts"],
+  "demo-day": ["modes/demo-day/", "checks/demo-day.ts", "checks/demo-bake.ts", "checks/demo-room.mjs", "checks/demo-screen.mjs", "checks/xengine/demo-day.mjs"]
 }

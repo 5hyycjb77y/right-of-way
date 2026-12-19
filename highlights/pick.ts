@@ -2,7 +2,7 @@ import type {Event} from "../prix/race";
 import type {RecordRow} from "../royale/match";
 import type {LogEntry} from "../spine/contract";
 import {caption,type Cue,type Unit} from "./captions";
-export type Observation={tick:number;seat:number;kind:"late-pass"|"crew-group"|"last-place";value:number;rival?:number};
+export type Observation={tick:number;seat:number;kind:"collapse"|"late-pass"|"crew-group"|"last-place";value:number;rival?:number};
 export type ReplayLog={mode:"gp"|"rolling"|"yard";seed:number;endTick:number;rigs:readonly string[];
  gp?:readonly Event[];rolling?:readonly RecordRow[];observations?:readonly Observation[];
  spine?:readonly LogEntry[];crewIds?:readonly string[]};
@@ -12,7 +12,7 @@ type Pick={cue:Cue;tick:number;seat:number;fact:Fact;count:number;closeness:numb
 export type Moment=Readonly<Pick&{startTick:number;endTick:number;caption:string;shareLine:string}>;
 export type Options={recent?:readonly Cue[]};
 const priorities:Record<Cue,number>={"certified-squeeze":0,"certified-block":0,"boxed-tagout":0,"photo-finish":1,
- "rolling-knockout":1,comeback:1,"late-pass":2,foam:2,"crew-group":3};
+ collapse:1,"rolling-knockout":1,comeback:1,"late-pass":2,foam:2,"crew-group":3};
 const rec=(x:unknown):Record<string,unknown>=>x!==null&&typeof x==="object"?x as Record<string,unknown>:{};
 const nonnegative=(x:unknown):x is number=>typeof x==="number"&&Number.isFinite(x)&&x>=0;
 const round=(x:number)=>Math.round(x*100)/100;
@@ -28,6 +28,7 @@ export function pick(log:ReplayLog,options:Options={}):Moment[]{
  const last=new Map<number,{o:Observation;s:Source}>();
  for(const [i,o] of (log.observations??[]).entries()){
   const s=src("observations",i,o,"value");
+  if(o.kind==="collapse")add(o.kind,o.tick,o.seat,"game-rule",round(o.tick/60),"s","Demo Day collapse",[s]);
   if(o.kind==="last-place")last.set(o.seat,{o,s});
   if(o.kind==="late-pass"&&Number.isInteger(o.value)&&o.value>0&&o.value<=200&&o.rival!==undefined&&o.rival!==o.seat)
    add(o.kind,o.tick,o.seat,"sampled",o.value,"m","Race.standings + replay route distance",[s],2,1-o.value/200);

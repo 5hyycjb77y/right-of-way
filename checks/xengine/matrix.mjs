@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {demoMatrix} from './demo-day.mjs';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {existsSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs';
@@ -142,6 +143,7 @@ try{
  const candidateFixedJsc=run(temp,bundles.candidate,'jsc','candidate','fixed',{tape});
 
  const comparisons={
+  demoDay:demoMatrix(temp,game,esbuild,jsc),
   preAutonomous:{nodeVsJsc:differences(preNode,preJsc)},
   candidateAutonomous:{nodeVsJsc:differences(candidateNode,candidateJsc)},
   preFixed:{nodeVsJsc:differences(preFixedNode,preFixedJsc),nodeVsPreAutonomousNode:differences(preFixedNode,preNode)},
@@ -149,6 +151,7 @@ try{
   botVersion:{pre:preNode.botRules,candidate:candidateNode.botRules}
  };
  const checks={
+  demoDayExact:comparisons.demoDay.count===0,
   candidateAutonomousInputsMatchAcrossEngines:comparisons.candidateAutonomous.nodeVsJsc.input.count===0,
   candidateAutonomousContinuationMatchesAcrossEngines:comparisons.candidateAutonomous.nodeVsJsc.continuation.count===0,
   preFixedTapeMatchesAcrossEngines:sameTrace(preFixedNode,preFixedJsc),

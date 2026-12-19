@@ -17,6 +17,8 @@ step() { local name=$1; shift
 cp checks/fixtures/prix.json.gz checks/fixtures/prix-ticks.json.gz checks/fixtures/items-ticks.json.gz checks/fixtures/shift-save.json checks/fixtures/second-2.json checks/fixtures/second-8.json checks/fixtures/xl-chrome.gz proof/
 cp checks/fixtures/toys-chrome.json proof2/
 step truth        zsh checks/run.sh truth
+step demo-purity zsh heavy.sh node checks/xengine/lint-math.mjs . ../../moves-answer demo-day
+step matrix zsh heavy.sh node checks/xengine/matrix.mjs
 step sound-1      zsh checks/run.sh sound-1
 step voice        zsh checks/run.sh voice
 export ROW_VOICE_FIXTURE=1
@@ -26,6 +28,7 @@ step hud          zsh heavy.sh zsh checks/run.sh hud
 step build        zsh heavy.sh zsh build.sh
 step build-web    env ROW_RADIO_FIXTURE=1 zsh heavy.sh zsh build.sh --web
 step room-grid    zsh heavy.sh zsh checks/run.sh room-grid
+step demo-day zsh heavy.sh zsh checks/run.sh demo-day
 step room-rules   zsh heavy.sh zsh checks/run.sh room-rules
 step room-fallback zsh heavy.sh node checks/room-fallback.mjs
 step radio        zsh heavy.sh zsh checks/run.sh radio
@@ -40,6 +43,7 @@ step net          zsh heavy.sh zsh checks/run.sh net
 step net-guards   zsh heavy.sh zsh checks/run.sh net-guards
 step net-away     zsh heavy.sh zsh checks/run.sh net-away
 step net-rolling  zsh heavy.sh zsh checks/run.sh net-rolling
+step crew-night   zsh heavy.sh zsh checks/run.sh crew-night --only=quick
 step tapes        zsh heavy.sh zsh checks/run.sh tapes
 step items        zsh heavy.sh zsh checks/run.sh items 160 640
 step items-verify zsh heavy.sh zsh checks/run.sh items-verify replay

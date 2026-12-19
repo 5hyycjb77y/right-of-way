@@ -1,5 +1,5 @@
 import {createRequire} from 'node:module';
-import {readFileSync} from 'node:fs';
+import {readFileSync,readdirSync} from 'node:fs';
 import {resolve} from 'node:path';
 
 const [root,pin,scope='bot-only']=process.argv.slice(2);
@@ -9,7 +9,9 @@ const scopes=JSON.parse(readFileSync(new URL('./math-scope.json',import.meta.url
 if(!Object.hasOwn(scopes,scope))throw Error('unknown lint scope');
 const banned=new Set('acos acosh asin asinh atan atan2 atanh cbrt cos cosh exp expm1 hypot log log1p log2 log10 pow random sin sinh tan tanh'.split(' '));
 const failures=[];
-for(const name of scopes[scope]){
+const files=scopes[scope].flatMap(name=>name.endsWith('/')?
+ readdirSync(resolve(root,name),{recursive:true}).filter(f=>/\.[cm]?[jt]s$/.test(f)).map(f=>name+f):[name]);
+for(const name of files){
  const src=ts.createSourceFile(name,readFileSync(resolve(root,name),'utf8'),ts.ScriptTarget.ESNext,true);
  if(src.parseDiagnostics.length)throw Error('parse diagnostics in '+name);
  function bad(n,what){
@@ -34,4 +36,4 @@ for(const name of scopes[scope]){
  visit(src);
 }
 if(failures.length){console.log(failures.join('\n'));process.exitCode=1}
-else console.log('PASS '+scope+': '+scopes[scope].length+' declared game files; no unchecked native Math transcendental/random/alias/** syntax');
+else console.log('PASS '+scope+': '+files.length+' declared game files; no unchecked native Math transcendental/random/alias/** syntax');

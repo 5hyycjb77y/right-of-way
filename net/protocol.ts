@@ -17,7 +17,8 @@ type RacePlan={seed:number,seats:number[],limit:number};
 type BotRules={bots:BotPace};
 type ToyRules={toys:ToyboxRule};
 export type RollingPlan=RacePlan & ({version:typeof rollingVersion}|{version:typeof pacedRollingVersion,rules:BotRules & {orders?:8}}|{version:typeof toyboxRolling,rules:Partial<BotRules> & ToyRules & {orders?:8}});
-export type Plan=RollingPlan|RacePlan & (
+export type DemoPlan=RacePlan & {version:"row-demo/1"};
+export type Plan=DemoPlan|RollingPlan|RacePlan & (
  {version:"row-gp/1"}|{version:typeof version,rules:typeof rules}|{version:typeof pacedVersion,rules:typeof rules & BotRules & {flag?:3600}}|
  {version:typeof toyboxVersion,rules:typeof rules & Partial<BotRules> & ToyRules & {flag?:3600}});
 export function isRolling(plan:Plan):plan is RollingPlan{
@@ -39,7 +40,7 @@ function bounded(r:object,key:"orders"|"flag",size:number){
  return Object.keys(r).length===size+Number(value!==undefined)&&
   (value===undefined||value===(key==="orders"?8:3600));
 }
-export function validatePlan(plan:Plan){
+export function validatePlan(plan:Plan):asserts plan is Exclude<Plan,DemoPlan>{
  if(isRolling(plan)){
   if(plan.version===toyboxRolling){
    const allowed=plan.rules?.bots===undefined?1:2;

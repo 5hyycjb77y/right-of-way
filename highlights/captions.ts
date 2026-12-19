@@ -1,10 +1,11 @@
-export type Cue="photo-finish"|"late-pass"|"certified-squeeze"|"certified-block"|"boxed-tagout"|"rolling-knockout"|"foam"|"comeback"|"crew-group";
+export type Cue="collapse"|"photo-finish"|"late-pass"|"certified-squeeze"|"certified-block"|"boxed-tagout"|"rolling-knockout"|"foam"|"comeback"|"crew-group";
 export type Unit="s"|"mm"|"m"|"place"|"crews";
 const names:Readonly<Record<string,string>>=Object.freeze({flatbed:"Flatbed",tender:"Crash tender",broom:"Broom",
  reach:"Reach stacker",telehandler:"Telehandler",mixer:"Mixer",walker:"Walking crew",chair:"Wheelchair crew"});
 export function caption(cue:Cue,rig:string,n:number):string{
  const name=Object.hasOwn(names,rig.toLowerCase())?names[rig.toLowerCase()]!:"Crew";
  switch(cue){
+  case "collapse":return `${name} brings it down at ${n} s.`;
   case "photo-finish":return n===0?"The two leaders have the same recorded time.":`${name} wins by ${n} s on the race clock.`;
   case "late-pass":return `${name} takes the lead with at most ${n} m left (replay sample).`;
   case "certified-squeeze":return `${name} clears with at least ${n} mm to spare. Referee certified.`;

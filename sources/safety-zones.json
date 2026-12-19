@@ -625,5 +625,64 @@
     "basis": "judgement",
     "source": null,
     "note": "Geometry+margin checkable; machine_state/time_window prevent permanent blocking; applies_to/exceptions encode signaller/rigger/receiver; source/basis prevents judgement masquerading as law."
+  },
+  {
+    "topic": "demo-day",
+    "item": "Exterior walls and floors",
+    "value": "Work downward from the top, subject to preparatory exceptions",
+    "unit": "qualitative",
+    "jurisdiction": "US",
+    "basis": "sourced",
+    "source": {
+      "title": "OSHA 1926.850(j)",
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.850",
+      "accessed": "2026-12-19",
+      "year": null
+    }
+  },
+  {
+    "topic": "demo-day",
+    "item": "Empty containers",
+    "value": "Single rows are more vulnerable to wind than multiple rows",
+    "unit": "qualitative",
+    "jurisdiction": "International",
+    "basis": "sourced",
+    "source": {
+      "title": "CTU Code Annex 2 section 5.2",
+      "url": "https://unece.org/sites/default/files/2023-09/CTU_Code_English.pdf#page=46",
+      "accessed": "2026-12-19",
+      "year": null
+    }
+  },
+  {
+    "topic": "demo-day",
+    "item": "Exclusion areas",
+    "value": "Provide marked exclusion zones and safe areas",
+    "unit": "qualitative",
+    "jurisdiction": "UK",
+    "basis": "sourced",
+    "source": {
+      "title": "HSE Structural stability during demolition",
+      "url": "https://www.hse.gov.uk/Construction/safetytopics/buildings.htm",
+      "accessed": "2026-12-19",
+      "year": null
+    }
+  },
+  {
+    "topic": "demo-day",
+    "item": "Quay 04 game geometry",
+    "value": {
+      "stackHeight": 7.773,
+      "drop": 7.8,
+      "debris": 9.8,
+      "buffer": 11.66,
+      "refuge": 1.25,
+      "stoppingMargin": 0.5
+    },
+    "unit": "m",
+    "jurisdiction": "Game",
+    "basis": "judgement",
+    "source": null,
+    "note": "The 1.5 × height buffer and fixed concentric areas are level design. No universal statutory distance or engineering assessment is implied."
   }
 ]

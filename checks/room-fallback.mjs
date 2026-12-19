@@ -29,6 +29,8 @@ try{
    if(!room){
     await waitFor("window.row?.ready && !document.getElementById('solo').disabled");
     await evaluate("document.getElementById('net-create').click()");
+    assert.equal(await evaluate("window.apiCalls"),0);
+    await evaluate("document.getElementById('solo').click()");
    }
    await waitFor("document.querySelector('#rooms-resting')?.open");
    assert.equal(await evaluate("document.querySelector('#rooms-resting button').textContent"),"Play solo");

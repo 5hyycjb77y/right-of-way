@@ -20,7 +20,7 @@ const bad=(status=400)=>new Response("Room unavailable",{status});
 const socketLimit=24,spectatorLimit=16;
 const messageTypes=new Set(["ping","echo","ready","format","start","input","hash","confirm","away","radio"]);
 type Pending={ticket?:Ticket,signature:string,expires:number};
-type Peer={loading?:boolean,ticket?:Ticket,member:Member,since:number,count:number,probe?:number,
+type Peer={connected?:number,loading?:boolean,ticket?:Ticket,member:Member,since:number,count:number,probe?:number,
  // Between SQL commits keep the short accepted input suffix with its socket.
  seq?:number,inputs?:number[][],reports?:number[],last?:number};
 type Finish=Partial<Assistance>&Pick<Tape,"reason"|"split"|"unreported"|"counters">;
@@ -92,7 +92,7 @@ export class MatchRoom{
  }
  private async arm(){
   if(this.expired||!this.ctx.storage.getAlarm)return;
-  const due=Math.min(expires(this.life),this.life.startBy??Infinity,...[...this.returning.values()].map(p=>p.expires));
+  const due=Math.min(expires(this.life),!this.match&&this.life.hostDue||Infinity,this.life.startBy??Infinity,...[...this.returning.values()].map(p=>p.expires));
   const current=await this.ctx.storage.getAlarm();
   if(!this.expired&&(current===null||current>due))await this.ctx.storage.setAlarm(due);
  }
@@ -102,6 +102,7 @@ export class MatchRoom{
   for(const [ws,p] of this.returning)if(p.expires<=now){
    this.returning.delete(ws);ws.close(1008,"Resume expired");
   }
+  if(!this.match&&this.life.hostDue&&now>=this.life.hostDue)this.lobby();
   if(this.life.startBy!==undefined&&now>=this.life.startBy)this.begin();
   await this.arm();
  }
@@ -199,8 +200,9 @@ export class MatchRoom{
   return Array.from({length:8},(_,i)=>i).find(i=>!taken.has(i)&&!this.life.agents?.[i]&&
    !holds[i]);
  }
+ private get between(){return this.finish?.reason==="finish"&&!this.finish.split}
  private async crewAction(ticket:Ticket,url:URL){
-  if(this.finish)return bad(410);
+  if(this.finish&&!this.between)return bad(410);
   const secret=secretFor(this.env!)!,room=ticket.room,jti=randomId(),exp=Date.now()+30*minute;
   const headers={"cache-control":"no-store"};
   if(url.pathname.endsWith("/redeem")){
@@ -223,10 +225,41 @@ export class MatchRoom{
    this.saveLife();this.detach(target[0],"Seat removed");this.lobby();
    return new Response(null,{status:204});
   }
-  this.life.crew=jti;this.saveLife();
-  return Response.json({crew:await sign(secret,{room,role:"crew",jti,exp})},{headers});
+  this.life.crew=jti;this.life.crewExp=exp;this.saveLife();
+  return Response.json({crew:await sign(secret,{room,jti,role:"crew",exp})},{headers});
+ }
+ // A signed host pass identifies its holder. The current room grant decides
+ // who can act as host after a transfer, even if an old pass is replayed.
+ private elect(){
+  if(!this.env||this.match)return;
+  const now=Date.now();
+  if([...this.peers.values()].some(p=>p.ticket?.role==="host")){
+   if(this.life.hostDue!==undefined){delete this.life.hostDue;this.saveLife()}
+   return;
+  }
+  if(this.life.hostDue===undefined){
+   if(!this.life.leader)return;
+   this.life.hostDue=now+15000;this.saveLife();
+  }
+  if(this.life.hostDue>now){void this.arm();return}
+  const next=[...this.peers].filter(([,p])=>p.ticket?.role==="seat"&&p.member.seat>=0&&p.ticket.exp>now)
+   .sort(([,a],[,b])=>(a.connected??0)-(b.connected??0)||a.member.id-b.member.id)[0];
+  if(!next){
+   // No driver yet. Reconsider on the next lobby change without spinning alarms.
+   if(this.life.hostDue){this.life.hostDue=0;this.saveLife()}
+   return;
+  }
+  const [ws,p]=next,secret=secretFor(this.env)!;
+  const host:Ticket={room:p.ticket!.room,role:"host",jti:p.ticket!.jti,exp:p.ticket!.exp};
+  this.life.leader=host.jti;delete this.life.hostDue;
+  p.ticket=host;this.persist(ws,p);this.saveLife();
+  const crew:Ticket={room:host.room,jti:this.life.crew!,role:"crew",exp:this.life.crewExp??this.life.born+30*minute};
+  void Promise.all([sign(secret,host),sign(secret,crew)]).then(([ticket,invite])=>{
+   if(this.peers.get(ws)===p&&this.life.leader===host.jti)send(ws,{type:"promoted",ticket,invite});
+  });
  }
  private lobby(){
+  this.elect();
   // A full lobby is a waiting list until the host starts this race.
   for(const [ws,p] of this.peers){
    if(p.ticket?.role!=="standby"||p.ticket.exp<=Date.now())continue;
@@ -234,13 +267,14 @@ export class MatchRoom{
    p.member.seat=seat;p.ticket={...p.ticket,role:"seat"};this.persist(ws,p);
    void sign(secretFor(this.env!)!,p.ticket).then(ticket=>send(ws,{type:"promoted",ticket}));
   }
+  if(this.life.hostDue===0)this.elect();
   const drivers=this.drivers(),host=this.env?[...this.peers.values()].find(p=>p.ticket?.role==="host")?.member.id:drivers[0]?.id;
   this.counters=Object.fromEntries(drivers.map(m=>[m.seat,this.counters[m.seat]??emptyStats()]));
   const loading=[...this.peers.values()].filter(p=>p.loading).map(p=>p.member.id);
   const seed=this.life.seed??0;
   const format=this.life.format??"prix";
   const machines=Array.from({length:8},(_,i)=>format==="rolling"?R.roles[(seed+i)%8]:garage[(seed+i)%garage.length].name);
-  for(const [ws,p] of this.peers)send(ws,{type:"lobby",format,machines,loading,self:p.member,host,counters:host===p.member.id?this.counters:undefined,
+  for(const [ws,p] of this.peers)send(ws,{type:"lobby",round:this.life.round??1,rematch:this.between,format,machines,loading,self:p.member,host,counters:host===p.member.id?this.counters:undefined,
    members:[...this.peers.values()].map(p=>p.member)});
  }
  private attach(ws:WebSocket,p:Peer){
@@ -278,14 +312,30 @@ export class MatchRoom{
   }
   return tape;
  }
- private download(){
-  const tape=this.readTape();
+ // Only public replay data leaves the working tables. Split long races
+ // below the SQLite row limit. The room alarm removes every round together.
+ private archive(){
+  const round=this.life.round??1;
+  const data=JSON.stringify(this.readTape()!);
+  this.sql.exec("CREATE TABLE IF NOT EXISTS races (race INTEGER, part INTEGER, data TEXT NOT NULL, PRIMARY KEY(race,part))");
+  for(let i=0;i<data.length;i+=250000)
+   this.sql.exec("INSERT INTO races VALUES(?,?,?)",round,i,data.slice(i,i+250000));
+  this.sql.exec("DELETE FROM tape");this.sql.exec("DELETE FROM transfers");
+  this.life.round=round+1;
+  this.finish=undefined;this.saved=this.sent=this.savedSeq=this.snapshotSeq=0;
+  this.outstanding.clear();this.counters={};this.song=undefined;
+ }
+ private download(url:URL){
+  const current=this.life.round??1,round=Number(url.searchParams.get("race")??current);
+  if(!Number.isSafeInteger(round)||round<1||round>current)return bad(404);
+  const tape=round===current?this.readTape():JSON.parse(this.sql.exec<{data:string}>(
+   "SELECT data FROM races WHERE race=? ORDER BY part",round).toArray().map(r=>r.data).join("")||"null");
   if(!tape)return bad(404);
   return Response.json(tape,{headers:{"cache-control":"no-store","content-disposition":'attachment; filename="Right-of-Way.json"'}});
  }
  private async agentAction(ticket:Ticket,url:URL){
   const sponsor=[...this.peers.values()].find(p=>p.ticket?.jti===ticket.jti&&p.member.seat>=0);
-  if(!sponsor||this.finish||ticket.role!=="host"&&ticket.role!=="seat")return bad(403);
+  if(!sponsor||this.finish&&!this.between||ticket.role!=="host"&&ticket.role!=="seat")return bad(403);
   const agents=this.life.agents??={};
   if(url.pathname.endsWith("/kick-agent")){
    const seat=Number(url.searchParams.get("seat")),agent=agents[seat];
@@ -312,7 +362,7 @@ export class MatchRoom{
   return Response.json({seat,pass,exp,quota:agentQuota},{headers:{"cache-control":"no-store"}});
  }
  private agentSocket(ticket:Ticket,signature:string,headers:Headers){
-  if(ticket.role!=="agent"||this.finish)return bad(403);
+  if(ticket.role!=="agent"||this.finish&&!this.between)return bad(403);
   const reservation=this.life.agents?.[ticket.seat];
   if(!reservation||reservation.jti!==ticket.jti||reservation.sponsor!==ticket.sponsor)return bad(403);
   const prior=[...this.peers].find(([,p])=>p.ticket?.jti===ticket.jti);
@@ -344,9 +394,10 @@ export class MatchRoom{
   if(req.method==="POST"&&url.pathname.startsWith("/init/")){
    if(this.life.room||this.expired)return bad(409);
    this.initialize();
-   // One race per room. Deal once so the lobby shows the actual starting rigs.
+   // Deal once per room so the lobby shows the actual starting rigs.
    this.life.seed=crypto.getRandomValues(new Uint32Array(1))[0];
    this.life.crew=req.headers.get("X-Crew")??undefined;
+   this.life.crewExp=Number(req.headers.get("X-Crew-Expiry"))||this.life.born+30*minute;
    this.life.room=url.pathname.slice(6);this.saveLife();await this.arm();
    return new Response(null,{status:204});
   }
@@ -355,15 +406,17 @@ export class MatchRoom{
   const headers=new Headers();
   if(req.headers.get("Sec-WebSocket-Protocol")==="row.v1")headers.set("Sec-WebSocket-Protocol","row.v1");
   if(this.expired||Date.now()>=expires(this.life))return bad(410);
+  if(ticket&&this.life.leader&&(ticket.role==="host"||ticket.role==="seat"))
+   ticket.role=ticket.jti===this.life.leader?"host":"seat";
   if(ticket&&this.life.removed?.includes(ticket.jti))return bad(403);
-  if(ticket&&url.pathname.endsWith("/status"))return this.finish?bad(410):
+  if(ticket&&url.pathname.endsWith("/status"))return this.finish&&!this.between?bad(410):
    this.peers.size+this.returning.size>=socketLimit?bad(409):new Response(null,{status:204});
   if(ticket?.role==="agent")return this.agentSocket(ticket,url.searchParams.get("sig")!,headers);
   if(ticket&&req.method==="POST")return url.pathname.endsWith("/kick-agent")||url.pathname.endsWith("/agent-pass")?
    this.agentAction(ticket,url):this.crewAction(ticket,url);
-  if(url.pathname.endsWith("/tape"))return this.download();
+  if(url.pathname.endsWith("/tape"))return this.download(url);
   if(ticket?.role==="host"&&url.searchParams.has("watch"))return bad(403);
-  if(this.finish||this.peers.size+this.returning.size>=socketLimit)return bad(409);
+  if(this.finish&&!this.between||this.peers.size+this.returning.size>=socketLimit)return bad(409);
   const signature=url.searchParams.get("sig")!;
   if(url.searchParams.has("resume")){
    if(!this.match||ticket?.role==="spectator")return bad(409);
@@ -381,7 +434,8 @@ export class MatchRoom{
   if(seat>=0&&this.life.holds)delete this.life.holds[seat];
   if(seat<0&&this.peers.size-seats.length>=spectatorLimit)return bad(409);
   const member:Member={id:++this.serial,seat,engine,signature};
-  const peer={ticket,member,loading:url.searchParams.has("loading"),since:Date.now(),count:0};
+  if(ticket?.role==="host"&&!this.life.leader)this.life.leader=ticket.jti;
+  const peer={ticket,member,connected:Date.now(),loading:url.searchParams.has("loading"),since:Date.now(),count:0};
   const [client,ws]=Object.values(new WebSocketPair());
   this.ctx.acceptWebSocket(ws);ws.serializeAttachment(peer);
   this.peers.set(ws,peer);
@@ -397,7 +451,7 @@ export class MatchRoom{
   if(this.expired)return;
   if(Date.now()>=expires(this.life))return this.expire();
   const p=this.peers.get(ws),sig=this.returning.get(ws);
-  if((!p&&!sig)||this.finish)return;
+  if((!p&&!sig)||this.finish&&!this.between)return;
   const now=Date.now();
   if(p&&now-p.since>=1000){p.since=now;p.count=0}
   const quota=p?.ticket?.role==="agent"?p.ticket.quota:{messages:48,bytes:4608};
@@ -415,7 +469,7 @@ export class MatchRoom{
    const back=sig&&now<sig.expires&&msg?.type==="resume"&&
     (!this.env||sig.ticket?.jti===this.life.admitted?.[msg.id])&&game.resume(msg.id,msg.seat,msg.token,sig.signature);
    if(!back){send(ws,{type:"refused"});ws.close(1008,"Resume refused");return}
-   const peer={ticket:sig.ticket,member:back.member,since:now,count:0};
+   const peer={ticket:sig.ticket,member:back.member,connected:now,since:now,count:0};
    this.peers.set(ws,peer);ws.serializeAttachment(peer);this.attach(ws,peer);
    this.checkpoint();
    send(ws,{type:"start",plan:game.tape.plan,self:back.member,at:back.at,...this.catchUp()});
@@ -423,7 +477,7 @@ export class MatchRoom{
    return;
   }
   if(msg?.type==="ready"){
-   if(!this.match&&p.loading){delete p.loading;this.persist(ws,p);this.lobby()}
+   if(p.loading){delete p.loading;this.persist(ws,p);if(!this.match)this.lobby()}
    return;
   }
   if(msg?.type==="ping"){p.probe=now;send(ws,{type:"pong",at:now});return}
@@ -436,23 +490,28 @@ export class MatchRoom{
   }
   if(!this.match){
    if(this.opening||this.env&&p.ticket?.role!=="host"||this.drivers()[0]!==p.member)return;
-   if(msg.type==="format"&&["prix","dash","sprint","rolling"].includes(msg.format)){
+   if(msg.type==="format"&&["prix","dash","sprint","rolling","demo"].includes(msg.format)){
     this.life.format=msg.format;this.saveLife();this.lobby();return;
    }
+   if(this.between&&msg.round!==(this.life.round??1))return;
    if(msg.type!=="start"||[...this.peers.values()].some(peer=>peer.loading))return;
    if(msg.bots!==undefined&&!isBotPace(msg.bots))return;
-   if(msg.format!==undefined&&!["prix","dash","sprint","rolling"].includes(msg.format))return;
+   if(msg.format!==undefined&&!["prix","dash","sprint","rolling","demo"].includes(msg.format))return;
+   if(msg.format==="demo"&&msg.toys!==undefined)return;
    if(msg.toys!==undefined&&(!isToyboxRule(msg.toys)||msg.toys!==toyRule(msg.format==="rolling",true)))return;
    await this.ctx.blockConcurrencyWhile(async()=>{
+    this.hub=await roomHub();
+    if(this.between)this.archive();
     const drivers=this.drivers();
     for(const m of drivers)this.counters[m.seat]??=emptyStats();
-    this.hub=await roomHub();
+    this.life.format=msg.format??"prix";
     this.log=[...this.peers.values()].map(p=>p.member);
     const limit=msg.format==="dash"?720:msg.format==="sprint"?1800:36000;
     const seats=drivers.map(m=>m.seat);
     const rolling=msg.format==="rolling";
     const seed=this.life.seed??crypto.getRandomValues(new Uint32Array(1))[0];
-    const plan=roomPlan(rolling,{seed,seats,limit:rolling?rollingLimit:limit},msg.bots??"steady",msg.toys);
+    const plan=msg.format==="demo"?{version:"row-demo/1" as const,seed,seats,limit:10800}:
+     roomPlan(rolling,{seed,seats,limit:rolling?rollingLimit:limit},msg.bots??"steady",msg.toys);
     this.match=new Lockstep(plan,drivers,this.log);
     this.snapshot=this.match.race.snapshot();
     this.saveRoster();
@@ -469,7 +528,7 @@ export class MatchRoom{
     // Commit the roster before acknowledging the start.
     await this.ctx.storage.sync();
     for(const [client,peer] of this.peers){
-     this.attach(client,peer);send(client,{type:"start",plan,self:peer.member,token:peer.member.agent?undefined:grants.get(peer.member),seq:0,frames:[]});
+     this.attach(client,peer);send(client,{type:"start",round:this.life.round??1,plan,self:peer.member,token:peer.member.agent?undefined:grants.get(peer.member),seq:0,frames:[]});
     }
     // Input 0 is the existing clients' acknowledgement. Bound the wait so
     // a connected but unresponsive driver cannot hold the room forever.
@@ -580,17 +639,30 @@ export class MatchRoom{
   this.finish.counters=this.counters;
   this.write(-2,this.finish);
   this.sql.exec("DELETE FROM recovery WHERE id<2");this.saveLife();
-  for(const [ws,p] of this.peers)send(ws,{type:"end",...this.finish,
+  for(const [ws,p] of this.peers)send(ws,{type:"end",round:this.life.round??1,...this.finish,
    counters:p.member.id===game.drivers[0].id?this.counters:undefined});
+  if(!this.between)return;
+  for(const off of this.off.values())off();
+  this.off.clear();this.hub=undefined;this.match=undefined;
+  for(const ws of this.returning.keys())ws.close(1000,"Race finished");
+  this.returning.clear();
+  for(const [ws,p] of this.peers){
+   delete p.seq;delete p.last;delete p.inputs;delete p.reports;this.persist(ws,p);
+  }
+  delete this.life.startBy;delete this.life.admitted;
+  this.life.last=Date.now();this.life.hard=Math.min(this.life.last+5*minute,this.life.born+30*minute);
+  this.saveLife();void this.arm();this.lobby();
  }
  private detach(ws:WebSocket,reason="Left room"){
+  if(this.peers.get(ws)?.ticket?.role==="host")this.life.hostDue=Date.now()+15000;
   this.returning.delete(ws);
   ws.close(1000,reason);
   this.off.get(ws)?.();this.off.delete(ws);this.peers.delete(ws);
  }
  webSocketClose(ws:WebSocket){
   const peer=this.peers.get(ws);this.detach(ws);
-  if(!peer||this.finish)return;
+  if(!peer||this.finish&&!this.between)return;
+  if(peer.ticket?.role==="host")this.saveLife();
   if(!this.match){if(!this.peers.size){this.life.empty=Date.now();this.saveLife();void this.arm()}this.lobby()}
   else if(peer.member.seat>=0){
    this.match.away(peer.member,"close");this.flush();

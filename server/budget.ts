@@ -23,8 +23,8 @@ export class BudgetGate{
    if(action==="release")delete data.live[room];
    else{
     if(data.count>=cap(this.env.ROOMS_PER_DAY,500)||Object.keys(data.live).length>=cap(this.env.ROOMS_LIVE,40))return false;
-    // Backstop abandoned allocations. Lobby <=5 min, longest race <=15 min.
-    data.live[room]=now+20*60000;data.count++;
+    // Backstop abandoned allocations. Last start before 30 min, longest race + grace <=15 min.
+    data.live[room]=now+45*60000;data.count++;
    }
    await txn.put("budget",data);return true;
   });
