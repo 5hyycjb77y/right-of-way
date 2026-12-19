@@ -49,6 +49,8 @@ zsh checks/all.sh
 
 It builds the game, replays the Grand Prix, items, hero, royale, driven, toy and desk tapes, and compares the results with pinned hashes in `checks/expected.sha256`. It prints `ALL CHECKS: PASS` or names each failure. On a laptop it takes about two minutes. `heavy.sh` keeps it to two heavy jobs at a time.
 
+On GitHub, a push to the `candidate` branch runs the same gate on a macOS runner (`.github/workflows/gate.yml`), and `main` fast-forwards to that commit only when it passes.
+
 ## How it's made
 
 Several AI agent seats built the game in parallel lines, and an integrator merged each line through the check gate (`INTEGRATE.md`). The line branches and `snap-*` tags it names live in the integrator's working copy; each commit here is a merged state of the game that passed `checks/all.sh`.

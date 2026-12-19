@@ -1,0 +1,66 @@
+# The full gate on a GitHub macOS runner, so the maintainer's Mac doesn't run it.
+# Push a commit to `candidate`; if `zsh checks/all.sh` passes, `main` fast-forwards to it.
+# main never moves on red, and nothing here force-pushes.
+name: gate
+on:
+  push:
+    branches: [candidate]
+  workflow_dispatch:
+concurrency:
+  group: gate
+  cancel-in-progress: false
+permissions:
+  contents: read
+env:
+  # Keep in step with the engine commit in README.md (the job checks it).
+  ENGINE_SHA: 2b4b21b94df56fccb876ae29353712f6add1e1a6
+jobs:
+  all:
+    # macOS: the checks drive Chrome at its macOS install path and use zsh and BSD tools.
+    runs-on: macos-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: games/right-of-way
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: 5hyycjb77y/mutinybim
+          ref: ${{ env.ENGINE_SHA }}
+          path: moves-answer
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22.23.5
+          cache: npm
+          cache-dependency-path: moves-answer/package-lock.json
+      - name: Engine pin matches README
+        working-directory: games/right-of-way
+        run: grep -q "commit ${ENGINE_SHA:0:8}" README.md
+      - name: Install the engine
+        working-directory: moves-answer
+        run: npm ci --no-audit --no-fund
+      - name: Full gate
+        working-directory: games/right-of-way
+        run: zsh checks/all.sh
+      - name: Keep the logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gate-logs
+          path: games/right-of-way/checks/out/all
+          retention-days: 14
+  promote:
+    needs: all
+    if: github.ref == 'refs/heads/candidate'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: Fast-forward main to the tested commit
+        run: git push origin "${GITHUB_SHA}:refs/heads/main"
