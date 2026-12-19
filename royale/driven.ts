@@ -7,6 +7,14 @@ export class Driven extends Match{
  frame=0;
  // Transient index. Insertion order is admission order, independent of seat order.
  #lanes=new Map<number,Crew[]>();
+ // Network continuation only. Preserve admission order, including queued
+ // references, without exposing the private index to hash() or game logic.
+ laneOrder(){
+  return Array.from(this.#lanes,([edge,crews])=>({edge,seats:crews.map(c=>c.i)}));
+ }
+ restoreLanes(rows:ReturnType<Driven["laneOrder"]>){
+  this.#lanes=new Map(rows.map(r=>[r.edge,r.seats.map(i=>this.crews[i])]));
+ }
  private occupants(a:number,b:number){
   const k=edge(a,b),q=(this.#lanes.get(k)??[]).filter(c=>!c.ko&&c.trip&&edge(c.trip.a,c.trip.b)===k);
   this.#lanes.set(k,q);return q;

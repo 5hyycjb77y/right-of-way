@@ -1,4 +1,5 @@
 import * as T from "three";
+import {mergeGeometries} from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {effect} from "../render/provenance";
 import {nodes,roads,radius,adj,other,depots,kiosk,inward,posts,path,eta} from "./roads";
 import {R,final} from "./rules";
@@ -8,9 +9,18 @@ import type {Driven} from "./driven";
 const mint=0x58ffcc,amber=0xffac32,navy=0x102533;
 const paint=(color:number)=>new T.MeshBasicMaterial({color,toneMapped:false});
 const cube=new T.BoxGeometry(1,1,1);
-function block(parent:T.Group,x:number,y:number,z:number,w:number,h:number,d:number,material:T.Material){
- const mesh=new T.Mesh(cube,material);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);
- effect(mesh,"yard-dressing");parent.add(mesh);return mesh;
+function boxGeo(x:number,y:number,z:number,w:number,h:number,d:number,rotY=0){
+ const g=new T.BoxGeometry(w,h,d);
+ if(rotY)g.rotateY(rotY);
+ return g.translate(x,y,z);
+}
+function mergeBoxes(geos:T.BufferGeometry[]){
+ const m=mergeGeometries(geos,false);
+ for(const g of geos)g.dispose();
+ return m;
+}
+function part(parent:T.Group,geo:T.BufferGeometry,material:T.Material){
+ const mesh=new T.Mesh(geo,material);effect(mesh,"yard-dressing");parent.add(mesh);return mesh;
 }
 function sign(parent:T.Group,w:number,y:number){
  const canvas=document.createElement("canvas");canvas.width=768;canvas.height=128;
@@ -37,42 +47,65 @@ export function course(m:Driven){
  const group=new T.Group(),ink=paint(navy),green=paint(mint),gold=paint(amber);
  const glass=new T.MeshBasicMaterial({color:mint,transparent:true,opacity:.19,side:T.DoubleSide,depthWrite:false,toneMapped:false});
  const water=()=>{const g=new T.Group();group.add(g);return g};
+
+ // Shared merged geometries for curtains, post arches, and depot/kiosk booths.
+ const curtainGlassGeo=boxGeo(0,2.1,0,.05,4.2,1);
+ const curtainFrameGeo=mergeBoxes([
+  ...([.16,1.05,4.23].map(y=>boxGeo(0,y,0,.09,.065,1))),
+  ...([-.48,.48].map(z=>boxGeo(0,2.3,z,.24,4.6,.018))),
+ ]);
  const curtains=Array.from({length:24},()=>{
   const g=water();
-  block(g,0,2.1,0,.05,4.2,1,glass);
-  for(const y of [.16,1.05,4.23])block(g,0,y,0,.09,.065,1,green);
-  for(const z of [-.48,.48])block(g,0,2.3,z,.24,4.6,.018,green);
+  part(g,curtainGlassGeo,glass);
+  part(g,curtainFrameGeo,green);
   const title=water();return {g,title,write:sign(title,6.2,4.9)};
  });
+
+ const archInkGeos:T.BufferGeometry[]=[boxGeo(0,5.7,0,.34,.36,9.9)];
+ const archGoldGeos:T.BufferGeometry[]=[];
+ const archGreenGeos:T.BufferGeometry[]=[];
+ for(const side of [-1,1]){
+  archInkGeos.push(boxGeo(0,2.85,side*4.75,.34,5.7,.34));
+  for(let j=0;j<4;j++)archGoldGeos.push(boxGeo(0,.5+j*.9,side*4.75,.36,.4,.36));
+ }
+ for(let j=-4;j<=4;j++)(j%2?archInkGeos:archGreenGeos).push(boxGeo(0,.078,j,.65,.035,.98));
+ const archInkGeo=mergeBoxes(archInkGeos),archGoldGeo=mergeBoxes(archGoldGeos),archGreenGeo=mergeBoxes(archGreenGeos);
+ const archBeamGeo=boxGeo(0,5.45,0,.32,.16,9.7);
  const arches=Array.from({length:3},()=>{
   const g=water(),label=water();
-  for(const side of [-1,1]){
-   block(g,0,2.85,side*4.75,.34,5.7,.34,ink);
-   for(let j=0;j<4;j++)block(g,0,.5+j*.9,side*4.75,.36,.4,.36,gold);
-  }
-  block(g,0,5.7,0,.34,.36,9.9,ink);
-  const beam=block(g,0,5.45,0,.32,.16,9.7,green);
-  for(let j=-4;j<=4;j++)block(g,0,.078,j,.65,.035,.98,j%2?ink:green);
+  part(g,archInkGeo,ink);
+  part(g,archGoldGeo,gold);
+  part(g,archGreenGeo,green);
+  const beam=part(g,archBeamGeo,green);
   return {g,label,beam,write:sign(label,8,6.35)};
  });
+
+ const boothInkGeos:T.BufferGeometry[]=[boxGeo(0,1.25,0,2.1,2.5,1.9)];
+ for(const x of [-1,1])for(const z of [-.94,.94])boothInkGeos.push(boxGeo(x,1.3,z,.14,2.6,.14));
+ const boothInkGeo=mergeBoxes(boothInkGeos);
+ const boothGreenGeo=boxGeo(0,1.66,0,2.16,.85,1.96);
+ const boothGoldGeo=mergeBoxes([boxGeo(0,2.6,0,2.75,.22,2.6),boxGeo(0,.57,0,2.19,.16,2.01)]);
  const booths=[...depots,kiosk].map(id=>{
   const g=water(),p=nodes[id];
   g.position.set(p.x+(id===kiosk?0:5.7),0,-p.y-(id===kiosk?6.6:0));
-  block(g,0,1.25,0,2.1,2.5,1.9,ink);block(g,0,1.66,0,2.16,.85,1.96,green);
-  block(g,0,2.6,0,2.75,.22,2.6,gold);
-  for(const x of [-1,1])for(const z of [-.94,.94])block(g,x,1.3,z,.14,2.6,.14,ink);
-  block(g,0,.57,0,2.19,.16,2.01,gold);
+  part(g,boothInkGeo,ink);
+  part(g,boothGreenGeo,green);
+  part(g,boothGoldGeo,gold);
   return {g,write:sign(g,5.8,3.45)};
  });
+
  const wet=batch(group,roads.length,0xbf7350),set=batch(group,roads.length,0x969892);
  const tape=batch(group,roads.length*2,0xecc054),line=batch(group,1024,mint);
  const arrow=water(),east=nodes[inward],boundary=nodes[posts[2].id],length=boundary.x-east.x;
  arrow.position.set(east.x,0,-east.y-2.2);
- block(arrow,length/2,.115,0,length-.4,.04,.44,gold);
- for(const side of [-1,1])block(arrow,1.29,.12,.69*side,2.71,.05,.49,gold).rotation.y=-side*.57;
+ part(arrow,mergeBoxes([
+  boxGeo(length/2,.115,0,length-.4,.04,.44),
+  boxGeo(1.29,.12,-.69,2.71,.05,.49,.57),
+  boxGeo(1.29,.12,.69,2.71,.05,.49,-.57),
+ ]),gold);
  const returnLabel=water();returnLabel.position.set((east.x+boundary.x)/2,0,-east.y+4.5);
  const writeBack=sign(returnLabel,5.8,1.05);
- let last=-1;
+ let last=-1,lastLineKey="";
  function update(time:number){
   const [ann,close,next]=R.phases[m.wave];
   const key=Math.floor(time*5);if(last===key)return;last=key;
@@ -107,7 +140,7 @@ export function course(m:Driven){
  const visibleIds=new Set<number>();
  function pane(i:number){
   const c=m.crews[i],a=c.trip?.b??c.at;
-  const to=m.destination(c),route=path(a,to);
+  const to=m.destination(c);
   const here=position(c,m.frame/R.driven.hz);
   visibleIds.clear();visibleIds.add(i);
   const shown=[{...here,space:c.rig<2?1:6.25}];
@@ -123,12 +156,17 @@ export function course(m:Driven){
    const dx=v.x-here.x,dy=-v.z-here.y,angle=m.headings[i]*Math.PI/180;
    curtain.title.visible=Math.hypot(dx,dy)>5&&(m.wave===final||dx*Math.cos(angle)+dy*Math.sin(angle)>0);
   }
-  line.reset();
-  for(let j=1;j<route.length;j++){
-   const p=nodes[route[j-1]],q=nodes[route[j]];
-   for(const f of [.25,.75])line.put(p.x+(q.x-p.x)*f,.11,-p.y-(q.y-p.y)*f,2.4,.032,.25,p.x===q.x?Math.PI/2:0);
+  const lineKey=a+":"+to;
+  if(lineKey!==lastLineKey){
+   lastLineKey=lineKey;
+   const route=path(a,to);
+   line.reset();
+   for(let j=1;j<route.length;j++){
+    const p=nodes[route[j-1]],q=nodes[route[j]];
+    for(const f of [.25,.75])line.put(p.x+(q.x-p.x)*f,.11,-p.y-(q.y-p.y)*f,2.4,.032,.25,p.x===q.x?Math.PI/2:0);
+   }
+   line.finish();
   }
-  line.finish();
   arches.forEach(({g,label,beam,write},j)=>{
    const offer=c.offers[j];g.visible=label.visible=!!offer&&(!c.done||m.wave!==final&&!m.coast[c.i]&&j===c.pick);
    if(!g.visible)return;

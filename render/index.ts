@@ -11,7 +11,7 @@ import { yardMaterials } from "./materials";
 import {yardLight} from "./yard-light";
 import { YardLights, nightMix, type Fixture } from "./lights";
 import { effect,audit } from "./provenance";
-import { GpuFrameTimer,Quality,profile,tiers } from "./quality";
+import { GpuFrameTimer,Quality,profile,presets,type QualityPreset } from "./quality";
 import { MACHINE_SPECS as MACHINES } from "../machines/spec";
 import * as probe from "./bench";
 export { machine,effect,retire } from "./provenance";
@@ -26,24 +26,56 @@ export function detectedTier(renderer:string,measuredTier:DeviceTier):DeviceTier
   // conservative until the frame timer proves the device has headroom.
   return /apple\s+m[1-5](?:\s+(?:pro|max|ultra))?/i.test(renderer)?"constrained":measuredTier;
 }
+export interface DeviceEnvSignals {
+  isSoftwareGpu?: boolean;
+  maxTextureSize?: number | null;
+  coarsePointer?: boolean;
+  maxTouchPoints?: number;
+  screenMin?: number;
+  memoryGB?: number | null;
+  cores?: number | null;
+}
+const LOW_END_GPU_RE=/\b(mali|adreno|powervr|apple gpu|intel.*uhd\s*(600|605|610|620)|intel.*hd\s*graphics|swiftshader|llvmpipe|mesa offscreen|microsoft basic render)\b/i;
+/** Auto-select honest "low" preset on phones, software GPUs, and weak laptops while preserving DeviceTier on desktop GPUs. */
+export function detectDefaultPreset(renderer:string,measuredTier:DeviceTier,env?:DeviceEnvSignals):QualityPreset {
+  const tier=detectedTier(renderer,measuredTier);
+  if (tier!=="constrained") return tier;
+  const nav=typeof navigator!=="undefined"?(navigator as Navigator & {deviceMemory?:number}):undefined;
+  const coarse=env?.coarsePointer ?? (typeof matchMedia==="function" && matchMedia("(pointer: coarse)").matches);
+  const touch=env?.maxTouchPoints ?? (nav?.maxTouchPoints ?? 0);
+  const screenMin=env?.screenMin ?? (typeof screen!=="undefined" ? Math.min(screen.width,screen.height) : 1080);
+  const mem=env?.memoryGB!==undefined ? env.memoryGB : (typeof nav?.deviceMemory==="number" ? nav.deviceMemory : null);
+  const cores=env?.cores!==undefined ? env.cores : (typeof nav?.hardwareConcurrency==="number" ? nav.hardwareConcurrency : null);
+  const software=env?.isSoftwareGpu ?? /swiftshader|llvmpipe|mesa offscreen|microsoft basic render|software/i.test(renderer);
+  const maxTex=env?.maxTextureSize ?? null;
+  if (software || (maxTex!==null && maxTex<=4096)) return "low";
+  if ((coarse || touch>0) && screenMin<=900) return "low";
+  if (LOW_END_GPU_RE.test(renderer)) return "low";
+  if ((mem!==null && mem<=4) || (cores!==null && cores<=4)) return "low";
+  return tier;
+}
 const path:CameraPath={id:"row-gfx",name:"Shift change",loop:false,fps:30,keyframes:
   [18.25,21].map((hour,i)=>({timeSec:i*18,fovDeg:72,eyeMm:{x:0,y:0,z:2600},targetMm:{x:20000,y:0,z:2600},
   atmosphere:{localTimeHours:hour}}))};
 
-export function setup(r:THREE.WebGLRenderer,scene:THREE.Scene,model:ModelState,fixtures?:Fixture[],preset?:DeviceTier,siteScale:"crossdock"|"works"="crossdock") {
+export function setup(r:THREE.WebGLRenderer,scene:THREE.Scene,model:ModelState,fixtures?:Fixture[],preset?:QualityPreset|"auto",siteScale:"crossdock"|"works"="crossdock") {
   const gl=r.getContext(), ext=gl.getExtension("WEBGL_debug_renderer_info");
   const gpu=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):"";
-  const measured=updateDeviceGpuProfile({renderer:gpu,isSoftwareGpu:/swiftshader|llvmpipe|mesa offscreen|microsoft basic render|software/i.test(gpu),maxTextureSize:r.capabilities.maxTextureSize});
+  const isSoftware=/swiftshader|llvmpipe|mesa offscreen|microsoft basic render|software/i.test(gpu);
+  const measured=updateDeviceGpuProfile({renderer:gpu,isSoftwareGpu:isSoftware,maxTextureSize:r.capabilities.maxTextureSize});
   const detected={...measured,tier:detectedTier(gpu,measured.tier)};
-  const forced=preset??tiers.find(t=>t===query.get("tier"));
-  const quality=new Quality(forced??detected.tier,Boolean(forced));
+  const autoPreset=detectDefaultPreset(gpu,measured.tier,{isSoftwareGpu:isSoftware,maxTextureSize:r.capabilities.maxTextureSize});
+  const explicit=preset&&preset!=="auto"?preset:presets.find(t=>t===query.get("tier"));
+  const initialPreset:QualityPreset=explicit??autoPreset;
+  const quality=new Quality(initialPreset,Boolean(explicit));
   const gpuTimer=new GpuFrameTimer(gl);
   const materials=yardMaterials(), yard=buildYardMeshes(model,materials);
   const decals=new SurfaceDecalRenderer(), mirror=new PlanarReflectionController();
   const site=model.elements.site;
   if (site?.kind==="site") decals.sync(site.visualContext?.decals);
   const useBake=siteScale==="works"&&query.get("lightmaps")!=="off";
-  const baked=yardLight(r,useBake);
+  const halfResBake=initialPreset==="low";
+  const baked=yardLight(r,useBake,halfResBake);
   const lightCheck=query.has("test")&&query.has("bench")&&query.has("lightcheck");
   if(lightCheck)(window as any).lightProbe=async()=>{
     await baked.ready;
@@ -61,7 +93,8 @@ export function setup(r:THREE.WebGLRenderer,scene:THREE.Scene,model:ModelState,f
   const initialRain=query.get("rain")==="1";
   let rain=initialRain,wetUntil=0,elapsed=0,previous=0,views=0;
   let atmosphere:ViewAtmosphere | undefined, config=profile(quality.tier,2);
-  let mirrorReady=false,wet=false;
+  let mirrorReady=false,wet=false,sceneVersion=0;
+  let cachedExtras:THREE.Group | undefined, lastSceneCount=-1, skyTagged=false;
   const decalTextures=new Map<THREE.MeshStandardMaterial,THREE.DataTexture>();
   for(const child of decals.group.children) {
     const mat=(child as THREE.Mesh<THREE.BufferGeometry,THREE.MeshStandardMaterial>).material;
@@ -98,10 +131,19 @@ export function setup(r:THREE.WebGLRenderer,scene:THREE.Scene,model:ModelState,f
   }
   function update(cam:THREE.PerspectiveCamera) {
     const a=atmosphere??(query.has("night")?{lightingPreset:"night" as const}:sampleCameraPath(path,Math.min(18,elapsed)).atmosphere!);
-    if(useBake)baked.sync(yard,scene.getObjectByName("saved-model-extras") as THREE.Group|undefined,1-nightMix(a));
-    lights.update(cam,config,a,openBreakers);
-    const sky=scene.getObjectByName("realistic-physical-sky");
-    if(sky) effect(sky,"sky");
+    if(useBake){
+      const count=scene.children.length;
+      if(count!==lastSceneCount||!cachedExtras||cachedExtras.parent!==scene){
+        lastSceneCount=count;
+        cachedExtras=scene.getObjectByName("saved-model-extras") as THREE.Group|undefined;
+      }
+      baked.sync(yard,cachedExtras,1-nightMix(a));
+    }
+    lights.update(cam,config,a,openBreakers,sceneVersion);
+    if(!skyTagged){
+      const sky=scene.getObjectByName("realistic-physical-sky");
+      if(sky){effect(sky,"sky");skyTagged=true;}
+    }
     wet=rain || elapsed<wetUntil;
     materials.asphalt.roughness=wet ? .51 : .93;
     mirror.setEnabled(wet && mirrorReady);
@@ -202,6 +244,9 @@ export function setup(r:THREE.WebGLRenderer,scene:THREE.Scene,model:ModelState,f
     for(const m of owned) m.dispose();
     r.shadowMap.autoUpdate=true;
   }
-  return {warm,frame,draw,stats,dispose,openBreakers,beginFrame,endFrame,setAtmosphere:(a?:ViewAtmosphere)=>{atmosphere=a;},
+  return {warm,frame,draw,stats,dispose,openBreakers,beginFrame,endFrame,
+    ready:baked.ready,
+    markSceneDirty:()=>{sceneVersion++;},
+    setAtmosphere:(a?:ViewAtmosphere)=>{atmosphere=a;},
     setRain:(value:boolean)=>{rain=value;},washout:()=>{wetUntil=elapsed+12;}};
 }

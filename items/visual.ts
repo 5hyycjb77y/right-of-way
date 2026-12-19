@@ -1,14 +1,24 @@
 import {caster} from "./calls";
 import * as T from "three";
+import {mergeGeometries} from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {effect} from "../render/provenance";
 import type {Race} from "../prix/race";
 import {rules} from "./rules";
 
 const cyan="#67ffe0",blue="#89c4ff",red="#ff5749",paper="#fff7ec";
+function placed(geo:T.BufferGeometry,x:number,y:number,z:number){
+ geo.translate(x,y,z);return geo;
+}
+function mergedMesh(geos:T.BufferGeometry[],mat:T.Material){
+ const merged=mergeGeometries(geos,false);
+ for(const g of geos)g.dispose();
+ const mesh=new T.Mesh(merged,mat);
+ effect(mesh,"yard-dressing");return mesh;
+}
 export function courseItems(r:Race,group:T.Group){
  const items=r.items!;
  const flat=(color:string)=>new T.MeshBasicMaterial({color});
- const mint=flat(cyan),ice=flat(blue),ink=flat("#0c2336"),white=flat(paper);
+ const mint=flat(cyan),ice=flat(blue),ink=flat("#0c2336"),white=flat(paper),redMat=flat(red),ringMat=flat("#ffe6de");
  function add(g:T.Group,geo:T.BufferGeometry,m:T.Material,x:number,y:number,z:number){
   const o=new T.Mesh(geo,m);o.position.set(x,y,z);g.add(o);effect(o,"yard-dressing");return o;
  }
@@ -29,36 +39,48 @@ export function courseItems(r:Race,group:T.Group){
   return new T.SpriteMaterial({map,transparent:true,depthWrite:false});
  }
  const signs=[icon(false),icon(true)];
+ // Pre-build shared merged geometries for the 2 pad kinds and 1 foam barrier kind.
+ const padBorderGeos=[
+  placed(new T.BoxGeometry(.29,.08,5.18),-1.36,.025,0),
+  placed(new T.BoxGeometry(.29,.08,5.18),1.36,.025,0),
+  placed(new T.BoxGeometry(2.9,.08,.22),0,.025,-2.49),
+  placed(new T.BoxGeometry(2.9,.08,.22),0,.025,2.49),
+ ];
+ const foamPadInk=mergeGeometries([placed(new T.BoxGeometry(3,.045,5.2),0,0,0),placed(new T.CylinderGeometry(.57,.57,.35,16),0,1,0)],false);
+ const foamPadAccent=mergeGeometries([...padBorderGeos.map(g=>g.clone()),placed(new T.CylinderGeometry(.55,.55,1.55,16),0,.94,0)],false);
+ const foamPadWhite=placed(new T.CylinderGeometry(.33,.33,.25,16),0,1.84,0);
+ const laserPadInk=mergeGeometries([placed(new T.BoxGeometry(3,.045,5.2),0,0,0),placed(new T.BoxGeometry(.94,1.4,1.48),0,.9,0)],false);
+ const laserPadAccent=mergeGeometries([...padBorderGeos.map(g=>g.clone()),placed(new T.BoxGeometry(1,.26,1.16),0,.5,0),placed(new T.BoxGeometry(1,.26,1.16),0,.89,0),placed(new T.BoxGeometry(1,.26,1.16),0,1.28,0)],false);
+ const laserPadWhite=placed(new T.BoxGeometry(.6,.25,.8),0,1.7,0);
+ for(const g of padBorderGeos)g.dispose();
+
  const pads=items.pads.map(p=>{
   const g=new T.Group(),mat=p.kind?ice:mint;
   group.add(g);g.position.set(p.at.x/1000,.1,-p.at.y/1000);g.rotation.y=p.at.h*Math.PI/180;
-  add(g,new T.BoxGeometry(3,.045,5.2),ink,0,0,0);
-  for(const side of [-1,1]){
-   add(g,new T.BoxGeometry(.29,.08,5.18),mat,side*1.36,.025,0);
-   add(g,new T.BoxGeometry(2.9,.08,.22),mat,0,.025,side*2.49);
-  }
-  if(p.kind){
-   add(g,new T.CylinderGeometry(.55,.55,1.55,16),ice,0,.94,0);
-   add(g,new T.CylinderGeometry(.33,.33,.25,16),white,0,1.84,0);
-   add(g,new T.CylinderGeometry(.57,.57,.35,16),ink,0,1,0);
-  }else{
-   add(g,new T.BoxGeometry(.94,1.4,1.48),ink,0,.9,0);
-   for(let j=0;j<3;j++)add(g,new T.BoxGeometry(1,.26,1.16),mat,0,.5+j*.39,0);
-   add(g,new T.BoxGeometry(.6,.25,.8),white,0,1.7,0);
-  }
+  add(g,p.kind?foamPadInk:laserPadInk,ink,0,0,0);
+  add(g,p.kind?foamPadAccent:laserPadAccent,mat,0,0,0);
+  add(g,p.kind?foamPadWhite:laserPadWhite,white,0,0,0);
   const sign=new T.Sprite(signs[p.kind]);sign.position.y=4.4;sign.scale.set(6.2,2.37,1);g.add(sign);effect(sign,"yard-dressing");
   return g;
  });
+ const barrierIceGeos=[placed(new T.BoxGeometry(.6,.95,3.6),0,.48,0)];
+ const barrierWhiteGeos:T.BufferGeometry[]=[];
+ for(let i=0;i<9;i++){
+  (i%2?barrierWhiteGeos:barrierIceGeos).push(placed(new T.SphereGeometry(.31,9,7),0,1+i%3*.045,-1.48+.37*i));
+ }
+ const barrierIceGeo=mergeGeometries(barrierIceGeos,false);for(const g of barrierIceGeos)g.dispose();
+ const barrierWhiteGeo=mergeGeometries(barrierWhiteGeos,false);for(const g of barrierWhiteGeos)g.dispose();
  const barriers=Array.from({length:r.runners.length*rules.foam.perCrew},()=>{
   const g=new T.Group();group.add(g);
-  add(g,new T.BoxGeometry(.6,.95,3.6),ice,0,.48,0);
-  for(let i=0;i<9;i++)add(g,new T.SphereGeometry(.31,9,7),i%2?white:ice,0,1+i%3*.045,-1.48+.37*i);
+  add(g,barrierIceGeo,ice,0,0,0);
+  add(g,barrierWhiteGeo,white,0,0,0);
   return g;
  });
+ const dotGeo=new T.SphereGeometry(.32,16,12),ringGeo=new T.TorusGeometry(.74,.06,8,28),rayGeo=new T.BoxGeometry(.06,.06,1);
  const targets=r.runners.map(()=>{
-  const dot=add(group,new T.SphereGeometry(.32,16,12),flat(red),0,0,0);
-  const ring=add(group,new T.TorusGeometry(.74,.06,8,28),flat("#ffe6de"),0,0,0);
-  const ray=add(group,new T.BoxGeometry(.06,.06,1),flat(red),0,0,0);
+  const dot=add(group,dotGeo,redMat,0,0,0);
+  const ring=add(group,ringGeo,ringMat,0,0,0);
+  const ray=add(group,rayGeo,redMat,0,0,0);
   return {dot,ring,ray};
  });
  return ()=>{
@@ -71,11 +93,14 @@ export function courseItems(r:Race,group:T.Group){
    const lock=items.kits[i].lock;dot.visible=ring.visible=!!lock;
    if(lock){
     const q=r.runners[lock.target],p=r.pose(q),driver=r.pose(r.runners[i]);
-    dot.position.set(p.x/1000,Math.max(...q.c.def.layers.map(l=>l.z[1]))/1000+.9,-p.y/1000);
+    let maxZ=0;for(const l of q.c.def.layers)if(l.z[1]>maxZ)maxZ=l.z[1];
+    dot.position.set(p.x/1000,maxZ/1000+.9,-p.y/1000);
     ring.position.copy(dot.position);ring.lookAt(driver.x/1000,dot.position.y,-driver.y/1000);
     ring.scale.setScalar(.58+(lock.due-r.tick)/rules.laser.warning);
    }
-   const hit=r.events.slice(-28).find(e=>e.i===i&&e.kind==="tag"&&r.tick-e.tick<rules.laser.flash)?.beam;
+   let hit:any;
+   const evs=r.events,lo=Math.max(0,evs.length-28);
+   for(let j=lo;j<evs.length;j++){const e=evs[j]!;if(e.i===i&&e.kind==="tag"&&r.tick-e.tick<rules.laser.flash){hit=e.beam;break}}
    ray.visible=!!hit;
    if(hit){
     const {from:a,to:b}=hit;
@@ -84,6 +109,11 @@ export function courseItems(r:Race,group:T.Group){
    }
   });
  };
+}
+function findLast<T>(arr:readonly T[],pred:(x:T)=>boolean,maxBack=arr.length):T|undefined{
+ const lo=Math.max(0,arr.length-maxBack);
+ for(let j=arr.length-1;j>=lo;j--){const x=arr[j]!;if(pred(x))return x}
+ return undefined;
 }
 export function itemHud(g:CanvasRenderingContext2D,r:Race,i:number,keys:string[],names:string[],film=false){
  const items=r.items;if(!items)return;
@@ -102,8 +132,8 @@ export function itemHud(g:CanvasRenderingContext2D,r:Race,i:number,keys:string[]
  }
  const next=items.pads.find(a=>a.gate===p.gate&&a.lane===p.route&&a.mm>p.mm&&a.mm-p.mm<=rules.pad.preview&&a.ready<=t);
  if(next){box(x,y-40,247,35);line(x+15,y-16,(next.kind?"FOAM":"BATTERY")+"  ↑  "+Math.ceil((next.mm-p.mm)/1000)+" m",next.kind?blue:cyan)}
- const recent=r.events.slice(-45).reverse().find(e=>e.i===i&&t-e.tick<110&&["reload","wall","refusal","sweep","empty","lost"].includes(e.kind));
- const tag=r.events.slice(-45).reverse().find(e=>e.kind==="tag"&&t-e.tick<128&&(e.target===i||e.i===i));
+ const recent=findLast(r.events,e=>e.i===i&&t-e.tick<110&&["reload","wall","refusal","sweep","empty","lost"].includes(e.kind),45);
+ const tag=findLast(r.events,e=>e.kind==="tag"&&t-e.tick<128&&(e.target===i||e.i===i),45);
  const incoming=items.kits.some(a=>a.lock?.target===i);
  const label=incoming?"●   SURVEY LOCK   /   BRAKE WARNING":kit.lock?"●   TRACKING  "+names[kit.lock.target]:kit.tagged?"SURVEY HOLD   /   20 km/h":tag?caster(tag,names):recent?.text;
  if(label){const top=film?139:169;box(388,top,504,44,incoming||kit.lock?"#962c2bf5":"#081a2af5");line(407,top+28,label,incoming||kit.lock?paper:cyan,462)}

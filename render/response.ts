@@ -1,12 +1,7 @@
 import * as T from "three";
 import {GLTFLoader} from "three/examples/jsm/loaders/GLTFLoader.js";
 import {mergeGeometries} from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import a0 from "../machines/art/ambulance.glb";
-import a1 from "../machines/art/ambulance-lod1.glb";
-import p0 from "../machines/art/pumper.glb";
-import p1 from "../machines/art/pumper-lod1.glb";
-import h0 from "../machines/art/hazmat.glb";
-import h1 from "../machines/art/hazmat-lod1.glb";
+import {loadResponseGlb} from "../web/response-assets";
 import {type Practice,type Site,type Unit,fixtures,origin,lightPoles} from "../machines/free";
 import {type ResponseType,crewPlate} from "../machines/spec";
 import {toMesh} from "../machines/mesh";
@@ -16,7 +11,6 @@ import {buildYardMeshes} from "./yard";
 import {buildModelScene} from "./model-scene";
 import {yardMaterials} from "./materials";
 
-const assets={ambulance:[a0,a1],pumper:[p0,p1],hazmat:[h0,h1]};
 const v=(x:number,y:number,z:number)=>new T.Vector3(x,z,-y);
 const point=(u:Unit,x:number,y:number,z:number)=>v(x,y,z).applyAxisAngle(new T.Vector3(0,1,0),u.c.pose.h*rad)
   .add(v((u.c.pose.x-origin[0])/1000,(u.c.pose.y-origin[1])/1000,u.c.pose.z/1000));
@@ -28,7 +22,8 @@ const shadowMap=()=>paint(256,128,c=>{
   c.filter="blur(10px)";c.fillStyle="rgba(5,11,26,.84)";c.fillRect(28,28,200,72);
 });
 async function model(t:ResponseType,lod:number,crew?:number){
-  const gltf=await new GLTFLoader().parseAsync(assets[t][lod].slice().buffer,"");
+  const raw=await loadResponseGlb(t,lod);
+  const gltf=await new GLTFLoader().parseAsync(raw.slice().buffer,"");
   const root=gltf.scene;
   for(const o of root.children){
     o.matrixAutoUpdate=false;o.castShadow=o.receiveShadow=true;
@@ -44,8 +39,11 @@ async function model(t:ResponseType,lod:number,crew?:number){
   return root;
 }
 export async function responseView(canvas:HTMLCanvasElement,world:Site,types:ResponseType[],split:boolean,press:boolean){
-  const r=new T.WebGLRenderer({canvas,antialias:true,powerPreference:"high-performance",preserveDrawingBuffer:press});
-  r.shadowMap.enabled=!split||press;r.shadowMap.type=T.PCFShadowMap;r.shadowMap.autoUpdate=false;
+  const params=new URLSearchParams(location.search);
+  const low=params.get("tier")==="low";
+  const r=new T.WebGLRenderer({canvas,antialias:!low,powerPreference:"high-performance",preserveDrawingBuffer:press});
+  r.shadowMap.enabled=!low&&(!split||press);r.shadowMap.type=T.PCFShadowMap;r.shadowMap.autoUpdate=false;
+  if(low)r.setPixelRatio(Math.min(devicePixelRatio,split?.75:.85));
   const scene=new T.Scene(),count=split?2:1;
   scene.background=new T.Color(0xa3cbe0);scene.fog=new T.FogExp2(0xc9d6da,.009);
   const sky=new T.Mesh(new T.SphereGeometry(390,32,16),new T.ShaderMaterial({
@@ -83,7 +81,7 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Res
   asphalt.wrapS=asphalt.wrapT=T.RepeatWrapping;asphalt.repeat.set(.31,.31);
   for(const o of yard.children)if(o instanceof T.Mesh&&o.userData.elementId==="pad-laydown-nw")
     o.material=new T.MeshStandardMaterial({map:asphalt,roughness:.95});
-  const baked=yardLight(r,new URLSearchParams(location.search).get("lightmaps")!=="off");
+  const baked=yardLight(r,params.get("lightmaps")!=="off",low);
   await baked.ready;
   // Use the original map frame, before the Northwest pad's parent offset.
   baked.sync(yard,extras);

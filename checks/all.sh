@@ -16,9 +16,15 @@ step() { local name=$1; shift
 # the FIX-1 live desk shift, the TOYS-B2 two- and eight-crew sessions.
 cp checks/fixtures/prix.json.gz checks/fixtures/prix-ticks.json.gz checks/fixtures/items-ticks.json.gz checks/fixtures/shift-save.json checks/fixtures/second-2.json checks/fixtures/second-8.json checks/fixtures/xl-chrome.gz proof/
 cp checks/fixtures/toys-chrome.json proof2/
+step truth        zsh checks/run.sh truth
 step build        zsh heavy.sh zsh build.sh
+step build-web    zsh heavy.sh zsh build.sh --web
 step typecheck    zsh -c 'python3 -I checks/typecheck-config.py checks/out/types.json && zsh heavy.sh ../../moves-answer/node_modules/.bin/tsc -p checks/out/types.json'
+step web          zsh heavy.sh node checks/web.mjs
 step gp-replay    zsh heavy.sh zsh checks/run.sh queue replay
+step net          zsh heavy.sh zsh checks/run.sh net
+step net-away     zsh heavy.sh zsh checks/run.sh net-away
+step net-rolling  zsh heavy.sh zsh checks/run.sh net-rolling
 step items        zsh heavy.sh zsh checks/run.sh items 160 640
 step items-verify zsh heavy.sh zsh checks/run.sh items-verify replay
 step hero-fit     zsh heavy.sh zsh checks/run.sh hero-fit

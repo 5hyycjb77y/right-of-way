@@ -1,17 +1,36 @@
 import { budgetsForTier, currentHeapUtilization, type DeviceTier } from "../../../moves-answer/packages/bim-viewer-3d/src/device-profile";
 
 export const tiers:DeviceTier[]=["constrained","standard","workstation"];
+export type QualityPreset="low"|DeviceTier;
+export const presets:readonly QualityPreset[]=["low","constrained","standard","workstation"];
 const GPU_BUDGET_MS=[24,14,12] as const;
-export function profile(tier:DeviceTier,views:number) {
+
+export function profile(tier:QualityPreset,views:number) {
+  const multi=views>1, program=views>2;
+  if (tier==="low") {
+    const b=budgetsForTier("constrained");
+    return {
+      tier:"low" as QualityPreset,
+      dpr:Math.min(b.viewer3dMaxDpr, program?0.7:multi?0.75:0.85),
+      shadow:0,
+      cascades:0,
+      shadowDistance:0,
+      spots:0,
+      post:false,
+      reflection:0,
+      decal:16,
+      lightmapHalf:true,
+      heapLimit:b.heapPressureThreshold,
+    };
+  }
   const rank=tiers.indexOf(tier), b=budgetsForTier(tier);
   // Program is an extra camera. Reserve headroom for it without multiplying
   // shadow, mirror and screen-space passes at broadcast resolution.
-  const multi=views>1, program=views>2;
-  return {tier, dpr:Math.min(b.viewer3dMaxDpr,(program?[.75,.9,1]:multi?[.9,1.15,1.4]:[1,1.25,1.5])[rank]!),
+  return {tier:tier as QualityPreset, dpr:Math.min(b.viewer3dMaxDpr,(program?[.75,.9,1]:multi?[.9,1.15,1.4]:[1,1.25,1.5])[rank]!),
     shadow:Math.min(b.viewer3dShadowMapSize,[512,1024,2048][rank]!),
     cascades:rank===0?1:!multi && rank===2?2:0, shadowDistance:rank===0?60:105, spots:rank===2?1:0,
     post:!multi && rank>=1, reflection:rank===0?256:!multi && rank>0?[0,384,640][rank]!:0,
-    decal:[32,48,64][rank]!, heapLimit:b.heapPressureThreshold };
+    decal:[32,48,64][rank]!, lightmapHalf:false, heapLimit:b.heapPressureThreshold };
 }
 export type Profile=ReturnType<typeof profile>;
 
@@ -62,17 +81,19 @@ export class GpuFrameTimer {
 
 export class Quality {
   private rank:number;
+  private readonly isLow:boolean;
   private slow=0;
   private quick=0;
   readonly target:number;
   readonly ceiling:number;
-  constructor(device:DeviceTier="constrained", readonly locked=false) {
-    this.rank=this.ceiling=tiers.indexOf(device);
-    this.target=device==="constrained"?30:60;
+  constructor(device:QualityPreset="constrained", readonly locked=false) {
+    this.isLow=device==="low";
+    this.rank=this.ceiling=device==="low"?0:tiers.indexOf(device);
+    this.target=device==="low"||device==="constrained"?30:60;
   }
-  get tier() {return tiers[this.rank]!;}
+  get tier():QualityPreset {return this.isLow?"low":tiers[this.rank]!;}
   sample(gpuMs:number|null,flash:boolean,pressure=false,frameMs=1000/60) {
-    if(this.locked)return;
+    if(this.locked||this.isLow)return;
     if(flash || !Number.isFinite(frameMs) || frameMs<0 || frameMs>1000) {this.reset();return;}
     if(pressure&&this.rank>0) {this.rank--;this.reset();return;}
     // Missing or disjoint timer samples never count as headroom. Display FPS
@@ -86,5 +107,5 @@ export class Quality {
     else if(this.quick>=12000-1e-6&&this.rank<this.ceiling&&!pressure) {this.rank++;this.reset();}
   }
   reset() {this.quick=this.slow=0;}
-  pressure() {return (currentHeapUtilization()?.ratio??0)>budgetsForTier(this.tier).heapPressureThreshold;}
+  pressure() {const t:DeviceTier=this.isLow?"constrained":tiers[this.rank]!;return (currentHeapUtilization()?.ratio??0)>budgetsForTier(t).heapPressureThreshold;}
 }

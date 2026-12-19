@@ -1,0 +1,64 @@
+import {Race,type Runner} from "../prix/race";
+import {survey,type Survey} from "../prix/course";
+import {paddock} from "../prix/pit";
+import {rollingVersion,validatePlan,validKey,type Frame,type Plan} from "./protocol";
+
+let course:Survey|undefined;
+// Both tables are immutable and cached. Build before the first room
+// deadline so two cold browser windows cannot trigger a silent takeover.
+export function prepareGrid(){paddock(course??=survey(false))}
+// Race.step has one keyboard and calls bot(r) separately for each other rig.
+// Use that per-rig seam for *every* seat so all have identical rule treatment.
+// Fixed rigs for this event. No cab swaps, pit builds, items or cup writes.
+export class Grid extends Race{
+ readonly heldMask=15;
+ readonly validKey=validKey;
+ private controls=new Map<number,number>();
+ private recording?:{frame:Frame,mask:number,index:number};
+ constructor(readonly plan:Plan,fit:Survey=course??=survey(false)){
+  // row-gp/1 is these exact rules. Pass them explicitly so a later change to
+  // a Race default can never replay an old room tape differently.
+  validatePlan(plan);
+  if(plan.version===rollingVersion)throw Error("Incompatible GP plan");
+  super({seed:plan.seed,human:false,pick:"flatbed",round:1},fit,"",plan.version==="row-gp/1"?"last-gate":plan.rules.items);
+ }
+ override wantsPit(){return false}
+ override bot(r:Runner){
+  const rec=this.recording;
+  if(rec&&(rec.mask&(1<<r.i))){
+   const key=super.bot(r);
+   rec.frame.keys[this.plan.seats.indexOf(r.i)][rec.index]=key;
+   return key;
+  }
+  return this.controls.get(r.i)??super.bot(r);
+ }
+ // Referee only. Capture the native bot's exact per-tick decisions in the
+ // same keys as an ordinary driver. Clients and replays never rerun that bot.
+ record(frame:Frame,mask:number){
+  this.recording={frame,mask,index:0};
+  try{return this.play(frame)}finally{this.recording=undefined}
+ }
+ play(frame:Frame){
+  if(frame.seq*3!==this.tick&&!this.done)throw Error("Gap in match tape");
+  const hashes:string[]=[];
+  for(let i=0;i<3;i++){
+   if(this.recording)this.recording.index=i;
+   this.plan.seats.forEach((s,j)=>this.controls.set(s,frame.keys[j][i]));
+   this.step();this.sync();hashes.push(this.fingerprint());
+  }
+  return hashes;
+ }
+ // The seeded survey, machines and proofs are immutable. Only event count
+ // influences fingerprint(), and no race decisions read past events.
+ snapshot(){
+  return {tick:this.tick,done:this.done,events:this.events.length,next:this.nextEntry,
+   signals:this.signals.map(s=>({...s})),runners:this.runners.map(r=>
+    Object.fromEntries(Object.entries(r).filter(([,v])=>typeof v!=="object")))};
+ }
+ restore(s:ReturnType<Grid["snapshot"]>){
+  if(!("runners" in s))throw Error("Wrong GP snapshot");
+  this.tick=s.tick;this.done=s.done;this.events.length=s.events;this.nextEntry=s.next;
+  this.signals=s.signals.map(x=>({...x}));
+  s.runners.forEach((r,i)=>Object.assign(this.runners[i],r));this.sync();
+ }
+}

@@ -184,7 +184,10 @@ function decalMaterial(spec: AvatarSpec, meta: AvatarMeta): THREE.MeshStandardMa
 }
 
 // ------------------------------------------------------------------ two-bone IK (analytic: law of cosines, pole for the elbow)
-const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _t = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _pq = new THREE.Quaternion();
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _t = new THREE.Vector3();
+const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3(), _v5 = new THREE.Vector3();
+const _ikUp = new THREE.Vector3(), _ikRight = new THREE.Vector3(), _ikTarget = new THREE.Vector3(), _ikPole = new THREE.Vector3();
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _pq = new THREE.Quaternion();
 function rotateWorld(bone: THREE.Object3D, q: THREE.Quaternion) {
   // bone.quaternion <- parentWorld^-1 * q * boneWorld
   bone.parent!.getWorldQuaternion(_pq);
@@ -197,21 +200,21 @@ export function twoBoneIK(upper: THREE.Bone, lower: THREE.Bone, end: THREE.Bone,
   upper.getWorldPosition(_a); lower.getWorldPosition(_b); end.getWorldPosition(_c);
   const lab = _a.distanceTo(_b), lbc = _b.distanceTo(_c), lat = Math.min(Math.max(_a.distanceTo(target), 1e-4), lab + lbc - 1e-4);
   // 1. elbow: set the interior angle at the elbow
-  const cur = new THREE.Vector3().subVectors(_a, _b).normalize().angleTo(new THREE.Vector3().subVectors(_c, _b).normalize());
+  const cur = _v1.subVectors(_a, _b).normalize().angleTo(_v2.subVectors(_c, _b).normalize());
   const want = Math.acos(THREE.MathUtils.clamp((lab * lab + lbc * lbc - lat * lat) / (2 * lab * lbc), -1, 1));
-  const axis = new THREE.Vector3().crossVectors(_t.subVectors(_b, _a), new THREE.Vector3().subVectors(_c, _b));
+  const axis = _v3.crossVectors(_t.subVectors(_b, _a), _v2.subVectors(_c, _b));
   if (axis.lengthSq() < 1e-10) axis.subVectors(pole, _a).cross(_t).normalize(); else axis.normalize();
   rotateWorld(lower, _q.setFromAxisAngle(axis, cur - want));
   // 2. swing the shoulder so the wrist reaches the target
   end.getWorldPosition(_c);
-  rotateWorld(upper, _q.setFromUnitVectors(_t.subVectors(_c, _a).normalize(), new THREE.Vector3().subVectors(target, _a).normalize()));
+  rotateWorld(upper, _q.setFromUnitVectors(_t.subVectors(_c, _a).normalize(), _v1.subVectors(target, _a).normalize()));
   // 3. turn the chain about shoulder->target so the elbow points to the pole
   lower.getWorldPosition(_b);
-  const at = new THREE.Vector3().subVectors(target, _a).normalize();
-  const pb = new THREE.Vector3().subVectors(_b, _a), pp = new THREE.Vector3().subVectors(pole, _a);
+  const at = _v1.subVectors(target, _a).normalize();
+  const pb = _v2.subVectors(_b, _a), pp = _v3.subVectors(pole, _a);
   pb.addScaledVector(at, -pb.dot(at)); pp.addScaledVector(at, -pp.dot(at));
   if (pb.lengthSq() > 1e-10 && pp.lengthSq() > 1e-10) {
-    const ang = Math.atan2(at.dot(new THREE.Vector3().crossVectors(pb, pp)), pb.dot(pp));
+    const ang = Math.atan2(at.dot(_v4.crossVectors(pb, pp)), pb.dot(pp));
     rotateWorld(upper, _q.setFromAxisAngle(at, ang));
   }
 }
@@ -459,22 +462,22 @@ export class CrewAvatar {
     }
     this.mixer.update(dt);
     if (this.emoteAction && this.emoteAction.loop === THREE.LoopOnce && !this.emoteAction.isRunning()) this.setAction(this.action);
-    if (!this.emoteAction && (this.action === "drive" || this.action === "chair_push" || this.action === "chair_turn")) this.handsIK();
+    if (!this.emoteAction && this.lodLevel < 2 && (this.action === "drive" || this.action === "chair_push" || this.action === "chair_turn")) this.handsIK();
   }
 
   private handsIK() {
     this.root.updateWorldMatrix(true, true);
     const B = (n: string) => this.bones.get(n)!;
-    const toWorld = (v: THREE.Vector3) => this.root.localToWorld(v);
     for (const side of ["l", "r"] as const) {
       const sx = side === "l" ? 1 : -1;   // the crew member's left is +x
-      let target: THREE.Vector3, pole: THREE.Vector3;
       if (this.action === "drive") {
         const { centre, normal, radius } = this.wheel;
-        const up = new THREE.Vector3(0, 1, 0).projectOnPlane(normal).normalize(), right = new THREE.Vector3().crossVectors(up, normal).normalize();
+        _ikUp.set(0, 1, 0).projectOnPlane(normal).normalize();
+        _ikRight.crossVectors(_ikUp, normal).normalize();
         const a = (sx > 0 ? 150 : 30) * (Math.PI / 180) + 0.06 * Math.sin(this.time * 0.9);
-        target = toWorld(centre.clone().addScaledVector(right, Math.cos(a) * radius * -1).addScaledVector(up, Math.sin(a) * radius));
-        pole = toWorld(new THREE.Vector3(sx * 0.6, 0.6, 0.0));
+        _ikTarget.copy(centre).addScaledVector(_ikRight, Math.cos(a) * radius * -1).addScaledVector(_ikUp, Math.sin(a) * radius);
+        this.root.localToWorld(_ikTarget);
+        this.root.localToWorld(_ikPole.set(sx * 0.6, 0.6, 0.0));
       } else {
         // push rim: a circle about the drive axle, in the wheel plane at y = +-pushRimY. Hands sweep from behind the top
         // to the front on the push, lift and return above the rim. Turning: one hand pushes, the other pulls.
@@ -487,13 +490,13 @@ export class CrewAvatar {
         if (dir < 0) ang = 180 - ang + 0; // pulling back: mirror the sweep
         const lift = pushing ? 0 : Math.sin(Math.PI * u) * 0.09;
         const z = (this.chair?.position.z ?? 0) + Math.cos((ang * Math.PI) / 180) * R, y = axleY + Math.sin((ang * Math.PI) / 180) * R + lift;
-        target = toWorld(new THREE.Vector3(rimX, y, z));
-        pole = toWorld(new THREE.Vector3(sx * 0.7, 0.9, -0.4));
+        this.root.localToWorld(_ikTarget.set(rimX, y, z));
+        this.root.localToWorld(_ikPole.set(sx * 0.7, 0.9, -0.4));
         // the wheels turn with the push
         const spin = (this.time * (this.action === "chair_turn" ? 1.4 : 2.0)) % (Math.PI * 2);
         this.chair?.traverse((o) => { if (o.name === "wheelchair-tyres" || o.name === "wheelchair-rims") o.rotation.x = spin; });
       }
-      twoBoneIK(B(`upperarm_${side}`), B(`lowerarm_${side}`), B(`hand_${side}`), target, pole);
+      twoBoneIK(B(`upperarm_${side}`), B(`lowerarm_${side}`), B(`hand_${side}`), _ikTarget, _ikPole);
     }
   }
 

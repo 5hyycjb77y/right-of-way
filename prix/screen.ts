@@ -12,20 +12,14 @@ import {loadMatchKit} from "../crew-assets";
 import {newMatch} from "../spine/match";
 import {createView} from "../view";
 import {digest} from "../spine/history";
+import {cup,cupLabel,cupStorage} from "./cup";
 import type {YardRadio} from "../sound";
+import type {QualityPreset} from "../render/quality";
+import {mountTouchControls} from "../web/touch";
+export {cupLabel};
 
 const shortRig:Record<string,string>={telehandler:"TELE",forklift:"FORK",spreader:"SPREAD",bulldozer:"DOZER",excavator:"DIG",flatbed:"FLATBED",wheelchair:"CHAIR",reachstacker:"REACH",firetruck:"PUMPER",ambulance:"MEDIC"};
-const storage="row/works-dual/1";
-type Cup={round:number;grid:number;totals:number[]};
-function cup():Cup{
- try{const c=JSON.parse(localStorage.getItem(storage)??"null");
- if(Number.isInteger(c?.round)&&c.round>=0&&c.round<=3&&c.totals?.length===8&&c.totals.every(Number.isSafeInteger))return c}catch{}
- return {round:0,grid:0,totals:Array(8).fill(0)};
-}
-export function cupLabel(){
- const c=cup();
- return c.round===3?"Cup complete · "+c.totals[0]+" pts. Start a fresh cup on the plan.":"Cup race "+(c.round+1)+" / 3 · "+c.totals[0]+" pts";
-}
+const storage=cupStorage;
 const names=["Ash","Kit","Sol","June","Lou","Rae","Mac","Drew"];
 const clock=(ticks:number)=>Math.floor(ticks/3600)+":"+((ticks%3600)/60).toFixed(2).padStart(5,"0");
 const $=(id:string)=>document.getElementById(id)!;
@@ -33,21 +27,40 @@ const palette=["#ffb252","#81f2db","#fbd0d8","#eff46e","#8cbeff","#dde8ef","#cc9
 const bellTitles=["Batch → Forge","Crossdock 8","Ring → Dig"];
 const keymap:Record<string,number>={KeyP:Key.Box,Digit1:Key.One,Digit2:Key.Two,Digit3:Key.Three,Enter:Key.Leave,KeyW:Key.Gas,ArrowUp:Key.Gas,KeyS:Key.Brake,ArrowDown:Key.Brake,KeyA:Key.Inside,KeyD:Key.Wide,Space:Key.Order,KeyE:Key.Cab,KeyH:Key.H,KeyX:Key.X,KeyO:Key.O,KeyF:Key.Miss};
 const paper="#0b1722",mint="#77f1d3",gold="#ffb247",white="#fff9eb";
+function findLast<T>(arr:readonly T[],pred:(x:T)=>boolean,maxBack=arr.length):T|undefined{
+ const lo=Math.max(0,arr.length-maxBack);
+ for(let j=arr.length-1;j>=lo;j--){const x=arr[j]!;if(pred(x))return x}
+ return undefined;
+}
+const planCache=new WeakMap<HTMLCanvasElement,{key:string;bg:HTMLCanvasElement}>();
 function plan(ctx:CanvasRenderingContext2D,race:Race,follow:number,all:boolean){
  const {gates}=race.fit;
  const {width:w,height:h}=ctx.canvas;
- ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(w*.458,h*.5);ctx.scale(w/446,-h/365);
- ctx.lineJoin="round";ctx.lineCap="round";
- ctx.strokeStyle="#243b4c";ctx.lineWidth=.65;ctx.beginPath();
- for(let i=-200;i<=200;i+=25){ctx.moveTo(i,-180);ctx.lineTo(i,180);ctx.moveTo(-210,i);ctx.lineTo(210,i)}ctx.stroke();
- ctx.fillStyle="#193e52";ctx.fillRect(-16,-94,20,163);
- for(const [i,g] of gates.entries())for(const [j,path] of g.routes.entries()){
-  ctx.strokeStyle=i===race.runners[follow].gate?white:i&&j?"#faac48":"#60cbb9";ctx.lineWidth=j?2.6:4;
-  ctx.beginPath();for(let n=0;n<=60;n++){const p=point(path,path.length*n/60);ctx.lineTo(p.x/1000,p.y/1000)}ctx.stroke();
-  ctx.fillStyle=white;ctx.fillRect(path.end.x/1000-3,path.end.y/1000-3,6,6);
+ const activeGate=race.runners[follow].gate;
+ const key=`${race.fit.id}:${w}x${h}:${activeGate}`;
+ let cached=planCache.get(ctx.canvas);
+ if(!cached||cached.key!==key){
+  const bg=cached?.bg??document.createElement("canvas");
+  bg.width=w;bg.height=h;
+  const g=bg.getContext("2d")!;
+  g.clearRect(0,0,w,h);g.save();g.translate(w*.458,h*.5);g.scale(w/446,-h/365);
+  g.lineJoin="round";g.lineCap="round";
+  g.strokeStyle="#243b4c";g.lineWidth=.65;g.beginPath();
+  for(let i=-200;i<=200;i+=25){g.moveTo(i,-180);g.lineTo(i,180);g.moveTo(-210,i);g.lineTo(210,i)}g.stroke();
+  g.fillStyle="#193e52";g.fillRect(-16,-94,20,163);
+  for(const [i,gate] of gates.entries())for(const [j,path] of gate.routes.entries()){
+   g.strokeStyle=i===activeGate?white:i&&j?"#faac48":"#60cbb9";g.lineWidth=j?2.6:4;
+   g.beginPath();for(let n=0;n<=60;n++){const p=point(path,path.length*n/60);g.lineTo(p.x/1000,p.y/1000)}g.stroke();
+   g.fillStyle=white;g.fillRect(path.end.x/1000-3,path.end.y/1000-3,6,6);
+  }
+  g.scale(1,-1);g.font="bold 14px Menlo,monospace";g.fillStyle="#bbe4ea";
+  for(const [label,x,y] of [["DOCK 8",-196,-26],["FORGE",139,-29],["BATCH",146,135],["DIG",161,-126],["BRIDGE",-34,-20],["PERMANENT",-48,90]] as const)g.fillText(label,x,y);
+  g.restore();
+  cached={key,bg};planCache.set(ctx.canvas,cached);
  }
- ctx.scale(1,-1);ctx.font="bold 14px Menlo,monospace";ctx.fillStyle="#bbe4ea";
- for(const [label,x,y] of [["DOCK 8",-196,-26],["FORGE",139,-29],["BATCH",146,135],["DIG",161,-126],["BRIDGE",-34,-20],["PERMANENT",-48,90]] as const)ctx.fillText(label,x,y);
+ ctx.clearRect(0,0,w,h);
+ ctx.drawImage(cached.bg,0,0);
+ ctx.save();ctx.translate(w*.458,h*.5);ctx.scale(w/446,h/365);
  for(const r of race.runners){
   if(!all&&r.i!==follow)continue;
   const p=race.pose(r);ctx.fillStyle=palette[r.i];ctx.strokeStyle=paper;ctx.lineWidth=2.5;
@@ -55,7 +68,7 @@ function plan(ctx:CanvasRenderingContext2D,race:Race,follow:number,all:boolean){
  }
  ctx.restore();
 }
-export async function launchPrix(tier:"standard"|"constrained",watch:boolean,pick:string,test:boolean,radio:YardRadio){
+export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:string,test:boolean,radio:YardRadio){
  const controls=bindings(),params=new URLSearchParams(location.search);
  const saved=cup(),round=watch||saved.round===3?1:saved.round+1;
  let fit=survey(round===2);
@@ -95,6 +108,7 @@ export async function launchPrix(tier:"standard"|"constrained",watch:boolean,pic
  root.innerHTML='<canvas width="1280" height="800" style="height:100%" id="dash"></canvas><div class="strip"><button id="audio">Sound</button><button id="hold">Ⅱ Esc</button></div><div class="sheet" id="stage"></div>';
  const ctx=($("dash") as HTMLCanvasElement).getContext("2d")!;
  const stage=$("stage");stage.hidden=true;
+ const disposeTouch=watch||test?()=>{}:mountTouchControls("prix",()=>!stage.hidden);
  let active=test,follow=watch?3:0,recorded=false,mark=0,pressed=0,tap=0,review:any=null,prev=0,debt=0,seen=0,autocut=watch;
  const inputs:number[]=[],trace:string[]=[];
  let busy=false,clip:Blob|undefined,decision:Change|undefined,finishTask:Promise<void>|undefined;
@@ -244,7 +258,7 @@ export async function launchPrix(tier:"standard"|"constrained",watch:boolean,pic
    tile(1017,222,241,313);
    text(1031,248,"SPOTTER  /  LAST FORK",13,gold);
    for(const [i,p] of ranking.entries()){
-    const e=race.events.slice().reverse().find(v=>v.i===p.i&&(v.kind==="outside"||v.kind==="shortcut"));
+    const e=findLast(race.events,v=>v.i===p.i&&(v.kind==="outside"||v.kind==="shortcut"));
     const route=e?(e.gate===fit.fork?(e.kind==="outside"?"Causeway":"Bridge"):gates[e.gate].name.split(" ")[0]+(e.kind==="outside"?" out":" in")):"Approach";
     text(1031,278+i*27,names[p.i],13,palette[p.i]);text(1241,278+i*27,route,13,white,"right");
    }
@@ -253,9 +267,9 @@ export async function launchPrix(tier:"standard"|"constrained",watch:boolean,pic
   }
   if(driver.item===0&&race.held(0)){tile(22,608,321,36);text(40,632,"BRIDGE  /  CONTROL BUSY",14,gold)}
   if(driver.dust>t){tile(505,108,270,35,"#854423eb");text(640,131,"DUST  /  SLOW  "+Math.ceil((driver.dust-t)/60)+" s",15,white,"center")}
-  const news=race.events.slice(-20).reverse().find(e=>e.i===follow&&t-e.tick<160&&["contact","hold"].includes(e.kind))??race.events.slice(-30).reverse().find(e=>t-e.tick<170&&((e.i===follow&&["reroute","return","contact","hold","shortcut","cab","pour","dust","ping"].includes(e.kind))||e.kind==="warning"||e.kind==="finish"));
+  const news=findLast(race.events,e=>e.i===follow&&t-e.tick<160&&(e.kind==="contact"||e.kind==="hold"),20)??findLast(race.events,e=>t-e.tick<170&&((e.i===follow&&["reroute","return","contact","hold","shortcut","cab","pour","dust","ping"].includes(e.kind))||e.kind==="warning"||e.kind==="finish"),30);
   const next=gates[driver.gate],path=next?.routes[driver.route>=0?driver.route:driver.gate?0:driver.startLane];
-  const msg=driver.service?(driver.job?"Service in progress · drive interlocked":race.config.chief?"CHIEF   /   1–3 tools · Enter releases":"SPOTTER   /   "+(race.events.slice().reverse().find(e=>e.i===follow&&e.kind==="flip")?.text??"Machine seated")):driver.miss?"Go back: gate "+(driver.gate+1)+"  ·  Hold S":driver.pit?(held?"Boarding · platform lift":"E  /  Board the waiting cab"):driver.held>t&&driver.gate===3?"Forge swap   ·   E to leave":news?names[news.i]+"   /   "+news.text:driver.finish?"Across the line · "+clock(elapsed(driver)):path?Math.ceil((path.length-driver.mm)/1000)+" m   /   "+next.name+"   ·   "+(driver.gate&&driver.route===1?"Bypass":"Racing line"):"";
+  const msg=driver.service?(driver.job?"Service in progress · drive interlocked":race.config.chief?"CHIEF   /   1–3 tools · Enter releases":"SPOTTER   /   "+(findLast(race.events,e=>e.i===follow&&e.kind==="flip")?.text??"Machine seated")):driver.miss?"Go back: gate "+(driver.gate+1)+"  ·  Hold S":driver.pit?(held?"Boarding · platform lift":"E  /  Board the waiting cab"):driver.held>t&&driver.gate===3?"Forge swap   ·   E to leave":news?names[news.i]+"   /   "+news.text:driver.finish?"Across the line · "+clock(elapsed(driver)):path?Math.ceil((path.length-driver.mm)/1000)+" m   /   "+next.name+"   ·   "+(driver.gate&&driver.route===1?"Bypass":"Racing line"):"";
   tile(363,698,634,51);text(680,731,msg,19,news||driver.miss?gold:white,"center",true);
   text(680,771,watch?"EXHIBITION   /   NON-CONTACT CREWS":"W RUN   S BRAKE   A INSIDE   D BYPASS   SPACE ORDER",12,paper,"center");
   if(race.held(0)){
@@ -279,7 +293,7 @@ export async function launchPrix(tier:"standard"|"constrained",watch:boolean,pic
     const p=checked[i];text(44,398+i*28,name,16);text(360,398+i*28,verdict(p),16,p.state==="clear"?mint:p.state==="blocked"?"#ff9478":gold,"right");
    });
    if(job){tile(44,539,310,7,"#284250");tile(44,539,310*(1-(job.end-t)/duration),7,gold)}
-   const call=race.events.slice().reverse().find(e=>e.i===follow&&e.kind==="flip"&&t-e.tick<380);
+   const call=findLast(race.events,e=>e.i===follow&&e.kind==="flip"&&t-e.tick<380);
    text(44,578,job?"Tool cycle · "+Math.max(0,job.end-t)+" ticks":call?.text??"Choose a tool or release",14,gold);
    text(44,605,job?"Recheck on completion":"ENTER   /   RELEASE MACHINE",14,mint);
   }else if(driver.gate<(fit.bell?3:1)){
@@ -301,10 +315,10 @@ export async function launchPrix(tier:"standard"|"constrained",watch:boolean,pic
     if(call){score?.fire(call.event,call.basis);if(call.event==="travel.blocked"||call.event==="travel.not-proven")score?.safety()}
    }
   }
-  const verdictEvent=race.events.slice().reverse().find(e=>e.i===follow&&t-e.tick<120&&["flip","contact","hold","gate","shortcut","outside"].includes(e.kind));
+  const verdictEvent=findLast(race.events,e=>e.i===follow&&t-e.tick<120&&["flip","contact","hold","gate","shortcut","outside"].includes(e.kind));
   const line=verdictEvent&&caption(verdictEvent);
   if(line){tile(355,582,565,49);text(637,613,(line.basis==="certified"?"CERTIFIED":"HOLD")+"   /   "+line.text,15,mint,"center")}
-  const signal=race.events.slice().reverse().find(e=>e.kind==="warning"&&t-e.tick<140);
+  const signal=findLast(race.events,e=>e.kind==="warning"&&t-e.tick<140);
   if(signal){tile(363,524,535,40);text(630,550,"SIGNAL   /   "+signal.text,15,gold,"center")}
   radio.update(driver.speed,0,[],[]);
   if(race.done&&!test)finish();
@@ -334,7 +348,7 @@ export async function launchPrix(tier:"standard"|"constrained",watch:boolean,pic
  },true);
  window.addEventListener("keyup",e=>{e.stopImmediatePropagation();pressed&=~(keymap[e.code]??0)},true);
  window.addEventListener("blur",()=>{if(!test&&active)pause()},true);
- window.addEventListener("pagehide",()=>{score?.stop();view.dispose();game.close()});
+ window.addEventListener("pagehide",()=>{disposeTouch();score?.stop();view.dispose();game.close()});
  if(!test){draw();briefing();requestAnimationFrame(frame);return}
  const control=(t:number)=>demo?Key.Gas|(t===0?Key.Box:t===760?Key.One:t===1110?Key.Leave:0):0;
  const reel=new Race(race.config,fit);while(!reel.done&&reel.tick<36000)reel.step(control(reel.tick));

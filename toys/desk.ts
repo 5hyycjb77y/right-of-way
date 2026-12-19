@@ -4,6 +4,7 @@ import {instrument,organ} from "./instruments";
 import {forge} from "./forge";
 import {loadMatchKit} from "../crew-assets";
 import {createView} from "../view";
+import type {QualityPreset} from "../render/quality";
 import type {YardRadio} from "../sound";
 import {ids,site,type Plan,type Toy} from "./plant";
 import {barrier,save,restore} from "./timeline";
@@ -12,7 +13,7 @@ import {studio} from "./client";
 import {trial,stats} from "./trial";
 
 const ink="#091b27f2",paper="#fff9ed",mint="#8df1d5",gold="#ffb343",red="#ff846b",grey="#bed2d9";
-export async function launchToys(tier:"standard"|"constrained",test:boolean,radio:YardRadio){
+export async function launchToys(tier:QualityPreset|"auto",test:boolean,radio:YardRadio){
  let batch=false,peak=0,miss=0;
  const music=organ(),all:readonly Toy[]=[...ids,...second],titles=[...names,...stationNames];
  const params=new URLSearchParams(location.search),count=params.get("crew")==="8"?8:2,seed=5308;

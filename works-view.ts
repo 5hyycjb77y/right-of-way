@@ -1,4 +1,5 @@
 import * as T from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { HAUL_RAMP } from "./works-patches/haul-ramp";
 import site from "./works/works-map.v3.json";
 import { effect } from "./render/provenance";
@@ -104,6 +105,12 @@ function roadTint(id: string): number {
   return 0x626d70;
 }
 
+function mergePlaced(geos: T.BufferGeometry[]): T.BufferGeometry {
+  const merged = mergeGeometries(geos, false);
+  for (const g of geos) g.dispose();
+  return merged;
+}
+
 function addRoads(group: T.Group) {
   const dash = new T.LineDashedMaterial({ color: 0xffdf91, transparent: true, opacity: .86, dashSize: 3.4, gapSize: 4.3, depthWrite: false });
   // Follow the authored TIN stations. The Civil surface supplies the
@@ -114,21 +121,22 @@ function addRoads(group: T.Group) {
     const stripe=new T.Line(new T.BufferGeometry().setFromPoints(points),dash);
     stripe.name="works-route-haul:"+dx;stripe.computeLineDistances();effect(stripe,"yard-dressing");group.add(stripe);
   }
-  const routePoints: { route: Route; line: T.Line; geometry: T.BufferGeometry }[] = [];
+  const roadBuckets = new Map<number, T.BufferGeometry[]>();
+  const stripePositions: number[] = [];
   const reflectors: { x: number; north: number; heading: number; height: number }[] = [];
   WORKS_ROUTE_GRAPH.forEach((route, index) => {
     const baseY = .012 + index * .0004;
     const geometry = ribbon(route, baseY);
     if (!geometry) return;
-    const surface = addMesh(group, geometry, new T.MeshStandardMaterial({ color: roadTint(route.id), roughness: .88, metalness: .03 }), `works-road:${route.id}`);
-    surface.renderOrder = 2 + index;
-    const stripe = new T.BufferGeometry().setFromPoints(route.polylineM.map(p => scenePoint(p[0], p[1], baseY + .012)));
-    const line = new T.Line(stripe, dash);
-    line.computeLineDistances();
-    line.name = `works-route-stripe:${route.id}`;
-    effect(line, "yard-dressing");
-    group.add(line);
-    routePoints.push({ route, line, geometry });
+    const tint = roadTint(route.id);
+    let bucket = roadBuckets.get(tint);
+    if (!bucket) { bucket = []; roadBuckets.set(tint, bucket); }
+    bucket.push(geometry);
+    const pts = route.polylineM;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i]!, b = pts[i + 1]!;
+      stripePositions.push(a[0]!, baseY + .012, -a[1]!, b[0]!, baseY + .012, -b[1]!);
+    }
     const half = Math.max(2.6, route.widthM / 2), points = route.polylineM;
     for (let i = 0; i < points.length - 1; i++) {
       const a = points[i]!, b = points[i + 1]!, dx = b[0]! - a[0]!, dn = b[1]! - a[1]!;
@@ -143,6 +151,20 @@ function addRoads(group: T.Group) {
       }
     }
   });
+  let roadOrder = 2;
+  for (const [tint, geos] of roadBuckets) {
+    const surface = addMesh(group, mergePlaced(geos), new T.MeshStandardMaterial({ color: tint, roughness: .88, metalness: .03 }), `works-road-batch:${tint.toString(16)}`);
+    surface.renderOrder = roadOrder++;
+  }
+  if (stripePositions.length) {
+    const segGeo = new T.BufferGeometry();
+    segGeo.setAttribute("position", new T.Float32BufferAttribute(stripePositions, 3));
+    const lines = new T.LineSegments(segGeo, dash);
+    lines.computeLineDistances();
+    lines.name = "works-route-stripes";
+    effect(lines, "yard-dressing");
+    group.add(lines);
+  }
   if (reflectors.length) {
     const mesh = new T.InstancedMesh(new T.BoxGeometry(.42, .09, .3), new T.MeshStandardMaterial({ color: 0xffdf91, emissive: 0x60430e, emissiveIntensity: .55, metalness: .35, roughness: .3 }), reflectors.length);
     mesh.name = "works-road-edge-reflectors";
@@ -156,7 +178,6 @@ function addRoads(group: T.Group) {
     mesh.computeBoundingSphere();
     group.add(mesh);
   }
-  return routePoints;
 }
 
 function billboard(group: T.Group, district: District, x: number, north: number, height: number) {
@@ -253,14 +274,13 @@ function addLandscape(group: T.Group) {
   ridge.receiveShadow = false;
 
   const edgeMaterial = new T.MeshStandardMaterial({ color: 0xd1b46e, metalness: .26, roughness: .55 });
-  const edge = addMesh(group, new T.BoxGeometry(840, .055, .72), edgeMaterial, "works-pavement-edge-north");
-  edge.position.set(0, .015, -320);
-  const edge2 = addMesh(group, new T.BoxGeometry(840, .055, .72), edgeMaterial, "works-pavement-edge-south");
-  edge2.position.set(0, .015, 320);
-  const edge3 = addMesh(group, new T.BoxGeometry(.72, .055, 640), edgeMaterial, "works-pavement-edge-west");
-  edge3.position.set(-420, .015, 0);
-  const edge4 = addMesh(group, new T.BoxGeometry(.72, .055, 640), edgeMaterial, "works-pavement-edge-east");
-  edge4.position.set(420, .015, 0);
+  const edges = [
+    new T.BoxGeometry(840, .055, .72).translate(0, .015, -320),
+    new T.BoxGeometry(840, .055, .72).translate(0, .015, 320),
+    new T.BoxGeometry(.72, .055, 640).translate(-420, .015, 0),
+    new T.BoxGeometry(.72, .055, 640).translate(420, .015, 0),
+  ];
+  addMesh(group, mergePlaced(edges), edgeMaterial, "works-pavement-edges");
 }
 
 function addCrane(group: T.Group) {
@@ -268,33 +288,52 @@ function addCrane(group: T.Group) {
   const yellow = new T.MeshStandardMaterial({ color: 0xe8ad3e, metalness: .28, roughness: .45 });
   const dark = new T.MeshStandardMaterial({ color: 0x293238, metalness: .6, roughness: .4 });
   const cx = -224, north = 160;
-  for (const dx of [-3.4, 3.4]) for (const dn of [-3.4, 3.4]) box(group, [.92, 57, .92], [cx + dx, north + dn, 28.5], yellow, "works-tower-crane-mast-leg");
+  const placedBox = (size: readonly [number, number, number], pt: readonly [number, number, number], rotZ = 0) => {
+    const g = new T.BoxGeometry(...size);
+    if (rotZ) g.rotateZ(rotZ);
+    const p = scenePoint(pt[0], pt[1], pt[2]);
+    return g.translate(p.x, p.y, p.z);
+  };
+  const mastLegs: T.BufferGeometry[] = [];
+  for (const dx of [-3.4, 3.4]) for (const dn of [-3.4, 3.4]) mastLegs.push(placedBox([.92, 57, .92], [cx + dx, north + dn, 28.5]));
+  addMesh(group, mergePlaced(mastLegs), yellow, "works-tower-crane-mast-leg", true);
+  const ties: T.BufferGeometry[] = [];
   for (const y of [8, 18, 28, 38, 48]) {
-    box(group, [7.4, .7, .76], [cx, north, y], steel, "works-tower-crane-tower-tie");
-    box(group, [.76, .7, 7.4], [cx, north, y], steel, "works-tower-crane-tower-tie");
+    ties.push(placedBox([7.4, .7, .76], [cx, north, y]), placedBox([.76, .7, 7.4], [cx, north, y]));
   }
+  addMesh(group, mergePlaced(ties), steel, "works-tower-crane-tower-tie", true);
   box(group, [11, 1.2, 9], [cx, north, 58], dark, "works-tower-crane-crown");
-  box(group, [102, 1.2, 2.2], [cx + 27, north, 60], yellow, "works-tower-crane-jib");
-  box(group, [29, 1.1, 2], [cx - 19, north, 60], steel, "works-tower-crane-counter-jib");
-  for (let x = cx - 19; x < cx + 76; x += 7.5) {
-    box(group, [.48, 3.1, .48], [x, north, 60], steel, "works-tower-crane-jib-stanchion");
-    if (x + 7.5 < cx + 77) box(group, [7.4, .42, .42], [x + 3.75, north, 61.2], dark, "works-tower-crane-lattice");
+
+  const head = new T.Group();
+  head.position.copy(scenePoint(cx, north, 0));
+  group.add(head);
+  const headBox = (size: readonly [number, number, number], dx: number, dn: number, up: number) =>
+    new T.BoxGeometry(...size).translate(dx, up, -dn);
+  addMesh(head, headBox([102, 1.2, 2.2], 27, 0, 60), yellow, "works-tower-crane-jib", true);
+  const headSteel: T.BufferGeometry[] = [headBox([29, 1.1, 2], -19, 0, 60)];
+  const headDark: T.BufferGeometry[] = [];
+  for (let x = -19; x < 76; x += 7.5) {
+    headSteel.push(headBox([.48, 3.1, .48], x, 0, 60));
+    if (x + 7.5 < 77) headDark.push(headBox([7.4, .42, .42], x + 3.75, 0, 61.2));
   }
-  box(group, [6, 4, 5.2], [cx + 7, north - 1.2, 54], new T.MeshStandardMaterial({ color: 0x8db6c1, metalness: .24, roughness: .28 }), "works-tower-crane-cab");
+  addMesh(head, mergePlaced(headSteel), steel, "works-tower-crane-counter-jib", true);
+  addMesh(head, mergePlaced(headDark), dark, "works-tower-crane-lattice", true);
+  addMesh(head, headBox([6, 4, 5.2], 7, -1.2, 54), new T.MeshStandardMaterial({ color: 0x8db6c1, metalness: .24, roughness: .28 }), "works-tower-crane-cab", true);
+
   const wire=box(group,[.15,54.15,.15],[cx+22,north,31.925],dark,"works-tower-crane-hook-line");
   const gates=[-218,-198].map(x=>box(group,[.26,1.06,7],[x,150,1.2],yellow,"works-tower-crossing-gate"));
   for(const gate of gates)gate.visible=false;
-  const jibParts=group.children.filter(o=>o.name.startsWith("works-tower-crane-")&&
-    /jib|lattice|cab/.test(o.name));
-  const head=new T.Group();
-  head.position.copy(scenePoint(cx,north,0));group.add(head);
-  for(const p of jibParts){group.remove(p);p.position.sub(head.position);head.add(p)}
-  const barricades=[-1,1].flatMap(side=>{
-   const across=box(group,[10,.65,.3],[145,132+side*.61,.85],yellow,"works-trench-warning");
-   const bars=Array.from({length:9},(_,i)=>box(group,[.43,.66,.31],[141+i,132+side*.61,.85],dark,"works-trench-bar"));
-   for(const bar of bars)bar.rotation.z=.34;
-   return [across,...bars,...[-4.3,4.3].map(dx=>box(group,[.2,1,.22],[145+dx,132+side*.61,.52],steel,"works-trench-post"))];
-  });
+  const barYellow: T.BufferGeometry[] = [], barDark: T.BufferGeometry[] = [], barSteel: T.BufferGeometry[] = [];
+  for (const side of [-1, 1]) {
+    barYellow.push(placedBox([10, .65, .3], [145, 132 + side * .61, .85]));
+    for (let i = 0; i < 9; i++) barDark.push(placedBox([.43, .66, .31], [141 + i, 132 + side * .61, .85], .34));
+    for (const dx of [-4.3, 4.3]) barSteel.push(placedBox([.2, 1, .22], [145 + dx, 132 + side * .61, .52]));
+  }
+  const barricades = [
+    addMesh(group, mergePlaced(barYellow), yellow, "works-trench-warning", true),
+    addMesh(group, mergePlaced(barDark), dark, "works-trench-bar", true),
+    addMesh(group, mergePlaced(barSteel), steel, "works-trench-post", true),
+  ];
   for(const o of barricades)o.visible=false;
   return (actors:Parameters<WorksView["syncActors"]>[0])=>{
    const hook=actors["d15-hook"];
@@ -308,31 +347,38 @@ function addCrane(group: T.Group) {
 function addForge(group: T.Group) {
   const shell = new T.MeshStandardMaterial({ color: 0x8b493a, metalness: .2, roughness: .7 });
   const cap = new T.MeshStandardMaterial({ color: 0xd4863f, metalness: .32, roughness: .5 });
+  const stacks: T.BufferGeometry[] = [], rims: T.BufferGeometry[] = [];
   for (const [x, north, height] of [[224, 7, 25], [239, 16, 20]] as const) {
-    const stack = addMesh(group, new T.CylinderGeometry(2.15, 2.9, height, 16, 1), shell, "works-forge-stack", true);
-    stack.position.copy(scenePoint(x, north, height / 2));
-    const rim = addMesh(group, new T.CylinderGeometry(3.05, 3.05, .52, 16), cap, "works-forge-stack-rim");
-    rim.position.copy(scenePoint(x, north, height - .22));
+    const p = scenePoint(x, north, height / 2);
+    stacks.push(new T.CylinderGeometry(2.15, 2.9, height, 16, 1).translate(p.x, p.y, p.z));
+    const r = scenePoint(x, north, height - .22);
+    rims.push(new T.CylinderGeometry(3.05, 3.05, .52, 16).translate(r.x, r.y, r.z));
   }
+  addMesh(group, mergePlaced(stacks), shell, "works-forge-stack", true);
+  addMesh(group, mergePlaced(rims), cap, "works-forge-stack-rim");
 }
 
 function addBatchPlant(group: T.Group) {
   const silo = new T.MeshStandardMaterial({ color: 0x75888b, metalness: .47, roughness: .39 });
   const band = new T.MeshStandardMaterial({ color: 0x293b44, metalness: .63, roughness: .35 });
   const top = new T.MeshStandardMaterial({ color: 0xbed0c5, metalness: .26, roughness: .42 });
+  const bodies: T.BufferGeometry[] = [], roofs: T.BufferGeometry[] = [], bands: T.BufferGeometry[] = [];
   for (const [x, north, h] of [[229, -144, 27], [242, -151, 23], [255, -138, 19]] as const) {
-    const body = addMesh(group, new T.CylinderGeometry(4.1, 4.1, h, 20), silo, "works-batch-silo", true);
-    body.position.copy(scenePoint(x, north, h / 2));
-    const roof = addMesh(group, new T.ConeGeometry(4.2, 2.7, 20), top, "works-batch-silo-roof");
-    roof.position.copy(scenePoint(x, north, h + 1.1));
+    const pb = scenePoint(x, north, h / 2);
+    bodies.push(new T.CylinderGeometry(4.1, 4.1, h, 20).translate(pb.x, pb.y, pb.z));
+    const pr = scenePoint(x, north, h + 1.1);
+    roofs.push(new T.ConeGeometry(4.2, 2.7, 20).translate(pr.x, pr.y, pr.z));
     for (const y of [4, 12, 20]) {
       if (y > h - 1) continue;
-      const ring = addMesh(group, new T.CylinderGeometry(4.22, 4.22, .34, 20), band, "works-batch-silo-band");
-      ring.position.copy(scenePoint(x, north, y));
+      const py = scenePoint(x, north, y);
+      bands.push(new T.CylinderGeometry(4.22, 4.22, .34, 20).translate(py.x, py.y, py.z));
     }
-    const outlet = addMesh(group, new T.CylinderGeometry(.45, 2, 3, 12), band, "works-batch-silo-outlet");
-    outlet.position.copy(scenePoint(x, north, -1.1));
+    const po = scenePoint(x, north, -1.1);
+    bands.push(new T.CylinderGeometry(.45, 2, 3, 12).translate(po.x, po.y, po.z));
   }
+  addMesh(group, mergePlaced(bodies), silo, "works-batch-silo", true);
+  addMesh(group, mergePlaced(roofs), top, "works-batch-silo-roof");
+  addMesh(group, mergePlaced(bands), band, "works-batch-silo-band");
 }
 
 function addDigSite(group: T.Group) {
@@ -362,13 +408,15 @@ function addChannel(group: T.Group) {
 function addGuidePips(group: T.Group) {
   const amber = new T.MeshStandardMaterial({ color: 0xf1ba4d, metalness: .32, roughness: .42 });
   const teal = new T.MeshStandardMaterial({ color: 0x4fd6c8, metalness: .25, roughness: .36 });
-  for (const [side, color] of [[-1, amber], [1, teal]] as const) {
+  for (const [side, color, tag] of [[-1, amber, "amber"], [1, teal, "teal"]] as const) {
+    const geos: T.BufferGeometry[] = [];
     for (const n of [-1, 1]) {
-      const post = addMesh(group, new T.CylinderGeometry(.28, .38, 2.1, 10), color, "works-route-guide-post");
-      post.position.copy(scenePoint(side * 211, n * 168, 1.05));
-      const cap = addMesh(group, new T.SphereGeometry(.54, 12, 8), color, "works-route-guide-cap");
-      cap.position.copy(scenePoint(side * 211, n * 168, 2.25));
+      const pp = scenePoint(side * 211, n * 168, 1.05);
+      geos.push(new T.CylinderGeometry(.28, .38, 2.1, 10).translate(pp.x, pp.y, pp.z));
+      const pc = scenePoint(side * 211, n * 168, 2.25);
+      geos.push(new T.SphereGeometry(.54, 12, 8).translate(pc.x, pc.y, pc.z));
     }
+    addMesh(group, mergePlaced(geos), color, `works-route-guide-${tag}`);
   }
 }
 

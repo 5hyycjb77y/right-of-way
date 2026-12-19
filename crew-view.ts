@@ -1,13 +1,15 @@
 import * as THREE from "three";
 import { CrewAvatar, type ActionName, type CrewKit } from "./avatar/runtime";
-import type { AvatarSpec } from "./avatar/spec";
+import { normalizeSpec, specHash, type AvatarSpec } from "./avatar/spec";
 import { MACHINE_SPECS, type MachineSpec } from "./machines/spec";
 import { effect } from "./render/provenance";
 import type { CrewState } from "./spine/contract";
 
-type CrewRender = { avatar: CrewAvatar; machineDriven: boolean };
+type CrewRender = { avatar: CrewAvatar; machineDriven: boolean; pendingDt: number; skipCount: number };
 const up = new THREE.Vector3();
 const cameraPoint = new THREE.Vector3();
+const CAB_CULL_DIST_SQ = 40 * 40;
+const FAR_THROTTLE_DIST_SQ = 28 * 28;
 
 
 function cabOf(machine: MachineSpec) {
@@ -45,19 +47,34 @@ function actionFor(state: CrewState, entry: CrewRender): ActionName {
 /** Owns the skinned, animated people; host groups retain the game's existing placement and machine meshes. */
 export class CrewView {
   private readonly crews = new Map<string, CrewRender>();
+  private readonly byId = new Map<string, CrewState>();
 
 
   constructor(private readonly kit: CrewKit) {}
 
-  attach(host: THREE.Group, state: CrewState, spec: AvatarSpec, machine?: MachineSpec): CrewAvatar {
-    const old=this.crews.get(state.id);
-    if(old){old.avatar.root.removeFromParent();old.avatar.dispose()}
-    const avatar = new CrewAvatar(this.kit, spec), machineDriven = !!machine;
-    avatar.root.traverse(o => {
-      if (!(o instanceof THREE.Mesh)) return;
-      effect(o, "crew-avatar");
+  detach(id: string) {
+    const old = this.crews.get(id);
+    if (old) old.avatar.root.removeFromParent();
+  }
 
-    });
+  attach(host: THREE.Group, state: CrewState, spec: AvatarSpec, machine?: MachineSpec): CrewAvatar {
+    const old = this.crews.get(state.id);
+    const nextHash = specHash(normalizeSpec(spec));
+    let avatar: CrewAvatar;
+    if (old && old.avatar.hash === nextHash) {
+      avatar = old.avatar;
+      avatar.root.removeFromParent();
+      avatar.root.position.set(0, 0, 0);
+      avatar.root.visible = true;
+    } else {
+      if (old) { old.avatar.root.removeFromParent(); old.avatar.dispose(); }
+      avatar = new CrewAvatar(this.kit, spec);
+      avatar.root.traverse(o => {
+        if (!(o instanceof THREE.Mesh)) return;
+        effect(o, "crew-avatar");
+      });
+    }
+    const machineDriven = !!machine;
     if (machine) {
       const cab = cabOf(machine);
       if (cab) {
@@ -74,25 +91,42 @@ export class CrewView {
       avatar.root.rotation.y = Math.PI / 2;
     }
     host.add(avatar.root);
-    this.crews.set(state.id, { avatar, machineDriven });
+    this.crews.set(state.id, { avatar, machineDriven, pendingDt: 0, skipCount: 0 });
     return avatar;
   }
 
   update(states: readonly CrewState[], dt: number, cameras: readonly THREE.Camera[]) {
-
-    const byId = new Map(states.map(c => [c.id, c]));
+    this.byId.clear();
+    for (let i = 0; i < states.length; i++) this.byId.set(states[i]!.id, states[i]!);
     for (const [id, entry] of this.crews) {
-      const state = byId.get(id);
+      const state = this.byId.get(id);
       if (!state) continue;
-      const next = actionFor(state, entry);
-      if (entry.avatar.actionName !== next) entry.avatar.setAction(next);
+      const host = entry.avatar.root.parent;
+      if (host && !host.visible) continue;
       const position = entry.avatar.root.getWorldPosition(up);
       let camera: THREE.Camera | undefined, nearest = Infinity;
-      for (const candidate of cameras) {
+      for (let c = 0; c < cameras.length; c++) {
+        const candidate = cameras[c]!;
         const distance = candidate.getWorldPosition(cameraPoint).distanceToSquared(position);
         if (distance < nearest) { nearest = distance; camera = candidate; }
       }
-      entry.avatar.update(dt, camera);
+      // Drivers seated inside distant cabs (> 40 m) are invisible behind tinted cab panels;
+      // hiding them avoids redundant SkinnedMesh boneTexture uploads and shadow draws.
+      if (entry.machineDriven && cameras.length > 0 && nearest > CAB_CULL_DIST_SQ) {
+        entry.avatar.root.visible = false;
+        entry.pendingDt += dt;
+        continue;
+      }
+      entry.avatar.root.visible = true;
+      const next = actionFor(state, entry);
+      const changed = entry.avatar.actionName !== next;
+      if (changed) entry.avatar.setAction(next);
+      entry.pendingDt += dt;
+      if (!changed && nearest > FAR_THROTTLE_DIST_SQ && ++entry.skipCount < 4) continue;
+      entry.skipCount = 0;
+      const stepDt = entry.pendingDt;
+      entry.pendingDt = 0;
+      entry.avatar.update(stepDt, camera);
     }
   }
 

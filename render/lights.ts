@@ -4,7 +4,7 @@ import { PhysicalSkyController, DEFAULT_REALISTIC_RENDER_STYLE } from "../../../
 import { SCENE_LIGHTING_PRESETS as presets, type SceneLightEmitter } from "../../../moves-answer/packages/bim-viewer-3d/src/scene-lighting";
 import { SunCsmController } from "../../../moves-answer/packages/bim-viewer-3d/src/csm-shadows";
 import { buildIesSpotTexture } from "../../../moves-answer/packages/bim-viewer-3d/src/ies-cookie";
-import {worksSun,keepYardLight} from "./yard-light";
+import {worksSun,keepYardLight,yardLightVersion} from "./yard-light";
 import type { Profile } from "./quality";
 
 // D4/D5 adapter. The demo yard has no luminaire or electrical records. These
@@ -32,6 +32,8 @@ export class YardLights {
   private sky=new PhysicalSkyController();
   private csm=new SunCsmController();
   private wasCsm=false;
+  private csmPatched=new WeakSet<THREE.Material>();
+  private lastCsmStamp="";
   private readonly palettes=new WeakMap<THREE.Material,THREE.Material["onBeforeCompile"]>();
   private sun=new THREE.DirectionalLight();
   private hemi=new THREE.HemisphereLight();
@@ -65,7 +67,7 @@ export class YardLights {
       this.lamps.push(l); scene.add(l,l.target);
     }
   }
-  update(cam:THREE.PerspectiveCamera,q:Profile,a:ViewAtmosphere,open:ReadonlySet<string>) {
+  update(cam:THREE.PerspectiveCamera,q:Profile,a:ViewAtmosphere,open:ReadonlySet<string>,sceneVersion=0) {
     const all=a.lightingPreset==="night_blackout" || (this.fixtures.length>0 && this.fixtures.every(f=>open.has(f.circuit)));
     const t=all?1:nightMix(a);
     const day=this.day, night=all?presets.night_blackout:presets.night;
@@ -120,29 +122,42 @@ export class YardLights {
       this.sun.shadow.mapSize.set(q.shadow,q.shadow);
     }
     // CSM.dispose removes onBeforeCompile on a quality downgrade.
-    if(!active&&this.wasCsm&&this.aligned)this.scene.traverse(o=>{
-      if(o instanceof THREE.Mesh&&o.material instanceof THREE.MeshStandardMaterial)keepYardLight(o.material);
-    });
+    if(!active&&this.wasCsm){
+      this.csmPatched=new WeakSet();
+      this.lastCsmStamp="";
+      if(this.aligned)this.scene.traverse(o=>{
+        if(o instanceof THREE.Mesh&&o.material instanceof THREE.MeshStandardMaterial)keepYardLight(o.material);
+      });
+    }
+    const enteredCsm=active&&!this.wasCsm;
     this.wasCsm=active;
-    if(active) this.scene.traverse(o=>{
-      if (!(o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial))return;
-      const m=o.material;
-      // Install both shader customizations before WebGL compiles the first
-      // program. Replacing the callback after the first draw would reuse
-      // a cached program without the avatar's region palette.
-      if(!this.palettes.has(m)&&m.customProgramCacheKey()==="row-crew-palette-v2")
-        this.palettes.set(m,m.onBeforeCompile);
-      const previous=m.onBeforeCompile;
-      this.csm.setupMaterial(m);
-      keepYardLight(m);
-      const palette=this.palettes.get(m);
-      if(palette&&m.onBeforeCompile!==previous){
-        const shadow=m.onBeforeCompile;
-        m.onBeforeCompile=(shader,r)=>{shadow.call(m,shader,r);palette.call(m,shader,r)};
-        m.customProgramCacheKey=()=>"row-crew-palette-v2-csm";
-        m.needsUpdate=true;
+    if(active){
+      const stamp=sceneVersion+":"+this.scene.children.length+":"+yardLightVersion();
+      if(enteredCsm||stamp!==this.lastCsmStamp){
+        this.lastCsmStamp=stamp;
+        this.scene.traverse(o=>{
+          if (!(o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial))return;
+          const m=o.material;
+          if(!enteredCsm&&this.csmPatched.has(m))return;
+          // Install both shader customizations before WebGL compiles the first
+          // program. Replacing the callback after the first draw would reuse
+          // a cached program without the avatar's region palette.
+          if(!this.palettes.has(m)&&m.customProgramCacheKey()==="row-crew-palette-v2")
+            this.palettes.set(m,m.onBeforeCompile);
+          const previous=m.onBeforeCompile;
+          this.csm.setupMaterial(m);
+          keepYardLight(m);
+          const palette=this.palettes.get(m);
+          if(palette&&m.onBeforeCompile!==previous){
+            const shadow=m.onBeforeCompile;
+            m.onBeforeCompile=(shader,r)=>{shadow.call(m,shader,r);palette.call(m,shader,r)};
+            m.customProgramCacheKey=()=>"row-crew-palette-v2-csm";
+            m.needsUpdate=true;
+          }
+          this.csmPatched.add(m);
+        });
       }
-    });
+    }
   }
   states() { return Object.fromEntries(this.lamps.map(l=>[l.name,l.intensity])); }
   dispose() {

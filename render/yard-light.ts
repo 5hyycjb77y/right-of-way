@@ -1,14 +1,16 @@
 import * as T from "three";
-import payload from "./yard-bake/data.json";
+import {loadLightmapData} from "../web/lightmap-src";
 
 // Blender (east, north, up) sunlight travels along (-16,15,-22).
 // Three's light position is the opposite ray expressed in east, up, south.
 export const worksSun=new T.Vector3(16,22,15).normalize();
-const edge=2048,layers=5;
+const layers=5;
 const excluded=/^(d10-|d11-|d13-|d14-|d15-|d16-|d17-|d18-|forge-|works-mixer-|wl-[we]$)|crossing-arm|bay-leaf|door-leaf|bay-.*-leaf/i;
 type Atlas={map:T.DataArrayTexture;faces:Map<string,Float32Array>};
 type Hook=T.Material["onBeforeCompile"];
 const hooks=new WeakMap<T.Material,{apply:Hook;wrapper?:Hook;tag:string}>();
+let lightVersion=0;
+export function yardLightVersion(){return lightVersion}
 
 // CSM replaces onBeforeCompile when its cascades are installed or rebuilt.
 // Compose the static pass afterwards, preserving Three's uniform registration.
@@ -21,24 +23,12 @@ export function keepYardLight(m:T.Material){
  m.customProgramCacheKey=()=>h.tag;
  m.needsUpdate=true;
 }
-async function inflate(lines:string[]){
- const str=atob(lines.join("")),data=new Uint8Array(str.length);
- for(let i=0;i<str.length;i++)data[i]=str.charCodeAt(i);
- return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer();
-}
 const corner=(x:number,y:number,z:number)=>Math.fround(x)+","+Math.fround(y)+","+Math.fround(z);
-async function load():Promise<Atlas>{
+async function load(halfRes:boolean):Promise<Atlas>{
  // Sample raw linear bytes. No browser image decoder, ICC, transfer function,
  // canvas alpha, or implicit Y inversion anywhere between bake and GPU.
- const buffer=new Uint8Array(edge*edge*layers*2);
- if(payload.tiles.length!==layers)throw Error("Tile count");
- for(let k=0;k<layers;k++){
-   const plane=new Uint8Array(await inflate(payload.tiles[k]));
-   if(plane.length!==edge*edge*2)throw Error("Tile length");
-   buffer.set(plane,plane.length*k);
- }
- const faces=new Map<string,Float32Array>(),layout=new Float32Array(await inflate(payload.layout));
- if(layout.length!==8200*16)throw Error("Chart count");
+ const {edge,buffer,layout}=await loadLightmapData(halfRes);
+ const faces=new Map<string,Float32Array>();
  for(let i=0;i<layout.length;i+=16){
    const f=layout.subarray(i,i+16);
    const key=corner(f[0],f[1],f[2])+"|"+corner(f[3],f[4],f[5])+"|"+corner(f[6],f[7],f[8]);
@@ -50,16 +40,19 @@ async function load():Promise<Atlas>{
  map.flipY=false;map.premultiplyAlpha=false;map.needsUpdate=true;
  return {map,faces};
 }
-let shared:Promise<Atlas>|undefined,users=0;
+type SharedEntry={promise:Promise<Atlas>;atlas?:Atlas;users:number;gcTimer?:ReturnType<typeof setTimeout>};
+const shared=new Map<string,SharedEntry>();
+const _tri=new T.Triangle(),_norm=new T.Vector3(),_local=new T.Matrix4(),_mat=new T.Matrix4();
 // Align each face by its three exact exported float positions. Only cyclic
 // permutations are admissible. A changed or newly created face stays live.
 function chart(faces:Atlas["faces"],p:T.Vector3[],out:Float32Array,start:number){
- const k=p.map(v=>corner(v.x,v.y,v.z));
+ const k0=corner(p[0].x,p[0].y,p[0].z),k1=corner(p[1].x,p[1].y,p[1].z),k2=corner(p[2].x,p[2].y,p[2].z);
  for(let j=0;j<3;j++){
-   const f=faces.get(k[j]+"|"+k[(j+1)%3]+"|"+k[(j+2)%3]);
+   const key=j===0?k0+"|"+k1+"|"+k2:j===1?k1+"|"+k2+"|"+k0:k2+"|"+k0+"|"+k1;
+   const f=faces.get(key);
    if(!f)continue;
-   const n=new T.Triangle(p[0],p[1],p[2]).getNormal(new T.Vector3());
-   const incidence=Math.max(0,n.dot(worksSun));
+   _tri.set(p[0],p[1],p[2]).getNormal(_norm);
+   const incidence=Math.max(0,_norm.dot(worksSun));
    for(let i=0;i<3;i++)out.set([f[9+2*i],f[10+2*i],f[15]+1,incidence],start+4*((i+j)%3));
    return true;
  }
@@ -135,16 +128,15 @@ function bind(root:T.Group,atlas:Atlas,strength:{value:number},yard:boolean){
    if(!n)continue;
    const len=n*size,buf=new Float32Array((inst?Math.ceil(len/256)*256:len)*4);
    obj.updateMatrix();
-   const local=new T.Matrix4(),m=new T.Matrix4();
    let hits=0;
    for(let j=0;j<n;j++){
-     m.copy(obj.matrix);
+     _mat.copy(obj.matrix);
      if(inst){
        if(excluded.test(obj.userData.owners[j])){count.excluded+=size/3;continue}
-       obj.getMatrixAt(j,local);m.multiply(local);
+       obj.getMatrixAt(j,_local);_mat.multiply(_local);
      }
      for(let i=0;i<size;i+=3){
-       for(let c=0;c<3;c++)corners[c].fromBufferAttribute(geom.attributes.position,geom.index?.getX(i+c)??i+c).applyMatrix4(m);
+       for(let c=0;c<3;c++)corners[c].fromBufferAttribute(geom.attributes.position,geom.index?.getX(i+c)??i+c).applyMatrix4(_mat);
        if(chart(atlas.faces,corners,buf,(j*size+i)*4)){hits++;count.matched++}
        else count.missed++;
      }
@@ -165,25 +157,51 @@ function bind(root:T.Group,atlas:Atlas,strength:{value:number},yard:boolean){
  }
  return count;
 }
-export function yardLight(r:T.WebGLRenderer,enabled:boolean){
+export function yardLight(r:T.WebGLRenderer,enabled:boolean,halfRes=false){
  const strength={value:1};
+ const targetEdge=halfRes?1024:2048;
+ const cacheKey=halfRes?"1k":"2k";
  let atlas:Atlas|undefined,closed=false,lastYard:T.Group|undefined,lastModel:T.Group|undefined;
- const info={state:"off",yard:undefined as Count|undefined,model:undefined as Count|undefined};
- const requested=enabled&&r.capabilities.maxTextureSize>=edge&&typeof DecompressionStream!=="undefined";
- if(requested){users++;info.state="loading"}
- const ready=requested?(shared??=load()).then(a=>{
+ const info={state:"off",resolution:targetEdge,yard:undefined as Count|undefined,model:undefined as Count|undefined};
+ const requested=enabled&&r.capabilities.maxTextureSize>=targetEdge&&typeof DecompressionStream!=="undefined";
+ let entry=requested?shared.get(cacheKey):undefined;
+ if(requested){
+   if(!entry){
+     const created:SharedEntry={promise:load(halfRes).then(a=>{created.atlas=a;return a}),users:0};
+     shared.set(cacheKey,created);
+     entry=created;
+   }
+   if(entry.gcTimer){clearTimeout(entry.gcTimer);entry.gcTimer=undefined}
+   entry.users++;
+   if(entry.atlas){atlas=entry.atlas;info.state="ready"}
+   else info.state="loading";
+ }
+ const ready=entry?entry.promise.then(a=>{
    if(!closed){atlas=a;info.state="ready"}
  }).catch(e=>{info.state="fallback";console.warn("Works lightmaps unavailable",e)}):Promise.resolve();
  return {info,ready,
    sync(yard:T.Group,model?:T.Group,daylight=1){
      strength.value=daylight;
      if(!atlas||closed)return;
-     if(yard!==lastYard){info.yard=bind(yard,atlas,strength,true);lastYard=yard}
-     if(model&&model!==lastModel){info.model=bind(model,atlas,strength,false);lastModel=model}
+     let changed=false;
+     if(yard!==lastYard){info.yard=bind(yard,atlas,strength,true);lastYard=yard;changed=true}
+     if(model&&model!==lastModel){info.model=bind(model,atlas,strength,false);lastModel=model;changed=true}
+     if(changed)lightVersion++;
    },
    dispose(){
      if(closed)return;
      closed=true;atlas=undefined;
-     if(requested&&--users===0){void shared?.then(a=>a.map.dispose(),()=>{});shared=undefined}
+     if(entry&&--entry.users===0){
+       const target=entry;
+       // Keep decoded atlas alive briefly across immediate scene() rebuilds
+       // (e.g. Grand Prix briefing -> race launch) to avoid re-inflating and
+       // re-uploading 40 MB of lightmaps mid-race.
+       target.gcTimer=setTimeout(()=>{
+         if(target.users===0&&shared.get(cacheKey)===target){
+           shared.delete(cacheKey);
+           void target.promise.then(a=>a.map.dispose(),()=>{});
+         }
+       },10000);
+     }
    }};
 }

@@ -1,0 +1,79 @@
+import {Driven,Input} from "../royale/driven";
+import {R} from "../royale/rules";
+import {encode,decode} from "../spine/history";
+import {rollingVersion,validatePlan,type Frame,type Plan,type RollingPlan} from "./protocol";
+import type {RoomGame} from "./game";
+
+export const rollingLimit=R.end*R.driven.hz;
+const orders=[Input.Left,Input.Right,Input.Cab,Input.Safe];
+const valid=(k:number)=>Number.isInteger(k)&&k>=0&&k<=63;
+type State={tick:number,version:typeof rollingVersion,body:string,lanes:ReturnType<Driven["laneOrder"]>};
+
+export class Rolling implements RoomGame{
+ readonly plan:RollingPlan;
+ readonly match:Driven;
+ readonly heldMask=Input.Gas|Input.Brake;
+ readonly validKey=valid;
+ private readonly order:number[];
+ constructor(plan:Plan){
+  validatePlan(plan);
+  if(plan.version!==rollingVersion||plan.limit!==rollingLimit)throw Error("Incompatible Rolling plan");
+  this.plan=plan;this.match=new Driven(plan.seed,plan.seats.slice());
+  this.order=plan.seats.map((_,j)=>j).sort((a,b)=>plan.seats[a]-plan.seats[b]);
+ }
+ get tick(){return this.match.frame}
+ get done(){return this.match.finished}
+ fingerprint(){return this.match.hash()}
+ snapshot():State{
+  // JSON alone would turn an unbanked crew's infinite last time into null.
+  return {version:rollingVersion,tick:this.tick,body:JSON.stringify(this.match,encode),lanes:this.match.laneOrder()};
+ }
+ restore(s:State){
+  if(s.version!==rollingVersion)throw Error("Wrong snapshot mode");
+  const state:Driven=JSON.parse(s.body,decode);
+  if(state.seed!==this.plan.seed||state.frame!==s.tick||state.seats.join()!==this.plan.seats.join())
+   throw Error("Wrong Rolling snapshot");
+  this.decisions.clear();Object.assign(this.match,state);
+  this.match.restoreLanes(s.lanes);
+ }
+ // Consult Driven.plan on a scratch crew with the native AI's perspective.
+ // The real match keeps its original seats, reaction times and collision rules.
+ private decisions=new Map<number,{wave:number,pick:number,service:boolean}>();
+ private bot(i:number){
+  const m=this.match,c=m.crews[i];
+  if(c.ko)return 0;
+  if(c.job||c.done)return Input.Gas;
+  let target=this.decisions.get(i);
+  if(!target||target.wave!==m.wave){
+   const planner:Driven=Object.create(m);
+   planner.seats=[];planner.coast=m.coast.slice();
+   const copy={...c,depot:-1,detour:false};
+   planner.plan(copy);
+   target={wave:m.wave,pick:copy.pick,service:copy.detour||copy.renew};
+   this.decisions.set(i,target);
+  }
+  let key=Input.Gas;
+  if(c.pick!==target.pick&&c.offers.length){
+   key|=c.pick<c.offers.length&&(c.pick+c.offers.length-1)%c.offers.length===target.pick?Input.Left:Input.Right;
+  }
+  if(target.service!==(c.detour||c.renew)&&(m.eligible(c)||m.t<R.driven.stockWindow&&!c.checked))key|=Input.Cab;
+  return key;
+ }
+ play(frame:Frame){return this.record(frame,0)}
+ record(frame:Frame,mask:number){
+  if(frame.seq*3!==this.tick||frame.keys.length!==this.plan.seats.length||
+    !frame.keys.every(k=>k.length===3&&k.every(valid)))throw Error("Invalid Rolling frame");
+  const hashes:string[]=[];
+  for(let n=0;n<3;n++){
+   for(const j of this.order){
+    const i=this.plan.seats[j];
+    if(mask&(1<<i))frame.keys[j][n]=this.bot(i);
+    else this.decisions.delete(i);
+    for(const bit of orders)if(frame.keys[j][n]&bit)this.match.order(i,bit);
+   }
+   this.match.tick(frame.keys.map(keys=>keys[n]&this.heldMask));
+   hashes.push(this.fingerprint());
+  }
+  return hashes;
+ }
+}

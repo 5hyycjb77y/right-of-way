@@ -1,5 +1,6 @@
 import library from "../audio/audio.json";
 import lines from "../voice-lines.json";
+import {assetUrl} from "../web/assets";
 import type {Event} from "./race";
 export const takes={blocked:1,tag:1,lock:1,overtime:1,win:1,lose:1,knockout:1};
 export type Sting=keyof typeof takes;
@@ -44,7 +45,7 @@ export class Score{
   let fallback=!a.canPlayType('audio/ogg; codecs="opus"');
   const open=()=>{
    const file=fallback?f.m4a:f.ogg;
-   a.src=capture?.data[file]?"data:audio/"+(fallback?"mp4":"ogg")+";base64,"+capture.data[file]:new URL("audio/"+file,location.href).href;
+   a.src=capture?.data[file]?"data:audio/"+(fallback?"mp4":"ogg")+";base64,"+capture.data[file]:(assetUrl("audio/"+file)??new URL("audio/"+file,location.href).href);
    if(startSeconds)a.currentTime=startSeconds;
    a.onplaying=()=>{this.played.push(file);window.setTimeout(finish,Math.ceil(1000*f.durationS))};
    a.onended=finish;

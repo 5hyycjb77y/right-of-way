@@ -139,7 +139,15 @@ input{accent-color:var(--amber)}#circuit{color:#dce5ec;display:block;font-size:1
 @media(max-width:885px){#club{position:relative;inset:auto;width:min(92vw,468px);margin-top:18px}#club #crewPhoto{height:130px;width:126px;float:right}#club h3{margin-top:14px}#club label{clear:both}#lobby{justify-content:flex-start;gap:15px}.stamp{display:none}}
 @media(max-height:730px){#club{top:28px}#club #crewPhoto{height:117px}}
 @media(max-width:885px) and (max-height:730px){#club{top:auto}}
+body.web-menu #scene{background:radial-gradient(ellipse at 72% 42%,#19364a 0%,#0f2230 48%,#071018 100%)}
+#webProgress{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:90;width:min(420px,88vw);padding:14px 18px;border:1px solid var(--line);border-radius:7px;background:#0a1824f5;box-shadow:0 16px 50px #0008;pointer-events:none}
+#webProgress.fullscreen{inset:0;left:0;bottom:0;transform:none;width:100%;border:none;border-radius:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse at 50% 45%,#132a3b 0%,#08131d 70%)}
+#webProgress .bar{width:min(360px,80vw);height:8px;border-radius:4px;background:#1e3444;overflow:hidden}
+#webProgress #webProgressFill{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--amber),var(--teal));transition:width .15s ease-out}
+#webProgress #webProgressLabel{display:block;margin-top:8px;font:700 12px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:#d6e5ee}
+#webProgress.fullscreen #webProgressLabel{margin-top:0}
 </style></head><body>
+<div id="webProgress" hidden aria-live="polite"><div class="bar"><span id="webProgressFill"></span></div><small id="webProgressLabel">Loading…</small></div>
 <canvas id="scene" tabindex="-1" aria-label="The Works and Crossdock 8 yard view"></canvas>
 <main id="lobby"><div id="shade"></div>
 <section id="menu">
@@ -152,7 +160,7 @@ input{accent-color:var(--amber)}#circuit{color:#dce5ec;display:block;font-size:1
 <div class="row"><select id="pick" aria-label="Amber crew"></select><select id="other" aria-label="Teal crew"></select></div>
 <div id="machine" class="small"><div id="special"></div><div id="garage"></div><div id="tune"></div></div>
 <div class="row"><button id="solo" class="primary" disabled>Drive solo ↗</button><button id="split" disabled>Split screen</button><button id="watch" disabled>Watch bots</button></div>
-<div class="setup"><button class="link" id="guide">Controls &amp; rules</button><button class="link" id="openAccess">Accessibility</button><button class="link" id="loadReplay" disabled>Open replay</button><input type="file" id="take" accept=".json,application/json" hidden><label class="small"><input id="rain" type="checkbox"> Rain</label><select id="tier" aria-label="Quality"><option value="standard">Standard</option><option value="constrained">Constrained</option></select></div>
+<div class="setup"><button class="link" id="guide">Controls &amp; rules</button><button class="link" id="openAccess">Accessibility</button><button class="link" id="loadReplay" disabled>Open replay</button><input type="file" id="take" accept=".json,application/json" hidden><label class="small"><input id="rain" type="checkbox"> Rain</label><select id="tier" aria-label="Quality"><option value="auto">Auto</option><option value="low">Low</option><option value="constrained">Constrained</option><option value="standard">Standard</option></select></div>
 <div class="mono" id="load">Warming up the yard…</div>
 </section>
 <aside id="club" aria-label="Crew and site preparation">

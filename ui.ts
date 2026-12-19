@@ -1,71 +1,39 @@
-import {installYard} from "./render/yard-rig";
-import {openYard} from "./render/yard-gallery";
-import flatbedArt from "./machines/yard/flatbed.glb";
-import flatbedFar from "./machines/yard/flatbed-lod1.glb";
-import tenderArt from "./machines/yard/tender.glb";
-import tenderFar from "./machines/yard/tender-lod1.glb";
-import broomArt from "./machines/yard/broom.glb";
-import broomFar from "./machines/yard/broom-lod1.glb";
-import reachArt from "./machines/yard/reach.glb";
-import reachFar from "./machines/yard/reach-lod1.glb";
-import telehandlerArt from "./machines/yard/telehandler.glb";
-import telehandlerFar from "./machines/yard/telehandler-lod1.glb";
-import mixerArt from "./machines/yard/mixer.glb";
-import mixerFar from "./machines/yard/mixer-lod1.glb";
-import {launchXL} from "./works-xl/screen";
-import {launchToys} from "./toys/desk";
-import {launchDriven} from "./royale/cockpit";
-import {launchRoyale} from "./royale/screen";
-import {launchFree} from "./render/free-screen";
-import {responseTypes,responseName,tuning,type ResponseType} from "./machines/spec";
-import {specs,cut} from "./machines/rig";
-import {launchPrix,cupLabel} from "./prix/screen";
-import {fleet,closest,BOARD_TICKS,signs,controls as switches} from "./spine/boarding";
-import {newMatch,idle,type Game} from "./spine/match";
-import {setupNight} from "./night";
-import {crewPanel,personalSpec} from "./crew-panel";
-import {crewLooks,type BodyMode} from "./crew-state";
-import {loadMatchKit} from "./crew-assets";
-import {roster} from "./spine/bots";
+import {responseTypes,responseName,responseSpec,tuning,type ResponseType} from "./machines/spec";
+import {cupLabel} from "./prix/cup";
+import type {BodyMode} from "./crew-state";
 import {SURF_VERSION} from "./physics/surface";
-import {lastSurface} from "./physics/yard-surface";
-import {WorkerReceiptNotRechecked} from "./mech/replay-worker";
-import {parseReplay,readReplayBlob,serializeReplay} from "./spine/replay-bounds";
-import {encode,checkpoint,digest,continuation} from "./spine/history";
-import {Button,type Input,type CrewState,type Match} from "./spine/contract";
 import {garage,machine,walker} from "./garage";
-import {workerDispatch} from "./mech/trap-worker";
-import {rebuildOverwatch,svgClientToPaper,modelPointToPaper} from "./mech/overwatch";
-import {createView} from "./view";
-import {portals} from "./mech/safety";
-import {PADS} from "./game";
-import {startingGrid,seatDef} from "./seats";
 import {laserReachMm} from "./balance";
-import {chair} from "./chair";
+import {CHAIR_LAYERS} from "./avatar/chair-layers";
 import site from "./works/works-map.v3.json";
 import {districtTrips} from "./works/routes";
-import {drawWorksPlan} from "./works-hud";
-import {drawWorksSheet} from "./works-plan";
-import {saveRecord,validateArena} from "./spine/record";
-import {YardRadio} from "./sound";
-import {setupAccess,setVerdict} from "./access/panel";
-import {actions,keyboard,applyDriveLatch,keyLabel,translateKey,verdictOf,type Action} from "./access/settings";
-import {signal} from "./access/cues";
-import {runAfterPaintModelChecks} from "./boot/after-paint";
-import type {Survey} from "./earthwork";
-import {DIG_SITE} from "./dig/site";
-import {readBox} from "./mech/toys/solids";
-import {modeLeaderboards,modeResult} from "./mode-host";
-import {createDirectorState,updateWatchDirector} from "./director";
+import type {YardRadio} from "./sound";
+import {setupAccess} from "./access/panel";
+import {actions,keyboard,keyLabel,type Action} from "./access/settings";
 import type {MatchOptions} from "./spine/match";
-const radio=new YardRadio(),postLines:unknown[]=[];
+import type {MachineDef} from "./spine/contract";
+import type {QualityPreset} from "./render/quality";
+import {isWebBuild,showBootProgress,hideBootProgress,yieldToPaint} from "./web/assets";
+
+const chairSummary:MachineDef={type:"chair",name:"Wheelchair",wheelbase:430,track:530,maxSteerDeg:89.5,maxSpeed:walker.maxSpeed,accel:walker.accel,cab:1280,cabX:60,layers:CHAIR_LAYERS};
+const responseSpecs=Object.fromEntries(responseTypes.map(t=>[t,responseSpec(t)])) as Record<ResponseType,ReturnType<typeof responseSpec>>;
+function insideCut(t:ResponseType,deg:number,left:boolean){
+ if(!deg)return 0;
+ const rad=Math.PI/180,{wheelbase:w,track}=responseSpecs[t];
+ return Math.atan(w/(w/Math.tan(deg*rad)+(left?-1:1)*track/2))/rad;
+}
+let radio:YardRadio|undefined;
+async function getRadio(){
+ if(!radio){const {YardRadio}=await import("./sound");radio=new YardRadio();radio.setEnabled(access.options.soundEnabled)}
+ return radio;
+}
 const $=(id:string)=>document.getElementById(id)!;
 const select=(id:string)=>$(id) as HTMLSelectElement;
 const query=new URLSearchParams(location.search),bench=query.get("bench"),mode=query.get("mode")??(bench?"watch":"");
-const quality=(bench??query.get("tier"))==="standard"?"standard":"constrained";
+const rawTier=bench??query.get("tier");
+const quality:QualityPreset|"auto"=rawTier==="low"||rawTier==="constrained"||rawTier==="standard"||rawTier==="workstation"?rawTier:"auto";
 const testing=!!bench&&query.has("test");
-const arena=query.get("map")==="crossdock"?"crossdock":"works",isWorks=arena==="works";
-const arenaName=(m:Match)=>m.state.options.map==="works"?"The Works":"Crossdock 8";
+const arena:"works"|"crossdock"=query.get("map")==="crossdock"?"crossdock":"works",isWorks=arena==="works";
 const route=select("route"),movement=select("movement");
 movement.value=query.get("physics")===SURF_VERSION?"surface":"classic";
 const bodyMode=select("bodyMode");
@@ -75,8 +43,7 @@ function describeBodies(){
 }
 bodyMode.onchange=describeBodies;describeBodies();
 $("nightOpen").hidden=!isWorks;
-if(isWorks)setupNight($("nightOpen"));
-let firstLitMs=0,disposePortrait:(()=>void)|undefined;
+
 const trips=districtTrips(true).trips;
 const districtNames:Record<string,string>={"zone-crane-yard":"Crane Yard","zone-crossdock8":"Dock","zone-rail-spur":"Rail","zone-batch":"Batch","zone-channel":"Channel","zone-dig":"Dig","zone-forge":"Forge"};
 function venueControls(works:boolean){
@@ -90,6 +57,7 @@ for(const id of ["works","crossdock"]){
  $(id).onclick=()=>{if(id!==arena)navigate("",id)};
 }
 $("venueStamp").textContent=isWorks?"5.520 km of roads":"Crossdock 8 · Night shift";
+
 const shifts:Record<string,{choice:MatchOptions;rules:string}>={
  "toys":{choice:{mode:"yard-tag"},rules:"Run the Works signal desk. Call six machines, protect the crossing and choose the mixer’s line when the East Ring closes."},
  "driven":{choice:{mode:"capture-the-beacon"},rules:"Drive Last Crew Rolling · W/S for speed, A/D for the next post, E to board or swap. Tab opens Dispatch. Five closes, one survivor or highest score."},
@@ -109,6 +77,33 @@ if(isWorks)shift.add(new Option("Free drive · Response crews","free"),1);
 for(const option of Array.from(shift.options))if(isWorks?option.value==="commissioning":["toys","driven","royale","prix","relay","the-pour","certified-time-trial"].includes(option.value))option.remove();
 shift.value=query.get("shift")??(isWorks&&!bench?"prix":"capture-the-beacon");
 if(!shift.value)shift.selectedIndex=0;
+
+let accessChangeHandler=()=>{syncSound();refreshMenuShortcuts()};
+let accessOpenHandler=()=>{radio?.quiet()};
+const access=setupAccess(()=>accessChangeHandler(),()=>accessOpenHandler());
+const key=(a:Action)=>keyLabel(access.options.bindings[a]);
+function shortcut(code:string){
+ const a=actions.find(k=>keyboard[k][1]===code);
+ return a?key(a):keyLabel(code);
+}
+function showRules(){
+ $("rules").textContent=shifts[shift.value].rules.replace(/\bP\b/g,()=>shortcut("KeyP"));
+}
+function syncSound(){radio?.setEnabled(access.options.soundEnabled);$("sound").textContent=access.options.soundEnabled?"Sound on":"Sound off"}
+function refreshMenuShortcuts(){
+ showRules();
+ const controls=$("bindingHint"),works=isWorks;
+ const line=(title:string,names:Action[])=>title+" · "+names.map(a=>key(a)).join("  /  ");
+ controls.textContent=[
+  line("Board or leave · Amber / Teal",["board","board2"]),
+  works?line("Amber · drive, steer, laser, use, mast",["forward","back","left","right","laser","use","mast"]):line("Amber · drive, steer, laser, foam, use, mast",["forward","back","left","right","laser","foam","use","mast"]),
+  works?line("Teal · drive, steer, laser, use, mast",["forward2","back2","left2","right2","laser2","use2","mast2"]):line("Teal · drive, steer, laser, foam, use, mast",["forward2","back2","left2","right2","laser2","foam2","use2","mast2"]),
+  works?line("Plan, sound, pause, watcher, director",["plan","sound","pause","spectator","director"]):line("Plan, mains, tower, sound, pause, watcher, director",["plan","mains","tower","sound","pause","spectator","director"]),
+  works?line("Bridge, lift, gate",["bridge","lift","gate"]):line("Dig, bridge, lift, gate, trench box",["dig","bridge","lift","gate","shield"]),
+  works?"Works · "+[["Train","KeyX"],["Bay","KeyO"],["Mixer","KeyP"],["Transfer","KeyT"],["Pick","KeyB"],["Trench","KeyG"],["Ladle","KeyY"],["Power","KeyU"]].map(([label,code])=>label+" "+shortcut(code)).join("  /  "):""
+ ].join("\n").trimEnd();
+}
+
 function showShift(){
  showRules();
  route.replaceChildren();
@@ -127,75 +122,15 @@ function showShift(){
   for(const d of site.districts)route.add(new Option(districtNames[d.zoneId],d.zoneId));
  }
 }
-
 function matchChoice():MatchOptions{
  return {boarding:true,...shifts[shift.value].choice,map:arena,...(movement.value==="surface"?{physics:SURF_VERSION}:{}),...(route.hidden?{}:shift.value==="certified-time-trial"?{trip:Number(route.value)}:route.value?{district:route.value}:{})};
 }
-let direct=mode==="watch"&&!bench&&shift.value!=="relay",director=createDirectorState("amber-1");
-const workerUrl=URL.createObjectURL(new Blob(["__TRAP_BUNDLE__"],{type:"text/javascript"}));
-const worker=new Worker(workerUrl);URL.revokeObjectURL(workerUrl);
-const dispatchTrap=workerDispatch(worker);
-let overtimePlayed=false;
-let game:Game,view:ReturnType<typeof createView>,ids=["amber-1"],started=false,paused=false,ended=false,blackout=false,ready=false,demo=false;
-let countdown=mode&&!bench?3:0,last=0,debt=0,frames=0;
-const keys=new Set<string>(),taps=new Set<string>(),driveLatches=new Set<string>();
-const crankLatches: (string|undefined)[]=[];
-let lookYaw=0,lookPitch=0,lookDrag:{id:number;x:number;y:number}|undefined,cueSeen=0,cueUntil=0,lastCue="",lastCount=-1,cuePriority=0;
-const cueAnchors=new Map(portals.map(p=>[p.id,{x:p.x,y:p.y}]));
-function releaseControls(){keys.clear();taps.clear();driveLatches.clear();crankLatches.length=0;lookDrag=undefined}
-const access=setupAccess(()=>{releaseControls();syncCamera();syncSound();refreshShortcuts()},()=>{releaseControls();radio.quiet()});
-const key=(a:Action)=>keyLabel(access.options.bindings[a]);
-function shortcut(code:string){
- const a=actions.find(k=>keyboard[k][1]===code);
- return a?key(a):keyLabel(code);
-}
-function showRules(){
- $("rules").textContent=shifts[shift.value].rules.replace(/\bP\b/g,()=>shortcut("KeyP"));
-}
 showShift();
 if(query.has("route")&&Array.from(route.options).some(o=>o.value===query.get("route")))route.value=query.get("route")!;
-function syncCamera(){view?.setAccessCamera({fov:access.options.fov,reduceMotion:access.options.reduceMotion,yaw:lookYaw,pitch:lookPitch})}
-function refreshShortcuts(){
- showRules();
- for(const [id,label,code] of [["crossing","Train","KeyX"],["bay","Bays","KeyO"],["batch","Mixer","KeyP"],["transfer","Transfer","KeyT"],["towerPick","Pick","KeyB"],["trench","Cut","KeyG"],["ladle","Ladle","KeyY"],["forgePower","Power","KeyU"]]){
-  $(id).textContent=label+" "+shortcut(code);
- }
- const controls=$("bindingHint"),works=game?.m.state.options.map==="works"||(!game&&isWorks);
- const line=(title:string,names:Action[])=>title+" · "+names.map(a=>key(a)).join("  /  ");
- controls.textContent=[
- line("Board or leave · Amber / Teal",["board","board2"]),
- works?line("Amber · drive, steer, laser, use, mast",["forward","back","left","right","laser","use","mast"]):line("Amber · drive, steer, laser, foam, use, mast",["forward","back","left","right","laser","foam","use","mast"]),
- works?line("Teal · drive, steer, laser, use, mast",["forward2","back2","left2","right2","laser2","use2","mast2"]):line("Teal · drive, steer, laser, foam, use, mast",["forward2","back2","left2","right2","laser2","foam2","use2","mast2"]),
- works?line("Plan, sound, pause, watcher, director",["plan","sound","pause","spectator","director"]):line("Plan, mains, tower, sound, pause, watcher, director",["plan","mains","tower","sound","pause","spectator","director"]),
- works?line("Bridge, lift, gate",["bridge","lift","gate"]):line("Dig, bridge, lift, gate, trench box",["dig","bridge","lift","gate","shield"]),
- works?"Works · "+[["Train","KeyX"],["Bay","KeyO"],["Mixer","KeyP"],["Transfer","KeyT"],["Pick","KeyB"],["Trench","KeyG"],["Ladle","KeyY"],["Power","KeyU"]].map(([label,code])=>label+" "+shortcut(code)).join("  /  "):""
- ].join("\n").trimEnd();
- for(const [id,label,a] of [["map","Plan","plan"],["closeplan","Close","plan"],["pause","Pause","pause"],["bridge","Bridge","bridge"],["lift","Lift","lift"],["gate","Gate","gate"],["shield","Trench box","shield"]] as const)$(id).textContent=label+" · "+key(a);
- $("director").textContent=(access.options.reduceMotion?"Auto cuts off":direct?"Auto":"Manual")+" · "+key("director");
- ($("director") as HTMLButtonElement).disabled=access.options.reduceMotion;
- $("dig").textContent=(game?.m.state.earthwork?.open?"Backfill":"Dig")+" · "+key("dig");
-}
-refreshShortcuts();syncSound();
-const canvas=$("scene") as HTMLCanvasElement;
-const canLook=()=>started&&!paused&&!ended&&!access.open&&$("sheet").hidden;
-canvas.addEventListener("pointerdown",e=>{
- if(e.button!==0||!canLook()||lookDrag)return;
- // A deliberate glance takes the camera back from a temporary equipment shot.
- if(activeTool)view.focus();
- lookDrag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);
-});
-canvas.addEventListener("pointermove",e=>{
- if(!lookDrag||lookDrag.id!==e.pointerId||!canLook())return;
- lookYaw=Math.max(-1.65,Math.min(1.65,lookYaw-(e.clientX-lookDrag.x)*.003*access.options.lookX/100));
- lookPitch=Math.max(-.65,Math.min(.65,lookPitch-(e.clientY-lookDrag.y)*.003*access.options.lookY/100*(access.options.invertY?-1:1)));
- lookDrag.x=e.clientX;lookDrag.y=e.clientY;syncCamera();
-});
-canvas.addEventListener("lostpointercapture",()=>{lookDrag=undefined});
-canvas.addEventListener("dblclick",()=>{if(!canLook())return;if(activeTool)view.focus();lookYaw=0;lookPitch=0;syncCamera()});
-let playback:any=null,review="";
-let paper:{x:number,y:number}|undefined;
-const team=["#ff9448","#58ecd7"];
-const picks=[...garage,walker,...(isWorks?[chair]:[])];
+refreshMenuShortcuts();syncSound();
+window.addEventListener("pointerdown",()=>radio?.wake(),{once:true});
+
+const picks=[...garage,walker,...(isWorks?[chairSummary]:[])];
 function fillGarage(){
  const free=shift.value==="free";
  const choices=free?responseTypes.map(type=>({type,name:responseName[type]})):picks;
@@ -210,12 +145,6 @@ function fillGarage(){
  $("crewEdit").hidden=free;$("crewTour").hidden=free;
  stats();
 }
-shift.onchange=()=>{
- showShift();
- const wasFree=responseTypes.includes(select("pick").value as ResponseType);
- if(wasFree!==(shift.value==="free"))fillGarage();
- drivePicks();stats();
-};fillGarage();
 function drivePicks(){
  for(const [j,id] of ["pick","other"].entries()){
   const selectRig=select(id),option=selectRig.querySelector('option[value="mixer"]');
@@ -225,12 +154,19 @@ function drivePicks(){
   }else if(shift.value!=="driven"&&option)option.remove();
  }
 }
-drivePicks();
+shift.onchange=()=>{
+ showShift();
+ const wasFree=responseTypes.includes(select("pick").value as ResponseType);
+ if(wasFree!==(shift.value==="free"))fillGarage();
+ drivePicks();stats();
+};
+fillGarage();drivePicks();
+
 function stats(){
  if(shift.value==="free"){
-  const t=select("pick").value as ResponseType,s=specs[t];if(!s)return;
+  const t=select("pick").value as ResponseType,s=responseSpecs[t];if(!s)return;
   $("special").textContent=t==="hazmat"?s.note:t==="ambulance"?"Rear doors · curb entry · powered cot":"Cab tilt · roll-ups · ladder rack · deck gun";
-  $("garage").textContent=(s.wheelbase/1000).toFixed(2)+" m wheelbase　·　"+cut(t,s.maxSteerDeg-1,true).toFixed(1)+"° inside lock";
+  $("garage").textContent=(s.wheelbase/1000).toFixed(2)+" m wheelbase　·　"+insideCut(t,s.maxSteerDeg-1,true).toFixed(1)+"° inside lock";
   $("tune").textContent=tuning[t][0][0]+" m/s　·　"+tuning[t][1][0]+" m/s²　·　game rules";return;
  }
  if(select("pick").value==="mixer"){
@@ -251,595 +187,221 @@ stats();select("tier").value=quality;
 const rain=$("rain") as HTMLInputElement;
 rain.checked=query.get("rain")==="1";
 rain.onchange=()=>navigate("");
-function navigate(mode:string,map:string=arena){
- if(mode&&shift.value==="relay")mode="watch";
- const url=new URL(location.href);url.search=new URLSearchParams({mode,map,bodies:bodyMode.value,...(movement.value==="surface"?{physics:SURF_VERSION}:{}),route:route.value,shift:shift.value,tier:select("tier").value,pick:select("pick").value,other:select("other").value,rain:rain.checked?"1":"0"}).toString();location.replace(url.href);
+
+function navigate(nextMode:string,map:string=arena){
+ if(nextMode&&shift.value==="relay")nextMode="watch";
+ const url=new URL(location.href);
+ const next=new URLSearchParams({
+  mode:nextMode,map,bodies:bodyMode.value,
+  ...(movement.value==="surface"?{physics:SURF_VERSION}:{}),
+  route:route.value,shift:shift.value,tier:select("tier").value,
+  pick:select("pick").value,other:select("other").value,rain:rain.checked?"1":"0"
+ });
+ // Preserve room code and other host parameters (e.g., NET-1 /?room=<code>).
+ const room=query.get("room");
+ if(room)next.set("room",room);
+ url.search=next.toString();
+ location.replace(url.href);
 }
 for(const id of ["solo","split","watch"])$(id).onclick=()=>navigate(id);
-$("restart").onclick=()=>navigate("");
-const fileInput=$("take") as HTMLInputElement;
-$("loadReplay").onclick=()=>fileInput.click();
-fileInput.onchange=async()=>{
- const file=fileInput.files?.[0];if(!file||busy||started)return;
- busy=true;
- try{
-  const crews=roster(),record=parseReplay(await readReplayBlob(file),crews.map(c=>c.id),[...garage,walker,chair].map(d=>d.type));
-  if(record.format==="right-of-way/3")throw Error("Historical v0.3 archive · use the included Node verifier to check the original rules.");
-  if(!["right-of-way/4","right-of-way/4-surface-1"].includes(record.format)||!Number.isInteger(record.seed)||record.roster?.length!==crews.length||!record.inputs?.length||record.inputs.length>25200||!record.final||!Array.isArray(record.worker)||record.policy!==game.m.state.policy||!Array.isArray(record.events)||record.hashes?.length!==Math.floor(record.inputs.length/300))throw Error("Choose a v0.4 replay with at least one tick.");
-  for(const [i,c] of crews.entries()){
-   const r=record.roster[i];if(r.id!==c.id)throw Error("The replay uses a different roster.");
-   c.def=seatDef(r.type,record.map);c.human=!!r.human;c.mast=c.def.mast?.loweredTop??0;
-  }
-  if(record.inputs.some((f:any)=>crews.some(c=>!f[c.id]||!Number.isFinite(f[c.id].throttle)||!Number.isFinite(f[c.id].steer))))throw Error("Missing recorded controls.");
-  const next=await newMatch(record.seed,crews,undefined,record.worker,record.options);
-  try{validateArena(record,next.m);next.warmup()}catch(e){next.close();throw e}
-  game.close();view.dispose();game=next;playback=record;
-  ids=crews.filter(c=>c.human).map(c=>c.id).slice(0,2);if(!ids.length)ids=[crews[0].id];
-  view=createView($("scene") as HTMLCanvasElement,select("tier").value==="constrained"?"constrained":"standard",game.m);
-  syncCamera();releaseControls();cueSeen=0;cueUntil=0;lastCue="";lastCount=-1;cuePriority=0;radio.reset();overtimePlayed=false;
-  venueControls(record.map==="works");refreshShortcuts();started=true;$("lobby").hidden=true;$("hud").hidden=false;$("yard").hidden=true;$("stationLabel").textContent="REPLAY   /   "+arenaName(game.m);makePanels();
- }catch(e){$("load").textContent=String(e)}
- finally{fileInput.value="";busy=false}
-};
-function dialog(show:boolean){
- paused=show;releaseControls();$("dialog").hidden=!show;if(show)radio.quiet();
- $("title").textContent=ended?(game.m.scores[0]===game.m.scores[1]?"Draw":game.m.scores[0]>game.m.scores[1]?"Amber wins":"Teal wins")+"   "+game.m.scores.join(" – "):started?"Shift paused":"How to play";
- if(ended&&game.m.modeState.mode==="commissioning")$("title").textContent=game.m.scores[0]+" stamps earned";
- if(ended){
-  const result=modeResult(game.m);
-  if(result.winner==="surveyors")$("title").textContent="Surveyors win";
-  if(game.m.modeState.mode==="yard-tag"&&game.m.modeState.config.variant==="infection"&&result.winner!=="surveyors")
-   $("title").textContent=result.draw?"Runners survive":(result.winner==="0"?"Amber":"Teal")+" survives";
- }
- $("finishes").replaceChildren();$("finishes").hidden=true;
- if(ended&&game.m.modeState.mode==="certified-time-trial"){
-  const r=game.m.modeState.state.runs[ids[0]];
-  const byClass=modeLeaderboards(game.m)??{};
-  $("finishes").hidden=false;
-  for(const [type,entries] of Object.entries(byClass)){
-   const row=document.createElement("p");row.className="small";
-   row.textContent=seatDef(type,"works").name+"  /  "+(entries.map(x=>x.crew+" · "+(x.ticks/60).toFixed(2)+" s").join("   ·   ")||"No verified finish");
-   $("finishes").append(row);
-  }
-  $("title").textContent=r?.verifiedTicks!=null?"Verified · "+(r.verifiedTicks/60).toFixed(2)+" s":(r?.gates??0)+" of 10 gates";
- }
- if(review)$("title").textContent=review;
- $("resume").hidden=ended;$("resume").textContent=started?"Resume":"Back";
- for(const id of ["restart","save","findings"])$(id).hidden=!started;
- if(started&&!game.m.tick)$("save").hidden=true;
- if(playback){$("save").hidden=true;$("findings").hidden=true}
- if(show)$("pauseAccess").focus();else if(started)canvas.focus();else $("guide").focus();
+
+function readSavedCrewName():string{
+ try{const raw=localStorage.getItem("row.avatar.v1");if(raw){const p=JSON.parse(raw);if(typeof p?.nameTag==="string"&&p.nameTag)return p.nameTag}}catch{}
+ return "V. CHEN";
 }
-$("resume").onclick=()=>dialog(false);$("guide").onclick=()=>dialog(true);$("pause").onclick=()=>dialog(true);
-function download(file:string,value:any){
- const a=document.createElement("a"),u=URL.createObjectURL(new Blob([file==="match-findings.json"?JSON.stringify(value,encode):serializeReplay(value)],{type:"application/json"}));a.href=u;a.download=file;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);
+
+function fail(e:any){console.error(e);hideBootProgress();$("load").textContent=String(e);$("center").textContent=String(e);$("center").style.fontSize="20px"}
+
+async function startMatchHost(initialReplayFile?:File){
+ const web=isWebBuild();
+ if(web){showBootProgress("Loading yard fleet & runtime…",0.2,true);await yieldToPaint()}
+ const rigsTask=import("./web/yard-assets").then(({ensureYardRigs})=>ensureYardRigs(undefined,(done,total)=>{
+  if(web)showBootProgress(`Loading yard fleet (${done}/${total})…`,0.2+0.35*(done/Math.max(1,total)),true);
+ }));
+ const [,{launchMatch},activeRadio]=await Promise.all([rigsTask,import("./match-screen"),getRadio()]);
+ if(web){showBootProgress("Starting shift…",0.65,true);await yieldToPaint()}
+ await launchMatch({
+  arena,isWorks,mode,bench,testing,quality,
+  shiftValue:shift.value,bodyModeValue:bodyMode.value as BodyMode,
+  pickValue:select("pick").value,otherValue:select("other").value,
+  matchChoice,districtNames,radio:activeRadio,access,
+  setAccessHandlers(onChange,onOpen){accessChangeHandler=onChange;accessOpenHandler=onOpen},
+  query,navigate,venueControls,showRules,updateStats:stats,initialReplayFile
+ });
 }
-$("save").onclick=()=>{
- if(!game.m.tick||busy||playback)return;
- try{download(game.m.state.options.map+"-replay.json",saveRecord(game.m))}
- catch(error){$("title").textContent="Replay not saved · "+(error instanceof Error?error.message:String(error))}
-};
-$("findings").onclick=()=>download("match-findings.json",{modelChecks:postLines,calls:game.m.log.filter(e=>e.call?.basis==="certified")});
-function plan(){
- if(!started||paused)return;
- $("sheet").hidden=!$("sheet").hidden;releaseControls();radio.quiet();
- if($("sheet").hidden)canvas.focus();else $("closeplan").focus();
- if(!$("sheet").hidden){
-  const m=game.m;$("paper").innerHTML=rebuildOverwatch(m.state.plan,m.model,m.tick,true);
-  const svg=$("paper").querySelector("svg")!;
-  if(m.state.options.map==="works"){drawWorksSheet(svg,m,ids,districtNames,access.options.alternatePalette);return}
-  // Keep the sheet's geometry and transform. Hide overlapping maintenance tags on this game view only.
-  for(const t of svg.querySelectorAll("text"))if(/bay-[ew]-|rack-post|trim-|PIPE RACK|apron-guardrail|wl-[we]/i.test(t.textContent??""))t.setAttribute("display","none");
-  const pin=(point:{x:number,y:number},r:number,color:string,label:string)=>{
-   const p=modelPointToPaper(m.model,m.state.plan,point),ns="http://www.w3.org/2000/svg";
-   const circle=document.createElementNS(ns,"circle");circle.setAttribute("cx",String(p.x));circle.setAttribute("cy",String(p.y));
-   circle.setAttribute("r",String(r));circle.setAttribute("fill",color);circle.setAttribute("stroke","#132534");circle.setAttribute("stroke-width","1.1");svg.append(circle);
-   if(label){const t=document.createElementNS(ns,"text");t.textContent=label;t.setAttribute("x",String(p.x+r+2));t.setAttribute("y",String(p.y+2));t.setAttribute("font-size","6.5");t.setAttribute("font-weight","700");t.setAttribute("fill","#122839");svg.append(t)}
+
+async function bootWebMenu(){
+ document.body.classList.add("web-menu");
+ $("crewName").textContent=readSavedCrewName();
+ $("load").textContent=query.has("room")?`Room ${query.get("room")} ready · assets load on demand`:"Ready   /   Assets load on demand";
+ for(const id of ["solo","split","watch","loadReplay","crewEdit","crewTour"])($(id) as HTMLButtonElement).disabled=false;
+
+ // Menu-only guide dialog handler (no 3D engine needed to read controls & rules).
+ const openMenuGuide=(show:boolean)=>{
+  $("dialog").hidden=!show;
+  if(show){
+   $("title").textContent="How to play";
+   $("finishes").hidden=true;$("resume").hidden=false;$("resume").textContent="Back";
+   for(const id of ["restart","save","findings"])$(id).hidden=true;
+   $("modelChecks").textContent="Model checks run once a shift starts.";
+   $("pauseAccess").focus();
+  }else $("guide").focus();
+ };
+ $("guide").onclick=()=>openMenuGuide(true);
+ $("resume").onclick=()=>openMenuGuide(false);
+
+ // Lazy Night Readiness modal.
+ if(isWorks){
+  let nightReady=false;
+  $("nightOpen").onclick=async()=>{
+   if(nightReady)return;
+   nightReady=true;
+   showBootProgress("Loading night readiness…",0.4,false);
+   const {setupNight}=await import("./night");
+   hideBootProgress();
+   setupNight($("nightOpen"));
+   $("nightOpen").click();
   };
-  portals.forEach(p=>pin(p,2.6,"#212e3d",p.id.replace("bay-","").toUpperCase()));
-  PADS.forEach((p,i)=>pin(p,8,team[i],i?"TEAL PAD":"AMBER PAD"));
-  pin(DIG_SITE.pad,3.6,m.state.earthwork?.open?"#ff6544":"#f49a36",m.state.earthwork?.open?"PIT":"DIG");
-  pin({x:0,y:DIG_SITE.bypass.y},2.8,"#85dc99","DETOUR");
-  m.crews.forEach(c=>pin(c.pose,4,team[c.team],ids.includes(c.id)?"YOU":c.team?"T":"A"));
-  if(m.modeState.mode==="capture-the-beacon")pin(m.state.beacon,5,"#ffe451","BEACON");
-  for(const [id,name] of [["d10-bridge-leaf","BRIDGE"],["d10-scissor-platform","LIFT"]]){
-   if(m.model.elements[id]){const [x,y]=readBox(m.model,id).centre;pin({x,y},3,"#fbad67",name)}
-  }
  }
+
+ // Lazy Locker Room & Garage Walk (only downloads 3D avatar kit when clicked).
+ let portraitReady:Promise<void>|undefined;
+ let disposePortrait:(()=>void)|undefined;
+ const ensureCrewPanel=()=>{
+  return portraitReady??=(async()=>{
+   showBootProgress("Loading crew locker…",0.25,false);await yieldToPaint();
+   const [{loadMatchKit},{crewPanel}]=await Promise.all([import("./crew-assets"),import("./crew-panel")]);
+   showBootProgress("Decoding crew models…",0.65,false);await yieldToPaint();
+   const kit=await loadMatchKit();
+   hideBootProgress();
+   disposePortrait=crewPanel(kit,spec=>{
+    if(spec.mobility.mode==="manual-wheelchair"){
+     if(isWorks)select("pick").value="chair";
+     else $("load").textContent="Chair saved · choose The Works for step-free routes";
+    }else if(select("pick").value==="chair")select("pick").value="walker";
+    stats();
+   });
+   window.addEventListener("pagehide",()=>disposePortrait?.(),{once:true});
+  })().catch(err=>{portraitReady=undefined;hideBootProgress();$("load").textContent=String(err);throw err});
+ };
+ $("crewEdit").onclick=async()=>{await ensureCrewPanel();$("crewEdit").click()};
+ $("crewTour").onclick=async()=>{await ensureCrewPanel();$("crewTour").click()};
+
+ // Lazy Replay Loader from menu.
+ const fileInput=$("take") as HTMLInputElement;
+ $("loadReplay").onclick=()=>fileInput.click();
+ fileInput.onchange=()=>{
+  const f=fileInput.files?.[0];if(!f)return;
+  document.body.classList.remove("web-menu");
+  void startMatchHost(f).catch(fail);
+ };
+
+ (window as any).row={
+  ready:true,
+  web:true,
+  room:query.get("room"),
+  stats:()=>({map:arena,mode:"lobby",quality,web:true})
+ };
 }
-$("map").onclick=plan;$("closeplan").onclick=plan;
-$("paper").onclick=e=>{
- const svg=$("paper").querySelector("svg");if(!svg)return;
- paper=svgClientToPaper(svg,e.clientX,e.clientY)??undefined;plan();
-};
-const gradeInWorker:Survey=(start,head,registries)=>new Promise((resolve,reject)=>{
- const encoded=$("row-earth-worker").textContent!;
- const bytes=Uint8Array.from(atob(encoded),char=>char.charCodeAt(0));
- const url=URL.createObjectURL(new Blob([bytes],{type:"text/javascript"}));
- const digger=new Worker(url);
- URL.revokeObjectURL(url);
- const close=()=>{clearTimeout(timeout);digger.terminate()};
- const timeout=setTimeout(()=>{close();reject(Error("The survey took too long. Try again."))},30000);
- digger.onmessage=({data})=>{close();if(data.error)reject(Error(data.error));else resolve(data.result)};
- digger.onerror=e=>{close();reject(Error(e.message))};
- // The live model contains read-only proxies. Survey immutable data snapshots,
- // and let prepareDig reject the result if the live head changed meanwhile.
- try{
-  const initial=JSON.parse(JSON.stringify(start));
-  digger.postMessage({start:initial,head:start===head?initial:JSON.parse(JSON.stringify(head)),registries});
- }catch(e){close();reject(e)}
-});
-const digCamera=()=>{if(!access.options.reduceMotion)view.focus([-7.5,DIG_SITE.pad.y/1000-4.1,5.1],[-2.4,DIG_SITE.pad.y/1000,1.1])};
-let returnToCab=0;
-function equipmentCaption(text:string){
- $("equipment").hidden=!text;$("earthCaption").textContent=text;setVerdict($("toolVerdict"));
- if(!text){$("statusExtra").textContent="";activeTool=""}
+
+// Rooms (NET-1/2, ROYALE-NET). The create button is tiny and lives here, so the web
+// menu never loads the lobby chunk (cockpit, three.js) until a room link is opened.
+function roomButton(){
+ if(!/^https?:$/.test(location.protocol)||document.getElementById("net-create"))return;
+ const create=document.createElement("button");
+ create.textContent="Online rooms ↗";create.className="link";create.id="net-create";
+ create.onclick=()=>{location.href="/?room="+Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,"0")).join("")};
+ $("guide").before(create);
 }
-async function survey(){
- activeTool="d9-dig";$("equipmentName").textContent="South pad   /   Excavator";
- digCamera();equipmentCaption("Checking the bucket path…");
- view.draw(game.m,ids,blackout||!!game.m.state.outage);radio.quiet();
- try{
-  await game.prepareDig(gradeInWorker);
-  return true;
- }catch(error){equipmentCaption("Survey unavailable · no ground changed");console.warn(String(error));return false}
- finally{returnToCab=performance.now()+4400;last=performance.now();debt=1}
-}
-function showVolume(){
- const work=game.m.state.earthwork;
- const lastCall=game.m.log.slice(-90).reverse().find(e=>e.crew===ids[0]&&e.call)?.call;
- const label=lastCall?.text??"Equipment busy";
- equipmentCaption(label+"  ·  "+(lastCall?.basis??"game-rule")+(work?"   /   "+work.cut.toFixed(3)+" m³ cut   "+work.fill.toFixed(3)+" m³ filled":""));
- setVerdict($("toolVerdict"),lastCall&&verdictOf(lastCall));
-}
-$("dig").onclick=()=>{if(started&&!playback&&!busy&&!paused&&$("sheet").hidden)taps.add("KeyG")};
-let activeTool="";
-const tools=[["bridge","KeyH","d10-bridge-leaf"],["lift","KeyJ","d10-scissor-platform"],["gate","KeyK","d10-scissor-gate"],["shield","KeyT","d9-trench-box"],
- ["crossing","KeyX","works-train"],["bay","KeyO","works-bay"],["batch","KeyP","works-mixer"],
- ["transfer","KeyT","d18-transfer"],["towerPick","KeyB","works-pick"],["trench","KeyG","works-trench"],
- ["ladle","KeyY","works-ladle"],["forgePower","KeyU","works-forge-power"]] as const;
-for(const [id,key] of tools)$(id).onclick=()=>{if(started&&!playback&&!busy&&!paused&&$("sheet").hidden)taps.add(key)};
-function watchTool(id:string){
- activeTool=id;returnToCab=performance.now()+4400;
- if(id==="d18-transfer"||id==="works-pick"||id==="works-ladle"||id==="works-forge-power"||id==="works-trench"){
-  const spot=id==="d18-transfer"?readBox(game.m.model,"d13-flatcar-1").centre:undefined;
-  const [x,y,label,zoom]=spot?[spot[0]/1000,spot[1]/1000+5,"West terminal   /   Rail to truck",1.75] as const:
-   id==="works-pick"?[-208,150,"Crane Yard   /   Tower pick",1.9] as const:
-   id==="works-trench"?[145,132,"East Ring   /   Trench",.55] as const:
-   [216,4,"Forge   /   Ladle",1.65] as const;
-  if(!access.options.reduceMotion)view.focus([x-12*zoom,y-15*zoom,11*zoom],[x,y,id==="works-pick"?7:id==="works-trench"?0:3]);
-  $("equipmentName").textContent=label;equipmentCaption("Request sent");return;
- }
- if(id.startsWith("works-")){
-  const train=id==="works-train",bay=id==="works-bay";
-  const mix=game.m.state.worksYard?.mixer;
-  const [x,y]=train?[-204,-164]:bay?[-284,193]:["arrived","delivered"].includes(mix?.stage)?[207,0]:[222,-135];
-  if(!access.options.reduceMotion)view.focus(train?[x-27,y-42,24]:[x-13,y-18,11],[x,y,2]);
-  $("equipmentName").textContent=train?"Rail spur   /   Crossing":bay?"Crane Yard   /   Folding bay":"Batch   /   Mixer";
-  equipmentCaption("Request sent");return;
- }
- if(id.startsWith("d9-")){
-  digCamera();$("equipmentName").textContent="South pad   /   Trench box";
-  equipmentCaption(game.m.log.slice(-20).reverse().find(e=>e.crew===ids[0]&&e.call)?.call?.text??"Move to the pad to place a trench box");
-  return;
- }
- const bridge=id==="d10-bridge-leaf";
- const [x,y]=readBox(game.m.model,bridge?id:"d10-scissor-platform").centre.map(n=>n/1000);
- if(!access.options.reduceMotion)view.focus(bridge?[x+6.5,y-6.6,8.4]:[x-5.6,y-6.5,5.1],bridge?[x-4,y,5.1]:[x,y,2.7]);
- $("equipmentName").textContent=bridge?"Channel   /   Lift bridge":"Landing   /   Scissor lift";
- equipmentCaption("Checking movement…");
-}
-function toggleDirector(){
- if(mode!=="watch"||playback||access.options.reduceMotion)return;
- direct=!direct;director=createDirectorState(ids[0],game.m.tick,game.m.log.length);
- refreshShortcuts();
-}
-$("director").onclick=toggleDirector;
-window.addEventListener("pointerdown",()=>radio.wake(),{once:true});
-function syncSound(){radio.setEnabled(access.options.soundEnabled);$("sound").textContent=radio.enabled?"Sound on":"Sound off"}
-function sound(){access.setSound(!radio.enabled);syncSound()}
-$("sound").onclick=sound;
-window.addEventListener("keydown",e=>{
- if(e.repeat||e.defaultPrevented||access.open||document.querySelector("dialog[open]")||e.metaKey||e.altKey||(e.ctrlKey&&!e.code.startsWith("Control")))return;
- const code=translateKey(access.options,e.code);
- if(code==="Escape"&&!ended){e.preventDefault();if(!$("sheet").hidden)plan();else dialog(!paused);return}
- if(!started||paused||!code)return;
- const nativeControl=e.target instanceof HTMLElement&&e.target.closest("button,select,input,[contenteditable],summary");
- if(nativeControl&&["Enter","Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code))return;
- radio.wake();e.preventDefault();
- if(code==="KeyM"){plan();return}
- if(!$("sheet").hidden)return;
- if(code==="KeyN"){sound();return}
- if(code==="KeyC"){toggleDirector();return}
- if(code==="KeyV"&&mode==="watch"){if(direct&&!access.options.reduceMotion)toggleDirector();const list=game.m.crews;ids[0]=list[(list.findIndex(c=>c.id===ids[0])+1)%list.length].id;return}
- if(access.options.toggleDrive&&applyDriveLatch(driveLatches,code))return;
- keys.add(code);taps.add(code);
-});
-window.addEventListener("keyup",e=>{const code=translateKey(access.options,e.code);if(code)keys.delete(code)});
-window.addEventListener("blur",()=>{releaseControls();if(started&&!bench&&!ended&&!access.open)dialog(true)});
-document.addEventListener("visibilitychange",()=>{if(document.hidden){releaseControls();radio.quiet()}});
-function controls(c:CrewState,i:number):Input{
- const [f,b,l,r,laser,foam,use,mast]=i?["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Comma","Period","Enter","ShiftRight"]:["KeyW","KeyS","KeyA","KeyD","Space","KeyQ","KeyF","KeyR"];
- const on=(s:string)=>Number(keys.has(s)||taps.has(s)||driveLatches.has(s));
- if(taps.has(i?"Slash":"KeyE"))return {...idle,buttons:Button.Use,action:{elementId:"cab"}};
- const switchId=!isWorks&&i===0&&(taps.has("KeyB")?"lp-y":taps.has("KeyL")?(c.pose.x<0?"wl-w":"wl-e"):null);
- if(switchId)return {throttle:on(f)-on(b),steer:on(l)-on(r),buttons:Button.Use,action:{elementId:switchId}};
- const jamb=isWorks?undefined:portals.find(p=>!game.m.state.doors[p.id].powered&&Math.hypot(p.x-c.pose.x,p.y-c.pose.y)<4200)?.id;
- if(crankLatches[i]!==jamb)crankLatches[i]=undefined;
- let useTap=taps.has(use);
- if(access.options.toggleCrank&&useTap&&jamb){
-  crankLatches[i]=crankLatches[i]===jamb?undefined:jamb;useTap=false;
- }
- const crank=!!jamb&&(access.options.toggleCrank?crankLatches[i]===jamb:keys.has(use));
- const buttons=on(laser)*Button.Laser+on(foam)*Button.Foam+Number(crank||useTap)*(!isWorks&&c.def.type==="walker"&&(c.pose.level==="mezzanine"||c.pose.level==="dock"&&Math.abs(Math.abs(c.pose.x)-4200)<650&&Math.abs(c.pose.y-7100)<900||Math.abs(Math.abs(c.pose.x)-9000)<2400&&Math.abs(c.pose.y-4400)<900)?Button.Walk:Button.Use)+Number(taps.has(mast))*Button.Mast+(paper&&i===0?Button.Ping:0);
- return {throttle:on(f)-on(b),steer:on(l)-on(r),buttons,aimPitch:Math.atan2(1450-c.pose.z-c.def.cab,19500)*180/Math.PI,action:paper&&i===0?{paper}:crank?{crank:true}:undefined};
-}
-const panels:any[]=[];
-function makePanels(){
- $("panels").replaceChildren();panels.length=0;$("divider").hidden=ids.length<2;
- for(const id of ids){const box=document.createElement("div");box.className="driver";box.innerHTML='<div class="tile"><span class="squad"></span><div><span class="speed"></span> <span class="mono">km/h</span></div><div class="status"></div><span class="verdict" hidden></span><span class="badge"></span><div class="surface small" hidden></div></div><canvas class="map" width="456" height="326"></canvas>';
- $("panels").append(box);panels.push({name:box.querySelector(".squad"),speed:box.querySelector(".speed"),status:box.querySelector(".status"),basis:box.querySelector(".badge"),surface:box.querySelector(".surface"),verdict:box.querySelector(".verdict"),map:box.querySelector("canvas")!.getContext("2d")})}
-}
-function map(g:CanvasRenderingContext2D,m:Match,c:CrewState){
- g.clearRect(0,0,456,326);
- if(m.state.options.map==="works"){drawWorksPlan(g,m,c,access.options.alternatePalette?team:undefined);return}
- g.save();
- const east=c.pose.x>26000&&!!m.model.elements["shed-front"];
- const scale=east ? .005 : .00565;
- g.translate(east?228-35000*scale:228,131);g.scale(scale,-scale);
- for(const o of game.obstaclesFor(c)){
-  if(o.kind!=="box"||o.id.startsWith("[")||o.z[0]>4000)continue;
-  g.save();g.translate((o.x[0]+o.x[1])/2,(o.y[0]+o.y[1])/2);g.rotate((o.rotDeg??0)*Math.PI/180);
-  const w=Math.max(385,o.x[1]-o.x[0]),d=Math.max(385,o.y[1]-o.y[0]);g.fillStyle=o.id.startsWith("foam")?"white":"#8294a2";g.fillRect(-w/2,-d/2,w,d);g.restore();
- }
- for(const [i,p] of PADS.entries()){g.fillStyle=team[i]+"66";g.fillRect(p.x-4000,p.y-4000,8000,8000)}
- const {bypass,pad}=DIG_SITE;
- g.fillStyle=m.state.earthwork?.open?"#ff6235c9":"#ffc04d85";
- g.fillRect(pad.x-pad.halfX,pad.y-pad.halfY,pad.halfX*2,pad.halfY*2);
- g.save();g.setLineDash([900,720]);g.lineWidth=440;g.strokeStyle="#94edac";
- g.beginPath();g.moveTo(bypass.x[0],bypass.y);g.lineTo(bypass.x[1],bypass.y);g.stroke();g.restore();
- for(const k of m.crews){g.save();g.translate(k.pose.x,k.pose.y);g.rotate(k.pose.h*Math.PI/180);g.fillStyle=team[k.team];g.beginPath();g.moveTo(1400,0);if(k.team)g.lineTo(100,850);g.lineTo(-800,800);g.lineTo(-800,-800);if(k.team)g.lineTo(100,-850);g.closePath();g.fill();if(k===c){g.lineWidth=320;g.strokeStyle="white";g.stroke()}g.restore()}
- for(const p of m.state.pings)if(p.team===c.team){g.strokeStyle=team[c.team];g.lineWidth=350;g.beginPath();g.arc(p.x,p.y,2000,0,Math.PI*2);g.stroke()}
- if(m.modeState.mode==="capture-the-beacon"){const b=m.state.beacon;g.beginPath();g.arc(b.x,b.y,1450,0,Math.PI*2);g.fillStyle="#ffe769";g.fill()}
- g.restore();
-}
-function attackingCrew(m:Match){
- const leg=m.tick<10800?0:m.tick<21600?1:m.tick<23400?2:3;
- return Number(m.modeState.state.teams[leg%2]);
-}
-const priority=(kind:string)=>kind==="alarm"?3:kind==="verdict"?2:1;
-function hud(m:Match){
- team[0]=access.options.alternatePalette?"#e69f00":"#ff9448";
- team[1]=access.options.alternatePalette?"#56b4e9":"#58ecd7";
- const rides=fleet(m),alerts=Object.entries(rides?.signals??{}).filter(([,s])=>s.ready>m.tick).map(([id,s])=>signs[switches.indexOf(id)]+(s.due>m.tick?"  ⚠ "+Math.ceil((s.due-m.tick)/60)+" s":"  ↻ "+Math.ceil((s.ready-m.tick)/60)+" s"));
- $("signals").hidden=!alerts.length;$("signals").textContent=alerts.join("   /   ");
- const tag=m.modeState.mode==="yard-tag",commission=m.modeState.mode==="commissioning";
- const works=m.state.options.map==="works",pour=m.modeState.mode==="the-pour",trial=m.modeState.mode==="certified-time-trial";
- if(tag&&m.modeState.state.overtime&&!overtimePlayed){overtimePlayed=true;radio.score.fire("match.overtime","game-rule")}
- const endTick=pour?(m.tick>=21600?25200:21600):trial?10800:tag?(m.modeState.state.overtime?16200:14400):18000;
- const left=Math.max(0,Math.ceil((endTick-m.tick)/60)),b=m.state.beacon;
- $("clock").textContent=String(Math.floor(left/60)).padStart(2,"0")+":"+String(left%60).padStart(2,"0");
- $("amber").textContent=String(m.scores[0]);$("teal").textContent=String(m.scores[1]);
- const outage=!!m.state.outage||blackout;
- $("objective").textContent=demo?"Safety reverse  ·  game rule":outage&&!works?"Mains off  ·  "+(access.options.toggleCrank?"tap":"hold")+" Use at a manual chain  ·  game rule":b.carrier?b.carrier.toUpperCase()+" has the Beacon  ·  game rule":"Stop inside the gold ring  ·  game rule";
- const side=m.crews.find(c=>c.id===ids[0])!.pose.x<0?"West":"East";
- if(tag)$("objective").textContent="Surveyors   /   "+m.modeState.state.seekers.map((id:string)=>id.toUpperCase()).join("   ·   ");
- if(pour)$("objective").textContent=(attackingCrew(m)===0?"Amber":"Teal")+" pours   /   Batch → Forge   ·   8 m³ each";
- if(trial)$("objective").textContent="Time trial   /   "+(m.modeState.state.runs[ids[0]]?.gates??0)+" of 10 gates   ·   stop at 5";
- if(commission)$("objective").textContent="Practice   /   "+(m.modeState.state.stamps.join("  ·  ")||"Crank a bay by hand or interrupt the photo-eye");
- const pending=m.state.earthwork?.pending;
- if(pending&&activeTool==="d9-dig"){
-  $("earthCaption").textContent="Bucket cycle  ·  "+Math.max(0,(pending.dueTick-m.tick)/60).toFixed(1)+" s left";
-  $("statusExtra").textContent="Game rule   /   4.5 s per m³   /   4× speed";
- }
- if(activeTool.startsWith("works-")||activeTool==="d18-transfer"){
-  const match=activeTool==="d18-transfer"?/D18|transfer|spreader|rail\.depart/i:activeTool==="works-pick"?/crane|tower|pick|slew|D15/i:
-   activeTool==="works-trench"?/trench|backfill|ring|cut|D17/i:activeTool==="works-ladle"||activeTool==="works-forge-power"?/ladle|charge|forge|power|D16/i:
-   /train|crossing|rail|batch|mixer|bay|arm|pour|haul|load|charg|belt|deliver|chute/i;
-  const call=m.log.slice(-180).reverse().find(e=>e.call&&m.tick-e.tick<320&&match.test(e.call.text))?.call;
-  $("earthCaption").textContent=call?.text??"Waiting for a clear path";
-  $("statusExtra").textContent=call?.basis.replace("-"," ")??"Game rule";
-  setVerdict($("toolVerdict"),call&&verdictOf(call));
- }
- if(activeTool.startsWith("d10-")){
-  const bridge=activeTool==="d10-bridge-leaf",motion=m.mech.get(bridge?activeTool:"d10-scissor-platform")!;
-  const unit=(n:number)=>bridge?n.toFixed(0)+"°":(n/1000).toFixed(1)+" m";
-  const last=m.log.slice(-35).reverse().find(e=>e.call&&m.tick-e.tick<110&&/^(Lift|Bridge|Gate)/.test(e.call.text))?.call;
-  const gates=["yard","mezz"].some(s=>m.mech.get("d10-scissor-gate-"+s)?.value===1);
-  $("earthCaption").textContent=unit(motion.value)+"   →   "+unit(motion.target)+(bridge?"":gates?"   /   Gate open":"   /   Gates closed");
-  $("statusExtra").textContent=last?last.text+"   ·   "+last.basis.replace("-"," "):"Game rule";
-  setVerdict($("toolVerdict"),last&&verdictOf(last));
- }
- $("circuit").textContent=(outage?"Emergency":"Mains on")+"   /   "+side+" tower "+(m.state.towerOff?.[side==="West"?"wl-w":"wl-e"]?"off":"on");
- if(works){
-  const leaf=m.mech.get("d10-bridge-leaf"),angle=Math.max(leaf?.value??0,leaf?.target??0);
-  const rail=m.state.crossingClock;
-  const phase=m.state.worksYard?.rail.phase;
-  $("crossing").textContent=(phase==="idle"?"Train":rail?.down>=0?"Arms down":rail?.proof>=0?"Lowering":"Warning")+" "+shortcut("KeyX");
-  const trench=m.state.worksTrench?.stage;
-  $("trench").textContent=(trench==="cut"?"Box":trench==="boxed"?"Backfill":"Cut")+" "+key("dig");
-  $("circuit").textContent="Dock → Forge   /   "+(angle>0?"532 m via ring":"376 m via bridge");
- }
- $("center").textContent=countdown>0?String(Math.ceil(countdown)):"";
- ids.forEach((id,i)=>{
-  const c=m.crews.find(k=>k.id===id)!,panel=panels[i];panel.name.style.color=team[c.team];
-  panel.name.textContent=id+"   /   "+c.def.name;panel.speed.textContent=Math.round(Math.abs(c.v)*.0036);
-  const call=m.log.slice(-90).reverse().find(e=>e.crew===id&&e.call&&m.tick-e.tick<135)?.call;
-  const holding=c.holdUntil>m.tick,dwell=b.dwell[c.id],hint=holding?"Survey hold · "+((c.holdUntil-m.tick)/60).toFixed(1)+" s":dwell!=null?"Loading "+Math.min(100,Math.round((m.tick-dwell)/.42))+"%":c.carrying?"Deliver to your team pad":null;
-  const near=!works&&portals.find(p=>Math.hypot(c.pose.x-p.x,c.pose.y-p.y)<9000);
-  const use=key(i?"use2":"use"),foot=c.def.type==="walker"||c.def.type==="chair";
-  const climb=!works&&foot&&Math.abs(Math.abs(c.pose.x)-9000)<2400&&Math.abs(c.pose.y-4400)<900;
-  const run=trial?m.modeState.state.runs[id]:undefined;
-  const target=trial?m.state.worksMap.gates?.[run?.gates??0]:pour?{x:222000,y:-135000}:undefined;
-  const dest=target??(c.carrying?m.modeState.config.beaconBoard.pads[c.team]:b),dx=dest.x-c.pose.x,dy=dest.y-c.pose.y;
-  const bearing=Math.atan2(dy,dx)-c.pose.h*Math.PI/180,turn=Math.atan2(Math.sin(bearing),Math.cos(bearing));
-  const arrow=Math.abs(turn)<.25?"↑":Math.abs(turn)>2.7?"↓":turn>0?"←":"→";
-  panel.status.textContent=hint??call?.text??(climb?use+"  ·  Dock stairs":near?use+"  ·  "+(game.m.state.doors[near.id].target?"Close":"Open")+" bay":foot?"Spot and ping for your team":arrow+"  "+Math.round(Math.hypot(dx,dy)/1000)+" m to Beacon");
-  setVerdict(panel.verdict,!hint&&call?verdictOf(call):undefined);
-  const surf=m.state.options.physics===SURF_VERSION?lastSurface(c):undefined;
-  panel.surface.hidden=m.state.options.physics!==SURF_VERSION;
-  if(!panel.surface.hidden)panel.surface.textContent="SURF/1 · Preview"+(surf?" · "+surf.name+" · "+surf.regime+(query.has("surfaceDebug")?" · μ "+surf.mu.toFixed(2)+" · RR "+(100*surf.rr).toFixed(1)+"%":""):"");
-  panel.basis.textContent=hint?"game rule":call?.basis?.replace("-"," ")??"game rule";map(panel.map,m,c);
-  if(trial&&!call)panel.status.textContent=!run?"Course marshal  ·  "+key("spectator")+" to switch":run.invalid?"Route unverified":run?.verifiedTicks!=null?(run.verifiedTicks/60).toFixed(2)+" s verified":arrow+"  "+Math.round(Math.hypot(dx,dy)/1000)+" m  ·  Gate "+(run.gates+1)+(run.gates===4?"  /  Stop to scan":"");
-  if(pour&&!call){
-   const mixer=m.state.worksYard.mixer;
-   const stages:Record<string,string>={idle:"P  ·  Start the batch",preparing:"Moving belt and chute",charging:"Loading 8 m³  ·  Wait for dispatch",loaded:"P  ·  Haul 8 m³ to Forge",arrived:"P  ·  Pour into the receiver",delivered:"Delivered  ·  P for next load",blocked:"P  ·  Retry loading"};
-   panel.status.textContent=c.team!==attackingCrew(m)&&mode!=="watch"?"Defense  ·  Protect the receiver":(stages[mixer.stage]??"P  ·  Request mixer").replace(/\bP\b/g,shortcut("KeyP"));
-  }
-  if(works&&foot&&!call&&!tag&&!trial&&!pour){
-   const lift=Math.hypot(c.pose.x+284000,c.pose.y-169750)<12000;
-   panel.status.textContent=lift?key("gate")+"  ·  Landing gate     "+key("lift")+"  ·  Lift":key("plan")+"  ·  Scout routes and ping your team";
-  }
-  if(!hint&&!call&&tag)panel.status.textContent=m.modeState.state.seekers.includes(id)?"Surveyor · line up a tag":"Runner · evade the Surveyors";
-  if(rides){
-   const board=key(i?"board2":"board"),pending=rides.boarding[id],pass=rides.riding[id];
-   let ring=panel.name.querySelector("i");
-   if(pending){
-    ring=document.createElement("i");ring.style.cssText="display:inline-block;width:19px;height:19px;border-radius:50%;vertical-align:middle;margin-right:8px;mask:radial-gradient(transparent 44%,black 47%);background:conic-gradient(#ffdb51 "+(100*(1-(pending.end-m.tick)/BOARD_TICKS))+"%,#ffffff44 0)";
-    panel.name.prepend(ring);panel.status.textContent="Boarding · "+(c.def.type==="chair"?"platform lift":"one second");
-   }else if(!call&&!hint&&!trial&&!pour){
-    const near=foot&&!pass?closest(m,c):undefined;
-    panel.status.textContent=pass?board+" · Leave when stopped   /   "+key(i?"laser2":"laser")+" · Tag":near?board+(near.slot<0?" · Board cab":" · Ride flatbed"):!foot&&c.v===0?board+" · Leave cab   /   "+key(i?"laser2":"laser")+" · Tag":foot?arrow+"  "+Math.round(Math.hypot(dx,dy)/1000)+" m to Beacon":panel.status.textContent;
-   }
-  }
-  if(!hint&&!call&&commission)panel.status.textContent="Commissioning  ·  "+m.scores[0]+" stamps";
- });
- if(!paused){
-  radio.update(m.crews.find(c=>c.id===ids[0])!.v,countdown,m.log,ids);
-  const now=performance.now(),count=Math.ceil(countdown);
-  let line="";
-  if(count!==lastCount&&(count||lastCount>0))line=count?"Starter · countdown "+count:"Starter · start bell";
-  lastCount=count;
-  // Select a single cue per painted frame, not thousands of repeated DOM or audio updates.
-  let newest:ReturnType<typeof signal>;
-  for(;cueSeen<m.log.length;cueSeen++){const entry=m.log[cueSeen],event=entry.modeEvent;
-   if(event?.kind==="tag"&&event.method==="laser"&&event.basis==="game rule")radio.score.fire("tag.laser","game-rule");
-   if(event?.kind==="tag"&&event.basis==="certified")radio.score.fire("tag."+event.method,"certified");
-   if(entry.call?.basis==="certified"&&/^Proven boxed in\b/.test(entry.call.text))radio.score.fire("call.boxed-in","certified");
-   const next=signal(m,entry,ids,cueAnchors);if(next&&(!newest||priority(next.kind)>=priority(newest.kind)))newest=next}
-  if(newest&&now<cueUntil-2800&&priority(newest.kind)<cuePriority)newest=undefined;
-  if(newest){
-   cuePriority=priority(newest.kind);
-   line=newest.source+" · "+newest.label+(newest.where?" · "+newest.where:"");
-   if(line!==lastCue||cueUntil<=now){
-    radio.signal(newest);
-    setVerdict($("liveVerdict"),newest.verdict);
-   }
-  }
-  if(line&&(line!==lastCue||cueUntil<=now)){
-   $("caption").textContent=line;lastCue=line;cueUntil=now+3800;
-  }
-  $("caption").hidden=!access.options.captions||now>=cueUntil;
-  const liveText=$("caption").hidden?"":$("caption").textContent;
-  if($("captionLive").textContent!==liveText)$("captionLive").textContent=liveText;
-  if(now>=cueUntil){cuePriority=0;setVerdict($("liveVerdict"))}
- }
-}
-async function tick(){
- if(playback){
-  const m=game.m;
-  if(m.state.options.map==="works")await game.prepareFrame(playback.inputs[m.tick]);
-  try{await game.step(playback.inputs[m.tick],true)}
-  catch(e){
-   if(!(e instanceof WorkerReceiptNotRechecked))throw e;
-   review=e.message;ended=true;dialog(true);return;
-  }
-  paper=undefined;taps.clear();
-  const done=m.tick===playback.inputs.length;
-  if(m.tick%300===0&&digest(m.hashes.at(-1))!==digest(playback.hashes[m.hashes.length-1]))review="Replay differs at tick "+m.tick;
-  if(done&&!review)review=digest(checkpoint(m))===digest(playback.final)&&digest(m.log)===digest(playback.events)?"Matches this runtime · origin not authenticated"+(playback.worker.length?" · worker results independently rechecked":""):"Replay differs in this runtime";
-  if(review){ended=true;dialog(true)}
-  return;
- }
- const inputs:Record<string,Input>={};for(const [i,id] of ids.entries()){const c=game.m.crews.find(c=>c.id===id)!;if(c.human)inputs[id]=controls(c,i)}
- if(paper&&mode==="watch")inputs[ids[0]]={...idle,buttons:Button.Ping,action:{paper}};
- if(!isWorks&&mode==="watch"&&(taps.has("KeyB")||taps.has("KeyL")))inputs[ids[0]]=controls(game.m.crews.find(c=>c.id===ids[0])!,0);
- const dig=!isWorks&&taps.has("KeyG")&&!game.m.state.earthwork?.pending;
- const tool=tools.find(([button,key])=>!$(button).hidden&&taps.has(key));
- if(tool){
-  const current=game.m;
-  const operator=tool[2]==="works-mixer"&&current.modeState.mode==="the-pour"
-   ?current.crews.find(c=>c.team===attackingCrew(current)&&(mode==="watch"||ids.includes(c.id)))?.id
-   :ids[0];
-  if(operator)inputs[operator]={...idle,buttons:Button.Use,action:{elementId:tool[2]}};
- }
- if(dig&&await survey())inputs[ids[0]]={...idle,buttons:Button.Use,action:{elementId:"d9-dig"}};
- const pending=game.m.state.earthwork?.pending;
- paper=undefined;taps.clear();
- if(tool?.[2]==="works-trench"){
-  $("equipmentName").textContent="East Ring   /   Rechecking the route";
-  equipmentCaption("Preparing the next terrain and equipment checks…");
-  await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
-  await game.prepareFrame(inputs);
-  last=performance.now();
- }
- await game.step(inputs);
- if(tool&&!dig)watchTool(tool[2]);
- if((dig&&inputs[ids[0]]?.action?.elementId==="d9-dig")||(pending&&!game.m.state.earthwork?.pending&&activeTool==="d9-dig"))showVolume();
- if(mode==="watch"&&direct&&!access.options.reduceMotion){
-  const cut=updateWatchDirector(game.m,director,true);
-  director=cut.state;if(cut.changed)ids[0]=cut.crewId;
- }
- if(modeResult(game.m).over||game.m.tick>=(game.m.modeState.mode==="the-pour"?25200:18000)){
-  const result=modeResult(game.m);
-  if(!result.draw&&result.winner!=null)radio.score.fire(result.winner==="0"||demo?"match.end.win":"match.end.lose","game-rule");
-  ended=true;dialog(true)
- }
-}
-function fail(e:any){console.error(e);$("load").textContent=String(e);$("center").textContent=String(e);$("center").style.fontSize="20px"}
-let busy=false;
-async function frame(now:number){
- const dt=Math.min(.12,(now-(last||now))/1000);last=now;
- if(!busy&&!paused&&!access.open&&returnToCab&&returnToCab<now&&!game.m.state.earthwork?.pending){view.focus();equipmentCaption("");returnToCab=0}
- if(!paused&&!access.open&&!document.querySelector("dialog[open]")&&$("sheet").hidden&&!busy){
-  if(started&&!ended){
-   if(countdown>0)countdown=Math.max(0,countdown-dt);
-   else {debt=Math.min(7,debt+dt*60);while(debt>=1&&!ended){if(demo){for(const k of game.mechanics.slice(0,1))game.m.log.push(...k.preStep!(game.m));game.m.tick++}else await tick();debt--}}
-   hud(game.m);$("dig").textContent=(game.m.state.earthwork?.open?"Backfill":"Dig")+" "+key("dig");$("dig").hidden=!!playback||isWorks;
-  }
-  view.draw(game.m,ids,blackout||!!game.m.state.outage,!started);frames++;
- }
- requestAnimationFrame(t=>frame(t).catch(fail));
-}
-async function reversal(){
- busy=true;
- const m=game.m,d=game.mechanics[0],c=m.crews[0];ids=[c.id];makePanels();
- for(const other of m.crews)if(other!==c)other.pose={...m.state.spawn[m.crews.indexOf(other)]};
- c.pose={x:-16000,y:-14000,h:90,z:0,level:"yard"};c.v=0;
- const q=m.state.doors["bay-w-south"];q.target=88;
- const advance=(n:number)=>{for(let i=0;i<n;i++){m.log.push(...d.preStep!(m));m.tick++}};
- for(let i=0;i<240&&!q.halves.every((h:any)=>h.angle===88);i++)advance(1);
- if(!q.halves.every((h:any)=>h.angle===88))throw Error("The bay did not open");
- q.target=0;advance(113);c.pose.y=-13000;advance(1);
- if(!q.reversing)throw Error("Test beam failed");demo=true;busy=false;
-}
+
 async function boot(){
- installYard({
-  flatbed:[flatbedArt,flatbedFar],
-  tender:[tenderArt,tenderFar],
-  broom:[broomArt,broomFar],
-  reach:[reachArt,reachFar],
-  telehandler:[telehandlerArt,telehandlerFar],
-  mixer:[mixerArt,mixerFar]
- });
- if(query.has("fleet")){await openYard(testing);return}
- if(query.get("map")==="works-xl"){launchXL(query,testing);return}
- if(isWorks&&mode&&shift.value==="toys"){await launchToys(quality,testing,radio);return}
+ // A ?room= link goes straight to the room lobby: no menu and no intro.
+ if(query.has("room")&&/^https?:$/.test(location.protocol)){
+  const web=isWebBuild();
+  if(web){$("lobby").hidden=true;showBootProgress("Joining room…",0.1,true);await yieldToPaint()}
+  const {ensureYardRigs}=await import("./web/yard-assets");
+  await ensureYardRigs(undefined,(done,total)=>{
+   if(web)showBootProgress(`Loading yard fleet (${done}/${total})…`,0.1+0.6*(done/Math.max(1,total)),true);
+  });
+  const {online}=await import("./net/lobby");
+  hideBootProgress();
+  if(await online(query,quality))return;
+ }
+ roomButton();
+ const web=isWebBuild();
+ const directMode=Boolean(mode)||query.has("fleet")||query.get("map")==="works-xl";
+ if(web&&!directMode){
+  await bootWebMenu();
+  return;
+ }
+ if(isWorks&&!web){
+  const {setupNight}=await import("./night");
+  setupNight($("nightOpen"));
+ }
+ if(web&&directMode){
+  $("lobby").hidden=true;
+  showBootProgress("Loading module…",0.1,true);
+  await yieldToPaint();
+ }
+ if(query.has("fleet")){
+  const {ensureYardRigs}=await import("./web/yard-assets");
+  await ensureYardRigs(undefined,(done,total)=>{
+   if(web)showBootProgress(`Loading fleet gallery (${done}/${total})…`,0.15+0.55*(done/Math.max(1,total)),true);
+  });
+  const {openYard}=await import("./render/yard-gallery");
+  hideBootProgress();
+  await openYard(testing);
+  return;
+ }
+ if(query.get("map")==="works-xl"){
+  const {launchXL}=await import("./works-xl/screen");
+  hideBootProgress();
+  launchXL(query,testing);
+  return;
+ }
+ if(isWorks&&mode&&shift.value==="toys"){
+  const rigsTask=import("./web/yard-assets").then(({ensureYardRigs})=>ensureYardRigs(undefined,(done,total)=>{
+   if(web)showBootProgress(`Loading Works fleet (${done}/${total})…`,0.15+0.45*(done/Math.max(1,total)),true);
+  }));
+  const [,{launchToys},activeRadio]=await Promise.all([rigsTask,import("./toys/desk"),getRadio()]);
+  if(web){showBootProgress("Starting Signal Desk…",0.75,true);await yieldToPaint()}
+  await launchToys(quality,testing,activeRadio);
+  hideBootProgress();
+  return;
+ }
  if(isWorks&&mode&&shift.value==="driven"){
-  await launchDriven(quality,mode,select("pick").value,select("other").value,testing,radio);return
+  const rigsTask=import("./web/yard-assets").then(({ensureYardRigs})=>ensureYardRigs(undefined,(done,total)=>{
+   if(web)showBootProgress(`Loading Works fleet (${done}/${total})…`,0.15+0.45*(done/Math.max(1,total)),true);
+  }));
+  const [,{launchDriven},activeRadio]=await Promise.all([rigsTask,import("./royale/cockpit"),getRadio()]);
+  if(web){showBootProgress("Starting Last Crew Rolling…",0.75,true);await yieldToPaint()}
+  await launchDriven(quality,mode,select("pick").value,select("other").value,testing,activeRadio);
+  hideBootProgress();
+  return;
  }
- if(isWorks&&mode&&shift.value==="royale"){launchRoyale(mode==="watch",testing,radio);return}
- if(isWorks&&mode&&shift.value==="free"){await launchFree(mode,[select("pick").value,select("other").value] as ResponseType[],testing);return}
- if(isWorks&&mode&&shift.value==="prix"){await launchPrix(quality,mode==="watch",select("pick").value,testing,radio);return}
- const types=mode==="split"?[select("pick").value,select("other").value]:mode==="solo"?[select("pick").value]:[];
- const grid=startingGrid(types,arena),crews=grid.crews;
- if(shift.value==="relay"){
-  crews[0].def=walker;crews[1].def=chair;crews[2].def=walker;
+ if(isWorks&&mode&&shift.value==="royale"){
+  const [{launchRoyale},activeRadio]=await Promise.all([import("./royale/screen"),getRadio()]);
+  hideBootProgress();
+  launchRoyale(mode==="watch",testing,activeRadio);
+  return;
  }
- if(grid.ids.length)ids=grid.ids;
- const kitReady=loadMatchKit();
- const looks=crewLooks(crews,personalSpec(),grid.ids[0]??crews[0].id);
- game=await newMatch(5308,crews,dispatchTrap,undefined,{...matchChoice(),bodyMode:bodyMode.value as BodyMode,crewLooks:looks});game.warmup();
- const kit=await kitReady;
- director=createDirectorState(ids[0],game.m.tick,game.m.log.length);
- $("director").hidden=mode!=="watch";refreshShortcuts();
- view=createView($("scene") as HTMLCanvasElement,quality,game.m);syncCamera();
- started=!!mode;$("lobby").hidden=started;$("hud").hidden=!started;
- $("load").textContent="8 crews ready   /   60 Hz referee";
- for(const id of ["solo","split","watch","loadReplay"])($(id) as HTMLButtonElement).disabled=false;
- makePanels();if(testing)busy=true;
- if(started&&!testing)canvas.focus();
- view.draw(game.m,ids,false,!started);firstLitMs=performance.now();
- if(!started&&kit)disposePortrait=crewPanel(kit,spec=>{
-  if(spec.mobility.mode==="manual-wheelchair"){
-   if(isWorks)select("pick").value="chair";
-   else $("load").textContent="Chair saved · choose The Works for step-free routes";
-  }else if(select("pick").value==="chair")select("pick").value="walker";
-  stats();
- });
- await frame(performance.now());ready=true;
- void runAfterPaintModelChecks(game.m.model,line=>{
-  postLines.push(line);
-  const status=postLines.map((x:any)=>x.label+" "+(x.ok?"✓":"needs review")).join("   ·   ");
-  $("modelChecks").textContent=status;
-  $("modelChecks").title=postLines.map((x:any)=>x.value).join("\n");
- }).catch(error=>{postLines.push({ok:false,value:String(error)});$("modelChecks").textContent="Model checks unavailable"});
+ if(isWorks&&mode&&shift.value==="free"){
+  if(web){showBootProgress("Loading Response Crews…",0.4,true);await yieldToPaint()}
+  const {launchFree}=await import("./render/free-screen");
+  await launchFree(mode,[select("pick").value,select("other").value] as ResponseType[],testing);
+  hideBootProgress();
+  return;
+ }
+ if(isWorks&&mode&&shift.value==="prix"){
+  const rigsTask=import("./web/yard-assets").then(({ensureYardRigs})=>ensureYardRigs(undefined,(done,total)=>{
+   if(web)showBootProgress(`Loading Grand Prix fleet (${done}/${total})…`,0.15+0.45*(done/Math.max(1,total)),true);
+  }));
+  const [,{launchPrix},activeRadio]=await Promise.all([rigsTask,import("./prix/screen"),getRadio()]);
+  if(web){showBootProgress("Starting Works Grand Prix…",0.75,true);await yieldToPaint()}
+  await launchPrix(quality,mode==="watch",select("pick").value,testing,activeRadio);
+  hideBootProgress();
+  return;
+ }
+ await startMatchHost();
 }
-const times:number[]=[];
-async function endurance(first:number){
- if(!testing||first!==game.m.tick||first>=18000)throw Error("Out of order endurance request");
- for(let i=first;i<first+300;i++){
-  const t=performance.now();await game.step();times.push(performance.now()-t);
-  if(i%100===99)await new Promise<void>(resolve=>setTimeout(resolve,0));
- }
- const state=JSON.stringify(continuation(game.m),encode);
- if(game.m.tick<18000)return {ticks:game.m.tick,state};
- times.sort((a,b)=>a-b);
- const record=saveRecord(game.m);
- download(game.m.state.options.map+"-18000.json",record);
- return {state,ticks:game.m.tick,crews:game.m.crews.length,checkpoints:game.m.hashes.length,events:game.m.log.length,worker:game.m.workerResults.length,
-  median:times[9000],p95:times[17100],max:times.at(-1),final:record.final,metrics:game.metrics};
-}
-async function stage(name:string){
- if(!testing)throw Error("Benchmark controls disabled");
- busy=true;
- if(name==="works-events"){
-  // Use the ordinary keyboard mapping and input pipeline for every command.
-  const actions=new Map([[0,"KeyT"],[34,"KeyB"],[68,"KeyG"],[102,"KeyG"],[136,"KeyG"],
-   [170,"KeyY"],[204,"KeyY"],[238,"KeyU"],[272,"KeyU"],[306,"KeyY"],[518,"KeyY"]]);
-  const stages:string[]=[];
-  for(let i=0;i<900;i++){
-   const key=actions.get(i);
-   if(key)taps.add(key);
-   await tick();
-   if(key==="KeyG")stages.push(game.m.state.worksTrench.stage);
-  }
-  if(stages.join(",")!=="cut,boxed,open")throw Error("Trench cycle incomplete "+JSON.stringify(stages));
-  const result=saveRecord(game.m);
-  download("works-events.json",result);
-  watchTool("works-ladle");
-  hud(game.m);view.draw(game.m,ids,false);
-  return {stages,ticks:game.m.tick,transfer:game.m.state.worksYard.d18Transfer?.stage,
-   pick:game.m.state.worksPick?.phase,forge:game.m.state.worksForge?.receipts?.length,events:game.m.log.length,final:result.final};
- }
- if(name==="reversal"){await reversal();busy=true}
- if(name==="blackout")blackout=true;
- if(name==="guardrail")view.focus([-18,14.4,2.4],[-12.2,20.2,.62]);
- if(name==="annex")view.focus([38,-13,8],[54,-3,3]);
- if(name==="dig"){
-  if(!await survey())throw Error("Grading worker failed");
-  await game.step({[ids[0]]:{...idle,buttons:Button.Use,action:{elementId:"d9-dig"}}});
-  for(let i=0;i<300&&game.m.state.earthwork?.pending;i++)await game.step();
-  if(!game.m.state.earthwork?.open)throw Error("No cut · "+JSON.stringify(game.m.log.slice(-2)).slice(0,450));
-  showVolume();$("dig").textContent="Backfill G";
- }
- if(name==="bridge"||name==="lift"){
-  const id=name==="bridge"?"d10-bridge-leaf":"d10-scissor-platform";
-  await game.step({[ids[0]]:{...idle,buttons:Button.Use,action:{elementId:id}}});
-  const landing=name==="bridge"?90:5200;
-  for(let i=0;i<180&&game.m.mech.get(id)?.value!==landing;i++)await game.step();
-  if(game.m.mech.get(id)?.value!==landing)throw Error(name+" missed landing "+JSON.stringify(game.m.log.filter(e=>e.call&&/Bridge|Lift/.test(e.call.text)).slice(-1)).slice(0,500));
-  watchTool(id);
- }
- if(name==="laser"){
-  const c=game.m.crews[0];
-  await game.step({[c.id]:{...idle,buttons:Button.Foam|Button.Laser,aimPitch:-1}});
-  if(!game.m.state.shots.length||!game.m.state.foam.length)throw Error("Laser and foam must be live");
-  view.focus([-37,-16.7,5.3],[-23,-9.8,2]);
- }
- hud(game.m);view.draw(game.m,ids,blackout||!!game.m.state.outage);
- await new Promise(requestAnimationFrame);
- return {tick:game.m.tick,shots:game.m.state.shots.length,foam:game.m.state.foam.length,
-  bridge:game.m.mech.get("d10-bridge-leaf")?.value,lift:game.m.mech.get("d10-scissor-platform")?.value,
-  cut:game.m.state.earthwork?.cut,...view.stats()};
-}
-const trace:string[]=[];
-(window as any).row={get ready(){return ready},...(testing?{stage,endurance,trace,
- async relay(until:number){
-  const costs:number[]=[];
-  while(game.m.tick<until){const start=performance.now();await game.step();costs.push(performance.now()-start);trace.push(checkpoint(game.m).continuation)}
-  hud(game.m);view.draw(game.m,ids,false,false);return costs;
- },tape:()=>serializeReplay(saveRecord(game.m))}:{}),
- stats:()=>({firstLitMs,bodyMode:game.m.state.options.bodyMode,physics:game.m.state.options.physics??"classic",map:game.m.state.options.map,mode:game.m.modeState.mode,scores:game.m.scores,tick:game.m.tick,crews:game.m.crews.length,pings:game.m.state.pings.length,review,frames,quality,postLines,...view.stats()})};
-window.addEventListener("pagehide",()=>{disposePortrait?.();game?.close();dispatchTrap.close();view?.dispose()});
 boot().catch(fail);

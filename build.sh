@@ -3,6 +3,9 @@ set -eu
 cd "${0:A:h}"
 export PATH="$HOME/tools/node-v22.23.5-darwin-arm64/bin:$PATH"
 export NODE_PATH="$PWD/../../moves-answer/node_modules"
+if [[ "${1:-}" == "--web" ]]; then
+ exec node web/build-web.mjs
+fi
 mkdir -p checks/out
 for target in mech/trap-entry boot/model-worker earthworker toys/worker ui; do
  "$NODE_PATH/.bin/esbuild" "$target.ts" --bundle --loader:.glb=binary --target=es2022 --format=iife --minify --log-level=error --metafile="checks/out/${target:t}.meta.json" --outfile="checks/out/${target:t}.js"

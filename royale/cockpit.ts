@@ -11,13 +11,18 @@ import {nodes,posts,eta,tree,inward,path} from "./roads";
 import {course} from "./course";
 import {mapView,clock,crewName} from "./map";
 import type {YardRadio} from "../sound";
+import type {QualityPreset} from "../render/quality";
+import {mountTouchControls} from "../web/touch";
 
 const ink="#081724ed",paper="#fff7ea",mint="#73f3cb",gold="#ffb347",muted="#b2c8d2",warn="#ff806c";
 const keys=[["KeyW","KeyS","KeyA","KeyD","KeyE","KeyF"],["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Enter","Slash"]];
 const definitions=R.roles.map(name=>name==="Mixer"?{...rigs[0],type:"mixer",name:"Transit mixer",cab:2900}:rigs.find(x=>x.type===name.toLowerCase())!);
-export async function launchDriven(tier:"standard"|"constrained",mode:string,pick:string,other:string,test:boolean,radio:YardRadio){
- const params=new URLSearchParams(location.search),seed=Number(params.get("seed"))||384+Math.floor(Math.random()*64);
- const count=mode==="watch"?0:mode==="split"?2:1,occupied:number[]=[];
+export async function launchDriven(tier:QualityPreset|"auto",mode:string,pick:string,other:string,test:boolean,radio:YardRadio,
+ // Online hook. The room supplies the seated match and owns all inputs and ticks.
+ room?:{match:Driven,ready:(draw:(seat:number,map:boolean,watching:boolean)=>void)=>void}){
+ const params=new URLSearchParams(location.search),seed=room?.match.seed??(Number(params.get("seed"))||384+Math.floor(Math.random()*64));
+ let count=room?0:mode==="watch"?0:mode==="split"?2:1;
+ const occupied:number[]=[];
  for(const id of [pick,other].slice(0,count)){
   let role=definitions.findIndex(d=>d.type===id);
   while(occupied.includes(seat(seed,role)))role=(role+1)%8;
@@ -25,10 +30,10 @@ export async function launchDriven(tier:"standard"|"constrained",mode:string,pic
  }
  const kit=loadMatchKit(),game=await newMatch(seed,undefined,undefined,undefined,{map:"works",mode:"yard-tag"});await kit;
  const world=game.m,actors=roster(),scene=document.getElementById("scene") as HTMLCanvasElement;
- const m=new Driven(seed,occupied),track=course(m);
+ const m=room?.match??new Driven(seed,occupied),track=course(m);
  world.crews.splice(0,world.crews.length,...actors);world.state.rolling=track;
  actors.forEach((actor,i)=>{
-  actor.def=definitions[m.crews[i].rig];actor.human=occupied.includes(i);
+  actor.def=definitions[m.crews[i].rig];actor.human=m.seats.includes(i);
   actor.pose=at(0,0);actor.mast=actor.def.mast?.loweredTop??0;
  });
  const view=createView(scene,tier,world);
@@ -45,10 +50,19 @@ export async function launchDriven(tier:"standard"|"constrained",mode:string,pic
  #drive .go{background:#ffb347;font-weight:800;color:#081824}#drive [hidden]{display:none}
  </style><canvas width="1440" height="900"></canvas><article hidden></article>`;
  const hud=root.querySelector("canvas")!,ctx=hud.getContext("2d")!,dialog=root.querySelector("article")!;
+ const disposeTouch=!count||test?()=>{}:mountTouchControls("driven",()=>!dialog.hidden||showMap);
  const board=document.createElement("canvas");board.width=1440;board.height=900;const chart=mapView(board);
  let running=false,showMap=false,watch=occupied[0]??0,debt=0,prev=0,seen=0;
  const held=[0,0],yaw=Array(8).fill(NaN) as number[];
  const eyes=occupied.length?occupied:[watch];
+ const hopCache=new Map<number,number>();
+ function nextHop(a:number,goal:number):number|undefined{
+  if(a===goal)return undefined;
+  const k=(a<<12)|goal;
+  let hop=hopCache.get(k);
+  if(hop===undefined){hop=path(a,goal)[1]??-1;hopCache.set(k,hop)}
+  return hop<0?undefined:hop;
+ }
  function text(x:number,y:number,s:string,size=16,col=paper,max=1300,heavy=false){
   ctx.font=heavy?"italic 900 "+size+"px Helvetica":"bold "+size+"px Menlo,monospace";
   ctx.fillStyle=col;ctx.fillText(s,x,y,max);
@@ -69,7 +83,7 @@ export async function launchDriven(tier:"standard"|"constrained",mode:string,pic
   g.fillStyle="#091621";g.fillRect(0,660,1440,240);
   g.font="bold 24px Helvetica";g.fillStyle=mint;g.fillText(m.crews[seat].ko?"OUT  /  "+m.crews[seat].ko.toUpperCase()+"  ·  GAME RULE":"DISPATCH  /  LIVE MAP",36,704);
   g.font="bold 19px Menlo";g.fillStyle=paper;
-  g.fillText("V  Follow next crew     TAB  Return to driving     ESC  Pause",36,754);
+  g.fillText(room?"V  Follow next crew     TAB  Return to driving":"V  Follow next crew     TAB  Return to driving     ESC  Pause",36,754);
   const c=m.crews[observer()],p=c.offers[c.pick];
   g.fillText(crewName(c)+"   /   "+(c.done?"Receipt "+c.last.toFixed(2)+" s":p?.name??"Refuge")+"   /   "+c.score+" points",36,800);
   g.fillText("Mint stays inside · Wet roads set in 13 s · Game-rule route estimates assume empty lanes.",36,848);
@@ -78,7 +92,7 @@ export async function launchDriven(tier:"standard"|"constrained",mode:string,pic
  function hudPane(i:number,j:number,w:number){
   const c=m.crews[i],x=j*w,split=w<1000,a=c.trip?.b??c.at,goal=m.destination(c);
   const last=m.wave===final,closing=m.active!==final,until=(closing?R.phases[m.wave][1]:R.horn)-m.t;
-  const now=m.frame/60,step=c.trip?.b??path(a,goal)[1];
+  const now=m.frame/60,step=c.trip?.b??nextHop(a,goal);
   const dist=tree(a).dist[goal]+(c.trip?Math.hypot(position(c,now).x-nodes[a].x,position(c,now).y-nodes[a].y):0);
   ctx.save();ctx.translate(x,0);ctx.beginPath();ctx.rect(0,0,w,900);ctx.clip();
   box(20,20,split?242:310,92);text(36,49,"▰▰▰  LAST CREW ROLLING",15,mint,213);
@@ -86,7 +100,8 @@ export async function launchDriven(tier:"standard"|"constrained",mode:string,pic
   box(w-240,20,220,92);text(w-222,49,(closing?"EDGE":"HORN")+"  /  WAVE "+(m.wave+1)+" OF 5",15,muted,190);
   text(w-222,91,clock(until),37,until<10?warn:paper,124,true);text(w-109,87,c.score+" PT",19,gold,77);
   box(20,121,split?242:310,41);text(35,148,m.live.length+" IN   /   "+clock(m.t)+"   /   #"+(m.live.sort(rank).indexOf(c)+1),15,paper,split?212:280);
-  const ko=m.log.slice().reverse().find(e=>e.action==="knockout"&&m.t-e.t<6);
+  let ko:typeof m.log[number]|undefined;
+  for(let k=m.log.length-1;k>=0;k--){const e=m.log[k]!;if(m.t-e.t>=6)break;if(e.action==="knockout"){ko=e;break}}
   if(ko){box(20,173,344,62);text(35,198,"OUT   /   "+crewName(m.crews[ko.i]),17,warn);text(35,220,ko.detail.toUpperCase()+"  ·  GAME RULE",14,paper)}
   const p=c.offers[c.pick],name=c.detour?"DEPOT":c.renew?"KIOSK":c.escape&&(a!==inward||c.trip)?"RETURN TO EAST":c.done&&!c.trip?"BANKED":p?(last?p.name.toUpperCase():"POST "+"ABC"[c.pick]):"REFUGE";
   const job=c.job,urgent=c.out>0;
@@ -108,7 +123,7 @@ export async function launchDriven(tier:"standard"|"constrained",mode:string,pic
   const service=c.renew||c.detour?"Cancel stop":m.eligible(c)?"Kiosk +9s":m.t<R.driven.stockWindow&&!c.checked?"Board / swap":"—";
   const hint=last?"BOUNDARY   ↶   EAST IN "+back+" s    /    "+(c.spent?"RENEWAL USED":c.voucher?"RENEWAL READY":"KIOSK AT EAST"):c.done?"BANKED   /   NEXT IN "+clock(m.deadline-m.t)+"   ·   CHOOSE A POST TO REPOSITION":"TICKET   "+clock(m.deadline-m.t)+"   /   SCAN "+(p?.hold??0)+" s   /   "+(c.credit?"EARNED HELP":"GAME RULE");
   text(38,818,hint,16,gold,w-75);
-  text(38,853,!count?"V  Follow next   ·   Tab  Dispatch   ·   Esc  Pause":(j?"↑↓ Drive   ←→ Post   Enter ":"W/S Drive   A/D Post   E ")+service+(split?"":"    F Refuge    Tab Dispatch    Esc Pause"),16,muted,w-75);
+  text(38,853,room?(count?"W/S Drive   A/D Post   E Service   F Refuge   Tab Dispatch":"V Follow next   ·   Tab Dispatch"):!count?"V  Follow next   ·   Tab  Dispatch   ·   Esc  Pause":(j?"↑↓ Drive   ←→ Post   Enter ":"W/S Drive   A/D Post   E ")+service+(split?"":"    F Refuge    Tab Dispatch    Esc Pause"),16,muted,w-75);
   ctx.restore();
  }
  function draw(){
@@ -117,7 +132,7 @@ export async function launchDriven(tier:"standard"|"constrained",mode:string,pic
   for(const c of m.crews){
    const p=position(c,time),actor=actors[c.i],def=definitions[c.rig];
    actor.def=def;actor.mast=def.mast?.loweredTop??0;
-   const next=c.trip?.b??path(c.at,m.destination(c))[1];
+   const next=c.trip?.b??nextHop(c.at,m.destination(c));
    const aim=next===undefined?yaw[c.i]:Math.atan2(nodes[next].y-nodes[c.at].y,nodes[next].x-nodes[c.at].x);
    const h=isFinite(aim)?aim:0;
    if(!isFinite(yaw[c.i]))yaw[c.i]=h;
@@ -172,6 +187,11 @@ export async function launchDriven(tier:"standard"|"constrained",mode:string,pic
   }
   prev=now;requestAnimationFrame(frame);
  }
+ window.addEventListener("pagehide",()=>{disposeTouch();view.dispose();game.close()});
+ if(room){
+  room.ready((seat,map,watching)=>{showMap=map;count=Number(!watching);watch=seat;eyes[0]=seat;draw()});
+  return;
+ }
  window.addEventListener("keydown",e=>{
   if(e.metaKey||e.ctrlKey||e.altKey)return;e.stopImmediatePropagation();
   if(e.code==="Escape"){if(!m.finished&&!e.repeat)running?menu():resume();return}
@@ -188,7 +208,6 @@ export async function launchDriven(tier:"standard"|"constrained",mode:string,pic
   e.stopImmediatePropagation();occupied.forEach((i,j)=>{const b=keys[j].indexOf(e.code);if(b>=0&&b<2)held[j]&=~(1<<b)});
  },true);
  window.addEventListener("blur",()=>{if(running&&!test)menu()});
- window.addEventListener("pagehide",()=>{view.dispose();game.close()});
  draw();
  if(!test){menu();requestAnimationFrame(frame);return}
  const trace=[m.hash()];

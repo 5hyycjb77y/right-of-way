@@ -7,9 +7,10 @@ import {actions,pose,requireRig,cuts,radii,type Kind,type Controls} from "../mac
 import type {CrewState} from "../spine/contract";
 
 type Bank=Record<Kind,[Uint8Array,Uint8Array]>;
-let bank:Bank;
+let bank:Bank={} as Bank;
 // The UI supplies the binary imports. Replay workers never bundle a renderer asset.
-export function installYard(data:Bank){bank=data}
+export function installYard(data:Bank){bank={...bank,...data}}
+export function installYardPartial(data:Partial<Bank>){bank={...bank,...data}}
 function read(t:Kind,lod:number){
  const {nodes,png}=decode(bank[t][lod]);
  const image=new Image(),map=new T.Texture(image);

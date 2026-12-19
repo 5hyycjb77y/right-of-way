@@ -1,4 +1,5 @@
 import {Score} from "./prix/score";
+import {assetUrl} from "./web/assets";
 import type { Signal } from "./access/cues";
 // A little three-note dispatch call. All sound is generated locally after a gesture.
 export class YardRadio {
@@ -34,7 +35,7 @@ export class YardRadio {
     if(ctx.state!=="running")return;
     const host=window as Window & {reelMasters?:Record<string,string>};
     if(!host.reelMasters)await new Promise<void>((ok,no)=>{
-      const s=document.createElement("script");s.src="audio/export.js";
+      const s=document.createElement("script");s.src=assetUrl("audio/export.js")??"audio/export.js";
       s.onload=()=>ok();s.onerror=()=>no(Error("Replay masters unavailable"));document.head.append(s);
     });
     if(!host.reelMasters)return;

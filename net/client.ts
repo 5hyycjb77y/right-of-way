@@ -1,0 +1,112 @@
+import {roomVersion,type Resync,type Assistance,lead,reportTicks,type Frame,type Member,type Split,type Plan} from "./protocol";
+import {signature} from "./signature";
+import {catchUp,createGame,type CatchUp} from "./game";
+
+type Lobby={self:Member,members:Member[],host:number};
+type Grant={id:number,seat:number,token:string};
+type Start={token?:string,seq:number,at?:number,self:Member,plan:Plan,snapshot?:CatchUp["snapshot"],frames:Frame[],hash?:string};
+export type Result={reason:string,split?:Split}&Partial<Assistance>;
+export function connectRoom(code:string,input:()=>number,
+ events:{lobby:(info:Lobby)=>void,start:(me:Member,game:ReturnType<typeof createGame>)=>void,frame:(seat:number,idle:boolean)=>void,end:(r:Result)=>void}){
+ let race:ReturnType<typeof createGame>;
+ const url=new URL("/room/"+code,location.href);
+ url.protocol=location.protocol==="https:"?"wss:":"ws:";
+ url.searchParams.set("v",roomVersion);
+ url.searchParams.set("sig",signature());
+ if(new URLSearchParams(location.search).has("watch"))url.searchParams.set("watch","1");
+ const storage=roomVersion+"/"+code;
+ let grant:Grant|undefined,ws:WebSocket,first=0,retries=0;
+ function remember(value?:Grant){
+  grant=value;
+  try{if(value)sessionStorage.setItem(storage,JSON.stringify(value));else sessionStorage.removeItem(storage)}catch{}
+ }
+ if(!url.searchParams.has("watch"))try{grant=JSON.parse(sessionStorage.getItem(storage)??"null")}catch{}
+ const send=(msg:unknown)=>ws.send(JSON.stringify(msg));
+ const hashes:string[]=[],latency:number[]=[],sent=new Map<number,number>();
+ let seat=-1,ended=false,idles=0,rtt=0;
+ function stop(result:Result){
+  if(ended)return;
+  ended=true;remember();events.end(result);ws.close();
+ }
+ function sample(seq:number){
+  if(seat<0||seq<first||seq*3>=race.plan.limit)return;
+  const key=input(),held=key&race.heldMask;
+  sent.set(seq,performance.now());
+  send({type:"input",seq,keys:[key,held,held]});
+ }
+ function begin(msg:Start){
+  if(msg.plan.version==="row-gp/1")throw Error("Archive only");
+  if(!race)race=createGame(msg.plan);
+  else if(JSON.stringify(race.plan)!==JSON.stringify(msg.plan))throw Error("Room plan changed");
+  seat=msg.self.seat;
+  if(msg.token)remember({id:msg.self.id,seat,token:msg.token});
+  first=msg.at??msg.seq;retries=0;sent.clear();
+  if(msg.snapshot){
+   const {matched,suffix}=catchUp(race,{...msg,snapshot:msg.snapshot});
+   if(!matched)throw Error("Room catch-up differs");
+   hashes.length=msg.seq*3-suffix.length;hashes.push(...suffix);
+  }
+  events.start(msg.self,race);
+  if(document.hidden&&grant)return leave();
+  for(let i=first;i<msg.seq+lead;i++)sample(i);
+ }
+ function correct(msg:CatchUp & {rule:Resync}){
+  const {suffix}=catchUp(race,msg);
+  hashes.splice(hashes.length-suffix.length,suffix.length,...suffix);
+  // Report the local result of restore + replay, never echo the host hash.
+  if(hashes.length!==msg.rule.confirmTick)throw Error("Out of order correction");
+  send({type:"confirm",tick:hashes.length,hash:race.fingerprint()});
+ }
+ function play(frame:Frame){
+  const sentAt=sent.get(frame.seq);
+  if(sentAt!==undefined){latency.push(performance.now()-sentAt);sent.delete(frame.seq)}
+  const idle=seat>=0&&!!(frame.idle&(1<<seat));
+  if(idle)idles++;
+  sample(frame.seq+lead);
+  hashes.push(...race.play(frame));
+  if(seat>=0&&hashes.length>first*3&&hashes.length%reportTicks===0)send({type:"hash",end:hashes.length,hashes:hashes.slice(-reportTicks)});
+  events.frame(seat,idle);
+ }
+ let me:Member;
+ function open(){
+  if(ended||ws&&ws.readyState!==WebSocket.CLOSED)return;
+  const address=new URL(url);
+  if(grant)address.searchParams.set("resume","1");
+  ws=new WebSocket(address);
+  let probe=0;
+  ws.onopen=()=>{if(!grant){probe=performance.now();send({type:"ping"})}};
+  ws.onmessage=e=>{
+   if(ended||ws.readyState!==WebSocket.OPEN)return;
+   try{
+    const msg=JSON.parse(e.data);
+    switch(msg.type){
+     case "identify":send({type:"resume",...grant});break;
+     case "refused":stop({reason:"Seat unavailable"});break;
+     case "pong":rtt=performance.now()-probe;break;
+     case "lobby":events.lobby(msg);break;
+     case "start":me=msg.self;begin(msg);break;
+     case "resync":correct(msg);break;
+     case "watch":remember();seat=-1;events.start({...me,seat},race);break;
+     case "frame":play(msg.frame);break;
+     case "end":stop(msg);break;
+    }
+   }catch(e){stop({reason:String(e)})}
+  };
+  ws.onclose=()=>{
+   if(ended)return;
+   if(!grant||retries>=8)return stop({reason:"Room closed or full"});
+   if(!document.hidden)setTimeout(rejoin,Math.min(2000,150*2**retries++));
+  };
+ }
+ function rejoin(){if(grant&&!document.hidden)open()}
+ function leave(){
+  if(!grant||ws.readyState!==WebSocket.OPEN)return;
+  send({type:"away"});ws.close();
+ }
+ document.addEventListener("visibilitychange",()=>document.hidden?leave():rejoin());
+ window.addEventListener("pagehide",()=>{leave();ws.close()});
+ window.addEventListener("pageshow",rejoin);
+ open();
+ return {start:(format:"prix"|"sprint"|"dash"|"rolling")=>send({type:"start",format}),
+  stats:()=>({hashes,latency,idles,rtt,seat,ended,tick:race?.tick??0})};
+}

@@ -1,5 +1,6 @@
 import * as T from "three";
 import {setup,retire,foamWall,effect} from "./render/index";
+import type {QualityPreset} from "./render/quality";
 import {mountYard,worksMixer} from "./render/yard-rig";
 import {registerSharedMaterials} from "./render/provenance";
 import {buildModelScene,setTowerPower,syncBayLeafProjection,type ModelScene} from "./render/model-scene";
@@ -32,7 +33,7 @@ function asphalt(){
   for(let i=0;i<16;i++){g.strokeStyle="#191a1d33";g.lineWidth=1.5;g.beginPath();g.moveTo(0,rand()*1024);for(let k=0;k<11;k++)g.lineTo(100*k,450+rand()*130);g.stroke()}
  });t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(14,12);return t;
 }
-export function createView(canvas:HTMLCanvasElement,tier:"standard"|"constrained",m:Match){
+export function createView(canvas:HTMLCanvasElement,tier:QualityPreset|"auto",m:Match){
  const worksMap=m.state.options?.map==="works";
  const crewKit=getCrewKit(),crewView=crewKit?new CrewView(crewKit):undefined;
  const renderer=new T.WebGLRenderer({canvas,antialias:tier==="standard",powerPreference:"high-performance",logarithmicDepthBuffer:worksMap});
@@ -179,6 +180,7 @@ function wheelchair(color:number){
   }
   g.traverse(o=>{if(o instanceof T.Mesh){if(!o.userData.gfxEffect)effect(o,o.userData.partId?"machine-rig":"machine-detail");registerSharedMaterials(...(Array.isArray(o.material)?o.material:[o.material]));}});
   own(g);g.userData.rig=c.def.type;g.userData.serviceId=entry?.job?.end??entry?.receipt;
+  gfx.markSceneDirty();
   if(park)return g;
   actors.set(c.id,g);if(!labels.has(c.id))labels.set(c.id,flag(c.id.toUpperCase(),c.team));
   if(crewView&&c.def.type!=="mixer")crewView.attach(g,c,crewSpec(c),machineForCrew(c));
@@ -188,7 +190,7 @@ function wheelchair(color:number){
  const standby=new Map<string,T.Group>(),poolLabels=new Map<string,T.Sprite>();
  function marker(id:string,text:string,p:{x:number;y:number;z:number},height:number){
   if(!poolLabels.has(id))poolLabels.set(id,flag(text,1));
-  const s=poolLabels.get(id)!;s.visible=true;s.position.copy(V(p.x,p.y,p.z+height));
+  const s=poolLabels.get(id)!;s.visible=true;s.position.set(p.x/1000,(p.z+height)/1000,-p.y/1000);
  }
  function pool(m:Match){
   const f=fleet(m);if(!f)return;
@@ -197,7 +199,7 @@ function wheelchair(color:number){
   for(const rig of f.parked){
    if(!standby.has(rig.id))standby.set(rig.id,buildActor(rig,true));
    const g=standby.get(rig.id)!;g.visible=true;
-   g.position.copy(V(rig.pose.x,rig.pose.y,rig.pose.z));g.rotation.y=rig.pose.h*Math.PI/180;
+   g.position.set(rig.pose.x/1000,rig.pose.z/1000,-rig.pose.y/1000);g.rotation.y=rig.pose.h*Math.PI/180;
    marker(rig.id,"FREE CAB",cab(rig),2150);
    if(rig.def.type==="flatbed")marker(rig.id+"/bed","RIDE",bed(rig,0),1500);
   }
@@ -205,6 +207,12 @@ function wheelchair(color:number){
   f.cargo.forEach((item,i)=>{if(!item.owner)marker("i"+i,item.name,item.pose,950)});
  }
  let renderedModel=m.model,modelScene:ModelScene=buildModelScene(renderedModel);own(modelScene.group);
+ const modelByName=new Map<string,T.Object3D>();
+ function indexModelScene(){
+  modelByName.clear();
+  modelScene.group.traverse(o=>{if(o.name)modelByName.set(o.name,o)});
+ }
+ indexModelScene();
  function buildShedLeafGroup(model:Match["model"]){
   const group=new T.Group();group.name="annex-folded-door-leaves";
   for(const [id,q] of Object.entries(shedParkedAngles))if(model.elements[id]?.kind==="opening"){
@@ -285,9 +293,9 @@ function wheelchair(color:number){
   if(model===renderedModel)return;
   const next=buildModelScene(model),nextLeaves=worksMap?undefined:buildShedLeafGroup(model);
   own(next.group);if(nextLeaves)own(nextLeaves);retireOwned(modelScene.group,...(shedLeafGroup?[shedLeafGroup]:[]));
-  renderedModel=model;modelScene=next;shedLeafGroup=nextLeaves;equipment=bindEquipment();
+  renderedModel=model;modelScene=next;shedLeafGroup=nextLeaves;indexModelScene();equipment=bindEquipment();gfx.markSceneDirty();
  }
- function syncWorksActors(m:Match,time:number){
+ function syncWorksActors(m:Match,_time:number){
   if(!worksMap)return;
   const actors=m.state.worksYard?.actors??{};
   worksView?.syncActors(actors,cameraOptions.reduceMotion?0:m.tick/60);
@@ -295,9 +303,9 @@ function wheelchair(color:number){
    if(key==="works-mixer")continue;
    const id=typeof actor.id==="string"?actor.id:key;
    if(m.state.prix&&id==="d10-bridge-leaf")continue;
-   const mesh=modelScene.group.getObjectByName("model:"+id);
+   const mesh=modelByName.get("model:"+id);
    if(!mesh)continue;
-   mesh.position.copy(V(actor.x,actor.y,actor.z));
+   mesh.position.set(actor.x/1000,actor.z/1000,-actor.y/1000);
    mesh.rotation.set(0,actor.h*Math.PI/180,Number.isFinite(actor.tiltDeg)?actor.tiltDeg*Math.PI/180:0,"YXZ");
   }
  }
@@ -308,11 +316,17 @@ function wheelchair(color:number){
  const markers=new Map<string,T.Mesh>(),rays=new Map<string,T.Group>();
  const focused=new Map<number,{eye:T.Vector3;target:T.Vector3}>();
  let cameraOptions={fov:0,reduceMotion:false,yaw:0,pitch:0};
+ const crewById=new Map<string,Match["crews"][number]>();
+ const foamCrews=new Set<string>();
+ const renderCameras:T.PerspectiveCamera[]=[];
+ const _tmpLook=new T.Vector3();
  let lastAvatarFrameAt=0;
  function draw(m:Match,ids:string[],blackout:boolean,showroom=false){
   gfx.beginFrame();
   try{
   syncModelScene(m.model);
+  crewById.clear();
+  for(let idx=0;idx<m.crews.length;idx++)crewById.set(m.crews[idx]!.id,m.crews[idx]!);
   if(prix){
    const race=m.state.prix,watch=m.crews.findIndex(c=>c.id===ids[0]);prix.update(watch);
    const b=m.mech.get("d10-bridge-leaf"),s=race.signals[0];
@@ -333,23 +347,27 @@ function wheelchair(color:number){
   syncWorksActors(m,time);pool(m);
   gfx.setAtmosphere(blackout?{lightingPreset:"night_blackout",exposureOffset:.65}:worksMap?{localTimeHours:15.7,exposureOffset:.04}:{localTimeHours:19.35,exposureOffset:-.16});
   gfx.frame(frameAt,ids.length,false);
-  for(const c of m.crews){
+  foamCrews.clear();
+  if(m.state.foam)for(const f of m.state.foam)foamCrews.add(f.crew);
+  const focusCrew=crewById.get(ids[0])!;
+  for(let idx=0;idx<m.crews.length;idx++){
+   const c=m.crews[idx]!;
    let g=actors.get(c.id)!;
-   const running=m.state.prix?.runners[m.crews.indexOf(c)];
-   if(g.userData.rig!==c.def.type||g.userData.serviceId!==(running?.job?.end??running?.receipt)){g.removeFromParent();ownedObjects.delete(g);retireOwned(g);g=buildActor(c)}
-   if(showroom&&worksMap&&c.id===ids[0]){g.position.copy(V(191000,-150000,0));g.rotation.y=0;}
-   else{g.position.copy(V(c.pose.x,c.pose.y,c.pose.z));g.rotation.y=c.pose.h*Math.PI/180;}
-   const label=labels.get(c.id)!;label.position.copy(V(c.pose.x,c.pose.y,c.pose.z+Math.max(c.mast, c.def.cab)+1150));
+   const running=m.state.prix?.runners[idx];
+   if(g.userData.rig!==c.def.type||g.userData.serviceId!==(running?.job?.end??running?.receipt)){crewView?.detach(c.id);g.removeFromParent();ownedObjects.delete(g);retireOwned(g);g=buildActor(c)}
+   if(showroom&&worksMap&&c.id===ids[0]){g.position.set(191,0,150);g.rotation.y=0;}
+   else{g.position.set(c.pose.x/1000,c.pose.z/1000,-c.pose.y/1000);g.rotation.y=c.pose.h*Math.PI/180;}
+   const label=labels.get(c.id)!;label.position.set(c.pose.x/1000,(c.pose.z+Math.max(c.mast, c.def.cab)+1150)/1000,-c.pose.y/1000);
    label.visible=!ids.includes(c.id)&&!showroom;
    if(prix){
-    const runner=m.state.prix.runners[m.crews.indexOf(c)],focus=m.crews.find(x=>x.id===ids[0])!;
-    g.visible=c===focus||(!runner.finish&&((m.tick<110&&focused.size>0)||Math.hypot(focus.pose.x-c.pose.x,focus.pose.y-c.pose.y)>17500));
+    g.visible=c===focusCrew||(!running.finish&&((m.tick<110&&focused.size>0)||Math.hypot(focusCrew.pose.x-c.pose.x,focusCrew.pose.y-c.pose.y)>17500));
     label.visible=label.visible&&g.visible;
    }
-   if(g.userData.yard){
+   if(g.userData.yard&&g.visible){
     const job=running?.job,u=job?Math.min(1,Math.max(0,1-(job.end-m.tick)/serviceTicks)):0;
-    const near=ids.some(id=>{const p=m.crews.find(a=>a.id===id)?.pose;return p&&Math.hypot(p.x-c.pose.x,p.y-c.pose.y)<33500});
-    g.userData.yard(c,m.tick,near||showroom?0:1,running?.parts,job?.to,u*u*(3-2*u),m.state.foam?.some((f:{crew:string})=>f.crew===c.id));
+    let near=showroom;
+    if(!near)for(const id of ids){const p=crewById.get(id)?.pose;if(p&&Math.hypot(p.x-c.pose.x,p.y-c.pose.y)<33500){near=true;break}}
+    g.userData.yard(c,m.tick,near?0:1,running?.parts,job?.to,u*u*(3-2*u),foamCrews.has(c.id));
    }
   }
   const liveDoors=worksMap?[]:doorViews(m);
@@ -357,13 +375,13 @@ function wheelchair(color:number){
    let o=doors.get(d.id);
    if(!o){o=box(scene,d.w/1000,d.height/1000,d.d/1000,new T.Vector3(),steel,d.id);ownedObjects.add(o);doors.set(d.id,o);
     for(const y of [-1.25,.72])box(o,d.w/1000,.09,.065,new T.Vector3(0,y,0),gold,d.id)}
-   o.position.copy(V(d.x,d.y,d.z));o.rotation.y=d.h*Math.PI/180;
+   o.position.set(d.x/1000,d.z/1000,-d.y/1000);o.rotation.y=d.h*Math.PI/180;
   }
   if(!worksMap)syncBayLeafProjection(modelScene,new Set(liveDoors.map((d:{id:string})=>d.id)),doors);
   for(const f of m.state.foam)if(!foam.has(f.id)){
-   const color=team[m.crews.find(c=>c.id===f.crew)!.team],o=foamWall(m.model,f.id,foamTex,color,true);
+   const color=team[crewById.get(f.crew)!.team],o=foamWall(m.model,f.id,foamTex,color,true);
    o.traverse(child=>{if(child instanceof T.Mesh&&child.material instanceof T.MeshStandardMaterial){child.material.emissive.setHex(color);child.material.emissiveIntensity=0;}});
-   own(o);foam.set(f.id,o);
+   own(o);foam.set(f.id,o);gfx.markSceneDirty();
   }
   for(const [id,o] of foam){o.traverse(child=>{if(child instanceof T.Mesh&&child.material instanceof T.MeshStandardMaterial)child.material.emissiveIntensity=blackout?0:1.15;});if(!m.model.elements[id]){retireOwned(o);foam.delete(id)}}
   for(const r of m.state.shots){
@@ -384,18 +402,19 @@ function wheelchair(color:number){
   }
   for(const [id,l] of rays)if(!m.state.shots.some((s:any)=>s.crew+"-"+s.tick===id)){retireOwned(l);rays.delete(id)}
   for(const p of m.state.pings)if(!markers.has(p.markupId)){
-   const marker=new T.Mesh(new T.ConeGeometry(.42,1,4),flat(team[p.team]));effect(marker,"ping");marker.position.copy(V(p.x,p.y,p.z+2500));marker.rotation.z=Math.PI;own(marker);markers.set(p.markupId,marker)
+   const marker=new T.Mesh(new T.ConeGeometry(.42,1,4),flat(team[p.team]));effect(marker,"ping");marker.position.set(p.x/1000,(p.z+2500)/1000,-p.y/1000);marker.rotation.z=Math.PI;own(marker);markers.set(p.markupId,marker)
   }
   for(const [id,o] of markers)if(!m.state.pings.some((p:any)=>p.markupId===id)){retireOwned(o);markers.delete(id)}
   const b=m.state.beacon;
   beacon.visible=m.modeState.mode==="capture-the-beacon";
-  if(ring){ring.visible=beacon.visible&&!b.carrier;ring.position.copy(V(b.x,b.y,10))}
-  beacon.position.copy(V(b.x,b.y,(b.carrier?4650:1600)+210*Math.sin(time*3)));beacon.rotation.y=time*2;
-  beam.position.copy(V(b.x,b.y,3500));beam.visible=ring?.visible??(beacon.visible&&!b.carrier);
+  if(ring){ring.visible=beacon.visible&&!b.carrier;ring.position.set(b.x/1000,.01,-b.y/1000)}
+  beacon.position.set(b.x/1000,((b.carrier?4650:1600)+210*Math.sin(time*3))/1000,-b.y/1000);beacon.rotation.y=time*2;
+  beam.position.set(b.x/1000,3.5,-b.y/1000);beam.visible=ring?.visible??(beacon.visible&&!b.carrier);
   const w=canvas.clientWidth/ids.length,h=canvas.clientHeight;
-  const renderCameras:T.PerspectiveCamera[]=[];
-  ids.forEach((id,i)=>{
-   const c=m.crews.find(c=>c.id===id)!,p=c.pose,k=cam[i],a=p.h*Math.PI/180,C=Math.cos(a),S=Math.sin(a);
+  renderCameras.length=0;
+  for(let i=0;i<ids.length;i++){
+   const id=ids[i]!;
+   const c=crewById.get(id)!,p=c.pose,k=cam[i],a=p.h*Math.PI/180,C=Math.cos(a),S=Math.sin(a);
    k.aspect=w/h;k.fov=effectiveFov(ids.length===2,cameraOptions.fov);
    const manual=focused.get(i);
    if(manual){k.position.copy(manual.eye);k.lookAt(manual.target)}
@@ -407,26 +426,28 @@ function wheelchair(color:number){
    else if(showroom){k.position.set(-33.5+crossdockShowroomSway,7.4,16.7);k.lookAt(-27.2,1.4,4.2);k.fov=64+cameraOptions.fov}
    else{
     const foot=c.def.type==="walker"||c.def.type==="chair",d=foot?3700:prix?15500:10900;
-    k.position.copy(V(p.x-C*d,p.y-S*d,p.z+(foot?3200:prix?9200:7200)));
-    k.lookAt(V(p.x+C*(foot?2600:6100),p.y+S*(foot?2600:6100),p.z+(foot?1150:1000)));
+    k.position.set((p.x-C*d)/1000,(p.z+(foot?3200:prix?9200:7200))/1000,-(p.y-S*d)/1000);
+    _tmpLook.set((p.x+C*(foot?2600:6100))/1000,(p.z+(foot?1150:1000))/1000,-(p.y+S*(foot?2600:6100))/1000);
+    k.lookAt(_tmpLook);
     if(i===0){if(cameraOptions.yaw)k.rotateY(cameraOptions.yaw);if(cameraOptions.pitch)k.rotateX(cameraOptions.pitch)}
    }
    k.updateProjectionMatrix();
    renderCameras.push(k);
-  });
+  }
   crewView?.update(m.crews,avatarDelta,renderCameras);
-  renderCameras.forEach((k,i)=>{
+  for(let i=0;i<renderCameras.length;i++){
+   const k=renderCameras[i]!;
    if(rolling){
     const focus=m.crews.findIndex(c=>c.id===ids[i]);
     rolling.pane(focus);
-    m.crews.forEach((c,j)=>{
-     const group=actors.get(c.id)!;
+    for(let j=0;j<m.crews.length;j++){
+     const c=m.crews[j]!,group=actors.get(c.id)!;
      group.visible=rolling.visible(j);
      labels.get(c.id)!.visible=group.visible&&j!==focus;
-    });
+    }
    }
    gfx.draw(k,i,w,h);
-  });
+  }
   }finally{gfx.endFrame();}
  }
  function focus(eye?:MapPointMeters,target?:MapPointMeters,index=0) {

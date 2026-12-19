@@ -1,5 +1,6 @@
 import type { ModelState } from "../../../moves-answer/packages/bim-kernel/src/index";
 import type { ModelBootLabel, ModelBootLine, ModelBootReply, ModelBootRequest } from "./model-worker";
+import { assetUrl } from "../web/assets";
 
 const labels: readonly ModelBootLabel[] = ["IFC export", "IFC round trip", "Sight lines"];
 
@@ -27,13 +28,18 @@ function startWorker(
   onLine: (line: ModelBootLine) => void,
   options: AfterPaintOptions,
 ): Promise<void> {
-  const encoded = options.workerSourceBase64 ?? embeddedWorkerSource();
+  const webWorkerUrl = options.workerSourceBase64 ? undefined : assetUrl("worker/model-worker.js");
   let url: string | undefined;
   let worker: Worker;
   try {
-    const bytes = Uint8Array.from(atob(encoded), character => character.charCodeAt(0));
-    url = URL.createObjectURL(new Blob([bytes], { type: "text/javascript" }));
-    worker = new Worker(url);
+    if (webWorkerUrl) {
+      worker = new Worker(webWorkerUrl);
+    } else {
+      const encoded = options.workerSourceBase64 ?? embeddedWorkerSource();
+      const bytes = Uint8Array.from(atob(encoded), character => character.charCodeAt(0));
+      url = URL.createObjectURL(new Blob([bytes], { type: "text/javascript" }));
+      worker = new Worker(url);
+    }
   } catch (error) {
     if (url) URL.revokeObjectURL(url);
     throw error;
