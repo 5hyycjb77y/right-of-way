@@ -22,7 +22,7 @@ Every tape kind on `87b39cf`. The doctor recognises each by its shape.
 
 | Tape | Example |
 |---|---|
-| GP and items archive (`row/works-pit-1`) | `checks/fixtures/prix.json.gz+checks/fixtures/prix-ticks.json.gz`, `Finish.json+checks/fixtures/items-ticks.json.gz` |
+| GP with or without items (`row/works-pit-1`) | `checks/fixtures/prix.json.gz+checks/fixtures/prix-ticks.json.gz`, `Finish.json+checks/fixtures/items-ticks.json.gz` |
 | Room tapes `row-gp/1`, `/2`, `/3` | `checks/fixtures/net-original-v1.json.gz`, `checks/fixtures/net-away-v2.json.gz`, `checks/out/net2/away.json` |
 | Room tapes `row-rolling/1`, `/2` | `checks/out/rolling/four.json` |
 | Royale Classic and Driven traces | `proof/node.json`, `proof/driven-node.json`, `proof/all-node.json.gz#7` |
@@ -30,6 +30,7 @@ Every tape kind on `87b39cf`. The doctor recognises each by its shape.
 | Works XL rows | `checks/fixtures/xl-chrome.gz` (all 15 rows) or `checks/fixtures/xl-chrome.gz#3` |
 
 - **`a+b`** adds a per-tick trace to a GP tape. Without one, only the final hash is checked.
+- For GP tapes with items, `itemRules: 2` selects `last-gate`. Version 1 and tapes without a version, including `Finish.json`, use `archive-items1`. The doctor rejects other versions.
 - **`file#n`** picks one record from a corpus. Without it, each record is compared in turn and the doctor stops at the first split.
 
 ## Reading the report

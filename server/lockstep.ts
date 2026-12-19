@@ -1,3 +1,4 @@
+import {HostHighlights} from "../highlights/host";
 import type {RoomGame} from "../net/game";
 import {createLiveGame} from "../net/live";
 import {DemoGame} from "../modes/demo-day/game";
@@ -10,6 +11,7 @@ import {Seats} from "./seats";
 export class Lockstep{
  readonly tape:Tape & {referee:string,resyncs:Resync[],transfers:Transfer[]};
  readonly race:RoomGame;
+ readonly highlights=new HostHighlights();
  readonly seats:Seats;
  private pending=new Map<number,Map<number,Keys>>();
  private windows=new Map<number,Map<Member,string[]>>();
@@ -23,7 +25,7 @@ export class Lockstep{
  }
  get seq(){return this.tape.frames.length}
  checkpoint(){
-  return {seq:this.seq,checked:this.checked,suspect:this.suspect,seats:this.seats.checkpoint(),
+  return {highlights:this.highlights.snapshot(),seq:this.seq,checked:this.checked,suspect:this.suspect,seats:this.seats.checkpoint(),
    pending:Array.from(this.pending,([seq,row])=>({seq,keys:[...row]})),
    windows:Array.from(this.windows,([end,w])=>({end,reports:Array.from(w,([m,h])=>({id:m.id,h}))}))};
  }
@@ -39,6 +41,7 @@ export class Lockstep{
   const {transfers,resyncs,...rest}=tape;
   Object.assign(this.tape,rest);
   this.tape.transfers.push(...transfers??[]);this.tape.resyncs.push(...resyncs??[]);
+  this.highlights.restore(checkpoint.highlights);
   this.seats.restore(checkpoint.seats,this.tape.resyncs);
   this.checked=checkpoint.checked;this.suspect=checkpoint.suspect;
   for(const {seq,keys} of checkpoint.pending)this.pending.set(seq,new Map(keys));
@@ -80,6 +83,7 @@ export class Lockstep{
   const frame={seq,keys,idle};
   this.tape.hashes.push(...this.race.record(frame,bots));
   this.tape.frames.push(frame);
+  this.highlights.sample(this.race);
   this.settle();
   if(this.seq*3-this.checked>=3*reportTicks)this.stop("missing hash report");
   return frame;

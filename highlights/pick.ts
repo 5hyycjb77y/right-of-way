@@ -28,7 +28,8 @@ export function pick(log:ReplayLog,options:Options={}):Moment[]{
  const last=new Map<number,{o:Observation;s:Source}>();
  for(const [i,o] of (log.observations??[]).entries()){
   const s=src("observations",i,o,"value");
-  if(o.kind==="collapse")add(o.kind,o.tick,o.seat,"game-rule",round(o.tick/60),"s","Demo Day collapse",[s]);
+  // Rank drops by their actual points. The caption still reports time.
+  if(o.kind==="collapse"&&Number.isFinite(o.value))add(o.kind,o.tick,o.seat,"game-rule",round(o.tick/60),"s","Demo Day collapse",[{...s,field:"tick"}],1,o.value/100);
   if(o.kind==="last-place")last.set(o.seat,{o,s});
   if(o.kind==="late-pass"&&Number.isInteger(o.value)&&o.value>0&&o.value<=200&&o.rival!==undefined&&o.rival!==o.seat)
    add(o.kind,o.tick,o.seat,"sampled",o.value,"m","Race.standings + replay route distance",[s],2,1-o.value/200);

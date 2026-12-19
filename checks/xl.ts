@@ -1,5 +1,5 @@
 import {chairCab} from "../works-xl/chair-cab";
-import {Heat,xl,data,pin,refill,Key} from "../works-xl/track";
+import {Heat,HEAT_IDLE_TICKS,xl,data,pin,refill,Key} from "../works-xl/track";
 import {Contraction,radius,starts} from "../works-xl/contraction";
 import {suite} from "../works-xl/replay";
 import {readFileSync,writeFileSync} from "node:fs";
@@ -27,6 +27,24 @@ if(process.argv[2]){
  const chrome=JSON.parse(gunzipSync(readFileSync("proof/xl-chrome.gz")).toString());assert.equal(results.length,chrome.length);for(const [i,r] of results.entries()){assert.equal(r.hash,chrome[i].hash);assert.deepEqual(r,chrome[i])}
  console.log("Chrome = Node",results.reduce((n,r)=>n+r.tick,0),"ticks");
 }
+// SOAK-2 seed 8000. A stalled human gets no flag and a single terminal DNF.
+assert(HEAT_IDLE_TICKS>Math.max(...results.map(r=>r.tick))&&HEAT_IDLE_TICKS<36000);
+const seed=8000,heat=(watch=false)=>new Heat(seed%3,(seed>>>4)%8,{d17Trench:"off"},watch);
+const parked=heat(),late=heat(),bots=heat(true);
+for(let i=1;i<HEAT_IDLE_TICKS;i++){parked.step();late.step(Key.Left);bots.step()}
+assert(!parked.done&&!late.done);
+parked.step();
+assert(parked.done&&parked.dnf);assert.equal(parked.drivers[0].finish,0);
+assert.deepEqual(parked.events.at(-1),[HEAT_IDLE_TICKS,0,"dnf"]);
+parked.step(Key.Gas);
+assert.equal(parked.tick,HEAT_IDLE_TICKS);assert.equal(parked.events.filter(e=>e[2]==="dnf").length,1);
+assert(bots.done&&!bots.dnf);assert.equal(bots.drivers[0].finish,11901);
+// Forward movement on the deadline earns the full interval. Steering alone does not.
+late.step(Key.Gas);
+assert(!late.done&&late.drivers[0].s>0);
+for(let i=1;i<HEAT_IDLE_TICKS;i++)late.step(Key.Brake|Key.Right);
+assert(!late.done);late.step(Key.Right);assert(late.done&&late.dnf);
+console.log("XL Heat seed",seed,"idle DNF",parked.tick,"reset DNF",late.tick,"bot flag",bots.tick);
 // Local proof, separate from the legacy Chrome tape and its payload pins.
 const trial=chairCab({d17Trench:"off"});
 assert(trial.status==="sampled"&&trial.keepsRole&&trial.slack>0);

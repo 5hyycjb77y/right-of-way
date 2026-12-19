@@ -1,3 +1,7 @@
+import {mountHighlight} from "../../highlights/player";
+import {demoHighlight} from "../../highlights/demo";
+import {resultTape} from "../../highlights/download";
+import type {Result} from "../../net/client";
 import {bot,DemoGame,planFor,nextBay,total,step,type Yard} from "./game";
 import {framing} from "./camera";
 import {createView} from "./view";
@@ -10,7 +14,8 @@ const $=(id:string)=>document.getElementById(id)!;
 const query=new URLSearchParams(location.search),room=query.get("room");
 const low=innerWidth<820||query.get("tier")==="low";
 let results=false;
-const draw=createView(document.querySelector("canvas")!,low);
+const screen=document.querySelector("canvas")!,draw=createView(screen,low);
+let removePlay:(()=>void)|undefined;
 let game=new DemoGame(planFor()),seat=0,held=0,tapped=0,live=false,watch=false,direct=true;
 let sound:AudioContext|undefined,lastCall=-1,frame=0,now=0,carry=0,calls=0,lastHud=-10;
 let tape:Frame[]=[],hashes:string[]=[];
@@ -57,9 +62,9 @@ function render(s:Yard,snap=false){
  }
 }
 function show(...ids:string[]){
- for(const btn of document.querySelectorAll("nav button"))(btn as HTMLElement).hidden=!ids.includes(btn.id);
+ for(const btn of document.querySelectorAll("nav button:not(.watch-play)"))(btn as HTMLElement).hidden=!ids.includes(btn.id);
 }
-function finish(reason:string){
+function finish(reason:string,result?:Result,ticket?:string){
  live=false;cancelAnimationFrame(frame);render(game.state,true);$("panel").hidden=false;$("hud").hidden=true;
  $("title").textContent=game.state.finished?"Yard clear":"Shift ended";
  const s=game.state;
@@ -70,6 +75,14 @@ function finish(reason:string){
  $("roster").textContent=[row("01  Drop five stacks",s.stacks),row("02  Strip the shed",s.shed),row("03  Clear the road",s.finished),
   "",points("Crew",String(s.crew)),points("Time bonus","+"+s.bonus),points("Safety faults","−"+s.faults),points("Total",total(s)+" pts")].join("\n");
  show("again","save");
+ removePlay?.();
+ if(!room||result?.play&&ticket&&result.round&&reason==="finish"&&!result.split){
+  removePlay=mountHighlight($("start").parentElement!,async signal=>{
+   const data=room?await resultTape(room,ticket!,result!.round!,signal):{plan:game.plan,frames:tape,hashes,log:[]};
+   return demoHighlight(data,signal,screen,(replay,i,snap)=>draw(replay.state,i,true,snap),
+    ()=>draw(game.state,seat,direct,true),result?.play);
+  },$("start") as HTMLButtonElement);
+ }
 }
 function loop(t:number){
  if(!live)return;
@@ -92,6 +105,7 @@ function loop(t:number){
  frame=requestAnimationFrame(loop);
 }
 function begin(){
+ removePlay?.();removePlay=undefined;
  $("status").textContent="";results=false;held=tapped=carry=0;lastCall=-1;lastHud=-10;
  $("panel").hidden=true;$("hud").hidden=false;$("tools").hidden=seat<0;
  $("cam").textContent=direct?"Follow crew":"Director";
@@ -132,7 +146,7 @@ async function online(code:string){
    show(...mine?["copy","start"]:["again"]);
   },
   start(me,race){if(!(race instanceof DemoGame))throw Error("Wrong mode");game=race as DemoGame;seat=me.seat;direct=seat<0;begin()},
-  frame(){},end(r){finish(r.reason)}
+  frame(){},end(r){finish(r.reason,r,ticket)}
  });
  $("copy").onclick=async()=>{
   const link=location.origin+location.pathname+"?room="+code+"#ticket="+auth.get("invite")+"&crew=1";

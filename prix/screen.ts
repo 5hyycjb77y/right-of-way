@@ -1,3 +1,5 @@
+import {mountHighlight} from "../highlights/player";
+import {prixHighlight} from "../highlights/prix";
 import {gpPressure} from "./score-timeline";
 import type {BotPace} from "../bot-pace";
 import {isToyboxRule,type ToyboxRule} from "../toybox/rules";
@@ -220,9 +222,9 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
   const a=document.createElement("a"),url=URL.createObjectURL(new Blob([save()],{type:"application/json"}));
   a.href=url;a.download="Works-Cup.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
  }
- let disposed=false,rafId=0;
+ let disposed=false,rafId=0,removePlay:(()=>void)|undefined;
  function cleanup(){
-  if(disposed)return;disposed=true;
+  if(disposed)return;disposed=true;removePlay?.();
   active=false;if(rafId)cancelAnimationFrame(rafId);
   window.removeEventListener("keydown",onKeyDown,true);
   window.removeEventListener("keyup",onKeyUp,true);
@@ -319,6 +321,7 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
    ["Garage",garage],
   ];
   panel(names[ranked[0].i]+" wins",msg,'<table><tr><th>Place / Crew</th><th>Machine</th><th>Penalty</th><th>Time</th><th>Points</th><th>Cup</th></tr>'+rows+'</table><p>Game rules · Adjusted time includes three seconds per named certified contact. Points follow adjusted time.</p>',nextButtons);
+  if(!review)removePlay=mountHighlight($("actions"),signal=>prixHighlight(race,inputs,tier,signal));
  }
  const guide='<p style="color:#89f6d7" data-item-guide>'+controls.guide()+'</p><p>Drive over battery or canister pads to reload. P5–8 at the last gate refill. A red dot gives half a second of warning. Brush crews clear foam. Foot and chair crews carry the laser only.</p>'+accessHTML+'<p><b>W</b> drives the line. <b>S</b> brakes or backs up after a miss. Hold <b>A</b> for inside or <b>D</b> for bypass. Auto takes a clear line. <b>F</b> drills a missed gate.</p><p><b>Space</b> uses your order. Pick up cards at the start and gates 2, 5 and 7. Rank and gap favour crews behind. Stop or reverse and you get a Ping. <b>H / X / O</b> signal bridge, train or bay.</p><p><b>E</b> boards at the start. Press <b>E</b> during the Forge stop to exit, then again to board the swap. Named contact adds 3 s. An unproven line holds without penalty.</p>';
  async function load(){

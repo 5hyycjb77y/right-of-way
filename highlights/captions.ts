@@ -1,7 +1,7 @@
 export type Cue="collapse"|"photo-finish"|"late-pass"|"certified-squeeze"|"certified-block"|"boxed-tagout"|"rolling-knockout"|"foam"|"comeback"|"crew-group";
 export type Unit="s"|"mm"|"m"|"place"|"crews";
 const names:Readonly<Record<string,string>>=Object.freeze({flatbed:"Flatbed",tender:"Crash tender",broom:"Broom",
- reach:"Reach stacker",telehandler:"Telehandler",mixer:"Mixer",walker:"Walking crew",chair:"Wheelchair crew"});
+ loader:"Wheel loader",reach:"Reach stacker",telehandler:"Telehandler",mixer:"Mixer",walker:"Walking crew",chair:"Wheelchair crew"});
 export function caption(cue:Cue,rig:string,n:number):string{
  const name=Object.hasOwn(names,rig.toLowerCase())?names[rig.toLowerCase()]!:"Crew";
  switch(cue){

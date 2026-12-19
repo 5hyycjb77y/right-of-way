@@ -48,13 +48,17 @@ export type Driver=ReturnType<typeof rig>;
 export function place(p:Segment,s:number,side=0){
  return {x:p.x+p.dx*s-p.dy*side,y:p.y+p.dy*s+p.dx*side,dx:p.dx,dy:p.dy};
 }
+// Six simulated minutes without forward progress, longer than every archived XL run.
+export const HEAT_IDLE_TICKS=6*60*60;
 export class Heat{
+ private lastProgress=0;
  tick=0;drivers=Array.from({length:6},(_,i)=>rig(i));events:(number|string)[][]=[];track:Track;
  constructor(public index:number,public mask:number,public state:State,public watch=false){
   this.track=line(index,mask,state);
  }
  slot(i:number){return this.watch?i:i===0?3:i<=3?i-1:i}
- get done(){return !!this.drivers[0].finish}
+ get dnf(){return !this.watch&&this.tick-this.lastProgress>=HEAT_IDLE_TICKS}
+ get done(){return !!this.drivers[0].finish||this.dnf}
  pos(c:Driver,ahead=0){
   const list=this.track.path;let i=c.index;
   while(i+1<list.length&&c.s+ahead>=list[i+1].start)i++;
@@ -81,6 +85,7 @@ export class Heat{
    const edge=p.width/2-1.28;
    c.side=Math.max(-edge,Math.min(edge,c.side+((key&Key.Left?1:0)-(key&Key.Right?1:0))*.055));
    const old=c.s;c.s+=c.v/60;
+   if(c.i===0&&c.s>old)this.lastProgress=this.tick;
    for(const pad of p.pads)if(old<p.start+pad.at&&c.s>=p.start+pad.at&&this.tick>=(c.next[pad.id]??0)){
     c.next[pad.id]=this.tick+480;c.ammo=refill(c.ammo);this.events.push([this.tick,c.i,"pad",pad.id,c.ammo]);
    }
@@ -91,5 +96,6 @@ export class Heat{
    if(c.s>=total){c.finish=this.tick;c.s=total;this.events.push([this.tick,c.i,"flag"])}
    else if(next&&c.s>=next.start){c.index++;if(next.leg!==p.leg)this.events.push([this.tick,c.i,"gate",next.leg])}
   }
+  if(this.dnf)this.events.push([this.tick,0,"dnf"]);
  }
 }

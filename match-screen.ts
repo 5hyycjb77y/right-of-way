@@ -24,6 +24,8 @@ import {chair} from "./chair";
 import {drawWorksPlan} from "./works-hud";
 import {drawWorksSheet} from "./works-plan";
 import {saveRecord,validateArena} from "./spine/record";
+import {mountHighlight} from "./highlights/player";
+import {yardHighlight} from "./highlights/yard";
 import type {YardRadio} from "./sound";
 import {setVerdict,type setupAccess} from "./access/panel";
 import {actions,keyboard,applyDriveLatch,keyLabel,translateKey,verdictOf,type Action} from "./access/settings";
@@ -682,6 +684,11 @@ export async function launchMatch(host: MatchHostContext) {
       if(!testing)radio.score.streamScene("results");
       if (!result.draw && result.winner != null) radio.score.fire(result.winner === "0" || demo ? "match.end.win" : "match.end.lose", "game-rule");
       ended = true; dialog(true);
+      mountHighlight($("save").parentElement!, async () => yardHighlight(game.m, (canvas, replay) => {
+        const camera = createView(canvas, quality, replay);
+        camera.setAccessCamera({ fov: access.options.fov, reduceMotion: access.options.reduceMotion, yaw: 0, pitch: 0 });
+        return camera;
+      }));
     }
   }
 

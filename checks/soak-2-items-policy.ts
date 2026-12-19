@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
+import {mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {Race} from "../prix/race";
@@ -32,10 +32,18 @@ try{
   if(probe.hash()!==trace[i+1]&&firstDifferent===null)firstDifferent=i+1;
   if(probe.tick===before)break;
  }
- // Legacy stock archive control: no silent downgrade or change to its pins.
+ assert.equal(header.policy,"last-gate");
+ assert.equal(probe.tick,wire.inputs.length);
+ assert.equal(firstDifferent,null,"the doctor must reproduce every tick, including the start");
+ assert.equal(probe.hash(),wire.final);
+ // Both unversioned and explicitly versioned originals use the archive rules.
  const archive=load("Finish.json")[0].header as {policy?:string;itemRules?:number|null};
  assert.equal(archive.policy,"archive-items1");
- if(header.policy==="last-gate")assert.equal(firstDifferent,null,"correct policy must reproduce fresh tape");
+ const legacy=JSON.parse(readFileSync("Finish.json","utf8")),variant=join(dir,"variant.json");
+ writeFileSync(variant,JSON.stringify({...legacy,itemRules:1}));
+ assert.equal((load(variant)[0].header as {policy:string}).policy,"archive-items1");
+ writeFileSync(variant,JSON.stringify({...wire,itemRules:3}));
+ assert.throws(()=>load(variant),/unsupported GP itemRules/);
  console.log(JSON.stringify({seed,format:wire.format,itemRules:wire.itemRules,ticks:wire.inputs.length,
   nativePolicy:"last-gate",nativeExact:true,doctorPolicy:header.policy,doctorComparedTicks:probe.tick,
   firstDifferent,doctorFinalExact:probe.hash()===wire.final,

@@ -126,7 +126,10 @@ function gpTape(path:string,t:any,tracePath?:string):Tape{
  const recorded=new Map<number,string>();
  if(trace)trace.forEach((h,i)=>recorded.set(i+1,h));
  recorded.set(t.inputs.length,t.final);
- const policy=items?"archive-items1":"last-gate";
+ // The first items tapes (including Finish.json) predate the version field.
+ if(items&&t.itemRules!==undefined&&t.itemRules!==1&&t.itemRules!==2)
+  throw Error(`${path}: unsupported GP itemRules ${t.itemRules}`);
+ const policy=items&&t.itemRules!==2?"archive-items1":"last-gate";
  return {kind:items?"gp-items (row/works-pit-1)":"gp (row/works-pit-1)",label:path,ticks:t.inputs.length,recorded,
   header:{format:t.format,config:t.config,course:t.course,prixRules:t.prixRules??null,itemRules:t.itemRules??null,policy},
   input:k=>t.inputs[k-1]??null,

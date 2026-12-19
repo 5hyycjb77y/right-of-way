@@ -1,3 +1,5 @@
+import {mountHighlight} from "../highlights/player";
+import {resultTape} from "../highlights/download";
 import {assetUrl} from "../web/assets";
 import {readCinePrefs} from "../cine/prefs";
 import {roomVersion} from "./protocol";
@@ -225,6 +227,8 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
   });
  }
  const mode=$("net-mode") as HTMLSelectElement,start=$("net-start") as HTMLButtonElement;
+ let removePlay:(()=>void)|undefined;
+ const plays=document.createElement("nav");plays.style.display="contents";$("net-host").after(plays);
  function help(){
   let pad=false;try{pad=Array.from(navigator.getGamepads?.()??[]).some(Boolean)}catch{}
   $("net-help").textContent=isTouchViewport()?"Auto drive · Hold left to brake · Swipe to steer · Tap A for the action":
@@ -253,6 +257,10 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
   radio:msg=>fm?.follow(msg),
   lobby({self,host,members,counters,machines,loading,format,rematch}){
    if(loading.length&&!rematch)flyover();
+   if(rematch){
+    if(host===self.id)start.after(plays);
+    else $("net-host").after(plays);
+   }
    mode.value=format;help();
    start.disabled=loading.length>0;
    start.textContent=loading.length?"Waiting for "+loading.length:rematch?"Run it back":"Start race";
@@ -299,7 +307,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
    $("net-people").textContent=members.filter(p=>p.seat>=0).length+" / 8 drivers　·　"+members.filter(p=>p.seat<0).length+" watching　·　Bots fill open seats";
   },
   start(me,game){
-   stopFilm();
+   removePlay?.();removePlay=undefined;stopFilm();
    const first=race!==game,rolling=game instanceof track.Rolling;
    $("net-handoff").hidden=$("net-result").hidden=true;map=false;
    race=game;live=true;watching=me.seat<0;follow=watching?race.plan.seats[0]:me.seat;
@@ -329,7 +337,14 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
     (r.finish?"Finished":race.fit.gates[r.gate].name)+"　 ·　 "+Math.round(r.speed*.0036)+" km/h\n"+
     (idle?"Late packet · idle":r.item>=0?"Order · "+track.orders[r.item]:"Gate "+r.verified+" / 11");
   },
-  end({reason,split,assisted,awayTicks,counters,round}){
+  end({reason,split,assisted,awayTicks,counters,round,play}){
+   removePlay?.();
+   if(reason==="finish"&&!split&&round&&play){
+    removePlay=mountHighlight(plays,async signal=>{
+     const [tape,{onlineHighlight}]=await Promise.all([resultTape(code,ticket,round,signal),import("../highlights/online")]);
+     return onlineHighlight(tape,play,tier,signal);
+    },start);
+   }
    stopFilm();showStats(counters);
    live=false;$("net-card").hidden=false;$("net-join").hidden=true;$("net-next").hidden=$("net-status").hidden=canvas.hidden=true;
    closeView();

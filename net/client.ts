@@ -10,7 +10,7 @@ import type {createLiveGame} from "./live";
 type Lobby={rematch:boolean,round:number,format:string,machines:string[],loading:number[],self:Member,members:Member[],host:number,counters?:import("./protocol").Counters};
 type Grant={id:number,seat:number,token:string};
 type Start={token?:string,seq:number,at?:number,self:Member,plan:Plan,snapshot?:CatchUp["snapshot"],frames:Frame[],hash?:string};
-export type Result={round?:number,reason:string,split?:Split,counters?:Lobby["counters"]}&Partial<Assistance>;
+export type Result={round?:number,play?:import("../highlights/tape").Play,reason:string,split?:Split,counters?:Lobby["counters"]}&Partial<Assistance>;
 export function roomStart(format:"prix"|"sprint"|"dash"|"rolling"|"demo",bots:BotPace,toysOn:boolean){
  const toys=toyRule(format==="rolling",toysOn);
  return {type:"start",format,bots,...(toys?{toys}:{})};

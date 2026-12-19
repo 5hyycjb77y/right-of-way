@@ -639,7 +639,8 @@ export class MatchRoom{
   this.finish.counters=this.counters;
   this.write(-2,this.finish);
   this.sql.exec("DELETE FROM recovery WHERE id<2");this.saveLife();
-  for(const [ws,p] of this.peers)send(ws,{type:"end",round:this.life.round??1,...this.finish,
+  const play=game.highlights.result(game.race,game.tape);
+  for(const [ws,p] of this.peers)send(ws,{type:"end",round:this.life.round??1,...this.finish,play,
    counters:p.member.id===game.drivers[0].id?this.counters:undefined});
   if(!this.between)return;
   for(const off of this.off.values())off();

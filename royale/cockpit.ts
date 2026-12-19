@@ -18,6 +18,8 @@ import type {YardRadio} from "../sound";
 import type {QualityPreset} from "../render/quality";
 import {mountTouchControls,touchHelp,isTouchViewport} from "../web/touch";
 import {isActionKey,rollingAction,rollingKeys,bearing} from "../web/actions";
+import {recordRolling} from "../highlights/rolling";
+import {mountHighlight} from "../highlights/player";
 
 const ink="#081724ed",paper="#fff7ea",mint="#73f3cb",gold="#ffb347",muted="#b2c8d2",warn="#ff806c";
 const keys=[["KeyW","KeyS","KeyA","KeyD","KeyE","KeyF"],["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Enter","Slash"]];
@@ -36,6 +38,8 @@ export async function launchDriven(tier:QualityPreset|"auto",mode:string,pick:st
  const kit=loadMatchKit(),game=await newMatch(seed,undefined,undefined,undefined,{map:"works",mode:"yard-tag"});await kit;
  const world=game.m,actors=roster(),scene=document.getElementById("scene") as HTMLCanvasElement;
  const m=room?.match??new Driven(seed,occupied,true,bots,toysMode),track=course(m);
+ const tape=room||test?undefined:recordRolling(m,bots,toysMode);
+ const driver=tape??m;
  world.crews.splice(0,world.crews.length,...actors);world.state.rolling=track;
  actors.forEach((actor,i)=>{
   actor.def=definitions[m.crews[i].rig];actor.human=m.seats.includes(i);
@@ -57,7 +61,7 @@ export async function launchDriven(tier:QualityPreset|"auto",mode:string,pick:st
  </style><canvas width="1440" height="900"></canvas><article hidden></article>`;
  const hud=root.querySelector("canvas")!,ctx=hud.getContext("2d")!,dialog=root.querySelector("article")!;
  const currentAction=()=>rollingAction(m,occupied[0],R.driven.stockWindow);
- const order=(code:string)=>m.order(occupied[0],rollingKeys[code]);
+ const order=(code:string)=>driver.order(occupied[0],rollingKeys[code]);
  const pad=!count||test?undefined:mountTouchControls({
   blocked:()=>!running||!dialog.hidden||m.finished,
   action:currentAction,press:order,swipe:side=>order(side<0?"KeyA":"KeyD"),
@@ -191,6 +195,7 @@ export async function launchDriven(tier:QualityPreset|"auto",mode:string,pick:st
    '<p>'+(count?occupied.map((i,j)=>"P"+(j+1)+" · "+R.roles[m.crews[i].rig]+"   /   "+(j?"Arrows to drive and choose · Enter to swap · / for refuge":"W/S to drive and brake · A/D to choose · E to swap · F for refuge")).join("<br>"):"Watch eight crews. V changes your camera.")+'</p><p>Follow the mint line. Choose your next post before the scan starts. After banking, choose another post to reposition. The five closes run continuously. Tab opens the live Dispatch map. Esc pauses and N toggles sound.</p><p>Use a depot early to board or swap. In the final, choose Boundary and add a kiosk stop at East for nine extra seconds if you have a receipt. Keep driving back after the scan.</p><p>Game rules · Tender and broom scan a second faster before the final and earn +1 in wave four. Trailers get +1 in wave four and hand carries +1 in the final. Survive the zone and lead on points.</p>')+
    '<div class="actions"><button class="go">'+(end?"Run again":m.frame?"Resume":"Start shift ↗")+'</button><button id="yard">Garage</button></div>';
   dialog.querySelector<HTMLButtonElement>(".go")!.onclick=()=>end?location.reload():resume();
+  if(end&&tape)mountHighlight(dialog.querySelector<HTMLElement>(".actions")!,tape.highlight);
   if(compact&&!end&&m.frame){
    const restart=document.createElement("button");restart.textContent="Restart";
    restart.onclick=()=>location.reload();dialog.querySelector("#yard")!.before(restart);
@@ -202,7 +207,7 @@ export async function launchDriven(tier:QualityPreset|"auto",mode:string,pick:st
   if(running){
    debt+=Math.max(0,Math.min(250,now-prev))*.06;
    while(debt>=1&&!m.finished){
-    m.tick(pad?.touch?[pad.drive(held[0]),held[1]]:held);
+    driver.tick(pad?.touch?[pad.drive(held[0]),held[1]]:held);
     radio.voice?.rolling(m,occupied,R.end);debt--;
    }
    draw();
@@ -234,7 +239,7 @@ export async function launchDriven(tier:QualityPreset|"auto",mode:string,pick:st
   if(e.code==="KeyV"){follow();return}
   if(e.code==="KeyN"){radio.setEnabled(!radio.enabled);radio.wake();return}
   occupied.forEach((i,j)=>{const b=keys[j].indexOf(e.code);if(b<0)return;
-   if(b<2)held[j]|=1<<b;else m.order(i,1<<b);
+   if(b<2)held[j]|=1<<b;else driver.order(i,1<<b);
   });
  },true);
  window.addEventListener("keyup",e=>{

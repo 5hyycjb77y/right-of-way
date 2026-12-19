@@ -44,6 +44,11 @@ step net-guards   zsh heavy.sh zsh checks/run.sh net-guards
 step net-away     zsh heavy.sh zsh checks/run.sh net-away
 step net-rolling  zsh heavy.sh zsh checks/run.sh net-rolling
 step crew-night   zsh heavy.sh zsh checks/run.sh crew-night --only=quick
+step highlights   zsh heavy.sh zsh checks/run.sh highlights
+step reel         zsh heavy.sh zsh checks/run.sh reel
+step hl-yard      zsh heavy.sh zsh checks/run.sh highlight-yard
+step hl-rolling   zsh heavy.sh zsh checks/run.sh highlight-rolling
+step items-policy zsh heavy.sh zsh checks/run.sh soak-2-items-policy
 step tapes        zsh heavy.sh zsh checks/run.sh tapes
 step items        zsh heavy.sh zsh checks/run.sh items 160 640
 step items-verify zsh heavy.sh zsh checks/run.sh items-verify replay

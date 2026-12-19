@@ -119,7 +119,7 @@ export function launchXL(query:URLSearchParams,test:boolean){
    g.fillStyle=mint;g.fillRect(25,763,850*c.s/m.track.total,6);
    if(!watch&&m.tick<162){box(470,215,340,63);text(503,255,"GRID 4   /   "+((162-m.tick)/60).toFixed(1)+" s",25,gold)}
    const cue=m.events.slice(-12).reverse().find(e=>e[1]===0&&m.tick-Number(e[0])<90);
-   if(cue){box(493,302,300,51);text(514,336,cue[2]==="pad"?"RELOAD   × "+cue[4]:cue[2]==="tag"?"TAGGED  "+(Number(cue[3])+1):cue[2]==="gate"?"GATE   "+cue[3]:"FLAG",22,mint)}
+   if(cue&&!m.dnf){box(493,302,300,51);text(514,336,cue[2]==="pad"?"RELOAD   × "+cue[4]:cue[2]==="tag"?"TAGGED  "+(Number(cue[3])+1):cue[2]==="gate"?"GATE   "+cue[3]:"FLAG",22,mint)}
   }else{
    const c=m.crews[0],w=Math.max(0,m.wave),r=data.royale;
    box(0,0,1280,800);map(g,20,56,900,694,m);text(32,39,"WORKS XL   /   ROYALE     "+clock(m.tick),23,gold);
@@ -129,7 +129,7 @@ export function launchXL(query:URLSearchParams,test:boolean){
    for(const a of m.crews)text(943,254+39*a.i,"0"+(a.i+1)+"   "+(a.ko?"OUT":a.score+" PTS")+(a.i===0?"   YOU":""),19,a.i?white:gold);
    text(942,608,"W   MOVE     S   STOP",16);text(942,641,"A   HOME     D   TICKET",16);text(943,675,"HORN   327 s",16,muted);
   }
-  if(m.done||paused){box(296,317,688,142);text(332,376,paused?"PAUSED":m instanceof Heat?"FLAG   "+clock(m.tick):m.winner<0?"NO SURVIVORS":"CREW "+(m.winner+1)+" WINS",36,gold);text(334,420,paused?"P   Resume":"Esc   Choose another run",20)}
+  if(m.done||paused){box(296,317,688,142);text(332,376,paused?"PAUSED":m instanceof Heat?(m.dnf?"DNF   No progress":"FLAG   "+clock(m.tick)):m.winner<0?"NO SURVIVORS":"CREW "+(m.winner+1)+" WINS",36,gold);text(334,420,paused?"P   Resume":"Esc   Choose another run",20)}
  }
  function input(){return (keys.has("KeyW")?Key.Gas:0)|(keys.has("KeyS")?Key.Brake:0)|(keys.has("KeyA")?Key.Left:0)|(keys.has("KeyD")?Key.Right:0)|(keys.has("Space")?Key.Fire:0)|(keys.has("KeyE")?Key.Pickup:0)}
  back.onclick=menu;
