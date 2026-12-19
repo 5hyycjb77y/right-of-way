@@ -2,6 +2,8 @@ import {mountCalls,type Anchor} from "../hype/room";
 import type {XLRoom} from "../works-xl/room";
 import {mountHighlight} from "../highlights/player";
 import {resultTape} from "../highlights/download";
+import {nightPanel} from "../night/panel";
+import {titles} from "../night/playlist";
 import {assetUrl} from "../web/assets";
 import {readCinePrefs} from "../cine/prefs";
 import {roomVersion} from "./protocol";
@@ -95,8 +97,10 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
  window.addEventListener("pagehide",stopFilm);
  let radio:YardRadio,fm:ReturnType<YardRadio["settings"]>;
  let track:typeof import("./track");
+ let quay:typeof import("../night/demo"),demo:ReturnType<typeof quay.mountDemo>|undefined;
+ let demolition:InstanceType<typeof quay.DemoGame>|undefined;
  async function prepare(){
-  [track,radio]=await Promise.all([import("./track"),getRadio()]);
+  [track,radio,quay]=await Promise.all([import("./track"),getRadio(),import("../night/demo")]);
   await Promise.all([track.ensureWorksSite(),track.ensureYardRigs(),track.loadMatchKit()]);
   if(globalThis.ROW_HOSTED&&!root.isConnected)return;
   fm=radio.settings();
@@ -168,6 +172,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
  let disposeView:(()=>void)|undefined;
  function closeView(){
   xlMount++;xlView?.close();xlView=undefined;xl=undefined;
+  demo?.close();demo=demolition=undefined;
   project=undefined;disposeView?.();disposeView=undefined;
   pad?.dispose();pad=undefined;clear();
  }
@@ -175,7 +180,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
  let drawPlan:typeof import("../prix/screen").plan|undefined;
  let pad:ReturnType<typeof track.mountTouchControls>|undefined,line=0;
  function draw(){
-  paint=false;if(!live)return;
+  paint=false;if(!live||demo)return;
   if(xl){xlView?.draw();return}
   render(follow,map,watching);
   if(!pad?.touch)return;
@@ -247,7 +252,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
  document.addEventListener("visibilitychange",clear);
  window.addEventListener("keydown",e=>{
   if(xl)return;
-  if(!live||e.ctrlKey||e.metaKey||e.altKey||(e.target as Element)?.closest?.("#roomRadio[open]"))return;
+  if(!live||demo||e.ctrlKey||e.metaKey||e.altKey||(e.target as Element)?.closest?.("#roomRadio[open]"))return;
   if(track.isActionKey(e.code)||bindings[e.code]||["Escape","Tab","KeyV"].includes(e.code)){e.preventDefault();e.stopImmediatePropagation()}
   if(e.repeat)return;
   if(!watching&&track.isActionKey(e.code)){act(currentAction().code);return}
@@ -268,8 +273,22 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
   });
  }
  const mode=$("net-mode") as HTMLSelectElement,start=$("net-start") as HTMLButtonElement;
+ for(const f of ["demo","coop"] as const){
+  const option=new Option(titles[f],f);option.hidden=true;mode.add(option);
+ }
  let removePlay:(()=>void)|undefined;
  const plays=document.createElement("nav");plays.style.display="contents";$("net-host").after(plays);
+ let shownRound=0;
+ function showPlay(round:number,play:import("../highlights/tape").Play){
+  if(shownRound===round)return;
+  removePlay?.();shownRound=round;
+  removePlay=mountHighlight(plays,async signal=>{
+   const tape=await resultTape(code!,ticket,round,signal);
+   if(tape.plan.version==="row-demo/1")return (await import("../night/demo")).demoHighlight(tape,play,tier,signal);
+   return (await import("../highlights/online")).onlineHighlight(tape,play,tier,signal);
+  },start);
+ }
+ const night=nightPanel(code,()=>ticket,choice=>{start.disabled=true;client.night(choice)},showPlay);
  function help(){
   if(mode.value==="xl"){
    $("net-help").textContent="Seven Yards · 2–8 drivers · "+(isTouchViewport()?"Hold Gas to drive · Tap Tag · Yard map":
@@ -285,6 +304,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
  const client=connectRoom(code,ticket,()=>{
   if(watching)return 0;
   if(xl)return xlView?.input()??0;
+  if(demo)return demo.input();
   const key=(pad?.drive(held&race.heldMask)??0)|tap|line;
   if(line&&race instanceof track.Grid){
    const r=race.runners[follow];
@@ -303,8 +323,11 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
    rememberTicket(code,auth);
   },
   radio:msg=>fm?.follow(msg),
-  lobby({self,host,members,counters,machines,loading,format,rematch}){
+  lobby(info){
+   const {self,host,members,counters,machines,loading,format,rematch}=info;
    if(loading.length&&!rematch)flyover();
+   if(info.night)$("net-join").prepend($("net-host"));
+   else $("net-grid").after($("net-host"));
    if(rematch){
     if(host===self.id)start.after(plays);
     else $("net-host").after(plays);
@@ -331,7 +354,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
    for(let i=0;i<8;i++){
     const peer=members.find(p=>p.seat===i),row=document.createElement("div");
     row.className=peer?"driver":"bot";
-    const name=(i<4?"Amber ":"Teal ")+(i%4+1);
+    const name=info.night?"Crew "+(i+1):(i<4?"Amber ":"Teal ")+(i%4+1);
     if(peer){
      const chip=document.createElement("b"),busy=loading.includes(peer.id);
      chip.textContent=busy?"Loading…":"Ready";chip.className=busy?"busy":"";
@@ -367,9 +390,10 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
     grid.append(row);
    }
    $("net-people").textContent=members.filter(p=>p.seat>=0).length+" / 8 drivers　·　"+members.filter(p=>p.seat<0).length+" watching　·　Bots fill open seats";
+   night.update(info);
   },
   start(me,game){
-   removePlay?.();removePlay=undefined;stopFilm();
+   removePlay?.();removePlay=undefined;shownRound=0;stopFilm();night.hide();
    if("heat" in game){
     closeView();xl=game;live=true;watching=me.seat<0;
     const mountId=xlMount;
@@ -383,6 +407,12 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
     }).catch(()=>{if(mountId===xlMount)$("net-status").textContent="Seven Yards view unavailable"});
     return;
    }
+   if(game instanceof quay.DemoGame){
+    closeView();live=true;watching=me.seat<0;demolition=game;
+    $("net-card").hidden=$("net-next").hidden=$("net-status").hidden=canvas.hidden=true;
+    $("net-handoff").hidden=$("net-result").hidden=true;
+    demo=quay.mountDemo(root,game,me.seat,tier==="low"||innerWidth<820);return;
+   }
    const first=race!==game,rolling=game instanceof track.Rolling;
    $("net-handoff").hidden=$("net-result").hidden=true;map=false;
    race=game;live=true;watching=me.seat<0;follow=watching?race.plan.seats[0]:me.seat;
@@ -395,6 +425,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
    if(first||!rolling&&!disposeView)mount(game).catch(e=>{$("net-status").hidden=false;$("net-status").textContent="View unavailable · "+String(e)});
   },
   frame(seat,idle){
+   if(demo){demo.frame();return}
    if(!paint){paint=true;requestAnimationFrame(draw)}
    if(xl){xlView?.late(idle);return}
    if(race instanceof track.Rolling){
@@ -414,14 +445,9 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
     (idle?"Late packet":r.item>=0?"Order · "+track.orders[r.item]:"Gate "+r.verified+" / 11");
   },
   end({reason,split,assisted,awayTicks,counters,round,play}){
-   removePlay?.();
-   if(reason==="finish"&&!split&&round&&play){
-    removePlay=mountHighlight(plays,async signal=>{
-     const [tape,{onlineHighlight}]=await Promise.all([resultTape(code,ticket,round,signal),import("../highlights/online")]);
-     return onlineHighlight(tape,play,tier,signal);
-    },start);
-   }
+   if(reason==="finish"&&!split&&round&&play)showPlay(round,play);
    const finishedXL=xl;
+   const quayResult=demolition&&quay.demoResult(demolition);
    stopFilm();showStats(counters);
    live=false;$("net-card").hidden=false;$("net-join").hidden=true;$("net-next").hidden=$("net-status").hidden=canvas.hidden=true;
    closeView();
@@ -437,7 +463,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
    $("net-title").textContent=split?"Split at tick "+split.tick:reason==="finish"?"Flag down":"Race stopped";
    $("net-info").textContent=split?split.groups.map(g=>[...(g.referee?["Room"]:[]),...g.clients.map(m=>label(m)+" ("+m.engine+")")].join(", ")).join(" vs "):
     reason==="finish"&&finishedXL?finishedXL.heat.order().map((c,i)=>(c.finish?"P"+(i+1):"DNF")+" Crew "+(c.i+1)).join("  ·  "):
-    reason==="finish"&&race instanceof track.Rolling?
+    reason==="finish"&&quayResult?quayResult:reason==="finish"&&race instanceof track.Rolling?
      (race.match.winner<0?"Draw":"Crew "+(race.match.winner+1)+" wins")+" · "+
      race.match.crews.slice().sort((a,b)=>Number(!!a.ko)-Number(!!b.ko)||track.rank(a,b))
       .map(c=>"Crew "+(c.i+1)+" "+(c.ko?c.ko+" out":c.score+" pts")).join(" · "):
@@ -487,7 +513,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
  function confirm(){
   if(globalThis.ROW_HOSTED&&!root.isConnected)return;
   const down=Array.from(navigator.getGamepads?.()??[]).some(p=>p?.buttons[0]?.pressed);
-  if(down&&!heldA&&!live&&start.offsetParent&&!start.disabled&&!root.querySelector("details[open]"))start.click();
+  if(down&&!heldA&&!live&&start.offsetParent&&!start.disabled&&!root.querySelector("#net-extras details[open]"))start.click();
   heldA=down;
   requestAnimationFrame(confirm);
  }

@@ -15,6 +15,9 @@ export type Engine=typeof engines[number];
 export type Member={agent?:boolean,id:number,seat:number,engine:Engine,signature:string};
 // Ephemeral room messages have no frame, tape or simulation fields.
 export type CrewCall={type:"hype",id:import("../hype/model").Cue,from:number,seat:number};
+// Lobby-only extensions. Nothing below the start boundary depends on a night.
+export type NightCommand=import("../night/playlist").Choice & {type:"night",round:number,revision:number};
+export type NightLobby={night?:import("../night/playlist").Board};
 type RacePlan={seed:number,seats:number[],limit:number};
 type BotRules={bots:BotPace};
 type ToyRules={toys:ToyboxRule};

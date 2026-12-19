@@ -2,6 +2,7 @@
 export const minute=60000;
 export type Reservation={jti:string,sponsor:string,exp:number,member?:number,grant?:string};
 export type Lifetime={
+ night?:import("../night/room").Night,serial?:number,
  discord?:string,
  leader?:string,hostDue?:number,crewExp?:number,
  round?:number,format?:string,seed?:number,crew?:string,holds?:Record<number,{jti:string,until:number}>,removed?:string[],

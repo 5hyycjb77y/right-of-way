@@ -18,11 +18,13 @@ import {budget,type Env} from "./budget";
 import {sign,agentQuota,randomId,type Ticket} from "./tickets";
 import {secretFor} from "./admission";
 import {ActivityRoster} from "./discord";
+import {beginNight,board,choose,quayRigs,rejoin,score} from "../night/room";
+import {upcoming} from "../night/playlist";
 export {default} from "./admission";
 export {BudgetGate} from "./budget";
 const bad=(status=400)=>new Response("Room unavailable",{status});
 const socketLimit=24,spectatorLimit=16;
-const messageTypes=new Set(["ping","echo","ready","format","start","input","hash","confirm","away","radio"]);
+const messageTypes=new Set(["ping","echo","ready","format","night","start","input","hash","confirm","away","radio"]);
 type Pending={ticket?:Ticket,signature:string,expires:number};
 type Peer={connected?:number,loading?:boolean,ticket?:Ticket,member:Member,since:number,count:number,probe?:number,
  bucket?:Bucket,
@@ -77,6 +79,7 @@ export class MatchRoom{
   // Lifetime and legacy recovery data never enter the public tape.
   this.sql.exec("CREATE TABLE IF NOT EXISTS recovery (id INTEGER PRIMARY KEY, data TEXT NOT NULL)");
   this.life=this.privateRow(2)??this.life;
+  this.serial=Math.max(this.serial,this.life.serial??0);
   if(this.peers.size)delete this.life.empty;
   this.finish=this.read(-2);
   if(!this.finish&&this.read(-1)){
@@ -94,6 +97,8 @@ export class MatchRoom{
   return JSON.parse(this.sql.exec<{data:string}>("SELECT data FROM recovery WHERE id=?",id).toArray()[0]?.data??"null");
  }
  private saveLife(){
+  // A departed driver's id must stay reserved across hibernation.
+  if(this.life.night)this.life.serial=this.serial;
   this.sql.exec("INSERT OR REPLACE INTO recovery VALUES(2,?)",JSON.stringify(this.life));
  }
  private async arm(){
@@ -149,7 +154,7 @@ export class MatchRoom{
    if(current.opening)this.opening=new Set(current.opening);
   }
   const tape=this.readTape()!;
-  this.log=tape.log;this.serial=Math.max(...this.log.map(m=>m.id));
+  this.log=tape.log;this.serial=Math.max(this.serial,this.life.serial??0,...this.log.map(m=>m.id));
   const drivers=tape.plan.seats.map(seat=>this.log.find(m=>m.seat===seat)!);
   const game=new Lockstep(tape.plan,drivers,this.log);
   game.restore(tape,state,snapshot,from);
@@ -285,11 +290,14 @@ export class MatchRoom{
   this.counters=Object.fromEntries(drivers.map(m=>[m.seat,this.counters[m.seat]??emptyStats()]));
   const loading=[...this.peers.values()].filter(p=>p.loading).map(p=>p.member.id);
   const seed=this.life.seed??0;
-  const format=this.life.format??"prix";
-  const machines=Array.from({length:8},(_,i)=>format==="rolling"?R.roles[(seed+i)%8]:garage[(seed+i)%garage.length].name);
+  if(this.life.night&&rejoin(this.life.night,this.peers.values()))this.saveLife();
+  const night=this.life.night&&board(this.life.night,drivers);
+  const format=night?upcoming(night):this.life.format??"prix";
+  const machines=format==="demo"||format==="coop"?quayRigs(drivers,(this.life.round??1)+Number(this.between),format==="demo"):
+   Array.from({length:8},(_,i)=>format==="rolling"?R.roles[(seed+i)%8]:garage[(seed+i)%garage.length].name);
   if(format==="xl")machines.fill("Yard flatbed");
   for(const [ws,p] of this.peers)send(ws,{type:"lobby",round:this.life.round??1,rematch:this.between,format,machines,loading,self:p.member,host,counters:host===p.member.id?this.counters:undefined,
-   names:p.ticket?.discord?this.activity.labels(this.peers.values()):undefined,
+   night,names:p.ticket?.discord?this.activity.labels(this.peers.values()):undefined,
    members:[...this.peers.values()].map(p=>p.member)});
  }
  private attach(ws:WebSocket,p:Peer){
@@ -521,33 +529,38 @@ export class MatchRoom{
   }
   if(!this.match){
    if(this.opening||this.env&&p.ticket?.role!=="host"||this.drivers()[0]!==p.member)return;
-   if(msg.type==="format"&&msg.format==="xl"){
+   if(msg.type==="night"){choose(this.life,msg);this.saveLife();this.lobby();return}
+   const night=this.life.night;
+   if(!night&&msg.type==="format"&&msg.format==="xl"){
     this.life.format="xl";this.saveLife();this.lobby();return;
    }
-   if(msg.type==="format"&&["prix","dash","sprint","rolling","demo"].includes(msg.format)){
+   if(!night&&msg.type==="format"&&["prix","dash","sprint","rolling","demo"].includes(msg.format)){
     this.life.format=msg.format;this.saveLife();this.lobby();return;
    }
    if(this.between&&msg.round!==(this.life.round??1))return;
    if(msg.type!=="start"||[...this.peers.values()].some(peer=>peer.loading))return;
    if(msg.bots!==undefined&&!isBotPace(msg.bots))return;
-   if(msg.format==="xl"){
+   if(night){
+    if(msg.format!==upcoming(night)||msg.revision!==night.revision||msg.round!==(this.life.round??1))return;
+   }else if(msg.format==="xl"){
     if(this.drivers().length<2||msg.toys!==undefined)return;
-   }else
-   if(msg.format!==undefined&&!["prix","dash","sprint","rolling","demo"].includes(msg.format))return;
-   if(msg.format==="demo"&&msg.toys!==undefined)return;
+   }else if(msg.format!==undefined&&!["prix","dash","sprint","rolling","demo"].includes(msg.format))return;
+   if((msg.format==="demo"||msg.format==="coop")&&msg.toys!==undefined)return;
    if(msg.toys!==undefined&&(!isToyboxRule(msg.toys)||msg.toys!==toyRule(msg.format==="rolling",true)))return;
    await this.ctx.blockConcurrencyWhile(async()=>{
     this.hub=await roomHub();
     if(this.between)this.archive();
     const drivers=this.drivers();
     for(const m of drivers)this.counters[m.seat]??=emptyStats();
-    this.life.format=msg.format??"prix";
+    if(night)beginNight(night);
+    else this.life.format=msg.format??"prix";
     this.log=[...this.peers.values()].map(p=>p.member);
     const limit=msg.format==="dash"?720:msg.format==="sprint"?1800:36000;
     const seats=drivers.map(m=>m.seat);
     const rolling=msg.format==="rolling";
     const seed=this.life.seed??crypto.getRandomValues(new Uint32Array(1))[0];
-    const plan=msg.format==="demo"?{version:"row-demo/1" as const,seed,seats,limit:10800,rivals:"quays/1",round:this.life.round??1,...selection(roundSite(this.life.round??1))}:
+    const plan=msg.format==="coop"?{version:"row-demo/1" as const,seed,seats,limit:10800}:
+     msg.format==="demo"?{version:"row-demo/1" as const,seed,seats,limit:10800,rivals:"quays/1",round:this.life.round??1,...selection(roundSite(this.life.round??1))}:
      msg.format==="xl"?xlPlan(seed,seats):
      roomPlan(rolling,{seed,seats,limit:rolling?rollingLimit:limit},msg.bots??"steady",msg.toys);
     this.match=new Lockstep(plan,drivers,this.log);
@@ -678,8 +691,9 @@ export class MatchRoom{
   this.finish={assisted:game.tape.assisted,awayTicks:game.tape.awayTicks,reason:game.tape.reason,split:game.tape.split,unreported:game.tape.unreported};
   this.finish.counters=this.counters;
   this.write(-2,this.finish);
-  this.sql.exec("DELETE FROM recovery WHERE id<2");this.saveLife();
   const play=game.highlights.result(game.race,game.tape);
+  if(this.between&&this.life.night)score(this.life.night,this.life.round??1,game.race,game.drivers,play,this.life.admitted);
+  this.sql.exec("DELETE FROM recovery WHERE id<2");this.saveLife();
   for(const [ws,p] of this.peers)send(ws,{type:"end",round:this.life.round??1,...this.finish,play,
    counters:p.member.id===game.drivers[0].id?this.counters:undefined});
   if(!this.between)return;

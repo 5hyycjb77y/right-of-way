@@ -9,6 +9,7 @@ import type {Env} from "../server/budget";
 import {connectRoom} from "../net/client";
 import {InputWindow} from "../net/input-window";
 import {createGame,catchUp,replay,type RoomGame} from "../net/game";
+import {DemoGame} from "../modes/demo-day/game";
 import {interval,lead,reportTicks,roomVersion,type Member,type Frame,type Tape} from "../net/protocol";
 import {signature} from "../net/signature";
 type Message={type:string;ticket?:string;invite?:string;round?:number;self?:Member;host?:number;plan?:Tape["plan"];frame?:Frame;seq?:number;at?:number;token?:string;snapshot?:{tick:number};frames?:Frame[];hash?:string;reason?:string};
@@ -55,9 +56,11 @@ class Rig{
    BUDGET:ns(()=>gate),ASSETS:{fetch(){throw Error("no browser/asset requests")}}} as unknown as Env;
   const gate=new BudgetGate({storage:{transaction:async(fn:(x:typeof transaction)=>unknown)=>fn(transaction)}} as unknown as DurableObjectState,this.env);
  }
- room(id:string){
-  if(this.slots.has(id))return this.slots.get(id)!;
-  const db=new DatabaseSync(":memory:"),sockets:Sock[]=[];let obj:MatchRoom;
+ room(id:string,restart=false){
+  const old=this.slots.get(id);
+  if(old&&!restart)return old;
+  if(old)this.clock.alarms.delete(old.obj);
+  const db=old?.db??new DatabaseSync(":memory:"),sockets:Sock[]=old?.sockets??[];let obj:MatchRoom;
   const storage={sql:{exec(q:string,...args:(string|number)[]){const rows=db.prepare(q).all(...args);return Object.assign(rows,{toArray:()=>rows})}},
    sync:async()=>{},getAlarm:async()=>this.clock.alarms.get(obj)??null,setAlarm:async(ms:number)=>{this.clock.alarms.set(obj,ms)},
    deleteAlarm:async()=>{this.clock.alarms.delete(obj)},
@@ -97,7 +100,7 @@ class Rig{
  rows(g:Passes){const db=this.room(g.room).db;return Object.fromEntries(["tape","transfers","recovery"].map(t=>[t,db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t)?Number(db.prepare("SELECT count(*) n FROM "+t).get()!.n):0]))}
  budget(){const s=this.stores.get("budget") as {count:number;live:Record<string,unknown>}|undefined;return {daily:s?.count??0,live:Object.keys(s?.live??{}).length}}
 }
-type Peer={round?:number;invite?:string;ws:Sock;pass:string;member?:Member;host?:number;game?:RoomGame;token?:string;seq:number;next:number;epoch:number;connected:boolean;lag:boolean;hash:string[];first?:number;end?:string;start?:number;discarded:number;catchup?:number;down:number;up:number;delay:number[];joinHandlerMs:number;joinVirtualMs:number};
+type Peer={lobby?:Message;round?:number;invite?:string;ws:Sock;pass:string;member?:Member;host?:number;game?:RoomGame;token?:string;seq:number;next:number;epoch:number;connected:boolean;lag:boolean;hash:string[];first?:number;end?:string;start?:number;discarded:number;catchup?:number;down:number;up:number;delay:number[];joinHandlerMs:number;joinVirtualMs:number};
 function bind(r:Rig,g:Passes,p:Peer,started:()=>number){
  const c=r.clock;
  let timing=new InputWindow();
@@ -108,11 +111,11 @@ function bind(r:Rig,g:Passes,p:Peer,started:()=>number){
  };
  p.ws.receive=m=>{
   if(m.type==="promoted"){p.pass=m.ticket!;p.invite=m.invite;return}
-  if(m.type==="lobby"){p.round=m.round;p.member=m.self;p.host=m.host;return}
+  if(m.type==="lobby"){p.lobby=m;p.round=m.round;p.member=m.self;p.host=m.host;return}
   if(m.type==="start"){
    timing=new InputWindow();
    p.end=undefined;p.member=m.self;p.token=m.token??p.token;p.start=c.now;
-   const t=performance.now();p.game=createGame(m.plan!);p.seq=m.seq??0;p.hash=[];p.next=m.at??1;
+   const t=performance.now();p.game=m.plan?.version==="row-demo/1"?new DemoGame(m.plan):createGame(m.plan!);p.seq=m.seq??0;p.hash=[];p.next=m.at??1;
    if(m.snapshot){
     const v=catchUp(p.game,{snapshot:m.snapshot,frames:m.frames!,hash:m.hash});assert(v.matched);
     const n=(p.seq*3)%reportTicks;p.hash=n?v.suffix.slice(-n):[];
@@ -348,20 +351,23 @@ async function lobby(r:Rig,seedLabel:number,mode:"drop"|"idle"|"empty"){
  const a=r.budget(),rows=r.rows(g);assert.equal(a.live,b.live-1);assert.equal(a.daily,b.daily);assert.deepEqual(rows,{tape:0,transfers:0,recovery:0});
  return {seedLabel,mode,hostShown:p.host,start:Boolean(p.game),close:p.ws.closed,closedAtMs:p.ws.closedAt===undefined?null:p.ws.closedAt-at,firstAlarmMs:alarm-at,before:b,after:a,rows};
 }
-async function main(){
- const r=new Rig(),c=r.clock,which=process.argv.find(x=>x.startsWith("--only="))?.slice(7)??"quick";
+async function withRig(run:(r:Rig)=>Promise<void>){
+ const r=new Rig(),c=r.clock;
  Date.now=()=>c.now;globalThis.setTimeout=((cb:()=>void,ms=0)=>c.add(c.now+ms,cb)) as unknown as typeof setTimeout;
  globalThis.clearTimeout=((id:number)=>c.timers.delete(id)) as unknown as typeof clearTimeout;
  globalThis.Response=Upgrade as typeof Response;
  Object.assign(globalThis,{WebSocketPair:class{0=new Sock();1=new Sock()}});
- try{
+ try{await run(r)}
+ finally{Date.now=real.now;globalThis.setTimeout=real.set;globalThis.clearTimeout=real.clear;globalThis.Response=real.Response;for(const {db} of r.slots.values())db.close()}
+}
+async function main(r:Rig){
+  const which=process.argv.find(x=>x.startsWith("--only="))?.slice(7)??"quick";
   const rows=which==="delay"?await delay(r):
    which==="quick"?[await night(r),await lobby(r,7506,"idle"),await lobby(r,7507,"empty"),...await delay(r,true)]:
    which==="lobby"?[await lobby(r,7505,"drop"),await lobby(r,7506,"idle"),await lobby(r,7507,"empty")]:
    [await (which==="incident"?game(r,7500,"prix",true):which==="rolling-a"?game(r,7502,"rolling"):which==="prix-b"?game(r,7503,"prix"):which==="rolling-b"?game(r,7504,"rolling"):game(r,7501,"dash"))];
   const data=JSON.stringify(rows,null,2)+"\n",p=process.argv.find(x=>x.startsWith("--ledger="))?.slice(9);
   if(p)writeFileSync(p,gzipSync(data));console.log(data);
- }finally{Date.now=real.now;globalThis.setTimeout=real.set;globalThis.clearTimeout=real.clear;globalThis.Response=real.Response;for(const {db} of r.slots.values())db.close()}
 }
-export {Rig,Sock,Upgrade};
-if(/(?:^|\/)crew-night\.(?:cjs|ts)$/.test(process.argv[1]))main().catch(e=>{console.error(e);process.exitCode=1});
+export {Rig,Sock,Upgrade,withRig,join,drop,type Peer};
+if(/(?:^|\/)crew-night\.(?:cjs|ts)$/.test(process.argv[1]))withRig(main).catch(e=>{console.error(e);process.exitCode=1});

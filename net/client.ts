@@ -5,15 +5,17 @@ import {roomVersion,type Resync,type Assistance,lead,reportTicks,type Frame,type
 import {signature} from "./signature";
 import {InputWindow} from "./input-window";
 import type {CatchUp} from "./game";
-import type {createLiveGame} from "./live";
+import type {createLiveGame} from "./simulation";
+import type {NightCommand,NightLobby} from "./protocol";
+import type {Choice,Format} from "../night/playlist";
 
-type Lobby={names?:Record<number,string>,rematch:boolean,round:number,format:string,machines:string[],loading:number[],self:Member,members:Member[],host:number,counters?:import("./protocol").Counters};
+export type Lobby=NightLobby & {names?:Record<number,string>,rematch:boolean,round:number,format:string,machines:string[],loading:number[],self:Member,members:Member[],host:number,counters?:import("./protocol").Counters};
 type Grant={id:number,seat:number,token:string};
 type Start={token?:string,seq:number,at?:number,self:Member,plan:Plan,snapshot?:CatchUp["snapshot"],frames:Frame[],hash?:string};
 export type Result={round?:number,play?:import("../highlights/tape").Play,reason:string,split?:Split,counters?:Lobby["counters"]}&Partial<Assistance>;
-export function roomStart(format:"prix"|"sprint"|"dash"|"rolling"|"demo"|"xl",bots:BotPace,toysOn:boolean){
+export function roomStart(format:Format|"xl",bots:BotPace,toysOn:boolean){
  if(format==="xl")return {type:"start",format};
- const toys=toyRule(format==="rolling",toysOn);
+ const toys=toyRule(format==="rolling",toysOn&&format!=="demo"&&format!=="coop");
  return {type:"start",format,bots,...(toys?{toys}:{})};
 }
 export function connectRoom(code:string,ticket:string,input:()=>number,
@@ -37,6 +39,7 @@ export function connectRoom(code:string,ticket:string,input:()=>number,
  const calls=events.calls;
  calls?.bind(id=>{if(!ended&&ws?.readyState===WebSocket.OPEN)send({type:"hype",id})});
  const hashes:string[]=[],latency:number[]=[],sent=new Map<number,number>();
+ let revision:number|undefined;
  let round=1,finished=false,seat=-1,ended=false,idles=0,rtt=0;
  let timing=new InputWindow(),next=0;
  function stop(result:Result){
@@ -134,7 +137,7 @@ export function connectRoom(code:string,ticket:string,input:()=>number,
      case "promoted":ticket=msg.ticket;events.promoted?.(ticket,msg.invite);break;
      case "lobby":
       if(globalThis.ROW_HOSTED&&window.rowActivity?.session)Object.assign(window.rowActivity.session.names,msg.names);
-      round=msg.round;events.lobby(msg);calls?.lobby(msg);break;
+      round=msg.round;revision=msg.night?.revision;events.lobby(msg);calls?.lobby(msg);break;
      case "radio":queueMicrotask(()=>events.radio?.(msg));break;
      case "start":me=msg.self;begin(msg);break;
      case "resync":correct(msg);break;
@@ -191,7 +194,9 @@ export function connectRoom(code:string,ticket:string,input:()=>number,
  }
  if(grant||!events.prepare)void prepare().then(open).catch(()=>{calls?.dispose();events.end({reason:"assets"})});
  else open();
- return {format:(format:string)=>send({type:"format",format}),start:(format:"prix"|"sprint"|"dash"|"rolling"|"demo"|"xl",bots:BotPace,toysOn=true)=>send({...roomStart(format,bots,toysOn),round}),
+ return {format:(format:string)=>send({type:"format",format}),
+  night:(choice:Choice)=>send({type:"night",round,revision:revision??0,...choice} satisfies NightCommand),
+  start:(format:Format|"xl",bots:BotPace,toysOn=true)=>send({...roomStart(format,bots,toysOn),round,revision}),
   radio:(song:NowPlaying)=>{if(!ended&&ws.readyState===WebSocket.OPEN)send({type:"radio",...song})},
   stats:()=>({hashes,latency,idles,rtt,seat,ended:ended||finished,tick:race?.tick??0})};
 }

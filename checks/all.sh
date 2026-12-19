@@ -57,6 +57,10 @@ step soak-demo    zsh heavy.sh zsh checks/run.sh soak-3-demo
 step soak-network zsh heavy.sh zsh checks/run.sh soak-3-network
 step soak-idle-d  zsh heavy.sh zsh checks/run.sh soak-3-idle demo
 step soak-idle-r  zsh heavy.sh zsh checks/run.sh soak-3-idle rooms
+step playlist     zsh heavy.sh zsh checks/run.sh playlist
+step night-full   zsh heavy.sh zsh checks/run.sh playlist --full
+step night-rules  zsh heavy.sh zsh checks/run.sh night-rules
+step night-tapes  zsh heavy.sh zsh checks/run.sh night-tapes
 step tapes        zsh heavy.sh zsh checks/run.sh tapes
 step items        zsh heavy.sh zsh checks/run.sh items 160 640
 step items-verify zsh heavy.sh zsh checks/run.sh items-verify replay
