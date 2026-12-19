@@ -108,7 +108,7 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
  if(demo){watch=false;pick="telehandler"}
  const chiefMode=!test&&!watch&&(options?.chief??params.get("chief")==="1");
  const itemsMode=test?false:(cupMode?false:(options?.items??params.get("items")!=="0"));
- const initial={seed:watch?5323:5307+round,human:!watch,pick,round,grid,bell:fit.bell,chief:chiefMode,bots:test?options?.bots:botsPreference,...(toysPreference&&!test?{toys:toysPreference}:{})};
+ const initial={seed:watch?5323:5307+round,human:!watch,pick,round,grid,bell:fit.bell,chief:chiefMode,bots:test?options?.bots:botsPreference,...(toysPreference&&!test?{toys:toysPreference,props:toysPreference==="toybox-1"?"props-1" as const:undefined}:{})};
  const itemTest=test&&params.has("items");
  if(itemTest){initial.seed=Number(params.get("seed"))||640;fit=survey(params.get("bell")==="1");initial.bell=fit.bell}
  let race=new Race(itemTest?{...initial,items:true}:test?initial:{...initial,items:itemsMode,cup:cupMode},fit);
@@ -313,7 +313,7 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
    try{localStorage.setItem(storage,JSON.stringify({round,totals,grid:(grid+3)%8}))}catch{msg+=" · local storage unavailable"}
    if(round===3)msg+=" · Champion "+names[totals.indexOf(Math.max(...totals))];
   }
-  const rows=ranked.map((r,n)=>'<tr style="color:'+palette[r.i]+'"><td>'+String(n+1).padStart(2,"0")+'　'+names[r.i]+'</td><td>'+r.c.def.name+'</td><td>+'+r.penalty/60+' s</td><td>'+clock(elapsed(r))+'</td><td>'+points[n]+'</td><td>'+(watch||review||!race.config.cup?"—":totals[r.i])+'</td></tr>').join("");
+  const rows=ranked.map((r,n)=>'<tr style="color:'+palette[r.i]+'"><td>'+String(n+1).padStart(2,"0")+'　'+names[r.i]+(race.props?.clean(r)?' <strong style="color:#75ffd1;border:1px solid;padding:2px 5px;border-radius:4px">Clean line</strong>':"")+'</td><td>'+r.c.def.name+'</td><td>+'+r.penalty/60+' s</td><td>'+clock(elapsed(r))+'</td><td>'+points[n]+'</td><td>'+(watch||review||!race.config.cup?"—":totals[r.i])+'</td></tr>').join("");
   const nextCup=cup(),nextRound=nextCup.round===3?1:nextCup.round+1;
   const nextButtons:[string,()=>void][]=[
    ...(clip?[["Share · WebM + JSON"+(clipSound?" · sound":" · silent"),share] as [string,()=>void],["WebM only"+(clipSound?"":" · silent"),()=>downloadBlob(clip!,"Finish.webm")] as [string,()=>void]]:[]),
@@ -383,7 +383,7 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
     if(gate!==-1)pad!.toast(driver.finish?"Flag · "+clock(elapsed(driver)):next.name,true);
     gate=driver.gate;
    }
-   const event=findLast(race.events,e=>e.i===follow&&["toy","contact","hold","cab","warning","miss","return","outside","shortcut","ping","swap","service","empty","tag","reload"].includes(e.kind),race.events.length-seen);
+   const event=findLast(race.events,e=>e.i===follow&&["scatter","reroute","toy","contact","hold","cab","warning","miss","return","outside","shortcut","ping","swap","service","empty","tag","reload"].includes(e.kind),race.events.length-seen);
    if(event){
     const msg=event.kind==="swap"?"Forge · A to swap":event.kind==="miss"?"Gate missed · Reversing":event.text;
     pad!.toast(msg,["toy","contact","miss","swap","service"].includes(event.kind));
@@ -421,7 +421,7 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
   }
   if(driver.item===0&&race.held(0)){tile(22,608,321,36);text(40,632,"BRIDGE  /  CONTROL BUSY",14,gold)}
   if(driver.dust>t){tile(505,108,270,35,"#854423eb");text(640,131,"DUST  /  SLOW  "+Math.ceil((driver.dust-t)/60)+" s",15,white,"center")}
-  const news=findLast(race.events,e=>e.i===follow&&t-e.tick<160&&(e.kind==="contact"||e.kind==="hold"),20)??findLast(race.events,e=>t-e.tick<170&&((e.i===follow&&["reroute","return","contact","hold","shortcut","cab","pour","dust","ping"].includes(e.kind))||e.kind==="warning"||e.kind==="finish"),30);
+  const news=findLast(race.events,e=>e.i===follow&&t-e.tick<160&&(e.kind==="scatter"||e.kind==="contact"||e.kind==="hold"),20)??findLast(race.events,e=>t-e.tick<170&&((e.i===follow&&["reroute","return","contact","hold","shortcut","cab","pour","dust","ping"].includes(e.kind))||e.kind==="warning"||e.kind==="finish"),30);
   const next=gates[driver.gate],path=next?.routes[driver.route>=0?driver.route:driver.gate?0:driver.startLane];
   const msg=driver.service?(driver.job?"Service in progress · drive interlocked":race.config.chief?"CHIEF   /   1–3 tools · Enter releases":"SPOTTER   /   "+(findLast(race.events,e=>e.i===follow&&e.kind==="flip")?.text??"Machine seated")):driver.miss?"Go back: gate "+(driver.gate+1)+"  ·  Hold S":driver.pit?(held?"Boarding · platform lift":"E  /  Board the waiting cab"):driver.held>t&&driver.gate===3?"Forge swap   ·   E to leave":news?names[news.i]+"   /   "+news.text:driver.finish?"Across the line · "+clock(elapsed(driver)):path?Math.ceil((path.length-driver.mm)/1000)+" m   /   "+next.name+"   ·   "+(driver.gate&&driver.route===1?"Bypass":"Racing line"):"";
   tile(363,698,634,51);text(680,731,msg,19,news||driver.miss?gold:white,"center",true);

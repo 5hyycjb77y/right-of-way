@@ -438,6 +438,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
    fm?.mode(r.c.def.type==="walker"||r.c.def.type==="chair");
    for(;heard<race.events.length;heard++){
     const event=race.events[heard];
+    if(event?.i===follow&&(event.kind==="scatter"||event.kind==="reroute"))pad?.toast(event.text,true);
     if(event?.kind==="warning")radio.signal({kind:"alarm",source:"Game rule",label:event.text});
    }
    $("net-status").textContent=(seat<0?"Watching ":"")+"Crew "+(follow+1)+"　 /　 P"+pos+"　 /　 "+Math.ceil((race.plan.limit-race.tick)/60)+" s\n"+
@@ -467,7 +468,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
      (race.match.winner<0?"Draw":"Crew "+(race.match.winner+1)+" wins")+" · "+
      race.match.crews.slice().sort((a,b)=>Number(!!a.ko)-Number(!!b.ko)||track.rank(a,b))
       .map(c=>"Crew "+(c.i+1)+" "+(c.ko?c.ko+" out":c.score+" pts")).join(" · "):
-    reason==="finish"&&race instanceof track.Grid?race.standings().map((r,i)=>"P"+(i+1)+" Crew "+(r.i+1)).join("  ·  "):reason;
+    reason==="finish"&&race instanceof track.Grid?race.standings().map((r,i)=>"P"+(i+1)+" Crew "+(r.i+1)+(race instanceof track.Grid&&race.props?.clean(r)?" · ✓ Clean line":"")).join("  ·  "):reason;
    if(assisted){
     $("net-title").textContent+=" · Assisted";
     $("net-info").textContent+=" — Unranked. Time away · "+Object.entries(awayTicks!).map(([s,t])=>

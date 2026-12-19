@@ -45,7 +45,7 @@ export async function toyRooms(){
     assert.deepEqual(plans[0],expected);
     continue;
    }
-   assert.equal(plans[0].version,rolling?"row-rolling/3":"row-gp/4");
+   assert.equal(plans[0].version,rolling?"row-rolling/3":"row-gp/5");
    assert("rules" in plans[0]&&"toys" in plans[0].rules&&plans[0].rules.toys===toys);
    const [a,b]=plans.map(p=>createGame(p));
    for(let seq=0;seq<40;seq++){

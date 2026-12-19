@@ -28,6 +28,9 @@ step hud          zsh heavy.sh zsh checks/run.sh hud
 step build        zsh heavy.sh zsh build.sh
 step build-web    env ROW_RADIO_FIXTURE=1 zsh heavy.sh zsh build.sh --web
 step room-grid    zsh heavy.sh zsh checks/run.sh room-grid
+step props-purity zsh heavy.sh node checks/xengine/lint-math.mjs . ../../moves-answer props
+step props        zsh heavy.sh zsh checks/run.sh props
+step props-matrix zsh heavy.sh node checks/props-matrix.mjs
 step demo-day zsh heavy.sh zsh checks/run.sh demo-day
 step room-rules   zsh heavy.sh zsh checks/run.sh room-rules
 step room-fallback zsh heavy.sh node checks/room-fallback.mjs

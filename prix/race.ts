@@ -1,6 +1,7 @@
 import {isBotPace,type BotPace} from "../bot-pace";
 import {isToyboxRule,type ToyboxRule} from "../toybox/rules";
 import {GpToybox} from "../toybox/gp";
+import {propRule,RaceProps} from "../props/race";
 import {Items,type Receipt,type ItemPolicy} from "../items/dispatch";
 import {rules} from "../items/rules";
 import {tools,duration,initial,toggle,rig,inspect,paddock,panel,routeNames,verdict} from "./pit";
@@ -19,7 +20,7 @@ export const points=[8,6,5,4,3,2,1,0];
 export const enum Key { Gas=1,Brake=2,Inside=4,Wide=8,Order=16,Cab=32,H=64,X=128,O=256,Miss=512,Box=1024,One=2048,Two=4096,Three=8192,Leave=16384 }
 // flag (EXPLOIT-HUNT, proposed room rule): ticks after the first crew takes the flag when the race closes.
 // Crews still racing are classified by progress. Omitted = today: the race runs until every crew finishes.
-export type Config={seed:number;human:boolean;pick:string;round:number;off?:boolean;grid?:number;stagger?:boolean;bell?:boolean;chief?:boolean;items?:boolean;cup?:boolean;bots?:BotPace;toys?:ToyboxRule;flag?:number};
+export type Config={seed:number;human:boolean;pick:string;round:number;off?:boolean;grid?:number;stagger?:boolean;bell?:boolean;chief?:boolean;items?:boolean;cup?:boolean;bots?:BotPace;toys?:ToyboxRule;flag?:number;props?:typeof propRule};
 export type Event=Receipt&{tick:number;i:number;kind:string;text:string;gate:number;order?:number;use?:string;proof?:Proof;proofs?:Proof[]};
 export type Runner={
  parts:MachineConfig;receipts:Proof[][];receipt:string;queued:boolean;service:boolean;work:number;job?:{end:number;to:MachineConfig;index:number};
@@ -67,6 +68,7 @@ export class Race{
  tick=0;events:Event[]=[];runners:Runner[]=[];done=false;
  items?:Items;
  toybox?:GpToybox;
+ readonly props?:RaceProps;
  nextEntry=0;
  signals=orders.slice(0,3).map(()=>({due:-1,until:-1,ready:0,by:-1}));
  pitMatch:Match;ops:ReturnType<typeof dispatcher>;seen=0;
@@ -105,6 +107,10 @@ export class Race{
   }
   if(config.items&&!config.cup)this.items=new Items(this,itemPolicy);
   if(config.toys==="toybox-1")this.toybox=new GpToybox(this);
+  if(config.props!==undefined){
+   if(config.props!==propRule||!this.toybox)throw Error("Incompatible prop rules");
+   this.props=new RaceProps(this);
+  }
  }
  standings(){return this.runners.slice().sort(order)}
  log(r:Runner,kind:string,text:string,extra:Partial<Event>={}){
@@ -202,7 +208,9 @@ export class Race{
    if(j===0&&!r.c.human&&!this.shop[r.c.def.type]?.changes)lane=1;
    if(closed||r.retry||input&Key.Wide||(choices[0].state!=="clear"&&!(input&Key.Inside)))lane=1;
    if(this.omit==="line/"+r.i+"/"+r.gate&&!closed&&choices[1-lane].state==="clear")lane=1-lane;
-   if(closed)this.log(r,"reroute",["Bridge","Train","Bay"][j!]+" entry held · "+(j===0?"causeway":"outside lane"),{order:j});
+   if(this.props?.closed(r.gate)&&!foot(r.c)){
+    lane=1;this.log(r,"reroute","Scaffold down · take the bypass");
+   }else if(closed)this.log(r,"reroute",["Bridge","Train","Bay"][j!]+" entry held · "+(j===0?"causeway":"outside lane"),{order:j});
   }
   const proof=choices[lane];
   if(proof.state!=="clear"){
@@ -240,6 +248,7 @@ export class Race{
   }
   this.items?.begin(input);
   this.toybox?.begin();
+  this.props?.begin();
   for(const r of this.runners){
    if(complete(r)||t<r.start)continue;
    if(!r.deposits&&!this.config.off)this.award(r);
@@ -274,6 +283,7 @@ export class Race{
    r.speed=lo(r.speed+Math.max(-accel,Math.min(accel,target-r.speed)));
    r.mm=Math.max(0,Math.min(stopCap,r.mm+r.speed/60));
    this.items?.collect(r,old);
+   this.props?.contact(r);
    if(((hold&&r.mm>=stop[j!])||(mod&&mod.stopMm<Infinity&&r.mm>=mod.stopMm))&&!this.items?.kits[r.i].tagged)r.speed=0;
    if(r.speed<=0&&(r.mm>0||!gas||key&Key.Brake))r.bagged=true;
    if(r.miss){
@@ -335,7 +345,7 @@ export class Race{
   for(const r of this.runners){r.c.pose=this.pose(r);r.c.v=r.speed}
  }
  fingerprint(){
-  return digest([...(this.items?[this.items.snapshot()]:[]),this.tick,this.signals,this.nextEntry,this.events.length,this.pit.boarding,this.pit.driver,this.runners.map(r=>[
+  return digest([...(this.props?[this.props.fingerprint()]:[]),...(this.items?[this.items.snapshot()]:[]),this.tick,this.signals,this.nextEntry,this.events.length,this.pit.boarding,this.pit.driver,this.runners.map(r=>[
    r.parts,r.receipt,r.service,r.work,r.job??null,r.queued,r.slot,r.pass,r.dust,r.bagged,r.gate,r.route,r.mm,r.speed,r.penalty,r.finish,r.item,r.reveal,r.held,r.miss,r.retry,r.verified,r.stamp,r.used,r.deposits,r.swap,r.pit,r.c.def.type,this.pose(r)])]);
  }
 }

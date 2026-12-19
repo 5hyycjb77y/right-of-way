@@ -1,4 +1,5 @@
 import {courseItems} from "../items/visual";
+import {courseProps} from "../props/visual";
 import {courseToybox} from "../toybox/visual";
 import * as T from "three";
 import {effect} from "../render/provenance";
@@ -112,9 +113,11 @@ export function dressCourse(race:Race){
   group.add(inst);
  }
  const items=race.items&&courseItems(race,group);
+ const props=race.props&&courseProps(race.props,group);
  const toybox=race.toybox&&courseToybox(race,group);
  return {group,update(follow:number){
   items?.();
+  props?.();
   toybox?.();
   const driver=race.runners[follow];
   poles.forEach((p,i)=>p.material=i===driver.gate?white:i<driver.gate?ink:gold);

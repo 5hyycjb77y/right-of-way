@@ -5,6 +5,12 @@ import type {Observation} from "./pick";
 
 export function observePrix(game:Race,rows:Observation[],old:number[]){
   const tick=game.tick;
+  const hit=game.props?.biggest;
+  if(hit?.count){
+   const best=rows.find(r=>r.kind==="carnage");
+   if(!best)rows.push({kind:"carnage",tick:hit.tick,seat:hit.seat,value:hit.count});
+   else if(hit.count>best.value)Object.assign(best,{tick:hit.tick,seat:hit.seat,value:hit.count});
+  }
   const order=game.standings().map(r=>r.i);
   if(old.length&&old[0]!==order[0]&&old[1]===order[0]&&order[1]===old[0]){
    const a=game.runners[order[0]!]!,b=game.runners[order[1]!]!,gates=game.fit.gates;

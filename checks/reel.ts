@@ -12,8 +12,12 @@ import {pick,type Observation} from "../highlights/pick";
 
 const drivers:Member[]=[0,1].map(seat=>({seat,id:seat+1,engine:"V8",signature:signature()}));
 const copy=<T>(x:T):T=>JSON.parse(JSON.stringify(x));
-function finish(seed:number,inside:boolean){
- const plan=roomPlan(false,{seed,seats:[0,1],limit:36000},"fast","toybox-1");
+function finish(seed:number,inside:boolean,props:boolean){
+ const base={seed,seats:[0,1],limit:36000};
+ // These two archived cuts must keep their original room rules forever.
+ const plan=props?roomPlan(false,base,"fast","toybox-1"):
+  {...base,version:"row-gp/4",rules:{items:"last-gate",bots:"fast",toys:"toybox-1",flag:3600}} as const;
+ assert.equal(plan.version,props?"row-gp/5":"row-gp/4");
  let room=new Lockstep(plan,drivers,drivers);
  room.away(drivers[1],"hidden");
  const k=Key.Gas|(inside?Key.Inside:0);
@@ -56,12 +60,13 @@ async function preview(tape:Tape,play?:Play){
  assert.equal(painted,241);
  return clip.moment;
 }
-async function run(seed:number,inside:boolean){
- const {room,play}=finish(seed,inside);
+async function run(seed:number,inside:boolean,props=false){
+ const {room,play}=finish(seed,inside,props);
  const tape=copy(room.tape),wire=JSON.stringify(tape),before=room.race.fingerprint();
  const [local]=pickRoomHighlights(tape);
  assert.deepEqual(play,describe(local));
- assert.deepEqual([local.cue,local.startTick,local.endTick,local.fact.value],inside?
+ assert.deepEqual([local.cue,local.startTick,local.endTick,local.fact.value],props?
+  ["carnage",674,1394,6]:inside?
   ["certified-block",6726,7446,52500]:["photo-finish",11561,12281,.2]);
  assert.deepEqual(await preview(tape,copy(play)),local);
  assert.deepEqual(await preview(tape),local);
@@ -102,6 +107,6 @@ async function main(){
  assert.deepEqual(pick({mode:"gp",seed:1,endTick:900,rigs:["flatbed"]}),[]);
  const collapses:Observation[]=[-50,80,100].map((value,i)=>({kind:"collapse",tick:600+100*i,seat:0,value}));
  assert.equal(pick({mode:"yard",seed:1,endTick:1000,rigs:["flatbed"],observations:collapses})[0].tick,800);
- await run(7600,false);await run(7601,true);await demo();
+ await run(7600,false);await run(7601,true);await run(7600,false,true);await demo();
 }
 main().catch(error=>{console.error(error);process.exitCode=1});

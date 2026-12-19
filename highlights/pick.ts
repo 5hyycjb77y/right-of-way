@@ -2,7 +2,7 @@ import type {Event} from "../prix/race";
 import type {RecordRow} from "../royale/match";
 import type {LogEntry} from "../spine/contract";
 import {caption,type Cue,type XLCue,type Unit} from "./captions";
-export type Observation={tick:number;seat:number;kind:XLCue|"collapse"|"late-pass"|"crew-group"|"last-place";value:number;rival?:number;bank?:number};
+export type Observation={tick:number;seat:number;kind:XLCue|"carnage"|"collapse"|"late-pass"|"crew-group"|"last-place";value:number;rival?:number;bank?:number};
 export type ReplayLog={mode:"gp"|"rolling"|"yard"|"xl";seed:number;endTick:number;rigs:readonly string[];
  gp?:readonly Event[];rolling?:readonly RecordRow[];observations?:readonly Observation[];
  spine?:readonly LogEntry[];crewIds?:readonly string[]};
@@ -13,7 +13,7 @@ export type Moment=Readonly<Pick&{startTick:number;endTick:number;caption:string
 export type Options={recent?:readonly Cue[]};
 const priorities:Record<Cue,number>={"certified-squeeze":0,"certified-block":0,"boxed-tagout":0,"photo-finish":1,
  "freight-stop":1,"bridge-beat":0,"gate-lead":1,"xl-flag":3,
- collapse:1,"rolling-knockout":1,comeback:1,"late-pass":2,foam:2,"crew-group":3};
+ carnage:1,collapse:1,"rolling-knockout":1,comeback:1,"late-pass":2,foam:2,"crew-group":3};
 const rec=(x:unknown):Record<string,unknown>=>x!==null&&typeof x==="object"?x as Record<string,unknown>:{};
 const nonnegative=(x:unknown):x is number=>typeof x==="number"&&Number.isFinite(x)&&x>=0;
 const round=(x:number)=>Math.round(x*100)/100;
@@ -41,6 +41,8 @@ export function pick(log:ReplayLog,options:Options={}):Moment[]{
   }
   // Rank drops by their actual points. The caption still reports time.
   if(o.kind==="collapse"&&Number.isFinite(o.value))add(o.kind,o.tick,o.seat,"game-rule",round(o.tick/60),"s","Demo Day collapse",[{...s,field:"tick"}],1,o.value/100);
+  if(o.kind==="carnage"&&log.mode==="gp"&&Number.isSafeInteger(o.value)&&o.value>0)
+   add(o.kind,o.tick,o.seat,"game-rule",o.value,"props","RaceProps.biggest",[s],o.value,o.value/6);
   if(o.kind==="last-place")last.set(o.seat,{o,s});
   if(o.kind==="late-pass"&&Number.isInteger(o.value)&&o.value>0&&o.value<=200&&o.rival!==undefined&&o.rival!==o.seat)
    add(o.kind,o.tick,o.seat,"sampled",o.value,"m","Race.standings + replay route distance",[s],2,1-o.value/200);

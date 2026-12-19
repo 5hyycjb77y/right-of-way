@@ -2,7 +2,7 @@ import {Race,type Runner} from "../prix/race";
 import {survey,type Survey} from "../prix/course";
 import {paddock,type Shop} from "../prix/pit";
 import type {GpToyboxSnapshot} from "../toybox/gp";
-import {isRolling,pacedVersion,toyboxVersion,validatePlan,validKey,type Frame,type Plan} from "./protocol";
+import {isRolling,pacedVersion,toyboxVersion,propsVersion,validatePlan,validKey,type Frame,type Plan} from "./protocol";
 
 let course:Survey|undefined;
 // Reference preparation for replay and diagnostic clients.
@@ -20,10 +20,12 @@ export class Grid extends Race{
   // a Race default can never replay an old room tape differently.
   validatePlan(plan);
   if(isRolling(plan)||plan.version==="row-xl/2")throw Error("Incompatible GP plan");
-  const bots=plan.version===pacedVersion||plan.version===toyboxVersion?plan.rules.bots:undefined;
-  const toys=plan.version===toyboxVersion?plan.rules.toys:undefined;
-  const flag=plan.version===pacedVersion||plan.version===toyboxVersion?plan.rules.flag:undefined;
-  super({seed:plan.seed,human:false,pick:"flatbed",round:1,bots,toys,flag},fit,"",plan.version==="row-gp/1"?"last-gate":plan.rules.items,plan.seats,shop);
+  const pack=plan.version===toyboxVersion||plan.version===propsVersion;
+  const bots=plan.version===pacedVersion||pack?plan.rules.bots:undefined;
+  const toys=pack?plan.rules.toys:undefined;
+  const flag=plan.version===pacedVersion||pack?plan.rules.flag:undefined;
+  const props=plan.version===propsVersion?"props-1":undefined;
+  super({seed:plan.seed,human:false,pick:"flatbed",round:1,bots,toys,flag,props},fit,"",plan.version==="row-gp/1"?"last-gate":plan.rules.items,plan.seats,shop);
  }
  override wantsPit(){return false}
  override bot(r:Runner){
@@ -57,10 +59,12 @@ export class Grid extends Race{
   return {tick:this.tick,done:this.done,events:this.events.length,next:this.nextEntry,
    signals:this.signals.map(s=>({...s})),runners:this.runners.map(r=>
     Object.fromEntries(Object.entries(r).filter(([,v])=>typeof v!=="object"))),
-   ...(this.toybox?{toybox:this.toybox.snapshot()}:{})};
+   ...(this.props?{props:this.props.snapshot()}:{}),...(this.toybox?{toybox:this.toybox.snapshot()}:{})};
  }
  restore(s:ReturnType<Grid["snapshot"]>&{toybox?:GpToyboxSnapshot}){
   if(!("runners" in s))throw Error("Wrong GP snapshot");
+  if(!!this.props!==!!s.props)throw Error("Wrong GP prop revision");
+  if(this.props&&s.props)this.props.restore(s.props);
   this.tick=s.tick;this.done=s.done;this.events.length=s.events;this.nextEntry=s.next;
   this.signals=s.signals.map(x=>({...x}));
   s.runners.forEach((r,i)=>Object.assign(this.runners[i],r));

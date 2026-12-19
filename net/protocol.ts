@@ -9,6 +9,7 @@ export const rules={items:"last-gate"} as const;
 export const pacedVersion="row-gp/3";
 export const pacedRollingVersion="row-rolling/2";
 export const toyboxVersion=toyboxGpVersion;
+export const propsVersion="row-gp/5";
 export const toyboxRolling=toyboxRollingVersion;
 export const engines=["V8","JavaScriptCore","SpiderMonkey","unknown"] as const;
 export type Engine=typeof engines[number];
@@ -35,7 +36,7 @@ export function xlPlan(seed:number,seats:number[]):XLPlan{
 export type Plan=DemoPlan|RollingPlan|RacePlan & (
  {version:typeof xlVersion}|
  {version:"row-gp/1"}|{version:typeof version,rules:typeof rules}|{version:typeof pacedVersion,rules:typeof rules & BotRules & {flag?:3600}}|
- {version:typeof toyboxVersion,rules:typeof rules & Partial<BotRules> & ToyRules & {flag?:3600}});
+ {version:typeof toyboxVersion|typeof propsVersion,rules:typeof rules & Partial<BotRules> & ToyRules & {flag?:3600}});
 export function isRolling(plan:Plan):plan is RollingPlan{
  return plan.version===rollingVersion||plan.version===pacedRollingVersion||plan.version===toyboxRolling;
 }
@@ -46,7 +47,7 @@ export function roomPlan(rolling:boolean,base:RacePlan,bots?:BotPace,toys?:Toybo
   if(toys!==undefined)return {...base,version:toyboxRolling,rules:bots===undefined?{toys,orders:8}:{bots,toys,orders:8}};
   return bots===undefined?{...base,version:rollingVersion}:{...base,version:pacedRollingVersion,rules:{bots,orders:8}};
  }
- if(toys!==undefined)return {...base,version:toyboxVersion,rules:bots===undefined?{...rules,toys,flag:3600}:{...rules,bots,toys,flag:3600}};
+ if(toys!==undefined)return {...base,version:propsVersion,rules:bots===undefined?{...rules,toys,flag:3600}:{...rules,bots,toys,flag:3600}};
  return bots===undefined?{...base,version,rules}:{...base,version:pacedVersion,rules:{...rules,bots,flag:3600}};
 }
 // Archive plans omit the bound. No other values or extra rule keys are valid.
@@ -77,7 +78,8 @@ export function validatePlan(plan:Plan):asserts plan is Exclude<Plan,DemoPlan>{
   return;
  }
  if(plan.version==="row-gp/1")return;
- if(plan.version===toyboxVersion){
+ if(plan.version===toyboxVersion||plan.version===propsVersion){
+  if(plan.version===propsVersion&&plan.rules?.toys!=="toybox-1")throw Error("Incompatible race rules");
   const allowed=plan.rules?.bots===undefined?2:3;
   if(plan.rules?.items!==rules.items||!isToyboxRule(plan.rules.toys)||
     (plan.rules.bots!==undefined&&!isBotPace(plan.rules.bots))||!bounded(plan.rules,"flag",allowed))
