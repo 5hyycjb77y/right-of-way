@@ -1,4 +1,5 @@
 import type {BotPace} from "./bot-pace";
+import {readCinePrefs,setCineDisabled,shouldPlayIntro} from "./cine/prefs";
 import {responseTypes,responseName,responseSpec,tuning,type ResponseType} from "./machines/spec";
 import {cupLabel} from "./prix/cup";
 import type {BodyMode} from "./crew-state";
@@ -6,8 +7,7 @@ import {SURF_VERSION} from "./physics/surface";
 import {garage,machine,walker} from "./garage";
 import {laserReachMm} from "./balance";
 import {CHAIR_LAYERS} from "./avatar/chair-layers";
-import site from "./works/works-map.v3.json";
-import {districtTrips} from "./works/routes";
+import {districts,trips} from "./web/menu-routes";
 import type {YardRadio} from "./sound";
 import {setupAccess} from "./access/panel";
 import {actions,keyboard,keyLabel,type Action} from "./access/settings";
@@ -59,7 +59,6 @@ function describeBodies(){
 bodyMode.onchange=describeBodies;describeBodies();
 $("nightOpen").hidden=!isWorks;
 
-const trips=districtTrips(true).trips;
 const districtNames:Record<string,string>={"zone-crane-yard":"Crane Yard","zone-crossdock8":"Dock","zone-rail-spur":"Rail","zone-batch":"Batch","zone-channel":"Channel","zone-dig":"Dig","zone-forge":"Forge"};
 function venueControls(works:boolean){
  $("stationLabel").textContent=works?"The Works":"Crossdock 8";
@@ -150,7 +149,7 @@ function showShift(){
   route.value=String(trips.findIndex(t=>t.lengthM===376));
  }else{
   route.add(new Option("All districts",""));
-  for(const d of site.districts)route.add(new Option(districtNames[d.zoneId],d.zoneId));
+  for(const id of districts)route.add(new Option(districtNames[id],id));
  }
 }
 function matchChoice():MatchOptions{
@@ -493,6 +492,8 @@ function setupGarageInput(){
 }
 
 export interface CineSlot{
+ enterGrid?:(warm:()=>Promise<void>)=>Promise<void>;
+ abort?:()=>void;
  show(context:{mode:string;shift:string;map:string;pick:string}):void|Promise<void>;
  progress?(label:string,fraction:number):void;
  hide():void|Promise<void>;
@@ -539,9 +540,39 @@ function scheduleIdlePrefetch(){
 function activeCineSlot():CineSlot|undefined{
  return (window as any).__rowCineSlot??(window as any).row?.cine;
 }
+let playedIntro=false;
+async function getIntro(map:string,shift:string,preview=false):Promise<CineSlot|undefined>{
+ const decision=shouldPlayIntro(query,access.options);
+ if(query.has("room")||map==="works-xl"||(!preview&&(!decision.play||playedIntro)))return;
+ if(!preview)playedIntro=true;
+ showBootProgress("Preparing shift change…",.05);
+ try{
+  const [{intro},radio]=await Promise.all([import("./cine/intro"),getRadio()]);
+  return intro({map,shift,tier:activeTier(),radio,names:districtNames,reduced:decision.reducedMotion,preview});
+ }finally{hideBootProgress()}
+}
+function introControls(){
+ const toggle=$("cineToggle") as HTMLInputElement;
+ toggle.checked=!readCinePrefs().disabled;
+ toggle.onchange=()=>setCineDisabled(!toggle.checked);
+ $("watchIntro").onclick=async()=>{
+  if(raceLaunching)return;
+  raceLaunching=true;cancelIdlePrefetch();disposeMenuStage();setSheet(null);$("lobby").hidden=true;
+  try{
+   const slot=await getIntro(arena,shift.value,true);
+   await slot?.show({map:arena,shift:shift.value,mode:"watch",pick:select("pick").value});
+   await slot?.hide();
+  }catch(e){fail(e)}
+  finally{
+   toggle.checked=!readCinePrefs().disabled;
+   raceLaunching=false;$("lobby").hidden=false;scheduleMenuStage(40);$("solo").focus();
+  }
+ };
+}
 
 function returnToGarage(){
  raceLaunching=false;
+ playedIntro=false;($("cineToggle") as HTMLInputElement).checked=!readCinePrefs().disabled;
  hideBootProgress();
  $("hud").hidden=true;
  $("lobby").hidden=false;
@@ -572,7 +603,7 @@ export async function startRace(req:RaceRequest){
  // Historic benchmark URLs have no pace rule. Live starts use the menu choice.
  const raceBots=testing&&!query.has("bots")?undefined:req.bots??botPace;
  const tier=activeTier();
- const cine=activeCineSlot();
+ let cine=activeCineSlot();
  const cineEl=document.getElementById("cineSlot");
  const setProgress=(label:string,fraction:number)=>{
   if(cine){cine.progress?.(label,fraction);return}
@@ -584,6 +615,7 @@ export async function startRace(req:RaceRequest){
   hideBootProgress();
  };
  try{
+  cine??=await getIntro(req.map,req.shift);
   if(cine)await cine.show({mode:req.mode,shift:req.shift,map:req.map,pick:req.pick});
   else if(cineEl)cineEl.hidden=false;
   else if(web){showBootProgress("Starting…",0.08,true);await yieldToPaint()}
@@ -634,6 +666,7 @@ export async function startRace(req:RaceRequest){
     onProgress:(label,fraction)=>{setProgress(label,fraction)},
     options:{
      skipBriefing:!new URLSearchParams(location.search).has("wall"),
+     enterGrid:cine?.enterGrid,
      bell:req.bell,cup:req.cup,chief:req.chief,items:req.items,bots:raceBots,
      onGarage:web?returnToGarage:undefined,
      onNext:web?(next=>{
@@ -657,6 +690,7 @@ export async function startRace(req:RaceRequest){
   await startMatchHost(undefined,req.mode,req.shift,req.pick,req.other??select("other").value);
  }catch(err){
   raceLaunching=false;
+  cine?.abort?.();
   await endIntro();
   throw err;
  }
@@ -825,6 +859,7 @@ async function boot(){
  }
  const web=isWebBuild();
  const directMode=Boolean(mode)||query.has("fleet")||query.get("map")==="works-xl";
+ introControls();
  if(web&&!directMode){
   await bootWebMenu();
   return;
@@ -863,6 +898,12 @@ async function boot(){
  if(!directMode){
   setupGarageInput();
   scheduleMenuStage(80);
+ }
+ if(mode){
+  $("lobby").hidden=true;
+  const slot=await getIntro(arena,shift.value);
+  await slot?.show({mode,map:arena,shift:shift.value,pick:select("pick").value});
+  await slot?.hide();
  }
  await startMatchHost();
 }

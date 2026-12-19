@@ -5,7 +5,7 @@ import {itemSound} from "../items/calls";
 import {bindings,accessHTML} from "../items/access";
 import {alternatives,best,type Change} from "./decision";
 import {caption} from "./score";
-import {panel as panelRead,tools,routeNames,toggle,duration,verdict} from "./pit";
+import {paddock,panel as panelRead,tools,routeNames,toggle,duration,verdict} from "./pit";
 import {Race,Key,points,elapsed,leg,type Config} from "./race";
 import {survey,point,rigs} from "./course";
 import {orders,keys} from "./orders";
@@ -72,6 +72,7 @@ export function plan(ctx:CanvasRenderingContext2D,race:Race,follow:number,all:bo
 }
 export interface PrixLaunchOptions{
  readonly skipBriefing?:boolean;
+ readonly enterGrid?:(warm:()=>Promise<void>)=>Promise<void>;
  readonly items?:boolean;
  readonly bell?:boolean;
  readonly cup?:boolean;
@@ -80,13 +81,22 @@ export interface PrixLaunchOptions{
  readonly onGarage?:()=>void;
  readonly onNext?:(next:{bell?:boolean;cup?:boolean;chief?:boolean;items?:boolean;pick?:string;bots?:BotPace})=>void;
 }
+// The immutable course survey keys the referee's own paddock cache. Prepare
+// both while the plan is stationary, then consume once on the matching grid.
+let prepared:ReturnType<typeof survey>|undefined;
+export function preparePrixSurvey(bell:boolean){
+ const fit=survey(bell);
+ paddock(fit);
+ prepared=fit;
+}
 export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:string,test:boolean,radio:YardRadio,options?:PrixLaunchOptions){
  const controls=bindings(),params=new URLSearchParams(location.search);
  const botsPreference:BotPace=options?.bots??(params.get("bots")==="steady"?"steady":"fast");
  const saved=cup(),round=watch||saved.round===3?1:saved.round+1;
  const cupMode=!test&&!watch&&(options?.cup??params.get("cup")==="1");
  const bellMode=test?round===2:(cupMode?round===2:(options?.bell??params.get("bell")==="1"));
- let fit=survey(bellMode);
+ let fit=options?.enterGrid&&!test&&prepared?.bell===bellMode?prepared:survey(bellMode);
+ prepared=undefined;
  const grid=watch?0:saved.grid??0;
  const demo=test&&new URLSearchParams(location.search).has("pitclip");
  if(demo){watch=false;pick="telehandler"}
@@ -492,6 +502,7 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
  };
  const onKeyUp=(e:KeyboardEvent)=>{e.stopImmediatePropagation();pressed&=~(keymap[e.code]??0)};
  const onBlur=()=>{if(!test&&active)pause()};
+ if(options?.enterGrid)await options.enterGrid(async()=>{draw();await view.warmGrid()});
  window.addEventListener("keydown",onKeyDown,true);
  window.addEventListener("keyup",onKeyUp,true);
  window.addEventListener("blur",onBlur);

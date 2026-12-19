@@ -145,7 +145,8 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto"){
   }
   tap=0;return key;
  },{
-  lobby({self,host,members}){
+  lobby({self,host,members,counters}){
+   showStats(counters);
    $("net-join").hidden=false;$("net-host").hidden=host!==self.id;
    $("net-title").textContent=label(self);
    $("net-info").textContent=host===self.id?"You host. Share the link, then start when everyone’s ready.":"Waiting for the host to start.";
@@ -175,7 +176,8 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto"){
     (r.finish?"Finished":race.fit.gates[r.gate].name)+"　 ·　 "+Math.round(r.speed*.0036)+" km/h\n"+
     (idle?"Late packet · idle":r.item>=0?"Order · "+orders[r.item]:"Gate "+r.verified+" / 11");
   },
-  end({reason,split,assisted,awayTicks}){
+  end({reason,split,assisted,awayTicks,counters}){
+   showStats(counters);
    live=false;$("net-card").hidden=false;$("net-join").hidden=true;$("net-next").hidden=$("net-status").hidden=canvas.hidden=true;
    pad?.dispose();pad=undefined;clear();
    $("net-title").textContent=split?"Split at tick "+split.tick:reason==="finish"?"Flag down":"Race stopped";
@@ -193,6 +195,22 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto"){
    const save=$("net-save") as HTMLAnchorElement;save.href="/room/"+code+"/tape";save.hidden=false;
   }
  });
+ function showStats(rows?:import("./protocol").Counters){
+  $("net-stats")?.remove();
+  if(!rows)return;
+  const table=document.createElement("table");table.id="net-stats";
+  table.style.cssText="width:100%;text-align:right;font:12px/1.65 monospace";
+  const header=table.createTHead().insertRow();
+  for(const name of ["Crew","Late","Bot in","Back","Idle","RTT ms"]){
+   const cell=document.createElement("th");cell.textContent=name;header.append(cell);
+  }
+  const body=table.createTBody();
+  for(const [seat,s] of Object.entries(rows)){
+   const tr=body.insertRow();
+   for(const v of [+seat+1,s.late,s.takeovers,s.handbacks,s.idles,s.rttMs??"—"])tr.insertCell().textContent=String(v);
+  }
+  $("net-info").after(table);
+ }
  const bots=query.get("bots")==="steady"?"steady":"fast";
  $("net-rolling").onclick=()=>client.start("rolling",bots);
  $("net-start").onclick=()=>client.start("prix",bots);$("net-short").onclick=()=>client.start("sprint",bots);

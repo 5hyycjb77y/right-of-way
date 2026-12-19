@@ -2,7 +2,10 @@ import {assetUrl,fetchAssetBytes} from "./assets";
 import type {BootPrixArgs} from "./prix-entry";
 import type {PrixBootRequest} from "./prix-loader";
 
-type PrixEntryMod={bootPrixWeb:(args:BootPrixArgs)=>Promise<void>};
+type PrixEntryMod=typeof import("./prix-entry");
+export const preparePlan=async(bell:boolean)=>(await loadPrixRuntime()).preparePlan(bell);
+export const prepareCrew=async()=>(await loadPrixRuntime()).prepareCrew();
+export const prepareFleet=async(late:boolean)=>(await loadPrixRuntime()).prepareFleet(late);
 let runtimeTask:Promise<PrixEntryMod>|undefined;
 
 function loadPrixRuntime():Promise<PrixEntryMod>{

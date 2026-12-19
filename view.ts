@@ -476,7 +476,11 @@ function wheelchair(color:number){
   }
   gfx.markSceneDirty();
  }
-  return {draw,focus,attachCrewKit,mount:own,modelGroup:(model=renderedModel)=>{syncModelScene(model);return modelScene.group},setAccessCamera(options:typeof cameraOptions){cameraOptions=options;if(options.reduceMotion)focused.clear()},dispose(){crewView?.dispose();worksView?.dispose();retireOwned(...ownedObjects);gfx.dispose();renderer.dispose()},stats(){const {post,shadow,reflections}=gfx.stats(m.model);return {post,shadow,reflections,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles,skinnedCrews:crewView?.size??0,
+ async function warmGrid(){
+  await gfx.ready;
+  await gfx.warm(cam,1,foamTex);
+ }
+  return {warmGrid,draw,focus,attachCrewKit,mount:own,modelGroup:(model=renderedModel)=>{syncModelScene(model);return modelScene.group},setAccessCamera(options:typeof cameraOptions){cameraOptions=options;if(options.reduceMotion)focused.clear()},dispose(){crewView?.dispose();worksView?.dispose();retireOwned(...ownedObjects);gfx.dispose();renderer.dispose()},stats(){const {post,shadow,reflections}=gfx.stats(m.model);return {post,shadow,reflections,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles,skinnedCrews:crewView?.size??0,
    duplicateLeaves:[...modelScene.bayLeafMeshes].filter(([id,leaves])=>doors.get(id)?.visible&&leaves.some(l=>l.visible)).length,
    projectedLeaves:[...doors.values()].filter(o=>o.visible).length,
    instancedModelParts:modelScene.instancedParts,individualModelParts:modelScene.individualParts,worksDistricts:worksView?.districtCount??0,worksRoads:worksView?.roadCount??0,logarithmicDepth:worksMap}}};

@@ -78,13 +78,24 @@ export async function wakeRoom(mixed=false){
    await wire(2,{type:"away"});
    assert(sockets.every(s=>!s.received.length));
   }else for(const s of sockets)assert.equal(s.received.shift()!.reason,"desync");
-  const restored=new MatchRoom({...ctx,getWebSockets:()=>[]} as unknown as DurableObjectState);
+  const live=await room.fetch(new Request("http://localhost/room/example/tape")).json() as Tape;
+  assert.equal(live.counters![2].idles,1);assert.equal(live.counters![2].late,1);
+  assert.equal(live.counters![2].takeovers,Number(mixed));
+  let ready:Promise<void>|undefined;
+  const restored=new MatchRoom({...ctx,getWebSockets:()=>sockets.filter((_,i)=>i!==2),
+   blockConcurrencyWhile:(fn:()=>Promise<void>)=>ready=fn()} as unknown as DurableObjectState);
+  await ready;
   const tape=await restored.fetch(new Request("http://localhost/room/example/tape")).json() as Tape;
+  assert.deepEqual(tape.counters,live.counters);
+  assert.equal(tape.reason,live.reason);
   if(mixed){
    assert.deepEqual(tape.resyncs,[{rule:"resync",id:7,seat:6,tick:39,signature:"0123456789abcdef",referee:signature(),snapshotTick:60,confirmTick:66,outcome:"confirmed"}]);
    assert.deepEqual(tape.transfers,[{rule:"takeover",id:3,seat:2,tick:67,reason:"hidden"}]);
    assert(tape.assisted);
    assert.equal(replay(tape).tick,66);
+   (run as unknown as ()=>void)();await new Promise<void>(resolve=>setImmediate(resolve));
+   const next=await restored.fetch(new Request("http://localhost/room/example/tape")).json() as Tape;
+   assert.equal(replay(next).tick,69);assert.deepEqual(next.frames.slice(0,22),live.frames);
    console.log("DO repair at 60 + 2 frames, only crew 7, SQLite recovery matched");
    return;
   }

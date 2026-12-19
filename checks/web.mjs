@@ -219,7 +219,7 @@ async function main() {
 
       // Smoke test Low preset + touch controls overlay in Grand Prix solo (MENU-1: straight to grid, no pre-race wall).
       await ctx.call('Page.navigate', { url: `${srv.origin}/?map=works&shift=prix&mode=solo&tier=low&touch=1&pick=flatbed` });
-      await ctx.waitFor("Boolean(document.getElementById('gp') && document.getElementById('stage')?.hidden && document.getElementById('touchPad') && !document.getElementById('touchPad').hidden)");
+      await ctx.waitFor("Boolean(!document.getElementById('cineHud') && document.getElementById('gp') && document.getElementById('stage')?.hidden && document.getElementById('touchPad') && !document.getElementById('touchPad').hidden)");
     });
 
     // Session 2: Grand Prix replay determinism from dist/web over local Node HTTP
@@ -264,20 +264,20 @@ async function main() {
       ['works/relay', '/?mode=watch&map=works&shift=relay&tier=low', matchReady],
       ['works-xl', '/?map=works-xl', "Boolean(document.getElementById('lobby')?.hidden && document.getElementById('xl'))"],
     ];
-    await withChrome(async ctx => {
-      for (const [label, path, readyExpr] of matrix) {
-        await ctx.call('Page.navigate', { url: 'about:blank' });
-        await ctx.pause(50);
-        await ctx.call('Page.navigate', { url: `${srv.origin}${path}` });
+    for (const [label, path, readyExpr] of matrix) {
+      await withChrome(async ctx => {
+        // Keep each launch cold and advance the intro clock only. The dedicated
+        // cinema gate in all.sh runs the full-length cut and checks the fold.
+        await ctx.call('Page.navigate', { url: `${srv.origin}${path}&cine=1&cineSpeed=4` });
         try {
-          await ctx.waitFor(readyExpr, 45000);
+          await ctx.waitFor(`!document.getElementById('cineHud') && (${readyExpr})`, 45000);
         } catch (err) {
           throw new Error(`${label} failed (${err.message})`);
         }
         const centerErr = await ctx.evaluate("document.getElementById('center')?.textContent || ''");
         assert.ok(!/Error:/i.test(centerErr), `${label} surfaced error in #center: ${centerErr}`);
-      }
-    });
+      });
+    }
 
     console.log(
       `web gate ok (${product}): ${staticReport.fileCount} files (<25 MiB, max ${staticReport.maxFile} ${(staticReport.maxBytes / 1048576).toFixed(2)} MiB), ` +
@@ -288,7 +288,8 @@ async function main() {
   }
 }
 
-main().catch(err => {
+export {startServer,withChrome};
+if(resolve(process.argv[1]??"")===import.meta.filename)main().catch(err => {
   console.error(err);
   process.exitCode = 1;
 });

@@ -58,7 +58,10 @@ export type Group={hash:string,clients:Member[],referee:boolean};
 export type Split={tick:number,groups:Group[]};
 export type Resync={rule:"resync",id:number,seat:number,tick:number,signature:string,referee:string,snapshotTick:number,
  confirmTick:number,outcome?:"confirmed"|"mismatch"|"timeout"|"away"};
-export type Tape={plan:Plan,log:Member[],frames:Frame[],hashes:string[],split?:Split,reason?:string,unreported?:Member[],
+export type SeatStats={late:number,takeovers:number,handbacks:number,idles:number,rttMs:number|null};
+export type Counters=Record<number,SeatStats>;
+export const emptyStats=():SeatStats=>({late:0,takeovers:0,handbacks:0,idles:0,rttMs:null});
+export type Tape={plan:Plan,log:Member[],frames:Frame[],hashes:string[],counters?:Counters,split?:Split,reason?:string,unreported?:Member[],
  referee?:string,resyncs?:Resync[],transfers?:Transfer[]}&Partial<Assistance>;
 export const lead=3, interval=50, reportTicks=60;
 export const validKey=(k:number)=>Number.isInteger(k)&&k>=0&&k<=511&&!(k&32);

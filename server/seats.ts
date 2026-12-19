@@ -18,6 +18,30 @@ export class Seats{
   const token=crypto.randomUUID();this.grants.set(m,token);return token;
  }
  isAway(m:Member){return this.away.has(m)}
+ // Only stored in the room's private checkpoint. Identity-keyed Maps must
+ // rebind to the restored roster, including pending repair references.
+ checkpoint(){
+  return this.drivers.map(m=>({away:this.away.get(m),at:this.handbacks.get(m),
+   live:this.liveSince.get(m),heard:this.lastInput.get(m),failures:this.failures.get(m),
+   repair:this.pending.get(m)?.confirmTick,grant:this.grants.get(m)}));
+ }
+ restore(rows:ReturnType<Seats["checkpoint"]>,repairs:Resync[]){
+  this.liveSince.clear();
+  rows.forEach((r,i)=>{
+   const m=this.drivers[i];
+   if(r.away)this.away.set(m,r.away);
+   if(r.at!==undefined)this.handbacks.set(m,r.at);
+   if(r.live!==undefined)this.liveSince.set(m,r.live);
+   if(r.heard!==undefined)this.lastInput.set(m,r.heard);
+   if(r.failures)this.failures.set(m,r.failures);
+   if(r.grant)this.grants.set(m,r.grant);
+   if(r.repair!==undefined){
+    const rule=repairs.find(a=>a.id===m.id&&a.confirmTick===r.repair&&!a.outcome);
+    if(!rule)throw Error("Missing repair");
+    this.pending.set(m,rule);
+   }
+  });
+ }
  watching(m:Member){return this.away.get(m)==="repair"}
  owes(m:Member,end:number){
   const from=this.liveSince.get(m);

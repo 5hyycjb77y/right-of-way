@@ -12,13 +12,11 @@ export async function loadLightmapData(halfRes=false):Promise<{edge:number;buffe
   fetchAssetBytes("lightmap/layout.bin",{priority:"low"}),
   ...Array.from({length:LAYERS},(_,k)=>fetchAssetBytes(`lightmap/${variant}/${k}.bin`,{priority:"low"})),
  ]);
- const [layoutBuf,...planes]=await Promise.all([
-  inflateDeflate(layoutCompressed),
-  ...tileCompressed.map(inflateDeflate),
- ]);
+ const layoutBuf=await inflateDeflate(layoutCompressed);
  const buffer=new Uint8Array(edge*edge*LAYERS*2);
  for(let k=0;k<LAYERS;k++){
-  const plane=new Uint8Array(planes[k]!);
+  await yieldToPaint();
+  const plane=new Uint8Array(await inflateDeflate(tileCompressed[k]!));
   if(plane.length!==edge*edge*2)throw Error("Tile length");
   buffer.set(plane,plane.length*k);
  }

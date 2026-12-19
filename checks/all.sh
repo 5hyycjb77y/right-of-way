@@ -21,8 +21,11 @@ step build        zsh heavy.sh zsh build.sh
 step build-web    zsh heavy.sh zsh build.sh --web
 step typecheck    zsh -c 'python3 -I checks/typecheck-config.py checks/out/types.json && zsh heavy.sh ../../moves-answer/node_modules/.bin/tsc -p checks/out/types.json'
 step web          zsh heavy.sh node checks/web.mjs
+step cine-model   zsh heavy.sh zsh checks/run.sh cine-model
+step cine         zsh heavy.sh node checks/cine.mjs
 step gp-replay    zsh heavy.sh zsh checks/run.sh queue replay
 step net          zsh heavy.sh zsh checks/run.sh net
+step net-guards   zsh heavy.sh zsh checks/run.sh net-guards
 step net-away     zsh heavy.sh zsh checks/run.sh net-away
 step net-rolling  zsh heavy.sh zsh checks/run.sh net-rolling
 step tapes        zsh heavy.sh zsh checks/run.sh tapes

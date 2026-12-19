@@ -88,6 +88,7 @@ function join(watch=false,inject=false,grant?:Grant){
   });
   function receive(raw:Buffer){
    const msg=JSON.parse(raw.toString());
+   if(msg.type==="probe"||msg.type==="pong")send({type:"echo",at:msg.at});
    if(msg.type==="pong"){
     log(label,"pong after",Math.round(performance.now()-pingAt),"ms");pingAt=0;
     ready.add(label);maybeStart();
@@ -146,6 +147,10 @@ function join(watch=false,inject=false,grant?:Grant){
     if(race.tick%60===0&&race.tick>first*3)send({type:"hash",end:race.tick,hashes:hashes.slice(-60)});
    }
    if(msg.type==="end"){
+    if(seat===0&&away){
+     assert.equal(msg.counters[1].takeovers,1);assert.equal(msg.counters[1].handbacks,1);
+     assert(Number.isFinite(msg.counters[0].rttMs));
+    }else if(seat!==0)assert.equal(msg.counters,undefined);
     log(label,"end",msg.reason);assert.equal(msg.reason,"finish");close();
     readTape(path).then(tape=>{
      if(rolling)assert(race.done);else assert.equal(tape.hashes.length,1800);assert.equal(tape.log.length,3);
@@ -181,7 +186,12 @@ function join(watch=false,inject=false,grant?:Grant){
 }
 async function main(){
  if(args.includes("--slow-start"))assert.equal(target.hostname,"127.0.0.1","Local regression only");
- if(process.argv.includes("--cold")){
+ if(args.includes("--cold")){
+  assert(index<0,"Cold restart is isolated to local workerd");
+  require("node:child_process").execFileSync(process.execPath,["checks/net-cold.mjs"],{stdio:"inherit"});
+  return;
+ }
+ if(process.argv.includes("--cold-read")){
   const saved=JSON.parse(readFileSync(savedPath,"utf8"));
   assert.match(saved.path,/^\/room\/[a-f0-9]{32}$/);
   assert.equal(saved.origin??"http://127.0.0.1:8791",origin);

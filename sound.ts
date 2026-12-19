@@ -74,14 +74,16 @@ export class YardRadio {
     if (this.enabled) this.wake();
     if (this.master) this.master.gain.setTargetAtTime(this.enabled ? .26 : 0, this.ctx!.currentTime, .015);
   }
-  private note(hz:number, end:number, duration:number, delay=0) {
+  get unlocked(){return this.ctx?.state==="running"}
+  introTone(hz:number,end:number,duration:number,volume=.12){this.note(hz,end,duration,0,volume)}
+  private note(hz:number, end:number, duration:number, delay=0,volume=.34) {
     const a=this.ctx;
     if (!a || !this.enabled || a.state!=="running") return;
     const t=a.currentTime+delay, osc=a.createOscillator(), g=a.createGain();
     osc.frequency.setValueAtTime(hz,t);
     osc.frequency.exponentialRampToValueAtTime(end,t+duration);
     g.gain.setValueAtTime(.0001,t);
-    g.gain.exponentialRampToValueAtTime(.34,t+.01);
+    g.gain.exponentialRampToValueAtTime(volume,t+.01);
     g.gain.exponentialRampToValueAtTime(.0001,t+duration);
     osc.connect(g).connect(this.master!);
     osc.start(t);osc.stop(t+duration+.02);

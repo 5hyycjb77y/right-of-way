@@ -574,6 +574,7 @@ function printSummary(r) {
 }
 
 async function main() {
+  if(args.includes('--cine')){await import('./cine.mjs');return}
   mkdirSync(resolve('checks/out'), { recursive: true });
   const results = {};
   if (wantSingle && existsSync(resolve('Right-of-Way.html'))) {

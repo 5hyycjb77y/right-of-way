@@ -91,6 +91,16 @@ export class Score{
   this.silence();
  }
  resume(){if(this.cue)this.play(this.cue.id,this.cue.offset)}
+ fadeIntro(){
+  if(this.cue?.id!=="cue.boot")return;
+  const serial=++this.serial;
+  for(const v of this.live)if(v.music&&this.ctx){
+   const now=this.ctx.currentTime;
+   v.level.gain.setValueAtTime(v.level.gain.value,now);
+   v.level.gain.linearRampToValueAtTime(0,now+.15);
+  }
+  setTimeout(()=>{if(serial===this.serial){this.silence(true);this.cue=undefined}},155);
+ }
  stop(){
   this.silence();this.cue=undefined;
   clearInterval(this.ramp);clearTimeout(this.restore);this.gain=1;

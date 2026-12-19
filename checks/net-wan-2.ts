@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import {Race,order as compareOrder} from "../prix/race";
-import {Grid,replay,catchUp,type CatchUp} from "../net/race";
+import {Grid} from "../net/race";
+import {replay,catchUp,type CatchUp} from "../net/game";
+import {InputWindow} from "../net/input-window";
 import {interval,lead,reportTicks,version,rules,type Keys,type Member,type Plan,type AwayReason} from "../net/protocol";
 import {signature} from "../net/signature";
 import {Lockstep} from "../server/lockstep";
@@ -32,6 +34,8 @@ type E={seat:number,t:number,epoch?:number}&(
 export function trial(c:Config){
  const plan:Plan={seed:c.seed,seats:members.map(m=>m.seat),version,rules,limit:36000};
  const room=new Lockstep(plan,members,members);
+ const grid=room.race;
+ assert(grid instanceof Grid);
  const token=members.map(m=>room.seats.issue(m)!);
  const fingerprint=room.race.fingerprint.bind(room.race);
  // Bulk measures native Seats, timing, Grid moves, recorded inputs and final
@@ -42,7 +46,8 @@ export function trial(c:Config){
  const diagnostics=members.map(()=>({epoch:0,connected:true,available:true,opened:false,first:0,
   up:-Infinity,down:-Infinity,pending:new Map<number,number>(),hashes:[] as string[],
   lag:[] as number[],idles:0,accepted:0,late:0,lost:0}));
- const bot:Keys[][]=[members.map(m=>choose(room.race,m.seat))];
+ const timing=members.map(()=>new InputWindow());
+ const bot:Keys[][]=[members.map(m=>choose(grid,m.seat))];
  // Reconnect skips sends. Keep a lane's latent erasure chain keyed by sequence,
  // so the next command sees the same network realization as its paired arm.
  const poor=members.map(m=>{
@@ -134,7 +139,7 @@ export function trial(c:Config){
    }
    case "start":{
     if(!z.connected||!z.available)break;
-    z.first=e.at;z.opened=true;
+    z.first=e.at;z.opened=true;timing[s]=new InputWindow();
     if(strict&&e.catch){
      const {matched,suffix}=catchUp(copies[s],e.catch);assert(matched);
      z.hashes.length=e.seq*3-suffix.length;z.hashes.push(...suffix);
@@ -144,7 +149,7 @@ export function trial(c:Config){
    }
    case "frame":{
     if(!z.connected||!z.opened||!z.available)break;
-    send(s,e.seq+lead,e.seq,t);
+    send(s,timing[s].target(room.tape.frames[e.seq],s),e.seq,t);
     const f=room.tape.frames[e.seq],start=e.seq*3,end=start+3;
     if(strict){
      const h=copies[s].play(f);assert.deepEqual(h,room.tape.hashes.slice(start,end));
@@ -184,19 +189,19 @@ export function trial(c:Config){
    if(z.connected)put({kind:"frame",seat:m.seat,t:down(m.seat,seq,deadline),epoch:z.epoch,seq});
   }
   transfer(deadline);
-  bot.push(members.map(m=>choose(room.race,m.seat)));
+  bot.push(members.map(m=>choose(grid,m.seat)));
   if(room.seq%20===0)latest={snapshot:room.race.snapshot(),seq:room.seq};
  }
  const endAt=(room.seq-1)*interval;
  while(events.length&&!room.ended&&events.at(-1)!.t<=endAt+2500)event(events.pop()!);
  if(!room.ended)room.drainTimeout();
- const t=room.tape,finish=room.race.runners.slice().sort(compareOrder).map(r=>[r.i,r.finish,r.gate]);
+ const t=room.tape,finish=grid.runners.slice().sort(compareOrder).map(r=>[r.i,r.finish,r.gate]);
  controlledTicks=Object.values(t.awayTicks??{}).reduce((x,y)=>x+y,0);
  blindControl=controlledTicks===t.frames.length*3*8;
  if(c.clean&&c.incident==="none"){assert.equal(t.reason,"finish");assert.equal(t.assisted,false)}
  if(strict){assert.equal(replay(t).fingerprint(),fingerprint());assert(token.every(x=>!JSON.stringify(t).includes(x)))}
  return {seed:c.seed,p:c.p,lead,threshold,strict,incident:c.incident,clean:!!c.clean,seat:c.incident==="none"?null:seat,
-  start:c.incident==="none"?null:at,tSpan:dur,reason:t.reason,frames:t.frames.length,finished:finish.filter(r=>r[1]>0&&r[2]===room.race.fit.gates.length).length,
+  start:c.incident==="none"?null:at,tSpan:dur,reason:t.reason,frames:t.frames.length,finished:finish.filter(r=>r[1]>0&&r[2]===grid.fit.gates.length).length,
   order:finish.map(r=>r[0]),finish,assisted:t.assisted,away:membAway(t.awayTicks),transfers:t.transfers.length,
   transitionReasons:Object.fromEntries(["silent","close","hidden","repair"].map(reason=>[reason,t.transfers.filter(x=>x.rule==="takeover"&&x.reason===reason).length])),
   allBot:t.awayTicks?members.every(m=>t.awayTicks![m.seat]>0)&&controlledTicks/t.frames.length/3/8>.95:false,

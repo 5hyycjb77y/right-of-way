@@ -20,6 +20,29 @@ export class Lockstep{
   this.seats=new Seats(drivers,this.tape.transfers);
  }
  get seq(){return this.tape.frames.length}
+ checkpoint(){
+  return {seq:this.seq,checked:this.checked,suspect:this.suspect,seats:this.seats.checkpoint(),
+   pending:Array.from(this.pending,([seq,row])=>({seq,keys:[...row]})),
+   windows:Array.from(this.windows,([end,w])=>({end,reports:Array.from(w,([m,h])=>({id:m.id,h}))}))};
+ }
+ restore(tape:Tape,checkpoint:ReturnType<Lockstep["checkpoint"]>,snapshot:{tick:number},from:number){
+  if(tape.referee!==this.tape.referee||checkpoint.seq!==tape.frames.length||from>checkpoint.seq||
+     tape.hashes.length!==3*checkpoint.seq||tape.reason)throw Error("Incompatible checkpoint");
+  this.race.restore(snapshot);
+  if(from&&this.race.fingerprint()!==tape.hashes[from*3-1])throw Error("Snapshot differs");
+  for(let i=from;i<tape.frames.length;i++){
+   const f=tape.frames[i];
+   if(f.seq!==i||this.race.play(f).some((h,j)=>h!==tape.hashes[i*3+j]))throw Error("Recovery differs");
+  }
+  const {transfers,resyncs,...rest}=tape;
+  Object.assign(this.tape,rest);
+  this.tape.transfers.push(...transfers??[]);this.tape.resyncs.push(...resyncs??[]);
+  this.seats.restore(checkpoint.seats,this.tape.resyncs);
+  this.checked=checkpoint.checked;this.suspect=checkpoint.suspect;
+  for(const {seq,keys} of checkpoint.pending)this.pending.set(seq,new Map(keys));
+  for(const {end,reports} of checkpoint.windows)
+   this.windows.set(end,new Map(reports.map(({id,h})=>[this.drivers.find(m=>m.id===id)!,h])));
+ }
  get ended(){return this.tape.reason!==undefined}
  get draining(){return this.suspect||this.seq*3>=this.tape.plan.limit||this.race.done&&this.seq*3%reportTicks===0}
  input(m:Member,seq:number,keys:Keys){

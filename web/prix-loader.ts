@@ -1,5 +1,8 @@
 import {ensureYardRigs,GP_YARD_KINDS} from "./yard-assets";
-import {launchPrix,type PrixLaunchOptions} from "../prix/screen";
+import {launchPrix,preparePrixSurvey,type PrixLaunchOptions} from "../prix/screen";
+export const preparePlan=async(bell:boolean)=>preparePrixSurvey(bell);
+export const prepareCrew=async()=>{await (await import("../crew-assets")).loadMatchKit(true)};
+export const prepareFleet=async(_late:boolean)=>ensureYardRigs();
 import type {QualityPreset} from "../render/quality";
 import type {YardRadio} from "../sound";
 

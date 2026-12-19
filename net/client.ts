@@ -1,12 +1,13 @@
 import type {BotPace} from "../bot-pace";
 import {roomVersion,type Resync,type Assistance,lead,reportTicks,type Frame,type Member,type Split,type Plan} from "./protocol";
 import {signature} from "./signature";
+import {InputWindow} from "./input-window";
 import {catchUp,createGame,type CatchUp} from "./game";
 
-type Lobby={self:Member,members:Member[],host:number};
+type Lobby={self:Member,members:Member[],host:number,counters?:import("./protocol").Counters};
 type Grant={id:number,seat:number,token:string};
 type Start={token?:string,seq:number,at?:number,self:Member,plan:Plan,snapshot?:CatchUp["snapshot"],frames:Frame[],hash?:string};
-export type Result={reason:string,split?:Split}&Partial<Assistance>;
+export type Result={reason:string,split?:Split,counters?:Lobby["counters"]}&Partial<Assistance>;
 export function connectRoom(code:string,input:()=>number,
  events:{lobby:(info:Lobby)=>void,start:(me:Member,game:ReturnType<typeof createGame>)=>void,frame:(seat:number,idle:boolean)=>void,end:(r:Result)=>void}){
  let race:ReturnType<typeof createGame>;
@@ -25,6 +26,7 @@ export function connectRoom(code:string,input:()=>number,
  const send=(msg:unknown)=>ws.send(JSON.stringify(msg));
  const hashes:string[]=[],latency:number[]=[],sent=new Map<number,number>();
  let seat=-1,ended=false,idles=0,rtt=0;
+ let timing=new InputWindow();
  function stop(result:Result){
   if(ended)return;
   ended=true;remember();events.end(result);ws.close();
@@ -42,6 +44,7 @@ export function connectRoom(code:string,input:()=>number,
   seat=msg.self.seat;
   if(msg.token)remember({id:msg.self.id,seat,token:msg.token});
   first=msg.at??msg.seq;retries=0;sent.clear();
+  timing=new InputWindow();
   if(msg.snapshot){
    const {matched,suffix}=catchUp(race,{...msg,snapshot:msg.snapshot});
    if(!matched)throw Error("Room catch-up differs");
@@ -63,7 +66,7 @@ export function connectRoom(code:string,input:()=>number,
   if(sentAt!==undefined){latency.push(performance.now()-sentAt);sent.delete(frame.seq)}
   const idle=seat>=0&&!!(frame.idle&(1<<seat));
   if(idle)idles++;
-  sample(frame.seq+lead);
+  if(seat>=0)sample(timing.target(frame,seat));
   hashes.push(...race.play(frame));
   if(seat>=0&&hashes.length>first*3&&hashes.length%reportTicks===0)send({type:"hash",end:hashes.length,hashes:hashes.slice(-reportTicks)});
   events.frame(seat,idle);
@@ -83,7 +86,8 @@ export function connectRoom(code:string,input:()=>number,
     switch(msg.type){
      case "identify":send({type:"resume",...grant});break;
      case "refused":stop({reason:"Seat unavailable"});break;
-     case "pong":rtt=performance.now()-probe;break;
+     case "pong":rtt=performance.now()-probe;send({type:"echo",at:msg.at});break;
+     case "probe":send({type:"echo",at:msg.at});break;
      case "lobby":events.lobby(msg);break;
      case "start":me=msg.self;begin(msg);break;
      case "resync":correct(msg);break;

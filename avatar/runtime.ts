@@ -64,10 +64,17 @@ async function parse(loader: GLTFLoader, src: Src): Promise<GLTF> {
   return new Promise((ok, bad) => loader.parse(buf as ArrayBuffer, "", ok, bad));
 }
 
-export async function loadCrewKit(src: { lod0: Src; lod1: Src; lod2: Src; props: Src; clips?: Src }): Promise<CrewKit> {
+export async function loadCrewKit(src: { lod0: Src; lod1: Src; lod2: Src; props: Src; clips?: Src }, stagger=false): Promise<CrewKit> {
   const loader = new GLTFLoader();
-  const [l0, l1, l2, props, extra] = await Promise.all([parse(loader, src.lod0), parse(loader, src.lod1), parse(loader, src.lod2), parse(loader, src.props),
-    src.clips ? parse(loader, src.clips) : Promise.resolve(null)]);
+  let queue=Promise.resolve();
+  const decode=(data:Src)=>{
+    if(!stagger)return parse(loader,data);
+    const parsed=queue.then(()=>new Promise<void>(r=>requestAnimationFrame(()=>r()))).then(()=>parse(loader,data));
+    queue=parsed.then(()=>{},()=>{});
+    return parsed;
+  };
+  const [l0, l1, l2, props, extra] = await Promise.all([decode(src.lod0), decode(src.lod1), decode(src.lod2), decode(src.props),
+    src.clips ? decode(src.clips) : Promise.resolve(null)]);
   let meta: AvatarMeta | null = null;
   l0.scene.traverse((o) => { if (!meta && typeof o.userData.avatar === "string") meta = JSON.parse(o.userData.avatar); });
   if (!meta) throw new Error("crew-lod0.glb: no avatar extras on the rig");

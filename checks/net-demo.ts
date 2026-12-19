@@ -20,6 +20,7 @@ Object.assign(globalThis,{
   constructor(address:URL){
    super(address,{origin:url.origin});
    sockets.add(this);
+   this.on("error",(e:Error)=>log("connection error",e.message));
    this.on("close",(code:number)=>{sockets.delete(this);log("socket closed",code)});
   }
  }
@@ -28,7 +29,7 @@ function driver(){
  return new Promise<ReturnType<ReturnType<typeof connectRoom>["stats"]>>((resolve,reject)=>{
   const client=connectRoom(code,()=>1,{
    lobby(info){
-    if(info.members.length===2&&info.self.id===info.host)client.start("sprint");
+    if(info.members.length===2&&info.self.id===info.host)client.start("sprint","fast");
    },
    start(me,game){log("seat",me.seat,"start at tick",game.tick)},
    frame(seat){

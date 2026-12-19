@@ -1,0 +1,218 @@
+{
+  "id": "cine-1-works-intro",
+  "name": "Right of Way · The Works Shift Change",
+  "fps": 30,
+  "loop": false,
+  "keyframes": [
+    {
+      "timeSec": 0.0,
+      "eyeMm": { "x": 0, "y": -16000, "z": 560000 },
+      "targetMm": { "x": 0, "y": 0, "z": 0 },
+      "fovDeg": 42,
+      "easing": "smoothstep",
+      "label": "S01-boot-sheet:start",
+      "atmosphere": {
+        "lightingPreset": "noon",
+        "localTimeHours": 18.0,
+        "exposureOffset": 0.04,
+        "emitterDimmer": 0.0
+      }
+    },
+    {
+      "timeSec": 3.5,
+      "eyeMm": { "x": 18000, "y": -34000, "z": 485000 },
+      "targetMm": { "x": 10000, "y": 0, "z": 0 },
+      "fovDeg": 42,
+      "easing": "ease_in_out",
+      "label": "S02-ink-to-yard:dissolve",
+      "atmosphere": {
+        "lightingPreset": "noon",
+        "localTimeHours": 18.12,
+        "exposureOffset": 0.04,
+        "emitterDimmer": 0.0
+      }
+    },
+    {
+      "timeSec": 5.6,
+      "eyeMm": { "x": 165000, "y": -120000, "z": 245000 },
+      "targetMm": { "x": 80000, "y": -5000, "z": 5000 },
+      "fovDeg": 45,
+      "easing": "smoothstep",
+      "label": "S02-ink-to-yard:rise-mid",
+      "atmosphere": {
+        "lightingPreset": "evening",
+        "localTimeHours": 18.42,
+        "exposureOffset": 0.02,
+        "emitterDimmer": 0.0
+      }
+    },
+    {
+      "timeSec": 7.7,
+      "eyeMm": { "x": 276000, "y": -92000, "z": 86000 },
+      "targetMm": { "x": 176000, "y": 4000, "z": 7000 },
+      "fovDeg": 47,
+      "easing": "smoothstep",
+      "label": "S02-ink-to-yard:rise-crest",
+      "atmosphere": {
+        "lightingPreset": "evening",
+        "localTimeHours": 18.78,
+        "exposureOffset": 0.0,
+        "emitterDimmer": 0.0
+      }
+    },
+    {
+      "timeSec": 9.8,
+      "eyeMm": { "x": 212000, "y": -44000, "z": 27000 },
+      "targetMm": { "x": 115000, "y": 8000, "z": 6000 },
+      "fovDeg": 46,
+      "easing": "smoothstep",
+      "label": "S03-forge-channel:forge-hero",
+      "atmosphere": {
+        "lightingPreset": "evening",
+        "localTimeHours": 19.12,
+        "exposureOffset": -0.02,
+        "emitterDimmer": 0.05
+      }
+    },
+    {
+      "timeSec": 12.0,
+      "eyeMm": { "x": 58000, "y": -16000, "z": 16500 },
+      "targetMm": { "x": -14000, "y": 14000, "z": 3000 },
+      "fovDeg": 45,
+      "easing": "smoothstep",
+      "label": "S03-forge-channel:lift-bridge",
+      "atmosphere": {
+        "lightingPreset": "dusk",
+        "localTimeHours": 19.44,
+        "exposureOffset": -0.04,
+        "emitterDimmer": 0.15
+      }
+    },
+    {
+      "timeSec": 14.0,
+      "eyeMm": { "x": -96000, "y": 106000, "z": 28000 },
+      "targetMm": { "x": -250000, "y": 178000, "z": 12000 },
+      "fovDeg": 45,
+      "easing": "linear",
+      "label": "S04-tower-crane:twilight-climb",
+      "atmosphere": {
+        "lightingPreset": "dusk",
+        "localTimeHours": 19.74,
+        "exposureOffset": -0.06,
+        "emitterDimmer": 0.25
+      }
+    },
+    {
+      "timeSec": 15.8,
+      "eyeMm": { "x": -242000, "y": 216000, "z": 12500 },
+      "targetMm": { "x": -284000, "y": 193000, "z": 2400 },
+      "fovDeg": 42,
+      "easing": "ease_in_out",
+      "label": "S05-bay-fold:approach",
+      "atmosphere": {
+        "lightingPreset": "dusk",
+        "localTimeHours": 19.96,
+        "exposureOffset": -0.08,
+        "emitterDimmer": 0.35
+      }
+    },
+    {
+      "timeSec": 17.5,
+      "eyeMm": { "x": -274000, "y": 209000, "z": 5000 },
+      "targetMm": { "x": -284000, "y": 193000, "z": 2200 },
+      "fovDeg": 36,
+      "easing": "linear",
+      "label": "S05-bay-fold:mid-fold",
+      "atmosphere": {
+        "lightingPreset": "dusk",
+        "localTimeHours": 20.16,
+        "exposureOffset": -0.08,
+        "emitterDimmer": 0.45
+      }
+    },
+    {
+      "timeSec": 19.2,
+      "eyeMm": { "x": -294000, "y": 210000, "z": 6200 },
+      "targetMm": { "x": -284000, "y": 190000, "z": 2400 },
+      "fovDeg": 40,
+      "easing": "smoothstep",
+      "label": "S05-bay-fold:clear-88deg",
+      "atmosphere": {
+        "lightingPreset": "dusk",
+        "localTimeHours": 20.35,
+        "exposureOffset": -0.08,
+        "emitterDimmer": 0.62
+      }
+    },
+    {
+      "timeSec": 20.6,
+      "eyeMm": { "x": -318000, "y": 138000, "z": 19000 },
+      "targetMm": { "x": -260000, "y": 98000, "z": 3000 },
+      "fovDeg": 44,
+      "easing": "smoothstep",
+      "label": "S06-towers-ignite:west-bank",
+      "atmosphere": {
+        "lightingPreset": "dusk",
+        "localTimeHours": 20.55,
+        "exposureOffset": -0.06,
+        "emitterDimmer": 0.85
+      }
+    },
+    {
+      "timeSec": 22.0,
+      "eyeMm": { "x": -298000, "y": 22000, "z": 20000 },
+      "targetMm": { "x": -224000, "y": -14000, "z": 2800 },
+      "fovDeg": 46,
+      "easing": "smoothstep",
+      "label": "S06-towers-ignite:dock-towers",
+      "atmosphere": {
+        "lightingPreset": "dusk",
+        "localTimeHours": 20.73,
+        "exposureOffset": -0.04,
+        "emitterDimmer": 1.05
+      }
+    },
+    {
+      "timeSec": 23.4,
+      "eyeMm": { "x": -282000, "y": -102000, "z": 18500 },
+      "targetMm": { "x": -216000, "y": -138000, "z": 2400 },
+      "fovDeg": 46,
+      "easing": "smoothstep",
+      "label": "S06-towers-ignite:rail-tower",
+      "atmosphere": {
+        "lightingPreset": "dusk",
+        "localTimeHours": 20.88,
+        "exposureOffset": -0.03,
+        "emitterDimmer": 1.15
+      }
+    },
+    {
+      "timeSec": 24.8,
+      "eyeMm": { "x": -260000, "y": -68000, "z": 19500 },
+      "targetMm": { "x": -168000, "y": -62000, "z": 3000 },
+      "fovDeg": 47,
+      "easing": "ease_in_out",
+      "label": "S07-grid-landing:swing-east",
+      "atmosphere": {
+        "lightingPreset": "dusk",
+        "localTimeHours": 20.95,
+        "exposureOffset": -0.02,
+        "emitterDimmer": 1.2
+      }
+    },
+    {
+      "timeSec": 26.0,
+      "eyeMm": { "x": -228000, "y": -18000, "z": 17500 },
+      "targetMm": { "x": -16000, "y": 10000, "z": 3500 },
+      "fovDeg": 48,
+      "easing": "linear",
+      "label": "S07-grid-landing:dock-release",
+      "atmosphere": {
+        "lightingPreset": "night",
+        "localTimeHours": 21.0,
+        "exposureOffset": 0.0,
+        "emitterDimmer": 1.2
+      }
+    }
+  ]
+}

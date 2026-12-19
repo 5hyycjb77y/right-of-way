@@ -1,0 +1,32 @@
+import assert from "node:assert/strict";
+import {bootChecks} from "../cine/boot-checks";
+import {bayDemo} from "../cine/bay-demo";
+import {shotAtTime,validateIntroPath,INTRO_DURATION_SEC} from "../cine/path";
+import {shouldPlayIntro} from "../cine/prefs";
+import {introAudio} from "../cine/audio";
+import {cut} from "../cine/variants";
+import type {YardRadio} from "../sound";
+import {worksTowerFixtures,towerTelemetry,circuits} from "../cine/works-lights";
+import light from "../results/night/light.json";
+async function check(){
+ let verdicts=0;
+ const audio=introAudio({enabled:false,signal(){verdicts++},introTone(){}} as unknown as YardRadio);
+ audio.update(88,false,0);audio.update(86,true,0);assert.equal(verdicts,0);
+ audio.update(88,true,0);audio.update(88,true,1);assert.equal(verdicts,1);
+ for(const start of [0,2,4])assert.equal(cut(true,true,start).pose,cut(true,true,start+1.99).pose);
+ const p=validateIntroPath();
+ assert.equal(p.keyframes.length,15);assert.equal(p.fps,30);assert(!p.loop);assert.equal(INTRO_DURATION_SEC,26);
+ assert.equal(shotAtTime(15.8),"S05");assert.equal(shotAtTime(26),"S07");
+ for(const q of ["room=TEST42&cine=1","intro=0","test=1"])assert(!shouldPlayIntro(new URLSearchParams(q),{}).play);
+ const boot=await bootChecks(true,l=>{console.log(l);assert(l.ok)});
+ assert(boot.bytes>100000);
+ const bay=bayDemo(boot.bay!);assert.equal(bay.status().angleDeg,0);
+ bay.completeInstant();console.log(bay.status());assert(bay.status().certifiedClear);assert.equal(bay.status().steps,44);
+ assert(bay.status().maxStepMs<10);
+ assert.equal(bay.currentLeaves().length,4);
+ for(const l of bay.currentLeaves())assert([l.pose.x,l.pose.y,l.pose.deg].every(Number.isFinite));
+ assert.deepEqual(worksTowerFixtures().map(f=>f.positionMm),light.towers.map(t=>[...t.xy,t.mast_m].map(n=>n*1000)));
+ console.log(circuits.map(towerTelemetry));
+ const dock=await bootChecks(false,l=>assert(l.ok));assert(!dock.bay);
+}
+check().catch(e=>{console.error(e);process.exitCode=1});

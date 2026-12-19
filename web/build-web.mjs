@@ -82,6 +82,11 @@ function downsampleRg8(src, srcEdge) {
 const webProviderPlugin = {
   name: 'row-web-providers',
   setup(build) {
+    build.onLoad({ filter: /\/web\/menu-routes\.ts$/ }, async ({path}) => {
+      const source = await esbuild.build({entryPoints:[path],bundle:true,format:'esm',write:false});
+      const {districts,trips} = await import('data:text/javascript;base64,' + Buffer.from(source.outputFiles[0].contents).toString('base64'));
+      return {contents:JSON.stringify({districts,trips}),loader:'json'};
+    });
     const swaps = {
       'yard-assets': resolve(ROOT, 'web/yard-assets.web.ts'),
       'response-assets': resolve(ROOT, 'web/response-assets.web.ts'),
