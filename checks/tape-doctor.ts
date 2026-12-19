@@ -164,10 +164,12 @@ function gridSim(plan:Plan,frames:Frame[]):Sim{
 function rollingSim(plan:Plan,frames:Frame[]):Sim{
  const r=new Rolling(plan),order:number[]=(r as any).order,decisions:Map<number,unknown>=(r as any).decisions;
  const bits=[Input.Left,Input.Right,Input.Cab,Input.Safe];
+ // Keep tick-wise diagnostics, but use the same order cap as the native room replay.
+ const allowed=(r as unknown as {allowed(i:number):boolean}).allowed.bind(r);
  return {get tick(){return r.tick},get done(){return r.tick>=frames.length*3},
   step(){
    const f=frames[Math.floor(r.tick/3)],n=r.tick%3;
-   for(const j of order){const i=r.plan.seats[j];decisions.delete(i);for(const b of bits)if(f.keys[j][n]&b)r.match.order(i,b)}
+   for(const j of order){const i=r.plan.seats[j];decisions.delete(i);for(const b of bits)if(f.keys[j][n]&b&&allowed(i))r.match.order(i,b)}
    r.match.tick(f.keys.map(k=>k[n]&r.heldMask));
   },
   hash:()=>r.fingerprint(),view:()=>plain(r.match),

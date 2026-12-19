@@ -50,6 +50,12 @@ step hl-yard      zsh heavy.sh zsh checks/run.sh highlight-yard
 step hl-rolling   zsh heavy.sh zsh checks/run.sh highlight-rolling
 step items-policy zsh heavy.sh zsh checks/run.sh soak-2-items-policy
 step discord      zsh heavy.sh zsh checks/run.sh discord
+step soak-doctor  zsh heavy.sh zsh checks/run.sh soak-3-rolling-doctor
+step soak-rematch zsh heavy.sh zsh checks/run.sh soak-3-rematch
+step soak-demo    zsh heavy.sh zsh checks/run.sh soak-3-demo
+step soak-network zsh heavy.sh zsh checks/run.sh soak-3-network
+step soak-idle-d  zsh heavy.sh zsh checks/run.sh soak-3-idle demo
+step soak-idle-r  zsh heavy.sh zsh checks/run.sh soak-3-idle rooms
 step tapes        zsh heavy.sh zsh checks/run.sh tapes
 step items        zsh heavy.sh zsh checks/run.sh items 160 640
 step items-verify zsh heavy.sh zsh checks/run.sh items-verify replay
