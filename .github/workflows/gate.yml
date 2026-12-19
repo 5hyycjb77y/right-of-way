@@ -19,6 +19,9 @@ jobs:
     # macOS: the checks drive Chrome at its macOS install path and use zsh and BSD tools.
     runs-on: macos-latest
     timeout-minutes: 120
+    env:
+      # The runner has 7 GB; the full typecheck needs more than Node's default heap.
+      NODE_OPTIONS: --max-old-space-size=4096
     steps:
       - uses: actions/checkout@v7
         with:
@@ -44,6 +47,13 @@ jobs:
       - name: Full gate
         working-directory: games/right-of-way
         run: zsh checks/all.sh
+      - name: Keep the built page when the gate fails (for a byte diff)
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: page
+          path: games/right-of-way/Right-of-Way.html
+          retention-days: 3
       - name: Keep the logs
         if: always()
         uses: actions/upload-artifact@v7

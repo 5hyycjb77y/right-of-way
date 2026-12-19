@@ -99,7 +99,7 @@ async function session(tier,rate,kind,warm=false){
    assert.deepEqual(boot.bootLines.map(l=>l.id).sort(),["BAY","LIGHTS","MODEL","SHEET","SIGHT"]);
    assert(boot.svgBytes>100000);
    if(kind==="skip"){
-    assert(await evaluate("!!document.querySelector('#cineSheet svg')"));
+    assert(await evaluate("!!document.querySelector('#cineSheet svg')"),"no cine sheet at elapsed "+await evaluate("window.__cine.elapsed"));
     await check("window.__cine.elapsed>=3");
     await call("Input.dispatchKeyEvent",{type:"keyDown",key:" ",code:"Space",windowsVirtualKeyCode:32});
     await call("Input.dispatchKeyEvent",{type:"keyUp",key:" ",code:"Space",windowsVirtualKeyCode:32});
