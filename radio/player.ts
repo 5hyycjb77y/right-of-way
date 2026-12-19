@@ -17,6 +17,7 @@ export class Player {
   private wanted = false;
   private codec:"ogg"|"m4a" = "ogg";
   private attempt = 0;
+  private stationChanged = false;
   private room?:{tick:()=>number; send?:(msg:NowPlaying)=>void};
   private remote?:NowPlaying;
   private status = el("fmStatus");
@@ -30,7 +31,12 @@ export class Player {
     } catch {}
     this.media.preload = "none";
     this.toggle.disabled = true;
-    this.media.onended = () => { if (this.wanted && this.yard.enabled && this.media.ended) this.next(); };
+    this.media.onended = () => {
+      if (this.wanted && this.yard.enabled && this.media.ended) {
+        if(this.track)void this.yard.voice?.radio("radio.track-outro",this.track.title);
+        this.next();
+      }
+    };
     this.media.ontimeupdate = () => this.progress();
     this.toggle.onclick = () => this.want(!this.wanted);
     this.skip.onclick = () => this.next();
@@ -38,6 +44,7 @@ export class Player {
       if (id !== this.station) {
         this.stop();
         this.station = id;
+        this.stationChanged = true;
         this.track = undefined;
         this.remote = undefined;
         try { localStorage.setItem(storage,id); } catch {}
@@ -170,6 +177,9 @@ export class Player {
       void media.play().then(() => {
         if (n !== this.attempt) return;
         this.codec = codec;
+        if(this.stationChanged)void this.yard.voice?.radio("radio.station-id."+this.station);
+        this.stationChanged=false;
+        if(offset===0)void this.yard.voice?.radio("radio.track-intro",track.title);
         this.yard.score.yieldMusic(true); // the radio replaces the score's music
         if (navigator.mediaSession && typeof MediaMetadata !== "undefined") {
           navigator.mediaSession.metadata = new MediaMetadata({title:track.title,artist:track.artist,album:this.data!.stations[this.station].name});

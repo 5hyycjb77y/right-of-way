@@ -14,7 +14,7 @@
 import {readFileSync} from "node:fs";
 import {tagBasis} from "../modes/tag";
 import {NO_GROUND} from "../mech/dig";
-import type {LogEntry} from "../spine/contract";
+export {classify} from "../voice/events";
 
 type Truth="certified"|"game rule"|"ui";
 const gameRule=(b:string):Truth=>b==="certified"?"certified":"game rule";
@@ -47,9 +47,9 @@ export const GAME:Record<string,{basis:Truth;emitted:boolean;site:string}>={
  "pour":{basis:"certified",emitted:true,site:"works-yard.ts D14 discharge receipt"},
  "challenge.hand-crank":{basis:"game rule",emitted:true,site:"mech/safety.ts 'Manual chain moved the door'"},
  "challenge.photo-eye":{basis:"certified",emitted:true,site:"mech/safety.ts, same entry as call.photo-eye"},
- "match.start":{basis:"game rule",emitted:false,site:"no fire site yet; the mode clock has it"},
- "match.final-30":{basis:"game rule",emitted:false,site:"no fire site yet; the mode clock has it"},
- "match.overtime":{basis:"game rule",emitted:true,site:"match-screen.ts, Yard Tag only (The Pour's overtime is not voiced)"},
+ "match.start":{basis:"game rule",emitted:true,site:"voice/events.ts match clock"},
+ "match.final-30":{basis:"game rule",emitted:true,site:"voice/events.ts match clock"},
+ "match.overtime":{basis:"game rule",emitted:true,site:"voice/events.ts Yard Tag and The Pour"},
  "match.end.win":{basis:"game rule",emitted:true,site:"ModeResult winner"},
  "match.end.lose":{basis:"game rule",emitted:true,site:"score.fire in match-screen.ts, prix and royale screens"},
  "match.end.draw":{basis:"game rule",emitted:true,site:"ModeResult draw"},
@@ -61,46 +61,6 @@ export const GAME:Record<string,{basis:Truth;emitted:boolean;site:string}>={
 };
 const uiId=(id:string)=>/^(garage\.|radio\.|tutorial\.)/.test(id);
 
-/** Map one log entry to the voice event ids it would play, with the basis the referee gave it. */
-export function classify(e:LogEntry):{event?:string;basis:string;family?:string;text?:string}{
- const v=e.modeEvent;
- if(v){
-  const b=v.basis;
-  switch(v.kind){
-   case "travel":return {event:"travel."+v.verdict,basis:b};
-   case "mast-scan":return {event:v.parked?"mast-scan.parked":"mast-scan.raised",basis:b};
-   case "gate":return {event:"gate",basis:b};
-   case "path-verified":return {event:"path-verified",basis:b};
-   case "beacon-drop":return {event:"beacon.drop",basis:b};
-   case "tag":return {event:"tag."+v.method,basis:b};
-   case "pour":return {event:"pour",basis:b};
-   case "commission":return {event:"commission."+v.item,basis:b};
-   default:return {basis:b,family:"mode:"+v.kind,text:""};
-  }
- }
- const call=e.call,b=call?.basis==="game-rule"?"game rule":call?.basis??"none",t=call?.text??"";
- if(e.tagOut)return {event:"tag-out",basis:b};
- if(e.stallDrop)return {event:"stall-drop",basis:b};
- if(e.challenge&&e.challenge.item==="hand-crank")return {event:"challenge.hand-crank",basis:b};
- if(e.challenge)return {event:"challenge.photo-eye",basis:b}; // the same entry is also call.photo-eye: see census
- if(call){
-  if(/^door stopped by\b/.test(t))return {event:"call.door-stopped",basis:b};
-  if(/^Trench ahead\b/.test(t))return {event:"call.no-ground",basis:b};
-  if(/^Proven boxed in\b/.test(t))return {event:"call.boxed-in",basis:b};
-  if(/^Trap not proven\b/.test(t))return {event:"call.trap-not-proven",basis:b};
-  if(/^Photo-eye interrupted\b/.test(t))return {event:"call.photo-eye",basis:b};
-  if(/^Safety reverse ·/.test(t))return {event:"call.safety-reverse",basis:b};
-  if(/ delivered the Beacon$/.test(t))return {event:"beacon.deliver",basis:b};
-  if(/^Blocked · /.test(t))return {event:"call.drive-blocked",basis:b};
-  if(/^Not proven · /.test(t))return {event:"call.drive-not-proven",basis:b};
-  if(/^Held at the door\b/.test(t))return {event:"call.held-at-door",basis:b};
-  if(/^\d+ mm buffer · /.test(t))return {event:"call.buffer-hold",basis:b};
-  if(/^Survey hold · /.test(t))return {event:"call.survey-hold",basis:b};
-  return {basis:b,family:"call",text:t};
- }
- if(e.shot)return {basis:"game rule",family:"shot",text:e.shot.tagged?"tagged":"miss"};
- return {basis:"none"};
-}
 
 const CLAIM=/\b(clear|cleared|certified|proven|verified|checked|it fits|contact)\b|\bfrom the model\b/i;
 const claims=(s:string)=>CLAIM.test(s.replace(/\bnot proven\b/gi,""));

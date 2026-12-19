@@ -4,6 +4,7 @@
 /checks/out/
 /dist/
 /chump-fm/
+/voice-clips/
 /proof/
 /proof2/
 # results/ holds old check outputs and media; only the night lighting data is a build input

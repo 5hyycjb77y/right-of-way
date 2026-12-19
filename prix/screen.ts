@@ -479,6 +479,7 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
  }
  function step(key:number){
   inputs.push(key);race.step(key);race.sync();
+  radio.voice?.prix(race,watch||review?-1:0,names);
  }
  function frame(now:number){
   if(disposed)return;

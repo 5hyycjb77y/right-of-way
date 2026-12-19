@@ -136,13 +136,15 @@ const policy=(e:VoiceEvent)=>Object.hasOwn(EVENT_RATES,e.event)?EVENT_RATES[e.ev
 /** Audio is a subset of actual events. Keep the referee's independent caption feed live,
  * including safety and buffer holds suppressed for speech. */
 export function directVoice(lines:readonly VoiceLine[],stream:readonly VoiceEvent[],context:VoiceContext,measured:DurationTable={}):readonly Cue[] {
-  return plan(lines,stream,context,measured,true);
+  return liveDirector(lines,context,measured)(stream);
 }
 /** Check comparator: same final script, truth, routing and duration; only authored cooldowns. */
 export function lineCooldownBaseline(lines:readonly VoiceLine[],stream:readonly VoiceEvent[],context:VoiceContext,measured:DurationTable={}):readonly Cue[] {
-  return plan(lines,stream,context,measured,false);
+  return liveDirector(lines,context,measured,false)(stream);
 }
-function plan(lines:readonly VoiceLine[],stream:readonly VoiceEvent[],context:VoiceContext,measured:DurationTable,paced:boolean) {
+/** One instance per listener and match. Feed complete, successive tick batches.
+ * Only the rolling budget and cooldown state survive between calls. */
+export function liveDirector(lines:readonly VoiceLine[],context:VoiceContext,measured:DurationTable={},paced=true) {
   const choices=new Map<string,VoiceLine[]>(), ids=new Set<string>();
   for(const l of lines) {
     if(!l.id||ids.has(l.id)||!l.event||!l.voice||!Object.hasOwn(rank,l.priority)||!Number.isFinite(l.cooldownS)||l.cooldownS<0)
@@ -152,12 +154,19 @@ function plan(lines:readonly VoiceLine[],stream:readonly VoiceEvent[],context:Vo
     const bin=choices.get(l.event)??[];bin.push(l);choices.set(l.event,bin);
   }
   for(const bin of choices.values())bin.sort((a,b)=>cmp(a.id,b.id));
+  const voices=new Map<string,State>(), verdict=new Map<string,{clear:boolean;epoch:number}>();
+  const defaults=modeledDurations(lines);
+  return function directVoice(stream:readonly VoiceEvent[]):readonly Cue[] {
+    return plan(stream,choices,voices,verdict,defaults,context,measured,paced);
+  };
+}
+function plan(stream:readonly VoiceEvent[],choices:Map<string,VoiceLine[]>,voices:Map<string,State>,
+  verdict:Map<string,{clear:boolean;epoch:number}>,defaults:DurationTable,context:VoiceContext,measured:DurationTable,paced:boolean) {
   const records=stream.map((e,i)=>({e,i}));
   for(const {e} of records)if(!Number.isSafeInteger(e.tick)||e.tick<0||e.tick>Number.MAX_SAFE_INTEGER-WINDOW*5||
     (e.basis!=="certified"&&e.basis!=="game rule"))throw Error("Invalid voice event tick or basis");
   records.sort((a,b)=>a.e.tick-b.e.tick||a.i-b.i);
-  const out:MutableCue[]=[], voices=new Map<string,State>(), verdict=new Map<string,{clear:boolean;epoch:number}>();
-  const defaults=modeledDurations(lines);
+  const out:MutableCue[]=[];
   for(let i=0;i<records.length;) {
     const tick=records[i]!.e.tick;
     let end=i+1;while(end<records.length&&records[end]!.e.tick===tick)end++;

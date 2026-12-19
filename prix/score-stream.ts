@@ -13,8 +13,8 @@ export class StreamScore{
  private request?:{master:Master;seconds:number;phase:boolean;bar:number};
  private enabled=true;
  private bus:GainNode;
- constructor(private ctx:AudioContext,private played:(name:string)=>void,private failed:(name:string)=>void){
-  this.bus=ctx.createGain();this.bus.connect(ctx.destination);
+ constructor(private ctx:AudioContext,private played:(name:string)=>void,private failed:(name:string)=>void,output:AudioNode=ctx.destination){
+  this.bus=ctx.createGain();this.bus.connect(output);
  }
  fadeOut(){
   this.free(this.next);this.next=undefined;this.request=undefined;

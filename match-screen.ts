@@ -627,6 +627,7 @@ export async function launchMatch(host: MatchHostContext) {
       if (m.state.options.map === "works") await game.prepareFrame(playback.inputs[m.tick]);
       try { await game.step(playback.inputs[m.tick], true); }
       catch (e) { if (!(e instanceof WorkerReceiptNotRechecked)) throw e; review = e.message; ended = true; dialog(true); return; }
+      radio.voice?.spine(m,modeResult(m));
       paper = undefined; taps.clear();
       const done = m.tick === playback.inputs.length;
       if (m.tick % 300 === 0 && digest(m.hashes.at(-1)) !== digest(playback.hashes[m.hashes.length - 1])) review = "Replay differs at tick " + m.tick;
@@ -657,6 +658,7 @@ export async function launchMatch(host: MatchHostContext) {
       last = performance.now();
     }
     await game.step(inputs);
+    radio.voice?.spine(game.m,modeResult(game.m),mode==="watch"?undefined:ids[0]);
     if (tool && !dig) watchTool(tool[2]);
     if ((dig && inputs[ids[0]]?.action?.elementId === "d9-dig") || (pending && !game.m.state.earthwork?.pending && activeTool === "d9-dig")) showVolume();
     if (mode === "watch" && direct && !access.options.reduceMotion) {

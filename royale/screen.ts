@@ -113,6 +113,7 @@ export function launchRoyale(watch:boolean,test:boolean,radio:YardRadio,bots?:Bo
  }
  function advance(){
   const old=m.wave;m.step();
+  radio.voice?.rolling(m,m.seats,R.end);
   if(m.pending&&old!==m.wave&&!test){paused=true;debt=0}
   if(!test){
    for(const e of m.log.slice(seen)){

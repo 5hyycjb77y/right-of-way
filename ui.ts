@@ -22,7 +22,7 @@ import type {StageHandle} from "./web/menu-stage";
 
 const MENU_STORAGE="row.menu.v1";
 export type {BotPace} from "./bot-pace";
-type SavedMenu={pick?:string;bots?:BotPace;toys?:boolean};
+type SavedMenu={pick?:string;bots?:BotPace;toys?:boolean}&Partial<import("./voice/player").VoiceSettings>;
 function readSavedMenu():SavedMenu{
  try{const raw=localStorage.getItem(MENU_STORAGE);if(raw)return JSON.parse(raw) as SavedMenu}catch{}
  return {};
@@ -42,7 +42,9 @@ let radio:YardRadio|undefined;
 let radioReady:Promise<YardRadio>|undefined;
 function getRadio(){
  return radioReady??=import("./sound").then(({YardRadio})=>{
-  radio=new YardRadio();radio.setEnabled(access.options.soundEnabled);return radio;
+  radio=new YardRadio();radio.setEnabled(access.options.soundEnabled);
+  radio.voice?.menu(readSavedMenu(),writeSavedMenu);
+  return radio;
  }).catch(err=>{radioReady=undefined;throw err});
 }
 const $=(id:string)=>document.getElementById(id)!;
@@ -164,7 +166,7 @@ showShift();
 if(query.has("route")&&Array.from(route.options).some(o=>o.value===query.get("route")))route.value=query.get("route")!;
 refreshMenuShortcuts();syncSound();
 function garageMusic(){
- if(radio){radio.score.streamScene("garage");radio.wake()}
+ if(radio){radio.score.streamScene("garage");radio.wake();radio.voice?.garage()}
  else void getRadio().then(()=>{if(webMenuActive)garageMusic()}).catch(()=>{});
 }
 for(const event of ["pointerdown","keydown","click"])window.addEventListener(event,()=>{
@@ -360,6 +362,7 @@ for(const tile of modeTiles){
 // More & Gear modal sheets.
 let activeSheet:"more"|"gear"|null=null;
 function setSheet(which:"more"|"gear"|null){
+ if(which==="more"&&isWebBuild())void getRadio();
  if(which==="gear"&&isWebBuild())void getRadio().then(r=>r.settings());
  activeSheet=which;
  $("moreSheet").hidden=which!=="more";
@@ -625,6 +628,7 @@ export async function startRace(req:RaceRequest){
  setSheet(null);
  disposeMenuStage();
  webMenuActive=false;
+ radio?.voice?.stop();
  radio?.score.fadeGarage();
  document.body.classList.remove("web-menu");
  $("lobby").hidden=true;
@@ -798,6 +802,8 @@ async function bootWebMenu(){
 
  // Menu-only guide dialog handler (no 3D engine needed to read controls & rules).
  const openMenuGuide=(show:boolean)=>{
+  if(show)void getRadio().then(r=>{if(!$("dialog").hidden)r.voice?.guide(true)});
+  else radio?.voice?.guide(false);
   if(show)setSheet(null);
   $("dialog").hidden=!show;
   if(show){

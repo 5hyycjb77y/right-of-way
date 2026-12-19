@@ -19,6 +19,9 @@ cp checks/fixtures/toys-chrome.json proof2/
 step truth        zsh checks/run.sh truth
 step sound-1      zsh checks/run.sh sound-1
 step voice        zsh checks/run.sh voice
+export ROW_VOICE_FIXTURE=1
+step voice-assets zsh checks/run.sh voice-assets
+step voice-pace   zsh checks/run.sh voice-pace
 step hud          zsh heavy.sh zsh checks/run.sh hud
 step build        zsh heavy.sh zsh build.sh
 step build-web    env ROW_RADIO_FIXTURE=1 zsh heavy.sh zsh build.sh --web

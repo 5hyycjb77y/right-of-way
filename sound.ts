@@ -1,10 +1,12 @@
 import {Score} from "./prix/score";
+import {voice} from "./voice/runtime";
 import {SafetyBus} from "./radio/model";
 import {Player} from "./radio/player";
 import {assetUrl} from "./web/assets";
 import type { Signal } from "./access/cues";
 // A little three-note dispatch call. All sound is generated locally after a gesture.
 export class YardRadio {
+  readonly voice=voice;
   musicBus?: SafetyBus;
   player?: Player;
   settings() {
@@ -14,6 +16,7 @@ export class YardRadio {
   safety(seconds=.3) {
     this.score.safety();
     this.musicBus?.duck(seconds);
+    this.voice?.safety(seconds);
   }
   score=new Score();
   private ctx?: AudioContext;
@@ -33,8 +36,9 @@ export class YardRadio {
       mix.connect(a.destination);
       // Monitor only. Safety notes and reel capture stay on master.
       this.musicBus = new SafetyBus(a.createGain());
-      this.musicBus.node.connect(a.destination);
-      this.score.connect(a);
+      const music=this.voice?.connect(a)??a.destination;
+      this.musicBus.node.connect(music);
+      this.score.connect(a,music);
       const gain=this.gain=a.createGain();
       gain.gain.value=0;gain.connect(mix);
       const air=a.createBuffer(1,a.sampleRate*2,a.sampleRate);
@@ -87,6 +91,7 @@ export class YardRadio {
   setEnabled(enabled: boolean) {
     if (this.enabled === enabled) return;
     this.enabled = enabled;this.score.set(enabled);
+    this.voice?.setSound(enabled);
     if (this.enabled) this.wake();
     this.player?.sound(enabled);
     if (this.master) this.master.gain.setTargetAtTime(this.enabled ? .26 : 0, this.ctx!.currentTime, .015);

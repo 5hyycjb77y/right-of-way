@@ -1,4 +1,5 @@
 import type {BotPace} from "../bot-pace";
+import {voice} from "../voice/runtime";
 import {toyRule} from "../toybox/rules";
 import type {NowPlaying} from "../radio/model";
 import {roomVersion,type Resync,type Assistance,lead,reportTicks,type Frame,type Member,type Split,type Plan} from "./protocol";
@@ -58,12 +59,14 @@ export function connectRoom(code:string,input:()=>number,
    hashes.length=msg.seq*3-suffix.length;hashes.push(...suffix);
   }
   events.start(msg.self,race);
+  voice?.room(race,seat,true);
   if(document.hidden&&grant)return leave();
   for(let i=first;i<msg.seq+lead;i++)sample(i);
  }
  function correct(msg:CatchUp & {rule:Resync}){
   const {suffix}=catchUp(race,msg);
   hashes.splice(hashes.length-suffix.length,suffix.length,...suffix);
+  voice?.room(race,seat,true);
   // Report the local result of restore + replay, never echo the host hash.
   if(hashes.length!==msg.rule.confirmTick)throw Error("Out of order correction");
   send({type:"confirm",tick:hashes.length,hash:race.fingerprint()});
@@ -77,6 +80,7 @@ export function connectRoom(code:string,input:()=>number,
   hashes.push(...race.play(frame));
   if(seat>=0&&hashes.length>first*3&&hashes.length%reportTicks===0)send({type:"hash",end:hashes.length,hashes:hashes.slice(-reportTicks)});
   events.frame(seat,idle);
+  voice?.room(race,seat);
  }
  let me:Member;
  function open(){
@@ -99,7 +103,7 @@ export function connectRoom(code:string,input:()=>number,
      case "radio":queueMicrotask(()=>events.radio?.(msg));break;
      case "start":me=msg.self;begin(msg);break;
      case "resync":correct(msg);break;
-     case "watch":remember();seat=-1;events.start({...me,seat},race);break;
+     case "watch":remember();seat=-1;events.start({...me,seat},race);voice?.room(race,seat,true);break;
      case "frame":play(msg.frame);break;
      case "end":stop(msg);break;
     }

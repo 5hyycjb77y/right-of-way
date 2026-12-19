@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import {readFileSync,readdirSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {gunzipSync} from "node:zlib";
+import {measuredDurations,cueId,type Clip} from "../voice/clips";
+import {liveDirector} from "../voice/director";
 import {VOICE_HZ,clipKey,directVoice,lineCooldownBaseline,type Basis,type Cue,type Priority,type VoiceContext,type VoiceEvent,type VoiceLine} from "../voice/director";
 
 const DEFAULT:VoiceContext={pack:"engineer",filterExplicit:true,listenerCrew:"a"};
@@ -55,6 +57,8 @@ function selfTest() {
   assert.deepEqual(s[0]?.clips,[{kind:"line",lineId:"dirty",variant:"clean",part:0},{kind:"value",slot:"crew",value:"Teal"},
     {kind:"line",lineId:"dirty",variant:"clean",part:1}]);
   assert.equal(s[0]?.caption,"Go, Teal!");
+  assert.equal(cueId(s[0]!),"dirty.clean.teal");
+  assert.equal(cueId({...s[0]!,clips:[{kind:"value",slot:"crew",value:"Ash"}]}),undefined);
   invariant(s,[dirty],start,filtered);
   assert.throws(()=>invariant([{...s[0]!,variant:"original"}],[dirty],start,filtered),/filter leaked/);
   const repeat=[line("slow","event","info",{cooldownS:10}),line("quick","event")];
@@ -88,7 +92,8 @@ function summarize(schedule:readonly Cue[],ticks:number) {
   longest=Math.max(longest,ticks-prev);
   const total:Record<string,number>={};
   for(const c of window)total[c.voice]=(total[c.voice]??0)+Math.min(ticks,c.endTick)-c.tick;
-  return {talk:Math.max(0,...Object.values(total))/ticks,silenceS:longest/VOICE_HZ,lines:window.length,
+  const share=Object.fromEntries(Object.entries(total).map(([voice,n])=>[voice,n/ticks]));
+  return {share,talk:Math.max(0,...Object.values(total))/ticks,silenceS:longest/VOICE_HZ,lines:window.length,
     casterPerMinute:caster.length*3600/ticks};
 }
 function eventOf(h:Hit,catalog:Catalog,pacingFixture:boolean):VoiceEvent {
@@ -105,6 +110,7 @@ function eventOf(h:Hit,catalog:Catalog,pacingFixture:boolean):VoiceEvent {
 }
 function replay(input:string,output:string) {
   const catalog=read<Catalog>("voice-lines.json");
+  const measured=measuredDurations(read<{clips:Clip[]}>("voice-clips/voice.json").clips);
   assert.equal(catalog.lines.length,188,"expected final script");
   const dirs=readdirSync(input).filter(x=>/^c2-.*\.json\.gz$/.test(x)).sort();
   assert.equal(dirs.length,3,"expected all three native input streams");
@@ -123,16 +129,40 @@ function replay(input:string,output:string) {
       const ctx={pack,filterExplicit,listenerCrew};
       const stock=lineCooldownBaseline(catalog.lines,raw,ctx);
       const paced=directVoice(catalog.lines,raw,ctx);
+      const recorded=directVoice(catalog.lines,raw,ctx,measured);
+      invariant(recorded,catalog.lines,raw,ctx);
+      const live=liveDirector(catalog.lines,ctx,measured);
+      const batches:VoiceEvent[][]=[];
+      for(const event of raw){
+        if(batches.at(-1)?.[0]?.tick!==event.tick)batches.push([]);
+        batches.at(-1)!.push(event);
+      }
+      assert.deepEqual(batches.flatMap(batch=>live(batch)),recorded,"streaming director drift");
       const stockMock=lineCooldownBaseline(catalog.lines,mock,ctx);
       const pacedMock=directVoice(catalog.lines,mock,ctx);
       invariant(paced,catalog.lines,raw,ctx);invariant(pacedMock,catalog.lines,mock,ctx);
       assert.equal(JSON.stringify(paced),JSON.stringify(directVoice(catalog.lines,raw,ctx)),"schedule drift between repeated runs");
       evidence.push({mode,seed:r.seed,ticks:r.ticks,listenerCrew,pack,filterExplicit,events:source.length,
-        before:summarize(stock,r.ticks),after:summarize(paced,r.ticks),
+        before:summarize(stock,r.ticks),after:summarize(paced,r.ticks),recorded:summarize(recorded,r.ticks),
         timingFixture:{before:summarize(stockMock,r.ticks),after:summarize(pacedMock,r.ticks)}});
     }
   }
-  writeFileSync(output,JSON.stringify({matches:rows.length,modes:new Set(evidence.map(m=>m.mode)).size,evidence})+"\n");
+  // Rolling has clock calls only. Its verified tape is separate from Dot's census.
+  // As above, the result at the exclusive end tick is outside the live-time window.
+  const rolling=[];
+  if(process.argv[4]){
+    const tape=read<{reason:string;hashes:string[];plan:{version:string;limit:number}}>(process.argv[4]);
+    assert(tape.plan.version.startsWith("row-rolling/")&&tape.reason==="finish");
+    const ticks=tape.hashes.length;
+    assert.equal(ticks,tape.plan.limit);
+    const clock=[event("match.start",0),event("match.final-30",ticks-1800)];
+    for(const pack of ["engineer","chump"] as const){
+      const ctx={...DEFAULT,pack};
+      rolling.push({pack,ticks,after:summarize(directVoice(catalog.lines,clock,ctx),ticks),
+        recorded:summarize(directVoice(catalog.lines,clock,ctx,measured),ticks)});
+    }
+  }
+  writeFileSync(output,JSON.stringify({matches:rows.length,modes:new Set(evidence.map(m=>m.mode)).size,evidence,rolling})+"\n");
   console.log("VOICE-PACE replayed "+rows.length+" supplied census runs, "+new Set(evidence.map(m=>m.mode)).size+" mode/map rows, "+evidence.length+" listener/pack views; certified and explicit gates held.");
 }
 selfTest();

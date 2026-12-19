@@ -201,7 +201,10 @@ export async function launchDriven(tier:QualityPreset|"auto",mode:string,pick:st
  function frame(now:number){
   if(running){
    debt+=Math.max(0,Math.min(250,now-prev))*.06;
-   while(debt>=1&&!m.finished){m.tick(pad?.touch?[pad.drive(held[0]),held[1]]:held);debt--}
+   while(debt>=1&&!m.finished){
+    m.tick(pad?.touch?[pad.drive(held[0]),held[1]]:held);
+    radio.voice?.rolling(m,occupied,R.end);debt--;
+   }
    draw();
    const watched=actors[eyes[0]];
    radio.update(watched.v,0,[],[],watched.def.type);

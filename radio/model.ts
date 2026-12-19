@@ -41,32 +41,32 @@ export function tune(data:Catalog, msg:NowPlaying, tick:number, explicit:boolean
 }
 
 export const dip = 10 ** (-16/20);
-export function envelope(now:number, cueSeconds:number, previousEnd=0) {
-  const hold = Math.max(previousEnd,now + cueSeconds + .4);
-  return {attack:now + .03, hold, release:hold + .8};
+export function envelope(now:number, cueSeconds:number, previousEnd=0,attack=.03,tail=.4,release=.8) {
+  const hold = Math.max(previousEnd,now + cueSeconds + tail);
+  return {attack:now + attack, hold, release:hold + release};
 }
 
 // Track the scheduled gain as well as the AudioParam. Some browsers lack
 // cancelAndHoldAtTime, and reading .value alone loses an in-flight ramp.
 export class SafetyBus {
   private last?:ReturnType<typeof envelope> & {from:number; start:number};
-  constructor(readonly node:GainNode) {}
+  constructor(readonly node:GainNode,private floor=dip,private attack=.03,private hold=.4,private release=.8) {}
   level(t:number) {
     const e = this.last;
     if (!e || t >= e.release) return 1;
-    if (t < e.attack) return e.from + (dip-e.from)*(t-e.start)/(e.attack-e.start);
-    if (t <= e.hold) return dip;
-    return dip + (1-dip)*(t-e.hold)/.8;
+    if (t < e.attack) return e.from + (this.floor-e.from)*(t-e.start)/(e.attack-e.start);
+    if (t <= e.hold) return this.floor;
+    return this.floor + (1-this.floor)*(t-e.hold)/this.release;
   }
   duck(seconds:number) {
     const g = this.node.gain, start = this.node.context.currentTime, from = this.level(start);
-    const e = envelope(start,seconds,this.last?.hold);
+    const e = envelope(start,seconds,this.last?.hold,this.attack,this.hold,this.release);
     if (this.last && start < this.last.attack) e.attack = this.last.attack;
     this.last = {...e,start,from};
     g.cancelScheduledValues(start);
     g.setValueAtTime(from,start);
-    g.linearRampToValueAtTime(dip,e.attack);
-    g.setValueAtTime(dip,e.hold);
+    g.linearRampToValueAtTime(this.floor,e.attack);
+    g.setValueAtTime(this.floor,e.hold);
     g.linearRampToValueAtTime(1,e.release);
   }
 }

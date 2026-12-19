@@ -85,9 +85,11 @@ export class Score{
  private voices=new Set<HTMLAudioElement>();
  private ramp=0;private restore=0;private gain=1;
  enabled=true;played:string[]=[];failed:string[]=[];
- connect(ctx:AudioContext){
+ private musicOutput?:AudioNode;
+ connect(ctx:AudioContext,output:AudioNode=ctx.destination){
   this.ctx=ctx;
-  this.stream=new StreamScore(ctx,file=>this.played.push(file),file=>this.failed.push(file));
+  this.musicOutput=output;
+  this.stream=new StreamScore(ctx,file=>this.played.push(file),file=>this.failed.push(file),output);
   if(this.cue&&this.enabled&&!this.bed)this.resume();
  }
  private localMasters(){
@@ -179,7 +181,7 @@ export class Score{
    const source=ctx.createBufferSource(),level=ctx.createGain(),voice={source,level,music};
    source.buffer=buffer;source.loop=id==="cue.drive-out"||id==="cue.final-leg";
    level.gain.value=music?.52*this.gain:.75;
-   source.connect(level).connect(capture?.bus??ctx.destination);
+   source.connect(level).connect(capture?.bus??(music?this.musicOutput!:ctx.destination));
    source.onended=()=>{
     this.live.delete(voice);source.disconnect();level.disconnect();
     if(music&&current())this.cue=undefined;

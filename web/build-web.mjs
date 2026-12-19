@@ -82,6 +82,7 @@ function downsampleRg8(src, srcEdge) {
 const webProviderPlugin = {
   name: 'row-web-providers',
   setup(build) {
+    build.onResolve({filter:/\/voice\/runtime$/},()=>({path:join(ROOT,'voice/player.ts')}));
     build.onLoad({ filter: /\/web\/menu-routes\.ts$/ }, async ({path}) => {
       const source = await esbuild.build({entryPoints:[path],bundle:true,format:'esm',write:false});
       const {districts,trips} = await import('data:text/javascript;base64,' + Buffer.from(source.outputFiles[0].contents).toString('base64'));
@@ -491,6 +492,20 @@ async function main() {
       throw Error('Invalid radio playlist '+station);
   }
   emitHashedAsset('radio/tracks.json','radio-tracks','.json',Buffer.from(JSON.stringify(catalog)),assetMap,filesMap);
+
+  // Validate before publishing URLs. All fixture rows share two silent assets.
+  const check = esbuild.buildSync({entryPoints:[join(ROOT,'checks/voice-assets.ts')],
+    bundle:true,platform:'node',format:'esm',write:false});
+  const {assets} = await import('data:text/javascript;base64,' + Buffer.from(check.outputFiles[0].contents).toString('base64'));
+  const {dir,manifest:voices} = assets();
+  const emitted = new Map();
+  for (const clip of voices.clips) for (const codec of ['ogg','m4a']) {
+    const file = clip[codec];
+    if (!emitted.has(file)) emitted.set(file,emitHashedAsset(null,'voice-'+basename(file,'.'+codec).replace(/^radio-/, ''),
+      '.'+codec,readFileSync(join(ROOT,dir,file)),assetMap,filesMap));
+    clip[codec] = emitted.get(file);
+  }
+  emitHashedAsset('voice-clips/voice.json','voice','.json',Buffer.from(JSON.stringify(voices)),assetMap,filesMap);
   console.log(fixture ? 'Radio: silent fixture' : 'Radio: '+ids.size+' mastered songs');
 
   const audioDir = join(ROOT, 'audio');
