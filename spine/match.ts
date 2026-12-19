@@ -41,7 +41,7 @@ import {createCrossdockToybox} from "../toybox/crossdock";
 import {IDLE_INPUT,snapshotInput,snapshotInputFrame} from "./input-frame";
 export const idle=IDLE_INPUT;
 export type MapId="works"|"crossdock";
-export type MatchOptions={boarding?:boolean;bodyMode?:BodyMode;crewLooks?:CrewLooks;botRules?:typeof BOT_RULES_VERSION;physics?:typeof SURF_VERSION;map?:MapId;mode?:ModeId; variant?:"classic"|"infection";scriptId?:string;customGrid?:boolean;busyRigs?:boolean;trip?:number;district?:string;toys?:ToyboxRule};
+export type MatchOptions={pourL2?:1;boarding?:boolean;bodyMode?:BodyMode;crewLooks?:CrewLooks;botRules?:typeof BOT_RULES_VERSION;physics?:typeof SURF_VERSION;map?:MapId;mode?:ModeId; variant?:"classic"|"infection";scriptId?:string;customGrid?:boolean;busyRigs?:boolean;trip?:number;district?:string;toys?:ToyboxRule};
 export async function newMatch(seed=5308,crews=roster(),dispatch?:TrapDispatch,replay?:Match["workerResults"],options:MatchOptions={}){
  if(crews.length<2||crews.length>8||new Set(crews.map(c=>c.id)).size!==crews.length||new Set(crews.map(c=>c.team)).size!==2||crews.some(c=>![0,1].includes(c.team)))throw Error("Choose 2–8 unique crews on two teams");
  if(options.physics!==undefined&&options.physics!==SURF_VERSION)throw Error("Unknown movement rules.");
@@ -52,6 +52,7 @@ export async function newMatch(seed=5308,crews=roster(),dispatch?:TrapDispatch,r
  const playback=replay===undefined?undefined:replayWorker(replay);
  bindCrew(crews,options.bodyMode,options.crewLooks);
  const map=options.map??"crossdock",works=map==="works";
+ if(options.pourL2!==undefined&&(options.pourL2!==1||!works||options.mode!=="the-pour"))throw Error("POUR-L2 v1 is a Works The Pour rule only");
  if(!works&&map!=="crossdock")throw Error("Unknown arena");
  // The wider ranked walker previously touched the tunnel at x = ±11.6 m.
  // Shift only the personalised Crossdock start inwards. Authored scripts stay fixed.

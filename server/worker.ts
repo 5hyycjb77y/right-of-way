@@ -1,6 +1,7 @@
 import {rollingLimit} from "../net/rolling";
 import {isStation,type NowPlaying} from "../radio/model";
 import {isBotPace} from "../bot-pace";
+import {isToyboxRule,toyRule} from "../toybox/rules";
 import {roomVersion,roomPlan,interval,assistance,type Assistance,type Transfer,type Member,type Tape} from "../net/protocol";
 import {engineOf} from "../net/signature";
 import {Lockstep} from "./lockstep";
@@ -216,6 +217,7 @@ export class MatchRoom{
    if(msg?.type!=="start"||this.drivers()[0]!==p.member)return;
    if(msg.bots!==undefined&&!isBotPace(msg.bots))return;
    if(msg.format!==undefined&&!["prix","dash","sprint","rolling"].includes(msg.format))return;
+   if(msg.toys!==undefined&&(!isToyboxRule(msg.toys)||msg.toys!==toyRule(msg.format==="rolling",true)))return;
    await this.ctx.blockConcurrencyWhile(async()=>{
     const drivers=this.drivers();
     for(const m of drivers)this.counters[m.seat]??=emptyStats();
@@ -224,7 +226,7 @@ export class MatchRoom{
     const limit=msg.format==="dash"?720:msg.format==="sprint"?1800:36000;
     const seats=drivers.map(m=>m.seat);
     const rolling=msg.format==="rolling";
-    const plan=roomPlan(rolling,{seed:rolling?389:5308,seats,limit:rolling?rollingLimit:limit},msg.bots);
+    const plan=roomPlan(rolling,{seed:rolling?389:5308,seats,limit:rolling?rollingLimit:limit},msg.bots,msg.toys);
     this.match=new Lockstep(plan,drivers,this.log);
     this.snapshot=this.match.race.snapshot();
     this.saveRoster();

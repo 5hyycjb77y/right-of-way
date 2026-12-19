@@ -41,8 +41,7 @@
    "certifiable": true,
    "vars": [
     "crew",
-    "margin",
-    "margin_band"
+    "margin"
    ]
   },
   "travel.blocked": {
@@ -56,7 +55,7 @@
   },
   "travel.not-proven": {
    "source": "MatchEvent travel, verdict not-proven",
-   "certifiable": false,
+   "certifiable": true,
    "vars": [
     "crew"
    ]
@@ -118,13 +117,49 @@
   },
   "call.photo-eye": {
    "source": "referee call 'Photo-eye interrupted'",
-   "certifiable": false,
+   "certifiable": true,
    "vars": []
   },
   "call.safety-reverse": {
    "source": "referee call 'Safety reverse'",
    "certifiable": false,
    "vars": []
+  },
+  "call.drive-blocked": {
+   "source": "referee call 'Blocked · <obstacle>' on a drive step (certified)",
+   "certifiable": true,
+   "vars": [
+    "crew",
+    "contact"
+   ]
+  },
+  "call.drive-not-proven": {
+   "source": "referee call 'Not proven · <obstacle>' on a drive step (game rule)",
+   "certifiable": false,
+   "vars": [
+    "crew"
+   ]
+  },
+  "call.held-at-door": {
+   "source": "referee call 'Held at the door' (game rule)",
+   "certifiable": false,
+   "vars": [
+    "crew"
+   ]
+  },
+  "call.buffer-hold": {
+   "source": "referee call '60 mm buffer · <obstacle>': the move is inside the game's 60 mm buffer (game rule)",
+   "certifiable": false,
+   "vars": [
+    "crew"
+   ]
+  },
+  "call.survey-hold": {
+   "source": "referee call 'Survey hold · <crew>' after a laser tag (game rule)",
+   "certifiable": false,
+   "vars": [
+    "crew"
+   ]
   },
   "beacon.drop": {
    "source": "MatchEvent beacon-drop",
@@ -133,9 +168,16 @@
     "crew"
    ]
   },
+  "beacon.deliver": {
+   "source": "referee call '<crew> delivered the Beacon' (game rule)",
+   "certifiable": false,
+   "vars": [
+    "crew"
+   ]
+  },
   "tag.laser": {
-   "source": "MatchEvent tag, method laser",
-   "certifiable": true,
+   "source": "MatchEvent tag, method laser (basis game rule)",
+   "certifiable": false,
    "vars": [
     "by",
     "victim"
@@ -181,7 +223,7 @@
   },
   "challenge.photo-eye": {
    "source": "LogEntry challenge photo-eye",
-   "certifiable": false,
+   "certifiable": true,
    "vars": [
     "crew"
    ]
@@ -210,6 +252,11 @@
   },
   "match.end.draw": {
    "source": "ModeResult draw",
+   "certifiable": false,
+   "vars": []
+  },
+  "match.end.lose": {
+   "source": "ModeResult winner is not the listener's crew (score.fire)",
    "certifiable": false,
    "vars": []
   },
@@ -258,57 +305,57 @@
    ]
   },
   "commission.hand-crank": {
-   "source": "MatchEvent commission, item hand-crank",
-   "certifiable": true,
+   "source": "MatchEvent commission, item hand-crank (basis game rule in Crossdock commissioning)",
+   "certifiable": false,
    "vars": [
     "crew"
    ]
   },
   "commission.breakers": {
-   "source": "MatchEvent commission, item breakers",
-   "certifiable": true,
+   "source": "MatchEvent commission, item breakers (basis game rule in Crossdock commissioning)",
+   "certifiable": false,
    "vars": [
     "crew"
    ]
   },
   "commission.low-bridge": {
-   "source": "MatchEvent commission, item low-bridge",
-   "certifiable": true,
+   "source": "MatchEvent commission, item low-bridge (basis game rule in Crossdock commissioning)",
+   "certifiable": false,
    "vars": [
     "crew"
    ]
   },
   "commission.crane-pick": {
-   "source": "MatchEvent commission, item crane-pick",
-   "certifiable": true,
+   "source": "MatchEvent commission, item crane-pick (basis game rule in Crossdock commissioning)",
+   "certifiable": false,
    "vars": [
     "crew"
    ]
   },
   "commission.step-free": {
-   "source": "MatchEvent commission, item step-free",
-   "certifiable": true,
+   "source": "MatchEvent commission, item step-free (basis game rule in Crossdock commissioning)",
+   "certifiable": false,
    "vars": [
     "crew"
    ]
   },
   "commission.photo-eye": {
-   "source": "MatchEvent commission, item photo-eye",
-   "certifiable": true,
+   "source": "MatchEvent commission, item photo-eye (basis game rule in Crossdock commissioning)",
+   "certifiable": false,
    "vars": [
     "crew"
    ]
   },
   "commission.emergency-lighting": {
-   "source": "MatchEvent commission, item emergency-lighting",
-   "certifiable": true,
+   "source": "MatchEvent commission, item emergency-lighting (basis game rule in Crossdock commissioning)",
+   "certifiable": false,
    "vars": [
     "crew"
    ]
   },
   "commission.cut-door": {
-   "source": "MatchEvent commission, item cut-door",
-   "certifiable": true,
+   "source": "MatchEvent commission, item cut-door (basis game rule in Crossdock commissioning)",
+   "certifiable": false,
    "vars": [
     "crew"
    ]
@@ -595,8 +642,8 @@
    "priority": "safety",
    "cooldownS": 5,
    "delivery": "firm",
-   "text": "Door reversed. Something's in the beam.",
-   "caption": "Door reversed. Something's in the beam."
+   "text": "Safety reverse. Door's opening back up.",
+   "caption": "Safety reverse. Door's opening back up."
   },
   {
    "id": "spotter.call.safety-reverse.chump.01",
@@ -733,8 +780,8 @@
    "priority": "call",
    "cooldownS": 6,
    "delivery": "approving",
-   "text": "Mast's down. Nice. Through you go.",
-   "caption": "Mast's down. Nice. Through you go.",
+   "text": "Mast's down. Scan's good.",
+   "caption": "Mast's down. Scan's good.",
    "requires": "certified"
   },
   {
@@ -900,8 +947,8 @@
    "priority": "call",
    "cooldownS": 4,
    "delivery": "calm",
-   "text": "Clear. Over {margin_band} millimetres.",
-   "caption": "Clear. {margin} millimetres.",
+   "text": "Clear. Checked.",
+   "caption": "Clear. Checked.",
    "requires": "certified"
   },
   {
@@ -936,8 +983,8 @@
    "priority": "call",
    "cooldownS": 4,
    "delivery": "hype",
-   "text": "Clear. Over {margin_band} mil. Go, go, go.",
-   "caption": "Clear. {margin} mil. Go, go, go.",
+   "text": "Clear. Go, go, go.",
+   "caption": "Clear. Go, go, go.",
    "requires": "certified"
   },
   {
@@ -1064,6 +1111,130 @@
    "caption": "Close, but not proven. No tag-out."
   },
   {
+   "id": "spotter.call.drive-blocked.engineer.01",
+   "voice": "spotter",
+   "event": "call.drive-blocked",
+   "pack": "engineer",
+   "priority": "call",
+   "cooldownS": 3,
+   "delivery": "firm, radio",
+   "text": "Blocked. Back it out.",
+   "caption": "Blocked. Back it out.",
+   "requires": "certified"
+  },
+  {
+   "id": "spotter.call.drive-blocked.engineer.02",
+   "voice": "spotter",
+   "event": "call.drive-blocked",
+   "pack": "engineer",
+   "priority": "call",
+   "cooldownS": 3,
+   "delivery": "firm, radio",
+   "text": "Blocked. Find another line.",
+   "caption": "Blocked. Find another line.",
+   "requires": "certified"
+  },
+  {
+   "id": "spotter.call.drive-blocked.chump.01",
+   "voice": "spotter",
+   "event": "call.drive-blocked",
+   "pack": "chump",
+   "priority": "call",
+   "cooldownS": 3,
+   "delivery": "exasperated",
+   "text": "Blocked. Try it again with your eyes open.",
+   "caption": "Blocked. Try it again with your eyes open.",
+   "requires": "certified"
+  },
+  {
+   "id": "spotter.call.drive-not-proven.engineer.01",
+   "voice": "spotter",
+   "event": "call.drive-not-proven",
+   "pack": "engineer",
+   "priority": "call",
+   "cooldownS": 4,
+   "delivery": "steady, radio",
+   "text": "Not proven. Hold.",
+   "caption": "Not proven. Hold."
+  },
+  {
+   "id": "spotter.call.drive-not-proven.chump.01",
+   "voice": "spotter",
+   "event": "call.drive-not-proven",
+   "pack": "chump",
+   "priority": "call",
+   "cooldownS": 4,
+   "delivery": "dry",
+   "text": "Not proven. The referee doesn't do vibes.",
+   "caption": "Not proven. The referee doesn't do vibes."
+  },
+  {
+   "id": "spotter.call.held-at-door.both.01",
+   "voice": "spotter",
+   "event": "call.held-at-door",
+   "pack": "both",
+   "priority": "call",
+   "cooldownS": 6,
+   "delivery": "steady, radio",
+   "text": "Held at the door.",
+   "caption": "Held at the door."
+  },
+  {
+   "id": "spotter.call.held-at-door.chump.01",
+   "voice": "spotter",
+   "event": "call.held-at-door",
+   "pack": "chump",
+   "priority": "call",
+   "cooldownS": 6,
+   "delivery": "dry",
+   "text": "Held at the door. Wait your turn.",
+   "caption": "Held at the door. Wait your turn."
+  },
+  {
+   "id": "spotter.call.buffer-hold.engineer.01",
+   "voice": "spotter",
+   "event": "call.buffer-hold",
+   "pack": "engineer",
+   "priority": "caution",
+   "cooldownS": 10,
+   "delivery": "calm, radio",
+   "text": "Tight. You're inside the buffer.",
+   "caption": "Tight. You're inside the buffer."
+  },
+  {
+   "id": "spotter.call.buffer-hold.chump.01",
+   "voice": "spotter",
+   "event": "call.buffer-hold",
+   "pack": "chump",
+   "priority": "caution",
+   "cooldownS": 10,
+   "delivery": "dry",
+   "text": "Tight squeeze. Ease off.",
+   "caption": "Tight squeeze. Ease off."
+  },
+  {
+   "id": "spotter.call.survey-hold.both.01",
+   "voice": "spotter",
+   "event": "call.survey-hold",
+   "pack": "both",
+   "priority": "call",
+   "cooldownS": 6,
+   "delivery": "steady, radio",
+   "text": "Survey hold. Sit tight.",
+   "caption": "Survey hold. Sit tight."
+  },
+  {
+   "id": "spotter.call.survey-hold.chump.01",
+   "voice": "spotter",
+   "event": "call.survey-hold",
+   "pack": "chump",
+   "priority": "call",
+   "cooldownS": 6,
+   "delivery": "dry",
+   "text": "Tagged. Sit there and think about it.",
+   "caption": "Tagged. Sit there and think about it."
+  },
+  {
    "id": "caster.match.start.engineer.01",
    "voice": "caster",
    "event": "match.start",
@@ -1071,8 +1242,8 @@
    "priority": "info",
    "cooldownS": 0,
    "delivery": "broadcast, warm",
-   "text": "Crews are live. Five minutes on the clock.",
-   "caption": "Crews are live. Five minutes on the clock."
+   "text": "Crews are live. Clock's running.",
+   "caption": "Crews are live. Clock's running."
   },
   {
    "id": "caster.match.start.engineer.02",
@@ -1082,8 +1253,8 @@
    "priority": "info",
    "cooldownS": 0,
    "delivery": "broadcast, warm",
-   "text": "Match on. Every call tonight comes from the model.",
-   "caption": "Match on. Every call tonight comes from the model."
+   "text": "Match on. Every call tells you where it came from.",
+   "caption": "Match on. Every call tells you where it came from."
   },
   {
    "id": "caster.match.start.engineer.03",
@@ -1104,8 +1275,8 @@
    "priority": "info",
    "cooldownS": 0,
    "delivery": "broadcast, loud",
-   "text": "Five minutes. Three beacons. Zero excuses.",
-   "caption": "Five minutes. Three beacons. Zero excuses."
+   "text": "Clock's running. Zero excuses.",
+   "caption": "Clock's running. Zero excuses."
   },
   {
    "id": "caster.match.start.chump.02",
@@ -1191,8 +1362,8 @@
    "priority": "info",
    "cooldownS": 0,
    "delivery": "tense",
-   "text": "Overtime. Next delivery wins.",
-   "caption": "Overtime. Next delivery wins."
+   "text": "Overtime. The clock runs on.",
+   "caption": "Overtime. The clock runs on."
   },
   {
    "id": "caster.match.overtime.engineer.02",
@@ -1202,8 +1373,8 @@
    "priority": "info",
    "cooldownS": 0,
    "delivery": "tense",
-   "text": "We're going to overtime. Sudden-death delivery.",
-   "caption": "We're going to overtime. Sudden-death delivery."
+   "text": "We're going to overtime.",
+   "caption": "We're going to overtime."
   },
   {
    "id": "caster.match.overtime.chump.01",
@@ -1213,8 +1384,8 @@
    "priority": "info",
    "cooldownS": 0,
    "delivery": "hype",
-   "text": "Overtime, baby. Next drop takes it.",
-   "caption": "Overtime, baby. Next drop takes it."
+   "text": "Overtime, baby. Somebody finish it.",
+   "caption": "Overtime, baby. Somebody finish it."
   },
   {
    "id": "caster.match.overtime.chump.02",
@@ -1310,6 +1481,88 @@
    "caption": "A draw. Nobody's happy. Perfect."
   },
   {
+   "id": "caster.match.end.lose.engineer.01",
+   "voice": "caster",
+   "event": "match.end.lose",
+   "pack": "engineer",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "even, broadcast",
+   "text": "That's the match. Not this time.",
+   "caption": "That's the match. Not this time."
+  },
+  {
+   "id": "caster.match.end.lose.chump.01",
+   "voice": "caster",
+   "event": "match.end.lose",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 0,
+   "delivery": "wry",
+   "text": "Match over. Not your day. Shake it off.",
+   "caption": "Match over. Not your day. Shake it off."
+  },
+  {
+   "id": "caster.beacon.deliver.engineer.01",
+   "voice": "caster",
+   "event": "beacon.deliver",
+   "pack": "engineer",
+   "priority": "info",
+   "cooldownS": 5,
+   "delivery": "even, broadcast",
+   "text": "{crew} delivers a beacon.",
+   "caption": "{crew} delivers a beacon."
+  },
+  {
+   "id": "caster.beacon.deliver.engineer.02",
+   "voice": "caster",
+   "event": "beacon.deliver",
+   "pack": "engineer",
+   "priority": "info",
+   "cooldownS": 5,
+   "delivery": "even, broadcast",
+   "text": "Beacon in for {crew}.",
+   "caption": "Beacon in for {crew}."
+  },
+  {
+   "id": "caster.beacon.deliver.chump.01",
+   "voice": "caster",
+   "event": "beacon.deliver",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 5,
+   "delivery": "excited",
+   "text": "{crew} drops it on the pad. Big delivery.",
+   "caption": "{crew} drops it on the pad. Big delivery."
+  },
+  {
+   "id": "caster.beacon.deliver.chump.02",
+   "voice": "caster",
+   "event": "beacon.deliver",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 5,
+   "delivery": "excited",
+   "text": "Beacon in for {crew}. Somebody stop them.",
+   "caption": "Beacon in for {crew}. Somebody stop them."
+  },
+  {
+   "id": "caster.beacon.deliver.chump.03",
+   "voice": "caster",
+   "event": "beacon.deliver",
+   "pack": "chump",
+   "priority": "info",
+   "cooldownS": 5,
+   "delivery": "excited",
+   "text": "{crew} with the beacon. Hell yes.",
+   "caption": "{crew} with the beacon. Hell yes.",
+   "explicit": true,
+   "clean": {
+    "text": "{crew} with the beacon. Oh yes.",
+    "caption": "{crew} with the beacon. Oh yes."
+   }
+  },
+  {
    "id": "caster.beacon.drop.engineer.01",
    "voice": "caster",
    "event": "beacon.drop",
@@ -1317,8 +1570,8 @@
    "priority": "info",
    "cooldownS": 5,
    "delivery": "broadcast",
-   "text": "{crew} delivers a beacon.",
-   "caption": "{crew} delivers a beacon."
+   "text": "{crew} drops the beacon.",
+   "caption": "{crew} drops the beacon."
   },
   {
    "id": "caster.beacon.drop.engineer.02",
@@ -1328,8 +1581,8 @@
    "priority": "info",
    "cooldownS": 5,
    "delivery": "broadcast",
-   "text": "Beacon in for {crew}.",
-   "caption": "Beacon in for {crew}."
+   "text": "Beacon's loose. {crew} lost it.",
+   "caption": "Beacon's loose. {crew} lost it."
   },
   {
    "id": "caster.beacon.drop.chump.01",
@@ -1339,8 +1592,8 @@
    "priority": "info",
    "cooldownS": 5,
    "delivery": "hype",
-   "text": "{crew} drops a beacon. Big delivery.",
-   "caption": "{crew} drops a beacon. Big delivery."
+   "text": "{crew} coughs up the beacon.",
+   "caption": "{crew} coughs up the beacon."
   },
   {
    "id": "caster.beacon.drop.chump.02",
@@ -1350,8 +1603,8 @@
    "priority": "info",
    "cooldownS": 5,
    "delivery": "hype",
-   "text": "Beacon down for {crew}. Somebody stop them.",
-   "caption": "Beacon down for {crew}. Somebody stop them."
+   "text": "Beacon on the ground. Somebody grab it.",
+   "caption": "Beacon on the ground. Somebody grab it."
   },
   {
    "id": "caster.beacon.drop.chump.03",
@@ -1361,12 +1614,12 @@
    "priority": "info",
    "cooldownS": 5,
    "delivery": "hype",
-   "text": "{crew} with the beacon. Hell yes.",
-   "caption": "{crew} with the beacon. Hell yes.",
+   "text": "{crew} drops it. Hell no.",
+   "caption": "{crew} drops it. Hell no.",
    "explicit": true,
    "clean": {
-    "text": "{crew} with the beacon. Oh yes.",
-    "caption": "{crew} with the beacon. Oh yes."
+    "text": "{crew} drops it. Oh no.",
+    "caption": "{crew} drops it. Oh no."
    }
   },
   {
@@ -1378,8 +1631,7 @@
    "cooldownS": 4,
    "delivery": "broadcast",
    "text": "{by} tags {victim} with the survey laser.",
-   "caption": "{by} tags {victim} with the survey laser.",
-   "requires": "certified"
+   "caption": "{by} tags {victim} with the survey laser."
   },
   {
    "id": "caster.tag.laser.engineer.02",
@@ -1390,8 +1642,7 @@
    "cooldownS": 4,
    "delivery": "broadcast",
    "text": "Laser tag on {victim}. Point to {by}.",
-   "caption": "Laser tag on {victim}. Point to {by}.",
-   "requires": "certified"
+   "caption": "Laser tag on {victim}. Point to {by}."
   },
   {
    "id": "caster.tag.laser.chump.01",
@@ -1402,8 +1653,7 @@
    "cooldownS": 4,
    "delivery": "hype",
    "text": "{by} lights up {victim}. Lasered.",
-   "caption": "{by} lights up {victim}. Lasered.",
-   "requires": "certified"
+   "caption": "{by} lights up {victim}. Lasered."
   },
   {
    "id": "caster.tag.laser.chump.02",
@@ -1414,8 +1664,7 @@
    "cooldownS": 4,
    "delivery": "hype",
    "text": "Zap. {victim}'s tagged. Thanks for coming.",
-   "caption": "Zap. {victim}'s tagged. Thanks for coming.",
-   "requires": "certified"
+   "caption": "Zap. {victim}'s tagged. Thanks for coming."
   },
   {
    "id": "caster.tag.laser.chump.03",
@@ -1426,8 +1675,7 @@
    "cooldownS": 4,
    "delivery": "hype",
    "text": "{by} tags {victim}. Brutal.",
-   "caption": "{by} tags {victim}. Brutal.",
-   "requires": "certified"
+   "caption": "{by} tags {victim}. Brutal."
   },
   {
    "id": "caster.tag.laser.chump.04",
@@ -1439,7 +1687,6 @@
    "delivery": "hype",
    "text": "{by} just smoked {victim} with the laser. Damn.",
    "caption": "{by} just smoked {victim} with the laser. Damn.",
-   "requires": "certified",
    "explicit": true,
    "clean": {
     "text": "{by} just got {victim} with the laser. Wow.",
@@ -1750,8 +1997,8 @@
    "priority": "call",
    "cooldownS": 6,
    "delivery": "broadcast",
-   "text": "{crew} is clear by over {margin_band} millimetres.",
-   "caption": "{crew} is clear by {margin} millimetres.",
+   "text": "{crew} is clear.",
+   "caption": "{crew} is clear.",
    "requires": "certified"
   },
   {
@@ -1774,8 +2021,8 @@
    "priority": "call",
    "cooldownS": 6,
    "delivery": "hype",
-   "text": "{crew} threads it. Clear by over {margin_band} mil. Disgusting.",
-   "caption": "{crew} threads it. Clear by {margin} mil. Disgusting.",
+   "text": "{crew} threads it. Clear. Disgusting.",
+   "caption": "{crew} threads it. Clear. Disgusting.",
    "requires": "certified"
   },
   {
@@ -2199,8 +2446,8 @@
    "priority": "info",
    "cooldownS": 0,
    "delivery": "clear, warm, unhurried",
-   "text": "Welcome to the yard. Every call here comes from the model, not from me.",
-   "caption": "Welcome to the yard. Every call here comes from the model, not from me."
+   "text": "Welcome to the yard. Every call here shows where it came from.",
+   "caption": "Welcome to the yard. Every call here shows where it came from."
   },
   {
    "id": "narrator.tutorial.look.both.01",
@@ -2276,8 +2523,8 @@
    "priority": "info",
    "cooldownS": 0,
    "delivery": "clear, warm, unhurried",
-   "text": "Carry a beacon to your bay. Three deliveries win.",
-   "caption": "Carry a beacon to your bay. Three deliveries win."
+   "text": "Carry a beacon to your pad. Three deliveries win.",
+   "caption": "Carry a beacon to your pad. Three deliveries win."
   },
   {
    "id": "narrator.tutorial.tag.both.01",
@@ -2354,8 +2601,8 @@
    "priority": "info",
    "cooldownS": 0,
    "delivery": "clear, warm, unhurried",
-   "text": "Night shift. Light and noise get checked too.",
-   "caption": "Night shift. Light and noise get checked too."
+   "text": "Night shift. Light and noise targets here are game rules.",
+   "caption": "Night shift. Light and noise targets here are game rules."
   }
  ]
 }

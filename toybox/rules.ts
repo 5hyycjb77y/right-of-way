@@ -5,6 +5,15 @@ export type ToyboxRule="toybox-1"|"toybox-2";
 export function isToyboxRule(value:unknown):value is ToyboxRule{
  return value==="toybox-1"||value==="toybox-2";
 }
+// The menu remembers one preference. A pack belongs to a particular game.
+export function toysEnabled(param:string|null,saved?:boolean){
+ if(param==="off"||param==="0")return false;
+ if(param==="on"||param==="1"||isToyboxRule(param))return true;
+ return saved!==false;
+}
+export function toyRule(rollingOrDock:boolean,enabled:boolean):ToyboxRule|undefined{
+ return enabled?(rollingOrDock?"toybox-2":"toybox-1"):undefined;
+}
 export interface ToyActionPrompt{
  readonly actionId:string;
  readonly label:string; // One uppercase word for the single A button.

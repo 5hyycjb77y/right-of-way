@@ -19,7 +19,7 @@ import type {QualityPreset} from "../render/quality";
 const $=(id:string)=>document.getElementById(id)!;
 const label=(m:Member)=>m.seat<0?"Spectator "+m.id:"Crew "+(m.seat+1);
 const keys:Record<string,number>={KeyW:1,KeyS:2,KeyA:4,KeyD:8,Space:16,KeyH:64,KeyX:128,KeyO:256};
-export async function online(query:URLSearchParams,tier:QualityPreset|"auto",radio:YardRadio){
+export async function online(query:URLSearchParams,tier:QualityPreset|"auto",radio:YardRadio,toysOn=true){
  if(!/^https?:$/.test(location.protocol))return false;
  const code=query.get("room");
  if(code===null){
@@ -234,9 +234,10 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",rad
   $("net-info").after(table);
  }
  const bots=query.get("bots")==="steady"?"steady":"fast";
- $("net-rolling").onclick=()=>client.start("rolling",bots);
- $("net-start").onclick=()=>client.start("prix",bots);$("net-short").onclick=()=>client.start("sprint",bots);
- $("net-dash").onclick=()=>client.start("dash",bots);
+ const start=(format:"prix"|"sprint"|"dash"|"rolling")=>client.start(format,bots,toysOn);
+ $("net-rolling").onclick=()=>start("rolling");
+ $("net-start").onclick=()=>start("prix");$("net-short").onclick=()=>start("sprint");
+ $("net-dash").onclick=()=>start("dash");
  window.addEventListener("pagehide",()=>pad?.dispose());
  if(query.has("test"))Object.assign(window,{netStats:client.stats});
  return true;

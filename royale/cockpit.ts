@@ -1,7 +1,7 @@
 let scoreLight:string|null|undefined;
 function soundLighting(){return scoreLight===undefined?scoreLight=new URLSearchParams(location.search).get("lighting"):scoreLight}
 import type {BotPace} from "../bot-pace";
-import {isToyboxRule,type ToyboxRule} from "../toybox/rules";
+import type {ToyboxRule} from "../toybox/rules";
 import {loadMatchKit} from "../crew-assets";
 import {newMatch} from "../spine/match";
 import {roster} from "../spine/bots";
@@ -24,9 +24,8 @@ const keys=[["KeyW","KeyS","KeyA","KeyD","KeyE","KeyF"],["ArrowUp","ArrowDown","
 const definitions=R.roles.map(name=>name==="Mixer"?{...rigs[0],type:"mixer",name:"Transit mixer",cab:2900}:rigs.find(x=>x.type===name.toLowerCase())!);
 export async function launchDriven(tier:QualityPreset|"auto",mode:string,pick:string,other:string,test:boolean,radio:YardRadio,
  // Online hook. The room supplies the seated match and owns all inputs and ticks.
- room?:{match:Driven,ready:(draw:(seat:number,map:boolean,watching:boolean)=>void)=>void},bots?:BotPace){
+ room?:{match:Driven,ready:(draw:(seat:number,map:boolean,watching:boolean)=>void)=>void},bots?:BotPace,toysMode?:ToyboxRule){
  const params=new URLSearchParams(location.search),seed=room?.match.seed??(Number(params.get("seed"))||384+Math.floor(Math.random()*64));
- const toysParam=params.get("toys"),toysMode:ToyboxRule|undefined=!test&&isToyboxRule(toysParam)?toysParam:undefined;
  let count=room?0:mode==="watch"?0:mode==="split"?2:1;
  const occupied:number[]=[];
  for(const id of [pick,other].slice(0,count)){
@@ -45,6 +44,7 @@ export async function launchDriven(tier:QualityPreset|"auto",mode:string,pick:st
  const view=createView(scene,tier,world);
  for(const id of ["hud","lobby"])document.getElementById(id)!.hidden=true;
  const root=document.createElement("section");root.id="drive";document.body.append(root);
+ if(m.toybox)root.dataset.toys="toybox-2";
  root.innerHTML=`<style>
  #drive{position:fixed;inset:0;z-index:45;display:grid;place-items:center;pointer-events:none}
  #drive canvas{width:100%;height:100%;position:absolute;inset:0}

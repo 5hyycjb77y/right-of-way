@@ -1,4 +1,5 @@
 import type {BotPace} from "./bot-pace";
+import {toysEnabled,toyRule} from "./toybox/rules";
 import {readCinePrefs,setCineDisabled,shouldPlayIntro} from "./cine/prefs";
 import {responseTypes,responseName,responseSpec,tuning,type ResponseType} from "./machines/spec";
 import {cupLabel} from "./prix/cup";
@@ -21,7 +22,7 @@ import type {StageHandle} from "./web/menu-stage";
 
 const MENU_STORAGE="row.menu.v1";
 export type {BotPace} from "./bot-pace";
-type SavedMenu={pick?:string;bots?:BotPace};
+type SavedMenu={pick?:string;bots?:BotPace;toys?:boolean};
 function readSavedMenu():SavedMenu{
  try{const raw=localStorage.getItem(MENU_STORAGE);if(raw)return JSON.parse(raw) as SavedMenu}catch{}
  return {};
@@ -155,7 +156,9 @@ function showShift(){
  }
 }
 function matchChoice():MatchOptions{
- return {boarding:true,...shifts[shift.value].choice,map:arena,...(movement.value==="surface"?{physics:SURF_VERSION}:{}),...(route.hidden?{}:shift.value==="certified-time-trial"?{trip:Number(route.value)}:route.value?{district:route.value}:{})};
+ return {boarding:true,...shifts[shift.value].choice,map:arena,
+  ...(!isWorks&&toysOn&&!testing?{toys:"toybox-2"}:{}),
+  ...(movement.value==="surface"?{physics:SURF_VERSION}:{}),...(route.hidden?{}:shift.value==="certified-time-trial"?{trip:Number(route.value)}:route.value?{district:route.value}:{})};
 }
 showShift();
 if(query.has("route")&&Array.from(route.options).some(o=>o.value===query.get("route")))route.value=query.get("route")!;
@@ -171,6 +174,19 @@ window.addEventListener("pointerdown",()=>radio?.wake(),{once:true});
 
 const picks=[...garage,walker,...(isWorks?[chairSummary]:[])];
 const savedMenu=readSavedMenu();
+let toysOn=toysEnabled(query.get("toys"),savedMenu.toys);
+const toyButtons=Array.from(document.querySelectorAll<HTMLButtonElement>("#toysToggle [data-toys]"));
+function showToys(){
+ for(const btn of toyButtons)btn.setAttribute("aria-pressed",String((btn.dataset.toys==="on")===toysOn));
+}
+for(const btn of toyButtons)btn.onclick=()=>{
+ toysOn=btn.dataset.toys==="on";showToys();writeSavedMenu({toys:toysOn});
+ syncMenuUrl();
+};
+showToys();
+function toysParam(map:string,kind:string){
+ return toyRule(map==="crossdock"||kind==="driven"||kind==="royale",toysOn)??"off";
+}
 let botPace:BotPace=(query.get("bots")==="steady"||query.get("bots")==="fast")
  ?(query.get("bots") as BotPace)
  :(savedMenu.bots==="steady"?"steady":"fast");
@@ -257,6 +273,7 @@ shift.onchange=()=>{
  const wasFree=responseTypes.includes(select("pick").value as ResponseType);
  if(wasFree!==(shift.value==="free"))fillGarage();
  drivePicks();stats();
+ if(webMenuActive)syncMenuUrl();
 };
 fillGarage();drivePicks();
 
@@ -302,7 +319,7 @@ function syncMenuUrl(map:string=arena){
   ...(movement.value==="surface"?{physics:SURF_VERSION}:{}),
   route:route.value,shift:shift.value,tier:activeTier(),
   pick:select("pick").value,other:select("other").value,rain:rain.checked?"1":"0",
-  bots:botPace,
+  bots:botPace,toys:toysParam(map,shift.value),
  });
  const room=query.get("room");
  if(room)next.set("room",room);
@@ -317,7 +334,7 @@ $("cardNext").onclick=()=>stepMachine(1);
 
 // 4 mode tiles: Grand Prix, Last Crew Rolling, Free drive, Online rooms.
 function openOnlineRoom(){
- location.href="/?room="+Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,"0")).join("");
+ location.href="/?room="+Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,"0")).join("")+"&toys="+(toysOn?"on":"off");
 }
 if(!/^https?:$/.test(location.protocol)){
  const roomsTile=document.getElementById("net-create");
@@ -329,7 +346,7 @@ for(const tile of modeTiles){
   if(kind==="rooms"){openOnlineRoom();return}
   if(!isWorks){
    const url=new URL(location.href);
-   url.search=new URLSearchParams({map:"works",shift:kind!,tier:select("tier").value,pick:select("pick").value}).toString();
+   url.search=new URLSearchParams({map:"works",shift:kind!,tier:select("tier").value,pick:select("pick").value,toys:toysParam("works",kind!)}).toString();
    location.replace(url.href);
    return;
   }
@@ -614,6 +631,7 @@ export async function startRace(req:RaceRequest){
  const web=isWebBuild();
  // Historic benchmark URLs have no pace rule. Live starts use the menu choice.
  const raceBots=testing&&!query.has("bots")?undefined:req.bots??botPace;
+ const raceToys=toyRule(req.shift!=="prix",toysOn&&!testing);
  const tier=activeTier();
  let cine=activeCineSlot();
  const cineEl=document.getElementById("cineSlot");
@@ -654,14 +672,14 @@ export async function startRace(req:RaceRequest){
    }));
    const [,,{launchDriven},activeRadio]=await Promise.all([ensureWorksSite(),rigsTask,import("./royale/cockpit"),getRadio()]);
    setProgress("Starting Last Crew Rolling…",0.78);if(web&&!cine)await yieldToPaint();
-   await launchDriven(tier,req.mode,req.pick,req.other??select("other").value,testing,activeRadio,undefined,raceBots);
+   await launchDriven(tier,req.mode,req.pick,req.other??select("other").value,testing,activeRadio,undefined,raceBots,raceToys);
    await endIntro();
    return;
   }
   if(req.map==="works"&&req.shift==="royale"){
    const [,{launchRoyale},activeRadio]=await Promise.all([ensureWorksSite(),import("./royale/screen"),getRadio()]);
    await endIntro();
-   launchRoyale(req.mode==="watch",testing,activeRadio,raceBots);
+   launchRoyale(req.mode==="watch",testing,activeRadio,raceBots,raceToys);
    return;
   }
   if(req.map==="works"&&req.shift==="free"){
@@ -679,12 +697,13 @@ export async function startRace(req:RaceRequest){
     options:{
      skipBriefing:!new URLSearchParams(location.search).has("wall"),
      enterGrid:cine?.enterGrid,
-     bell:req.bell,cup:req.cup,chief:req.chief,items:req.items,bots:raceBots,
+     bell:req.bell,cup:req.cup,chief:req.chief,items:req.items,bots:raceBots,toys:raceToys,
      onGarage:web?returnToGarage:undefined,
      onNext:web?(next=>{
       raceLaunching=false;
       const nextUrl=new URL(location.href);
       const p=new URLSearchParams({map:"works",shift:"prix",mode:req.mode,tier:activeTier(),pick:next.pick??req.pick,bots:next.bots??raceBots??botPace});
+      p.set("toys",next.toys??"off");
       if(next.bell)p.set("bell","1");
       if(next.cup)p.set("cup","1");
       if(next.chief)p.set("chief","1");
@@ -718,7 +737,7 @@ function navigate(nextMode:string,map:string=arena,extra?:Record<string,string>)
   ...(movement.value==="surface"?{physics:SURF_VERSION}:{}),
   route:route.value,shift:targetShift,tier:activeTier(),
   pick:select("pick").value,other:select("other").value,rain:rain.checked?"1":"0",
-  bots:botPace,
+  bots:botPace,toys:toysParam(map,targetShift),
  });
  if(extra)for(const [k,v] of Object.entries(extra))next.set(k,v);
  // Preserve room code and other host parameters (e.g., NET-1 /?room=<code>).
@@ -867,7 +886,7 @@ async function boot(){
   })]);
   const {online}=await import("./net/lobby");
   hideBootProgress();
-  if(await online(query,quality,await getRadio()))return;
+  if(await online(query,quality,await getRadio(),toysOn))return;
  }
  const web=isWebBuild();
  const directMode=Boolean(mode)||query.has("fleet")||query.get("map")==="works-xl";

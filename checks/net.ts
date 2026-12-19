@@ -4,7 +4,7 @@ import {Grid} from "../net/race";
 import {replay} from "../net/game";
 import {engines,rules,version,lead,compare,type Keys,type Tape,type Member} from "../net/protocol";
 import {roomHub} from "../server/hub";
-import {wakeRoom} from "./net-object";
+import {toyRooms,wakeRoom} from "./net-object";
 import {Lockstep} from "../server/lockstep";
 import {signature} from "../net/signature";
 import {mixed} from "./net-mixed";
@@ -74,6 +74,7 @@ async function main(){
  await trial(false);await trial(true);
  await wakeRoom();
  await wakeRoom(true);
+ await toyRooms();
  mixed();
  // A quiet peer can't mask an observed mismatch, even on disconnect.
  const peers:Member[]=[0,1].map(seat=>({seat,id:seat+1,engine:"V8",signature:sig}));

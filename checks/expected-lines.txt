@@ -9,3 +9,4 @@ second-gates|M212 refusal, unloading, low supply, tamper, shared locks, wind, po
 xl|Chrome = Node 205840 ticks
 xl|XL foot options and scoped Chair cab controls pass
 xl-foot|Five refusal controls plus D17 stale; keyboard exchange locked.
+findings|findings pinned 3/3

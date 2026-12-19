@@ -66,6 +66,8 @@ export type ForgeHost = {
   powered: (m: Match) => boolean;
   wetZoneIds: (m: Match) => readonly string[];
   links: (m: Match) => readonly MoveLink[];
+  witnessCrews?: (m: Match) => readonly CrewState[];
+  enhanced?: true;
   nextOrdinal: (m: Match) => number;
   /** Commit into the Forge's own receipt ledger and the match's ordered log. */
   commit: (m: Match, e: D16Receipt) => boolean;
@@ -276,15 +278,18 @@ export function createD16Forge(m: WorksMatch, origin: readonly [number, number],
       const next = joint.value + Math.sign(target - joint.value) *
         Math.min(Math.abs(joint.value - target), (tilting ? 70 : 5_000) / CONTACT_HZ);
       const oldX = stage.x + bridgeJoint.value, nextX = tilting ? oldX : stage.x + next;
+      // Commit only the scheduled increment, but in the new ruleset refuse an
+      // occupied remaining hot-ladle stroke before entering its clearance zone.
+      const checkedTo = host.enhanced && loaded ? target : next;
       const move: Extract<ToyMove, { kind: "straight" | "turn" }> = tilting
-        ? { kind: "turn", partId: LADLE, localAxis: [0, 1, 0], localPivotMm: [0, 0, 0], fromDeg: tiltJoint.value, toDeg: next }
-        : { kind: "straight", mode: "slide", partId: LADLE, localAxis: [1, 0, 0], fromMm: bridgeJoint.value, toMm: next };
+        ? { kind: "turn", partId: LADLE, localAxis: [0, 1, 0], localPivotMm: [0, 0, 0], fromDeg: tiltJoint.value, toDeg: checkedTo }
+        : { kind: "straight", mode: "slide", partId: LADLE, localAxis: [1, 0, 0], fromMm: bridgeJoint.value, toMm: checkedTo };
       const scene = tilting ? tips.get(bridgeJoint.value) : travel;
       if (!scene) return emit({ basis: "game-rule", text: "Forge held: tip is outside checked stations" });
       const links = host.links(v4Match);
       const held: { crew: CrewState; bodies: ReturnType<typeof crewBoxes> }[] = [];
       try {
-        for (const crew of match.crews as unknown as CrewState[]) held.push({ crew, bodies: crewBoxes(crew) });
+        for (const crew of host.witnessCrews?.(v4Match) ?? match.crews as unknown as CrewState[]) held.push({ crew, bodies: crewBoxes(crew) });
       } catch (error) {
         return emit({ basis: "game-rule", text: "Forge held: unresolved crew envelope", detail: String(error) });
       }
@@ -294,11 +299,15 @@ export function createD16Forge(m: WorksMatch, origin: readonly [number, number],
         return [[oldX - r, oldX + r], [stage.y - pot.size[1] / 2, stage.y + pot.size[1] / 2],
           [pot.centre[2] - r, pot.centre[2] + r]];
       })() : ([0, 1, 2] as const).map(axis => [
-        Math.min(...stock.map(box => box.centre[axis] - box.size[axis] / 2)) + (axis === 0 ? Math.min(bridgeJoint.value, next) : 0),
-        Math.max(...stock.map(box => box.centre[axis] + box.size[axis] / 2)) + (axis === 0 ? Math.max(bridgeJoint.value, next) : 0),
+        Math.min(...stock.map(box => box.centre[axis] - box.size[axis] / 2)) + (axis === 0 ? Math.min(bridgeJoint.value, checkedTo) : 0),
+        Math.max(...stock.map(box => box.centre[axis] + box.size[axis] / 2)) + (axis === 0 ? Math.max(bridgeJoint.value, checkedTo) : 0),
       ])) as [number, number][];
       const relevant = held.filter(({ bodies }) => bodies.some(body => mayTouch(body, sweepEnclosure))).map(row => row.crew);
       let result: ToyVerdict;
+      if (host.enhanced && (links.length || relevant.some(crew =>
+        (crew as CrewState & { obstacleGrade?: string }).obstacleGrade === "outer")))
+        return emit({ basis: "game-rule", text: "Forge held · machine or link geometry not proven",
+          detail: { elementId: LADLE, motion: tilting ? "tip" : "carry" } });
       try {
         // W2B retains its link/outer-body grading; independently culled bodies
         // are reinserted as real model parts before a native move check.
@@ -310,10 +319,30 @@ export function createD16Forge(m: WorksMatch, origin: readonly [number, number],
         return emit({ basis: "game-rule", text: "Forge held: native check unavailable", detail: String(error) });
       }
       verdict = result;
-      if (result.state !== "clear") return emit({ basis: result.kind === "refused" ? "game-rule" : "certified",
-        text: "Forge motion held: " + result.state,
-        ref: result.kind === "refused" ? undefined : tilting ? "bim-lint/src/moves.ts:425" : "bim-lint/src/moves.ts:291",
-        detail: { verdict: detail(result), sourceTags: D16_RULES, aisleChecks: aisles } });
+      if (result.state !== "clear") {
+        if (host.enhanced) {
+          const first = result.kind === "straight" && result.state === "blocked"
+            ? result.answer.contacts.filter(contact => contact.enterMm === result.answer.firstContactMm)
+            : result.kind === "turn" && result.state === "blocked" && result.answer.firstContactDeg
+              ? result.answer.contacts.filter(contact => contact.loDeg <= result.answer.firstContactDeg!.hiDeg &&
+                contact.hiDeg >= result.answer.firstContactDeg!.loDeg) : [];
+          const blockers = [...new Set(first.map(hit => hit.obstacleId))].sort();
+          const machineIds = held.filter(({ crew, bodies }) => bodies.some(body =>
+            blockers.includes("held/" + crew.id + "/" + JSON.parse(body.id)[2]))).map(({ crew }) => crew.id).sort();
+          const call: Call = {
+            basis: blockers.length ? "certified" : "game-rule",
+            text: blockers.length ? (tilting ? "Tip stopped · " : "Crane waiting · ") + (machineIds.length ? machineIds : blockers).join(", ")
+              : "Forge held · movement not proven",
+            ...(blockers.length ? { ref: tilting ? "bim-lint/src/moves.ts:425" : "bim-lint/src/moves.ts:291" } : {}),
+            detail: { elementId: LADLE, motion: tilting ? "tip" : "carry", machineIds, blockers, verdict: detail(result) },
+          };
+          return emit(call);
+        }
+        return emit({ basis: result.kind === "refused" ? "game-rule" : "certified",
+          text: "Forge motion held: " + result.state,
+          ref: result.kind === "refused" ? undefined : tilting ? "bim-lint/src/moves.ts:425" : "bim-lint/src/moves.ts:291",
+          detail: { verdict: detail(result), sourceTags: D16_RULES, aisleChecks: aisles } });
+      }
       const zones = ladleDispatch(match.model, { partId: LADLE, pose: { x: oldX, y: stage.y, z: 4_800 }, groundZ: 0,
         pouring: tilting, route: [{ x: tilting ? oldX : stage.x + destination, y: stage.y }],
         wetZoneIds: host.wetZoneIds(v4Match) });
@@ -395,6 +424,7 @@ export type WorksForgeState = Readonly<{
   receipts: readonly D16Receipt[];
   tallyByTeam: Readonly<Record<string, number>>;
   lastCall?: { readonly basis: Call["basis"]; readonly text: string };
+  heat?: Readonly<{ basis: "game-rule"; untilTick: number; x: number; y: number; radiusMm: number }>;
 }>;
 
 export type WorksForge = ReturnType<typeof createForge>;
@@ -404,9 +434,10 @@ export type WorksForge = ReturnType<typeof createForge>;
  * eight-cubic-metre inventory and receipts stay separate from D14's mixer and
  * from D11's The Pour reducer. Ordered-log entries are still replay evidence.
  */
-export function createForge(m: Match): {
+export function createForge(m: Match, mixer?: () => CrewState): {
   readonly rig: WorksToyRig;
   action(c: CrewState, input: Input): void;
+  heatHolds(c: CrewState): boolean;
   boxes(): LiveBox[];
   state(): WorksForgeState;
   readonly x: number;
@@ -426,6 +457,28 @@ export function createForge(m: Match): {
   const receipts: D16Receipt[] = [];
   const tallyByTeam: Record<string, number> = {};
   const originX = origin[0] + 3_000;
+  const enhanced = m.state.options?.pourL2 === 1;
+  let heat: WorksForgeState["heat"];
+  const heatWarnings = new Set<string>();
+  function heatHolds(c: CrewState) {
+    if (!heat || m.tick >= heat.untilTick) return false;
+    const { x, y } = heat;
+    // Contact is not tested: use a deliberately conservative 2D keep-out plus
+    // one fixed tick of possible motion. Never inject this as a native body.
+    const headroom = Math.max(Math.abs(c.v), c.def.maxSpeed) / 60;
+    const held = crewBoxes(c).some(box => {
+      if (box.kind !== "box") return true;
+      const cx = (box.x[0] + box.x[1]) / 2, cy = (box.y[0] + box.y[1]) / 2;
+      return Math.hypot(cx - x, cy - y) <= heat!.radiusMm + headroom +
+        Math.hypot(box.x[1] - box.x[0], box.y[1] - box.y[0]) / 2;
+    });
+    if (held && !heatWarnings.has(c.id)) {
+      heatWarnings.add(c.id);
+      m.log.push({ tick: m.tick, crew: c.id, call: { basis: "game-rule", text: "Too hot, back off · game rule",
+        detail: { elementId: LADLE, ...heat } } });
+    }
+    return held;
+  }
   const nextOrdinal = () => {
     const stateOrdinal = m.state.eventOrdinal;
     const modeOrdinal = Number(m.modeState?.ordinal);
@@ -435,6 +488,7 @@ export function createForge(m: Match): {
   };
   const host: ForgeHost = {
     powered: () => powered,
+    ...(enhanced ? { enhanced: true as const, witnessCrews: (match: Match) => [...match.crews, ...(mixer ? [mixer()] : [])] } : {}),
     wetZoneIds: () => [],
     links: () => [],
     nextOrdinal: () => nextOrdinal(),
@@ -453,6 +507,12 @@ export function createForge(m: Match): {
         ref: "bim-lint/src/moves.ts:425", detail: { receipt: event, sourceTags: D16_RULES,
           aisleChecks: aisleEvidence(match.model, origin) } } });
       if (match.log[match.log.length - 1]?.ordinal !== event.seq) throw new Error("D16 receipt did not enter the ordered log");
+      if (enhanced) {
+        heat = { basis: "game-rule", untilTick: m.tick + 120, x: controller.x, y: origin[1] + 3_000, radiusMm: 3_000 };
+        heatWarnings.clear();
+        match.log.push({ tick: event.tick, call: { basis: "game-rule", text: "Pour heat hold · 2 s game rule",
+          detail: { elementId: LADLE, ...heat } } });
+      }
       return true;
     },
   };
@@ -474,6 +534,7 @@ export function createForge(m: Match): {
       sourceTags: D16_RULES,
       receipts: receipts.map(receipt => ({ ...receipt })),
       tallyByTeam: { ...tallyByTeam },
+      ...(heat ? { heat: { ...heat } } : {}),
       ...(last ? { lastCall: { basis: last.basis, text: last.text } } : {}),
     };
     m.state.worksForge = state;
@@ -566,6 +627,7 @@ export function createForge(m: Match): {
   return {
     rig,
     action,
+    heatHolds,
     boxes: () => controller.boxes(),
     state: () => m.state.worksForge as WorksForgeState,
     get x() { return controller.x; },

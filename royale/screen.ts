@@ -1,7 +1,8 @@
 let scoreLight:string|null|undefined;
 function soundLighting(){return scoreLight===undefined?scoreLight=new URLSearchParams(location.search).get("lighting"):scoreLight}
 import type {BotPace} from "../bot-pace";
-import {isToyboxRule,type ToyboxRule} from "../toybox/rules";
+import type {ToyboxRule} from "../toybox/rules";
+import {rollingToyAction} from "../toybox/rolling";
 import {Match,runTrace,rank} from "./match";
 import {mapView,colors,crewName,keys,clock} from "./map";
 import {R,final} from "./rules";
@@ -9,10 +10,9 @@ import {nodes,refuge,eta,posts,inward,depots} from "./roads";
 import type {YardRadio} from "../sound";
 import {mountTouchControls} from "../web/touch";
 
-export function launchRoyale(watch:boolean,test:boolean,radio:YardRadio,bots?:BotPace){
+export function launchRoyale(watch:boolean,test:boolean,radio:YardRadio,bots?:BotPace,toysMode?:ToyboxRule){
  const query=new URLSearchParams(location.search);
  const seed=Number(query.get("seed"))||384+Math.floor(Math.random()*64);
- const toysParam=query.get("toys"),toysMode:ToyboxRule|undefined=!test&&isToyboxRule(toysParam)?toysParam:undefined;
  const root=document.createElement("section");root.id="rolling";
  document.body.append(root);
  for(const id of ["hud","lobby"])document.getElementById(id)!.hidden=true;
@@ -54,9 +54,10 @@ export function launchRoyale(watch:boolean,test:boolean,radio:YardRadio,bots?:Bo
   radio.wake();paused=!paused;prev=performance.now();
   if(!paused&&m.pending)m.dispatch();
  }
+ const focusedToy=()=>!paused&&!m.finished&&m.seats.includes(focus)&&!m.crews[focus].done&&m.t<m.deadline?rollingToyAction(m,focus):undefined;
  const pad=test?undefined:mountTouchControls({
-  blocked:()=>!panel.hidden,dispatch:true,press:toggle,
-  action:()=>({code:"Space",label:m.finished?"AGAIN":paused?"RUN":"PAUSE"})
+  blocked:()=>!panel.hidden,dispatch:true,press:code=>code==="KeyE"?order(focus,3):toggle(),
+  action:()=>focusedToy()??{code:"Space",label:m.finished?"AGAIN":paused?"RUN":"PAUSE"}
  });
  const touch=!!pad?.touch;
  if(touch)canvas.setAttribute("aria-label","Dispatch map. Tap a crew to follow. Tap A to run or pause.");
@@ -94,7 +95,8 @@ export function launchRoyale(watch:boolean,test:boolean,radio:YardRadio,bots?:Bo
     }
    }
    const ready=m.eligible(c)||m.depotPossible(c),side=c.voucher?"Saved +9s":c.spent?"Used +9s":last?"Kiosk +9s":m.depotPossible(c)&&m.stock[depots.indexOf(c.depot)]>=0?"Spare":"Depot +9s";
-   button(x+10,759,(w-26)/2,30,key(3)+side,()=>order(i,3),c.renew||c.detour,ready&&human&&!locked);
+   const toy=rollingToyAction(m,i);
+   button(x+10,759,(w-26)/2,30,key(3)+(toy?.label??side),()=>order(i,3),c.renew||c.detour,(!!toy||ready)&&human&&!locked);
    button(x+16+(w-26)/2,759,(w-26)/2,30,key(4)+"Refuge",()=>order(i,4),c.pick===4,!locked&&human);
    const detail=c.ko?c.ko+(touch?" · tap to follow":" · game rule · V to watch"):c.done?"Receipt "+c.last.toFixed(2)+"s   ·   "+c.score+" pts":
     c.job?"Locked for "+Math.ceil(c.job.end-m.t)+"s":c.renew?"Stopping at East, then "+(c.offers[c.pick]?.name??"refuge"):
@@ -131,7 +133,7 @@ export function launchRoyale(watch:boolean,test:boolean,radio:YardRadio,bots?:Bo
   prev=now;draw(m.finished?0:debt);requestAnimationFrame(frame);
  }
  function start(){
-  m=new Match(seed,roster.slice(0,count),true,false,bots);focus=m.seats[0]??0;paused=count>0;
+  m=new Match(seed,roster.slice(0,count),true,false,bots,toysMode);focus=m.seats[0]??0;paused=count>0;
   panel.hidden=true;canvas.focus();radio.wake();prev=performance.now();requestAnimationFrame(frame);
  }
  function lobby(){

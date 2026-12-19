@@ -156,7 +156,7 @@ export function createWorksYard(m: Match, busy = false): WorksYard {
   const chuteRig = elevenYardsChuteRig(chuteParts.ids.carrier, "works-as6-chute", chuteOrigin);
   const keeper = { latched: false };
   m.state.worksWindMps ??= 6; // Game weather preset, m/s. D15 checks it at every move.
-  const crane = createForge(m), pick = createPick(m);
+  const crane = createForge(m, () => mixerActor), pick = createPick(m);
   const lift = new ScissorLift(), bridge = new LiftBridge();
   const datum = readRailDatum(design);
   const clock=crossingClock(m,datum,emit,()=>peekOrdinal(m));
@@ -322,7 +322,7 @@ export function createWorksYard(m: Match, busy = false): WorksYard {
     riderPose: (localX: number, localY: number, widthMm: number, lengthMm: number) => lift.riderPose(asWorksMatch(m), localX, localY, widthMm, lengthMm),
     obstacles,
     access: platform.obstacles,
-    canDrive(c: CrewState) { return !platform.locked(c) && (c.id !== MIXER_ID || loader.driveAllowed(MIXER_ID)); },
+    canDrive(c: CrewState) { return !platform.locked(c) && (c.id !== MIXER_ID || loader.driveAllowed(MIXER_ID)) && !crane.heatHolds(c); },
     stats() {
       const scheduler = m.state.livingYardScheduler as { busyTicks?: Record<string, number>; scheduled?: Record<string, number>; active?: string[] } | undefined;
       const counts = (m.state.worksYard as any).rigCounts as Record<string, { accepted: number; held: number }> | undefined;
@@ -398,6 +398,11 @@ export function createWorksYard(m: Match, busy = false): WorksYard {
         }
         const stage = yardState().mixer.stage;
         if (stage === "loaded") {
+          const heat = crane.state().heat;
+          if (heat && m.tick < heat.untilTick) {
+            log(c, "Forge mixer route held · 2 s heat game rule", heat);
+            return;
+          }
           const result = delivery.haul(MIXER_ID);
           if (result?.state === "clear") {
             setMixer({ stage: "arrived", arrivedTick: m.tick, volumeM3: 8, refusal: undefined });

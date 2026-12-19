@@ -131,6 +131,7 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
  scene();
  $("lobby").hidden=true;$("hud").hidden=true;
  const root=document.createElement("section");root.id="gp";document.body.append(root);
+ if(race.toybox)root.dataset.toys=Object.keys(race.toybox.uses).join(" ");
  const style=document.createElement("style");style.textContent=`
  #gp{position:fixed;inset:0;z-index:13;pointer-events:none;color:#fffaee;font-family:Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
  #gp canvas{display:block;width:100%}#gp button,#gp input,#gp label{pointer-events:auto}
@@ -385,10 +386,10 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
     if(gate!==-1)pad!.toast(driver.finish?"Flag · "+clock(elapsed(driver)):next.name,true);
     gate=driver.gate;
    }
-   const event=findLast(race.events,e=>e.i===follow&&["contact","hold","cab","warning","miss","return","outside","shortcut","ping","swap","service","empty","tag","reload"].includes(e.kind),race.events.length-seen);
+   const event=findLast(race.events,e=>e.i===follow&&["toy","contact","hold","cab","warning","miss","return","outside","shortcut","ping","swap","service","empty","tag","reload"].includes(e.kind),race.events.length-seen);
    if(event){
     const msg=event.kind==="swap"?"Forge · A to swap":event.kind==="miss"?"Gate missed · Reversing":event.text;
-    pad!.toast(msg,["contact","miss","swap","service"].includes(event.kind));
+    pad!.toast(msg,["toy","contact","miss","swap","service"].includes(event.kind));
    }
   }else{
   tile(22,22,278,82);text(39,47,"▰▰▰  THE WORKS  /  GRAND PRIX",13,mint);

@@ -1,4 +1,5 @@
 import type {BotPace} from "../bot-pace";
+import {toyRule} from "../toybox/rules";
 import type {NowPlaying} from "../radio/model";
 import {roomVersion,type Resync,type Assistance,lead,reportTicks,type Frame,type Member,type Split,type Plan} from "./protocol";
 import {signature} from "./signature";
@@ -9,6 +10,10 @@ type Lobby={self:Member,members:Member[],host:number,counters?:import("./protoco
 type Grant={id:number,seat:number,token:string};
 type Start={token?:string,seq:number,at?:number,self:Member,plan:Plan,snapshot?:CatchUp["snapshot"],frames:Frame[],hash?:string};
 export type Result={reason:string,split?:Split,counters?:Lobby["counters"]}&Partial<Assistance>;
+export function roomStart(format:"prix"|"sprint"|"dash"|"rolling",bots:BotPace,toysOn:boolean){
+ const toys=toyRule(format==="rolling",toysOn);
+ return {type:"start",format,bots,...(toys?{toys}:{})};
+}
 export function connectRoom(code:string,input:()=>number,
  events:{radio?:(msg:NowPlaying)=>void,lobby:(info:Lobby)=>void,start:(me:Member,game:ReturnType<typeof createGame>)=>void,frame:(seat:number,idle:boolean)=>void,end:(r:Result)=>void}){
  let race:ReturnType<typeof createGame>;
@@ -114,7 +119,7 @@ export function connectRoom(code:string,input:()=>number,
  window.addEventListener("pagehide",()=>{leave();ws.close()});
  window.addEventListener("pageshow",rejoin);
  open();
- return {start:(format:"prix"|"sprint"|"dash"|"rolling",bots:BotPace)=>send({type:"start",format,bots}),
+ return {start:(format:"prix"|"sprint"|"dash"|"rolling",bots:BotPace,toysOn=true)=>send(roomStart(format,bots,toysOn)),
   radio:(song:NowPlaying)=>{if(!ended&&ws.readyState===WebSocket.OPEN)send({type:"radio",...song})},
   stats:()=>({hashes,latency,idles,rtt,seat,ended,tick:race?.tick??0})};
 }

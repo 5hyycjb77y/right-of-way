@@ -18,6 +18,7 @@ cp checks/fixtures/prix.json.gz checks/fixtures/prix-ticks.json.gz checks/fixtur
 cp checks/fixtures/toys-chrome.json proof2/
 step truth        zsh checks/run.sh truth
 step sound-1      zsh checks/run.sh sound-1
+step voice        zsh checks/run.sh voice
 step hud          zsh heavy.sh zsh checks/run.sh hud
 step build        zsh heavy.sh zsh build.sh
 step build-web    env ROW_RADIO_FIXTURE=1 zsh heavy.sh zsh build.sh --web
@@ -25,6 +26,7 @@ step radio        zsh heavy.sh zsh checks/run.sh radio
 step radio-web    zsh heavy.sh node checks/radio-web.mjs
 step typecheck    zsh -c 'python3 -I checks/typecheck-config.py checks/out/types.json && zsh heavy.sh ../../moves-answer/node_modules/.bin/tsc -p checks/out/types.json'
 step web          zsh heavy.sh node checks/web.mjs
+step toys-on      zsh heavy.sh node checks/toys-on.mjs
 step cine-model   zsh heavy.sh zsh checks/run.sh cine-model
 step cine         zsh heavy.sh node checks/cine.mjs
 step gp-replay    zsh heavy.sh zsh checks/run.sh queue replay
@@ -47,6 +49,7 @@ step second       zsh heavy.sh zsh checks/run.sh second replay
 step second-gates zsh heavy.sh zsh checks/run.sh second-gates
 step xl           zsh heavy.sh zsh checks/run.sh xl replay
 step xl-foot      zsh heavy.sh zsh checks/run.sh xl-foot
+step findings     zsh heavy.sh zsh checks/run.sh findings
 # Pinned hashes (the toy run's own timing file varies by wall clock; its match flag is checked instead).
 if shasum -a 256 -c checks/expected.sha256 > $log/hashes.log 2>&1; then print "ok    pinned hashes ($(grep -c ': OK' $log/hashes.log))"
 else print "FAIL  pinned hashes:"; grep -v ': OK' $log/hashes.log; fail=1; fi

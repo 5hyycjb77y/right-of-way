@@ -3,10 +3,57 @@
 import assert from "node:assert/strict";
 import {MatchRoom} from "../server/worker";
 import {Grid} from "../net/race";
-import {replay,catchUp,type CatchUp} from "../net/game";
+import {replay,catchUp,createGame,type CatchUp} from "../net/game";
+import {roomStart} from "../net/client";
+import {rollingLimit} from "../net/rolling";
 import {signature} from "../net/signature";
 import {engines,type Frame,type Member,type Tape} from "../net/protocol";
 import {DatabaseSync} from "node:sqlite";
+
+export async function toyRooms(){
+ for(const format of ["prix","sprint","dash","rolling"] as const){
+  const rolling=format==="rolling",toys=rolling?"toybox-2":"toybox-1";
+  const base={seed:rolling?389:5308,seats:[0,1],limit:rolling?rollingLimit:format==="prix"?36000:format==="sprint"?1800:720};
+  for(const on of [true,false]){
+   const sockets=[0,1].map(seat=>{
+    const member={id:seat+1,seat,signature:signature(),engine:"V8"};
+    const received:{type:string,plan:Tape["plan"]}[]=[];
+    return {deserializeAttachment:()=>({member,since:Date.now(),count:0}),send:(s:string)=>received.push(JSON.parse(s)),received};
+   });
+   const room=new MatchRoom({getWebSockets:()=>sockets,storage:{sql:{exec:()=>({toArray:()=>[]})},async sync(){}},
+    blockConcurrencyWhile:(fn:()=>Promise<void>)=>fn()} as unknown as DurableObjectState);
+   const start=roomStart(format,"fast",on);
+   const wire=(msg:unknown)=>room.webSocketMessage(sockets[0] as unknown as WebSocket,JSON.stringify(msg));
+   const realTimer=globalThis.setTimeout;
+   try{
+    globalThis.setTimeout=(()=>0) as unknown as typeof setTimeout;
+    for(const invalid of ["unknown",rolling?"toybox-1":"toybox-2",null]){
+     await wire({...start,toys:invalid});assert(sockets.every(s=>s.received.length===0));
+    }
+    await wire(start);
+   }finally{globalThis.setTimeout=realTimer}
+   const plans=sockets.map(s=>{assert.equal(s.received[0].type,"start");return s.received[0].plan});
+   assert.deepEqual(plans[0],plans[1]);
+   if(!on){
+    assert.equal(JSON.stringify(start),JSON.stringify({type:"start",format,bots:"fast"}));
+    const legacy=rolling?{...base,version:"row-rolling/2",rules:{bots:"fast"}}:
+     {...base,version:"row-gp/3",rules:{items:"last-gate",bots:"fast"}};
+    assert.equal(JSON.stringify(plans[0]),JSON.stringify(legacy));
+    continue;
+   }
+   assert.equal(plans[0].version,rolling?"row-rolling/3":"row-gp/4");
+   assert("rules" in plans[0]&&"toys" in plans[0].rules&&plans[0].rules.toys===toys);
+   const [a,b]=plans.map(p=>createGame(p));
+   for(let seq=0;seq<40;seq++){
+    const frame:Frame={seq,keys:[[1,1,1],[1,1,1]],idle:0};
+    assert.deepEqual(a.play(frame),b.play(frame));
+   }
+   const state=(game:typeof a)=>game instanceof Grid?game.toybox?.snapshot():game.match.toybox;
+   assert(state(a));assert.deepEqual(state(a),state(b));
+   console.log(format,plans[0].version,"two peers agree through tick",a.tick);
+  }
+ }
+}
 
 export async function wakeRoom(mixed=false){
  const db=new DatabaseSync(":memory:");

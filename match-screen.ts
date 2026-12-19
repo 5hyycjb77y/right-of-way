@@ -9,6 +9,8 @@ import {lastSurface} from "./physics/yard-surface";
 import {WorkerReceiptNotRechecked} from "./mech/replay-worker";
 import {parseReplay,readReplayBlob,serializeReplay} from "./spine/replay-bounds";
 import {encode,checkpoint,digest,continuation} from "./spine/history";
+import {collectSpine} from "./spine/findings-spine";
+import {findingsJson} from "./spine/findings";
 import {Button,type Input,type CrewState,type Match} from "./spine/contract";
 import {garage,walker} from "./garage";
 import {workerDispatch} from "./mech/trap-worker";
@@ -35,6 +37,7 @@ import {assetUrl,hideBootProgress,showBootProgress,yieldToPaint} from "./web/ass
 import type {QualityPreset} from "./render/quality";
 import {mountTouchControls,touchHelp} from "./web/touch";
 import {bearing,yardAction,type Target} from "./web/actions";
+import {crossdockToyTargets} from "./toybox/crossdock";
 import {BRIDGE_SITE} from "./mech/toys/bridge";
 import {SCISSOR_SITE} from "./mech/toys/scissor";
 
@@ -212,7 +215,7 @@ export async function launchMatch(host: MatchHostContext) {
   touchGuide.innerHTML=touchHelp("Use the arrow to find your objective. Hold a swipe to turn. Stop beside a cab to board or leave. A operates nearby equipment or fires the laser. Tap the map to send a ping.");
   $("controls").before(touchGuide);
   function download(file: string, value: any) {
-    const a = document.createElement("a"), u = URL.createObjectURL(new Blob([file === "match-findings.json" ? JSON.stringify(value, encode) : serializeReplay(value)], { type: "application/json" }));
+    const a = document.createElement("a"), u = URL.createObjectURL(new Blob([file === "match-findings.json" ? findingsJson(value) : serializeReplay(value)], { type: "application/json" }));
     a.href = u; a.download = file; a.click(); setTimeout(() => URL.revokeObjectURL(u), 2000);
   }
   $("save").onclick = () => {
@@ -220,7 +223,9 @@ export async function launchMatch(host: MatchHostContext) {
     try { download(game.m.state.options.map + "-replay.json", saveRecord(game.m)); }
     catch (error) { $("title").textContent = "Replay not saved · " + (error instanceof Error ? error.message : String(error)); }
   };
-  $("findings").onclick = () => download("match-findings.json", { modelChecks: postLines, calls: game.m.log.filter(e => e.call?.basis === "certified") });
+  // FINDINGS-1: the match's own punch list, findings/v1 (certified calls only, grouped by element; the rest counted).
+  $("findings").onclick = () => download("match-findings.json", collectSpine(game.m, { family: "spine", map: game.m.state.options.map, mode: game.m.modeState.mode,
+    seed: game.m.seed, ticks: game.m.tick, modelChecks: postLines }).write());
 
   function plan() {
     if (!started || paused) return;
@@ -365,6 +370,8 @@ export async function launchMatch(host: MatchHostContext) {
     }else{
       if(!m.state.earthwork?.pending)target("KeyG",m.state.earthwork?.open?"FILL":"DIG",DIG_SITE.pad.x,DIG_SITE.pad.y,11000);
       for(const p of portals)target("KeyF","USE",p.x,p.y,6000);
+      // Toy targets use metres. Yard poses and other controls use millimetres.
+      for(const t of crossdockToyTargets(m))nearby.push({...t,x:t.x*1000,y:t.y*1000,radius:t.radius*1000});
     }
     const lift=isWorks?{x:-284000,y:169750}:SCISSOR_SITE;
     const opened=["yard","mezz"].some(s=>m.mech.get("d10-scissor-gate-"+s)?.value===1);
@@ -419,6 +426,10 @@ export async function launchMatch(host: MatchHostContext) {
     const jamb = isWorks ? undefined : portals.find(p => !game.m.state.doors[p.id].powered && Math.hypot(p.x - c.pose.x, p.y - c.pose.y) < 4200)?.id;
     if (crankLatches[i] !== jamb) crankLatches[i] = undefined;
     let useTap = taps.has(use);
+    if(useTap&&i===0&&game.m.state.crossdockToybox){
+      const elementId=currentAction().actionId;
+      if(elementId)return {throttle:on(f)-on(b),steer:on(l)-on(r),buttons:Button.Use,action:{elementId}};
+    }
     if (access.options.toggleCrank && useTap && jamb) {
       crankLatches[i] = crankLatches[i] === jamb ? undefined : jamb; useTap = false;
     }
