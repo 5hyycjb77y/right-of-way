@@ -526,6 +526,10 @@ async function main() {
   // 6. Generate dist/web/index.html (menu-first shell).
   const lockerCss = readFileSync(join(ROOT, 'locker.css'), 'utf8');
   let html = readFileSync(join(ROOT, 'template.html'), 'utf8').replace('/*LOCKER_CSS*/', lockerCss);
+  // A normal link, outside the GP mode selector and its arrow-key cycle.
+  html = html.replaceAll('.mode-tile{', '.mode-tile,#demo-tile{')
+    .replace('#modeGrid{grid-template-columns:repeat(4,', '#modeGrid{grid-template-columns:repeat(5,')
+    .replace(/<button [^>]*id="net-create"/, '<a id="demo-tile" style="text-decoration:none;color:var(--amber)" href="demo-day.html">Demolition Day ↗</a>$&');
   // Hosting can set the canonical origin without putting it in a room link.
   const origin = process.env.ROW_PUBLIC_ORIGIN ? new URL(process.env.ROW_PUBLIC_ORIGIN).origin : '';
   const art = name => '/' + emitHashedAsset(null, name.split('.')[0], extname(name),

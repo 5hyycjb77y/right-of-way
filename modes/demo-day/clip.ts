@@ -1,4 +1,4 @@
-import data from "./shed.json";
+import {data} from "./catalog";
 import {clamp} from "./numeric";
 const clips=data.clips.map(s=>new DataView(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer));
 export function pose(variant:number,age:number,part:number){

@@ -2,9 +2,11 @@ import * as T from "three";
 import {sin,cos} from "../../spine/deterministic-math";
 import {hitch,type Body} from "./physics";
 import {type Yard} from "./game";
-import {bayX,pieces} from "./shed";
+import {bayX,bayZ,bayCount,pieces} from "./shed";
 import {pose} from "./clip";
-import {zone} from "./stack";
+import {apron} from "./quay";
+
+import {framing} from "./camera";
 
 const steel=0x243847,rubber=0x172531,glass=0x28576a,ivory=0xfff0c9,amber=0xffb21c,red=0xe45333;
 const paint=[amber,0x009894,0xf25f36,0xd8dcce,0x4274a5,0xe66536,0xeeba34,0x72c1be];
@@ -20,7 +22,7 @@ export function createView(canvas:HTMLCanvasElement,low:boolean){
   const mesh=new T.InstancedMesh(g,material,n);mesh.frustumCulled=false;mesh.count=0;
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(mesh);return mesh;
  };
- const terrain=pool(new T.BoxGeometry(),2400),boxes=pool(new T.BoxGeometry(),900);
+ const terrain=pool(new T.BoxGeometry(),2400),boxes=pool(new T.BoxGeometry(),1800);
  const wheels=pool(new T.CylinderGeometry(.5,.5,1,12),250);
  const smoke=pool(new T.IcosahedronGeometry(.5,0),320,new T.MeshLambertMaterial({transparent:true,opacity:.24,depthWrite:false}));
  const glow=pool(new T.BoxGeometry(),320,new T.MeshBasicMaterial());
@@ -55,9 +57,9 @@ export function createView(canvas:HTMLCanvasElement,low:boolean){
   block(x,.24,-26,1.95,.44,.45,x%4?amber:steel);
   block(x,.24,26,1.95,.44,.45,x%4?amber:steel);
  }
- for(let i=0;i<4;i++){
-  const x=bayX(i);block(x,.05,-7,4.95,.08,6.35,0x707475);
-  for(let k=0;k<8;k++)block(x-2.22+k*.62,.105,-3.68,.32,.02,.56,k%2?steel:amber,-.32);
+ for(let i=0;i<bayCount;i++){
+  const x=bayX(i);block(x,.05,bayZ(i),4.95,.08,6.35,0x707475);
+  for(let k=0;k<8;k++)block(x-2.22+k*.62,.105,bayZ(i)+3.32,.32,.02,.56,k%2?steel:amber,-.32);
  }
  for(const x of [-38,-30,31,39])for(const z of [-22,12,22])for(let i=0;i<(Math.abs(x+z)%3)+1;i++){
   const y=1.3+2.6*i,c=paint[Math.abs(x+z+i)%8];
@@ -145,44 +147,48 @@ export function createView(canvas:HTMLCanvasElement,low:boolean){
    }
   }
  }
- let cx=-3,cz=-2,span=42;
+ let cx=-3,cz=-2,span=42,lastCut=-1;
  function draw(s:Yard,seat:number,direct:boolean,snap=false){
-  const {pile,tick}=s,b=s.machines[Math.max(0,seat)];
+  const {tick}=s;
   boxes.count=wheels.count=smoke.count=glow.count=0;
-  const cue=s.calls.filter(c=>c.kind==="collapse"||c.kind==="tip").at(-1);
-  const subject=cue&&tick-cue.tick<132?cue:direct?tick<320?{x:-5,z:-1}:{x:12,z:-7}:b;
-  const desired=low?23:direct?tick<320?32:34:43;
-  const ease=snap?1:.08;
+  const {subject,span:desired,cut}=framing(s,seat,direct,low);
+  const shot=cut?s.shot.tick:-1;
+  const ease=snap||lastCut!==shot?1:.08;lastCut=shot;
   cx+=(subject.x-cx)*ease;cz+=(subject.z-cz)*ease;span+=(desired-span)*ease;
   const aspect=canvas.clientWidth/canvas.clientHeight,wide=Math.max(span,span*.59*aspect);
   camera.left=-wide/2;camera.right=wide/2;camera.top=wide/2/aspect;camera.bottom=-camera.top;
   camera.position.set(cx+20,35,cz+44);camera.lookAt(cx,1.15,cz);camera.updateProjectionMatrix();
-  if(pile.phase!=="up"&&pile.phase!=="clear"){
-   for(const [i,d] of [zone.drop,zone.debris,zone.buffer].entries()){
-    const c=[0xff573a,0xff9f21,0xffdf68][i],r=3.3+i;
-    for(const side of [-1,1])block(-5+r*side,.07,d/2,.105,.022,d,c,0,0,glow);
-    block(-5,.07,d,r*2,.022,.11,c,0,0,glow);
+  for(const pile of s.piles){
+   if(pile.phase==="clear")continue;
+   const pad=apron(pile);
+   if(pile.phase==="tip"){
+    for(const side of [-1,1]){
+     block(pad.x+side*pad.l,.068,pad.z,.11,.02,pad.w*2,red,0,0,glow);
+     block(pad.x,.068,pad.z+side*pad.w,pad.l*2,.02,.11,red,0,0,glow);
+    }
    }
-  }
-  if(pile.phase!=="clear")for(const p of pile.tiers){
-   block(p.x+.25,p.id*.001+.061,p.z-.22,6.4,.012,p.w*2+.36,0x4a4941);
-   const c=[0x007c83,0xf29d22,0xe55532][p.id],a=p.roll;
-   const part=(x:number,y:number,z:number,l:number,h:number,d:number,k:number)=>
-    block(p.x+x,p.y+y*cos(a)-z*sin(a),p.z+y*sin(a)+z*cos(a),l,h,d,k,0,a);
-   part(0,0,0,6,2.5,2.38,c);
-   for(const side of [-1,1]){
-    for(let j=-2.8;j<3;j+=low?.58:.29)part(j,0,side*1.205,.105,2.31,.055,c);
-    for(const y of [-1.22,1.22])part(0,y,side*1.2,6.06,.12,.12,steel);
-    for(const z of [-.96,-.26,.26,.96])part(side*3.016,0,z,.09,2.33,.065,ivory);
+   for(const p of pile.tiers){
+    if(Math.abs((p.x-cx)*.91-(p.z-cz)*.414)>wide*.5+5)continue;
+    block(p.x+.25,p.id*.001+.061,p.z-.22,p.l*2+.36,.012,6.4,0x4a4941);
+    const c=[0x007c83,0xf29d22,0xe55532,0x426c97,0xe4d6af][(p.id+pile.id*2)%5],a=p.roll;
+    const ca=cos(a),sa=sin(a);
+    const part=(x:number,y:number,z:number,l:number,h:number,d:number,k:number)=>
+     block(p.x+y*sa+z*ca,p.y+y*ca-z*sa,p.z-x,l,h,d,k,-half,a);
+    part(0,0,0,6,2.5,2.38,c);
+    for(const side of [-1,1]){
+     if(!low)for(let j=-2.8;j<3;j+=.31)part(j,0,side*1.205,.105,2.31,.055,c);
+     for(const y of [-1.22,1.22])part(0,y,side*1.2,6.06,.12,.12,steel);
+     for(const z of [-.96,-.26,.26,.96])part(side*3.016,0,z,.09,2.33,.065,ivory);
+    }
+    part(-1.94,.56,1.25,1.18,.42,.035,ivory);
+    if(!low)for(let j=-2.29;j<-1.58;j+=.18)part(j,.56,1.28,.07,.26,.03,steel);
    }
-   part(-1.94,.56,1.25,1.18,.42,.035,ivory);
-   for(let j=-2.29;j<-1.58;j+=.18)part(j,.56,1.28,.07,.26,.03,steel);
+   if(pile.start>=0)clouds(pad.x,pad.z,tick-pile.start-52,pile.id);
   }
-  if(pile.phase==="tip"||pile.phase==="settled")clouds(-5,4,pile.age-51,0);
   for(const p of pieces){
    const bay=s.bays[p.bay];if(!p.part||bay.removed&(1<<p.part))continue;
    const f=pose(bay.variant,bay.start<0?0:tick-bay.start,p.part);
-   const x=bayX(p.bay)+f.x,z=f.z-7;
+   const x=bayX(p.bay)+f.x,z=f.z+bayZ(p.bay);
    const color=p.kind==="column"?red:p.kind==="beam"?amber:p.kind==="wall"?0x709197:0xd1d4c3;
    block(x,f.y,z,p.w,p.h,p.d,color,0,0,boxes,f.q);
    if(p.kind==="slab"&&bay.start<0){
@@ -193,7 +199,7 @@ export function createView(canvas:HTMLCanvasElement,low:boolean){
     for(let k=-1.8;k<2;k+=.8)block(x+k,4.4,z+.14,.73,1.3,.12,glass);
    }
   }
-  for(const bay of s.bays)if(bay.start>=0)clouds(bayX(bay.id),-6,tick-bay.start-34,2+bay.id);
+  for(const bay of s.bays)if(bay.start>=0)clouds(bayX(bay.id),bayZ(bay.id)+1,tick-bay.start-34,2+bay.id);
   for(const m of s.machines){
    if(low&&Math.abs((m.x-cx)*.91-(m.z-cz)*.414)>wide*.5+10)continue;
    vehicle(m,m.id===seat,tick);

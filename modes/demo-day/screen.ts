@@ -1,4 +1,5 @@
-import {bot,DemoGame,planFor,nextBay,step,type Yard} from "./game";
+import {bot,DemoGame,planFor,nextBay,total,step,type Yard} from "./game";
+import {framing} from "./camera";
 import {createView} from "./view";
 import {connectRoom} from "../../net/client";
 import {authorize,credentials,rememberTicket} from "../../net/invite";
@@ -8,6 +9,7 @@ import {clamp} from "./numeric";
 const $=(id:string)=>document.getElementById(id)!;
 const query=new URLSearchParams(location.search),room=query.get("room");
 const low=innerWidth<820||query.get("tier")==="low";
+let results=false;
 const draw=createView(document.querySelector("canvas")!,low);
 let game=new DemoGame(planFor()),seat=0,held=0,tapped=0,live=false,watch=false,direct=true;
 let sound:AudioContext|undefined,lastCall=-1,frame=0,now=0,carry=0,calls=0,lastHud=-10;
@@ -39,27 +41,34 @@ function render(s:Yard,snap=false){
  if(!snap&&!s.finished&&s.tick>=lastHud&&s.tick-lastHud<6&&lastCall===(s.calls.at(-1)?.tick??-1))return;
  lastHud=s.tick;
  const last=s.calls.at(-1),bay=nextBay(s);
- $("crew").textContent=seat<0?"Director  /  08 crews":"0"+(seat+1)+"  /  "+names[seat];
- $("job").textContent=s.pile.phase==="up"?"Push the stack":s.pile.phase==="settled"?"Recover the containers":
-  s.pile.phase!=="clear"?"Stand clear":bay?"Bay 0"+(bay.id+1)+(bay.removed&256?" • Cut supports":" • Strip roof"):"Wait for settlement";
- $("road").textContent=s.map.blocked?"BLOCKED":s.pile.phase==="tip"?"DROPPING":"OPEN";
+ $("crew").textContent=seat<0?(framing(s,seat,direct,low).cut?"Collapse cam":direct?"Director  /  08 crews":"Following 01"):"0"+(seat+1)+"  /  "+names[seat];
+ const falling=s.piles.some(p=>p.phase==="tip"),left=s.piles.filter(p=>p.phase!=="clear").length;
+ $("job").textContent=!s.stacks?falling?"1/3  •  Stand clear":"1/3  •  Drive or E to pull":
+  !s.shed?bay?"2/3  •  E  "+(bay.removed&256?"Cut supports":"Strip roof")+" 0"+(bay.id+1):"2/3  •  Settling":
+  left?"3/3  •  R  Recover ×"+left:"3/3  •  Road clear";
+ $("road").textContent=s.map.blocked?"BLOCKED":falling?"DROPPING":s.shed&&left?"LOADING":"OPEN";
  $("road").style.color=s.map.blocked?"#ff815e":"#88efc8";
- $("score").textContent=s.scores.reduce((a,b)=>a+b,0)+" pts";
+ $("score").textContent=total(s)+" pts";
  $("clock").textContent=Math.ceil((10800-s.tick)/60)+" s left";
  $("call").hidden=!last||s.tick-last.tick>125;
  if(last&&last.tick!==lastCall){
   lastCall=last.tick;$("call").textContent=last.text+(last.points?"   "+(last.points>0?"+":"")+last.points:"");
-  if(last.kind==="collapse"||last.kind==="brake")cue(last.kind==="brake");
+  if(last.kind==="collapse"||last.kind==="drop"||last.kind==="brake")cue(last.kind==="brake");
  }
 }
 function show(...ids:string[]){
  for(const btn of document.querySelectorAll("nav button"))(btn as HTMLElement).hidden=!ids.includes(btn.id);
 }
 function finish(reason:string){
- live=false;cancelAnimationFrame(frame);$("panel").hidden=false;$("hud").hidden=true;
+ live=false;cancelAnimationFrame(frame);render(game.state,true);$("panel").hidden=false;$("hud").hidden=true;
  $("title").textContent=game.state.finished?"Yard clear":"Shift ended";
- $("brief").textContent=reason+" · "+$("score").textContent;
- $("roster").textContent=game.state.scores.map((n,i)=>"0"+(i+1)+"   "+names[i]+"   "+n+" pts").join("\n");
+ const s=game.state;
+ results=true;
+ $("brief").textContent=(s.finished?"All three jobs complete":reason)+" · "+total(s)+" pts";
+ const row=(label:string,t:number)=>(t?"✓ ":"— ")+label.padEnd(22)+(t?(t/60).toFixed(1)+" s":"Pending");
+ const points=(label:string,n:string)=>label.padEnd(24)+n;
+ $("roster").textContent=[row("01  Drop five stacks",s.stacks),row("02  Strip the shed",s.shed),row("03  Clear the road",s.finished),
+  "",points("Crew",String(s.crew)),points("Time bonus","+"+s.bonus),points("Safety faults","−"+s.faults),points("Total",total(s)+" pts")].join("\n");
  show("again","save");
 }
 function loop(t:number){
@@ -83,11 +92,12 @@ function loop(t:number){
  frame=requestAnimationFrame(loop);
 }
 function begin(){
+ $("status").textContent="";results=false;held=tapped=carry=0;lastCall=-1;lastHud=-10;
  $("panel").hidden=true;$("hud").hidden=false;$("tools").hidden=seat<0;
  $("cam").textContent=direct?"Follow crew":"Director";
  live=true;now=performance.now();cancelAnimationFrame(frame);frame=requestAnimationFrame(loop);
 }
-$("cam").onclick=()=>{direct=!direct;if(seat<0&&!direct)seat=0;$("cam").textContent=direct?"Follow crew":"Director"};
+$("cam").onclick=()=>{direct=!direct;$("cam").textContent=direct?"Follow crew":"Director"};
 $("again").onclick=$("exit").onclick=()=>location.assign(location.pathname);
 $("solo").onclick=()=>{unlock();direct=false;begin()};
 $("watch").onclick=()=>{unlock();watch=true;seat=-1;begin()};
@@ -108,12 +118,18 @@ async function online(code:string){
  const auth=await credentials(code);let ticket=auth.get("ticket")!;
  if(!ticket)throw Error("Expired invite");
  const client=connectRoom(code,ticket,input,{
-  promoted:value=>{ticket=value;auth.set("ticket",ticket);rememberTicket(code,auth)},
-  lobby({members,host,self,loading}){
+  promoted:(value,invite)=>{ticket=value;if(invite)auth.set("invite",invite);auth.set("ticket",ticket);rememberTicket(code,auth)},
+  lobby({members,host,self,loading,rematch}){
    const mine=self.id===host;
+   ($("start") as HTMLButtonElement).disabled=!!loading.length;
+   $("start").textContent=rematch?"Run it back":"Start shift";
+   if(rematch&&results){
+    $("status").textContent=mine?"Same crew • Ready for another shift?":"Waiting for the host to run it back";
+    show(...mine?["start","save","again"]:["save","again"]);return;
+   }
    $("brief").textContent=mine?"Invite your crew or start with bots.":self.seat<0?"Room full • Watching":"Waiting for the host";
    $("roster").textContent=members.map(m=>(m.seat<0?"Spectator":"0"+(m.seat+1)+"   "+names[m.seat])+(m.id===self.id?"   · You":"")).join("\n");
-   show(...mine?["copy","start"]:["again"]);($("start") as HTMLButtonElement).disabled=!!loading.length;
+   show(...mine?["copy","start"]:["again"]);
   },
   start(me,race){if(!(race instanceof DemoGame))throw Error("Wrong mode");game=race as DemoGame;seat=me.seat;direct=seat<0;begin()},
   frame(){},end(r){finish(r.reason)}
@@ -131,9 +147,9 @@ render(game.state,true);
 if(room)void online(room).catch(()=>{$("brief").textContent="Room unavailable. Ask for a fresh link."});
 if(query.has("capture")&&!room){
  Object.assign(window,{demo:{
-  seek(t:number){if(game.tick>t)game=new DemoGame(planFor());seat=-1;$("panel").hidden=true;$("hud").hidden=false;
+  seek(t:number){if(game.tick>t)game=new DemoGame(planFor());seat=-1;direct=true;$("panel").hidden=true;$("hud").hidden=false;
    while(game.tick<t)step(game.state,game.state.machines.map(b=>bot(game.state,b.id)));
-   render(game.state,true);return {tick:game.tick,calls,phase:game.state.pile.phase,bays:game.state.bays.map(b=>b.start)}},
+   render(game.state,true);return {tick:game.tick,calls,chain:game.state.piles.map(p=>p.chain),shot:game.state.shot.tick,bays:game.state.bays.map(b=>b.start)}},
   stats:()=>({tick:game.tick,calls,low})
  }});
 }

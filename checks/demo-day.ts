@@ -63,6 +63,8 @@ assert(brakes&&faults&&deflections);
 console.log({ticks:10000,machineSweeps:80000,brakes,faults,deflections,breaches:0});
 import {shed,remove,fail,supports,frames,count} from "../modes/demo-day/shed";
 import {pose} from "../modes/demo-day/clip";
+import {building} from "../modes/demo-day/catalog";
+assert.equal(building("shed").pieces.length,36);assert.throws(()=>building("missing"));
 const bays=shed(5308);
 remove(bays,0,1,0);remove(bays,2,2,0);
 assert(supports(bays)[2].capacity>=11);
@@ -73,10 +75,54 @@ for(let v=0;v<4;v++)for(let j=0;j<count;j++)for(let t=0;t<frames;t++){
  const {q}=pose(v,t*2,j);assert(Math.abs(q.reduce((s,x)=>s+x*x,0)-1)<1e-9);
 }
 console.log("Pancake, delayed zipper, alternate load path and four 30 Hz clips passed");
-import {DemoGame,planFor,bot,replayDemo} from "../modes/demo-day/game";
+import {fall,row,topple,transfer} from "../modes/demo-day/quay";
+import {DemoGame as Archive} from "../modes/demo-day/legacy";
+import {DemoGame,planFor,bot,replayDemo,yard,step,total} from "../modes/demo-day/game";
+import {framing} from "../modes/demo-day/camera";
 import {trace} from "../modes/demo-day/trace";
 import type {Frame} from "../net/protocol";
 trace(()=>{});
+const old=new Archive(planFor()),first={seq:0,idle:0,keys:[[1,1,1]]};
+assert.equal(replayDemo({plan:old.plan,frames:[first],hashes:old.play(first),log:[]}).fingerprint(),old.fingerprint());
+assert.throws(()=>new DemoGame(planFor()).restore(old.snapshot()));
+const [light,target]=row();
+topple(light,1,0,45000,1);
+const tier=light.tiers[3];tier.x=target.x-2;tier.y=2;tier.vx=.05;
+assert(!transfer(light,target,2));assert(light.struck);assert.equal(target.phase,"up");
+let saved=0;
+for(let i=0;i<100;i++){
+ const p=row()[0];topple(p,0,0,45000,1,i%2===0);
+ const people=[{x:p.x+5+roll()*3,z:p.z+roll()*2,chair:!!(i%2)}];
+ for(let j=0;j<100;j++){
+  const prev=p.tiers.map(t=>({...t}));
+  fall(p,people,()=>saved++);
+  for(const t of p.tiers)assert(!crosses(prev[t.id],t,clearance(t),people[0]));
+ }
+}
+assert(saved);console.log("Quay 10,000 guard ticks, 40,000 tier sweeps, zero breaches, deflected",saved);
+for(const seed of [5308,5309]){
+ const s=yard(seed),sloppy=seed===5309;
+ for(let i=0;i<410;i++){
+  // No bot or second pull can hide a broken domino. Early recovery is ignored.
+  step(s,[sloppy?(i===0?256:0):1,128,0,0,0,0,0,0]);
+  assert(s.piles.every(p=>p.phase!=="clear"));
+ }
+ assert.equal(s.map.blocked,sloppy);
+ if(!sloppy){
+  assert.deepEqual(s.piles.map(p=>p.chain),[1,2,3,4,5]);
+  assert(s.piles.every((p,i)=>p.impulse>0&&(!i||p.start>s.piles[i-1].start)));
+  assert(s.stacks&&!s.faults);
+  assert.equal(framing(s,0,false,false).subject,s.machines[0]);
+  assert.equal(framing(s,-1,true,false).cut,false);
+  for(const tick of [s.shot.tick,s.shot.tick+105])assert(framing({...s,tick},-1,true,true).cut);
+  assert(!framing({...s,tick:s.shot.tick+106},-1,true,true).cut);
+ }else assert(s.faults>=50);
+ for(let t=0;t<2300&&!s.finished;t++)step(s,s.machines.map(b=>bot(s,b.id)));
+ assert(s.stacks>0&&s.stacks<s.shed&&s.shed<s.finished&&!s.map.blocked);
+ assert(s.bays.every(b=>b.settled&&(b.removed&256)));
+ assert.equal(total(s),s.scores.reduce((a,b)=>a+b)+Math.floor((10800-s.finished)/60));
+ console.log({seed,sloppy,starts:s.piles.map(p=>p.start),ladder:[s.stacks,s.shed,s.finished],faults:s.faults,total:total(s)});
+}
 const game=new DemoGame(planFor(5308,[0,1,2,3,4,5,6,7]));
 const tape={plan:game.plan,frames:[] as Frame[],hashes:[] as string[],log:[]};
 const start=performance.now();
@@ -106,5 +152,8 @@ for(let i=0;i<600&&!room.draining;i++){
  if(client.tick%60===0)for(const m of members)assert(room.report(m,client.tick,room.tape.hashes.slice(-60)));
 }
 assert(client.done);
-assert(pickRoomHighlights(room.tape).some(p=>p.cue==="collapse"));
+const lead=pickRoomHighlights(room.tape)[0];
+assert.equal(lead.cue,"collapse");
+const best=client.state.calls.filter(c=>c.kind==="drop"||c.kind==="collapse").sort((a,b)=>b.points-a.points)[0];
+assert.equal(lead.tick,best.tick);assert(best.text.includes("×5"));
 console.log("Eight-seat lockstep, replay and collapse highlight passed",client.tick);

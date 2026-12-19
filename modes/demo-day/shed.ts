@@ -1,11 +1,13 @@
-import data from "./shed.json";
+import {data} from "./catalog";
 import type {Obstacle} from "./stack";
 export const {count,pieces,frames}=data;
-export const bayX=(i:number)=>6+i*5;
-export const bayBox=(i:number):Obstacle=>({id:i+3,x:bayX(i),z:-7,l:2.5,w:3,yaw:0});
+export const bayCount=pieces.length/count;
+export const bayX=(i:number)=>pieces[i*count].x;
+export const bayZ=(i:number)=>pieces[i*count].z;
+export const bayBox=(i:number):Obstacle=>({id:i+3,x:bayX(i),z:bayZ(i),l:pieces[i*count].w/2,w:pieces[i*count].d/2,yaw:0});
 export function shed(seed:number){
- return Array.from({length:4},(_,i)=>({id:i,tied:i===2,removed:0,start:-1,settled:false,
-  owner:-1,variant:((seed>>>i)+i)%4,overload:0}));
+ return Array.from({length:bayCount},(_,i)=>({id:i,tied:i===2&&i+1<bayCount,removed:0,start:-1,settled:false,
+  owner:-1,variant:((seed>>>i)+i)%data.clips.length,overload:0}));
 }
 export type Bay=ReturnType<typeof shed>[number];
 export function supports(bays:Bay[]){
@@ -15,7 +17,7 @@ export function supports(bays:Bay[]){
   if(!active(i))return;
   if(!p.rests.length)queue.push(i);
   for(const j of p.rests)edges[j].push(i);
-  if(p.kind==="beam"&&bays[p.bay].tied&&p.bay<3)edges[i+count].push(i);
+  if(p.kind==="beam"&&bays[p.bay].tied&&p.bay+1<bays.length)edges[i+count].push(i);
  });
  const reached=new Set(queue);
  for(const i of queue)for(const j of edges[i])if(!reached.has(j)){reached.add(j);queue.push(j)}
@@ -50,5 +52,5 @@ export function fail(bays:Bay[],tick:number){
  return dirty;
 }
 export function rubble(bays:Bay[]){
- return bays.map(b=>b.settled?{...bayBox(b.id),l:2.85,w:3.45}:bayBox(b.id));
+ return bays.map(b=>{const box=bayBox(b.id);return b.settled?{...box,l:box.l+.35,w:box.w+.45}:box});
 }
