@@ -239,6 +239,8 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
   before:$("net-help"),reduceMotion,listener:()=>follow,
   anchor:i=>map?undefined:project?.(i),
   machine:i=>{
+   // Only a live GP or Rolling round owns `race`; Seven Yards, Demo Day and the Activity quays leave it unset or stale.
+   if(!live||xl||demo||!race)return;
    if(race instanceof track.Rolling){
     const m=race.match,c=m.crews[i],p=track.position(c,m.frame/60);
     return {rig:track.R.roles[c.rig],x:p.x,y:p.y};
