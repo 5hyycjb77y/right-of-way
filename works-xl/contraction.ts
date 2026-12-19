@@ -56,6 +56,7 @@ export class Contraction{
    if(center<=45&&this.tick+Math.ceil(center/1.55*60)+KIOSK_SERVICE<close)c.target=rules.center;
   }
  }
+ protected admits(_crew:Entrant,_distance:number){return true}
  step(key=0){
   if(this.done)return;
   const w=rules.noticeS.indexOf(this.tick/60);
@@ -78,7 +79,8 @@ export class Contraction{
    if(c.service<=this.tick&&c.board<=this.tick&&(bot||key&Key.Gas)&&!(key&Key.Brake)){
     c.edge??=next(c.node,c.target);
     if(c.edge){
-     c.s+=(c.shuttle?8.4-c.i*.12:1.55)/60;
+     const distanceM=(c.shuttle?8.4-c.i*.12:1.55)/60;
+     if(this.admits(c,distanceM))c.s+=distanceM;
      if(c.s>=c.edge.len){c.node=c.edge.b;c.edge=undefined;c.s=0}
     }
     if(!c.edge&&c.node===c.target&&!c.paid&&this.tick<=rules.hornS*60){

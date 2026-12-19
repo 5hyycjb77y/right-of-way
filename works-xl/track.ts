@@ -23,7 +23,10 @@ export function segment(id:string,a:string){
 }
 export type Segment=ReturnType<typeof segment>;
 export function line(index:number,mask:number,state:State){
- preflight(state);const card=data.courses[index],out=[];let node=card.start,total=0;
+ return courseLine(data.courses[index],mask,state);
+}
+export function courseLine(card:typeof data.courses[number],mask:number,state:State){
+ preflight(state);const out=[];let node=card.start,total=0;
  for(const [leg,steps] of card.legs.entries())for(const s of steps){
   const key=("fork" in s?s.fork:undefined) as Fork|undefined,f=key&&data.forks[key];
   const name=key&&f?(mask&bits[key]?f.controlled:f.plain):s.name;
@@ -54,8 +57,9 @@ export class Heat{
  private lastProgress=0;
  tick=0;drivers=Array.from({length:6},(_,i)=>rig(i));events:(number|string)[][]=[];track:Track;
  constructor(public index:number,public mask:number,public state:State,public watch=false){
-  this.track=line(index,mask,state);
+  this.track=this.route(index,mask,state);
  }
+ protected route(index:number,mask:number,state:State){return line(index,mask,state)}
  slot(i:number){return this.watch?i:i===0?3:i<=3?i-1:i}
  get dnf(){return !this.watch&&this.tick-this.lastProgress>=HEAT_IDLE_TICKS}
  get done(){return !!this.drivers[0].finish||this.dnf}
@@ -64,6 +68,8 @@ export class Heat{
   while(i+1<list.length&&c.s+ahead>=list[i+1].start)i++;
   return place(list[i],c.s+ahead-list[i].start,c.side);
  }
+ // The original tape uses the unobstructed route. Only R2 supplies a referee.
+ protected admits(_driver:Driver,_distance:number,_side:number){return true}
  step(input=0){
   if(this.state.d17Trench!=="off")throw Error("D17 changed · heat held");
   if(this.done)return;this.tick++;
@@ -83,7 +89,9 @@ export class Heat{
    const dv=gas?Math.min(3.7/60,Math.max(-6/60,target-c.v)):-(key&Key.Brake?7.5:1.8)/60;
    c.v=Math.max(0,Math.min(p.limit/3.6,c.v+dv));
    const edge=p.width/2-1.28;
-   c.side=Math.max(-edge,Math.min(edge,c.side+((key&Key.Left?1:0)-(key&Key.Right?1:0))*.055));
+   const side=Math.max(-edge,Math.min(edge,c.side+((key&Key.Left?1:0)-(key&Key.Right?1:0))*.055));
+   if(!this.admits(c,c.v/60,side)){c.v=0;continue}
+   c.side=side;
    const old=c.s;c.s+=c.v/60;
    if(c.i===0&&c.s>old)this.lastProgress=this.tick;
    for(const pad of p.pads)if(old<p.start+pad.at&&c.s>=p.start+pad.at&&this.tick>=(c.next[pad.id]??0)){

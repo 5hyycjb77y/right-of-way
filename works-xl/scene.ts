@@ -1,106 +1,236 @@
 import * as T from "three";
-import {Heat,xl,points,edges,segment,type Segment} from "./track";
+import {Heat,xl,edges,segment,type Segment} from "./track";
 import {Contraction,closed} from "./contraction";
+import {FilledHeat,FilledContraction} from "./filled";
+import {tourHeading} from "./tour";
+import type {Box} from "./machine";
 export type Game=Heat|Contraction;
 const colors=[0xffad32,0x6ae2c0,0xd95d3a,0x9dbafa,0xbc9ef3,0xffdf72,0x9faeb7,0xbb4341];
-export function scene(canvas:HTMLCanvasElement){
- const renderer=new T.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});
- renderer.setSize(1280,800,false);
- const world=new T.Scene(),camera=new T.PerspectiveCamera(56,1.6,.15,1250);
- world.background=new T.Color(0xcce4e8);world.fog=new T.FogExp2(0xcce4e8,.0026);
- const sun=new T.DirectionalLight(0xffebcd,2.3);sun.position.set(160,270,105);
- world.add(sun,new T.HemisphereLight(0xe2f3ff,0xadb2a6,1.7));
- const cube=new T.BoxGeometry(),materials=new Map<number,T.MeshLambertMaterial>();
- function material(c:number){if(!materials.has(c))materials.set(c,new T.MeshLambertMaterial({color:c}));return materials.get(c)!}
- const boxes=new Map<number,T.Matrix4[]>(),obj=new T.Object3D();
- function box(x:number,y:number,z:number,w:number,d:number,h:number,c:number,rot=0){
-  if(!boxes.has(c))boxes.set(c,[]);obj.position.set(x,z,-y);obj.scale.set(w,h,d);obj.rotation.y=rot;obj.updateMatrix();
-  boxes.get(c)!.push(obj.matrix.clone());
- }
- const flush=(g:T.Group|T.Scene)=>{
-  for(const [c,list] of boxes){const mesh=new T.InstancedMesh(cube,material(c),list.length);
-   list.forEach((m,i)=>mesh.setMatrixAt(i,m));g.add(mesh)}
-  boxes.clear();
+const steel=0x1d3544,white=0xfff4d8,gold=0xffb529;
+
+// One palette per mesh. Switching a signal or advancing a hinge only changes
+// instance data. Size is learned on the first draw and can grow on overflow.
+function batch(world:T.Scene,material:T.Material,geometry:T.BufferGeometry){
+ let count=0,mesh:T.InstancedMesh;
+ const m=new T.Matrix4(),palette=new Map<number,T.Color>();
+ const put:Box=(x,y,z,w,d,h,col,yaw=0,pitch=0)=>{
+  if(!mesh||count>=mesh.instanceMatrix.count){
+   const previous=mesh;
+   mesh=new T.InstancedMesh(geometry,material,previous?count*2:128);
+   mesh.setColorAt(0,new T.Color());mesh.frustumCulled=false;
+   mesh.castShadow=mesh.receiveShadow=true;
+   if(previous){
+    mesh.instanceMatrix.array.set(previous.instanceMatrix.array);
+    mesh.instanceColor!.array.set(previous.instanceColor!.array);
+    world.remove(previous);previous.dispose();
+   }
+   world.add(mesh);
+  }
+  // Yaw about world up, pitch about local -Y in Works. Three's Y is up.
+  const c=Math.cos(yaw),s=Math.sin(yaw),u=Math.cos(pitch),v=Math.sin(pitch);
+  m.set(w*c*u,-h*c*v,d*s,x, w*v,h*u,0,z, -w*s*u,h*s*v,d*c,-y, 0,0,0,1);
+  if(!palette.has(col))palette.set(col,new T.Color(col));
+  mesh.setMatrixAt(count,m);mesh.setColorAt(count++,palette.get(col)!);
  };
- box(0,0,-.3,1300,1000,.5,0xa4afa4);
- function stripe(p:Segment,at:number,side:number,len:number,w:number,c:number,z=.055){
-  box(p.x+p.dx*at-p.dy*side,p.y+p.dy*at+p.dx*side,z,len,w,.025,c,Math.atan2(p.dy,p.dx));
+ function flush(){
+  if(!mesh)return;
+  mesh.count=count;mesh.visible=count>0;
+  mesh.instanceMatrix.needsUpdate=mesh.instanceColor!.needsUpdate=true;
+  count=0;
  }
- for(const id in edges){
-  const p=segment(id,edges[id].a),r=p.width/2;
-  stripe(p,p.len/2,0,p.len+p.width,p.width,0x53616b,.005);
-  for(const sign of [-1,1]){
-   stripe(p,p.len/2,sign*(r-.24),Math.max(1,p.len-7),.13,0xf5ecda);
-   for(let i=9;i<p.len-6;i+=22){
-    box(p.x+p.dx*i-p.dy*sign*(r+.45),p.y+p.dy*i+p.dx*sign*(r+.45),.53,.16,.16,1,0xe9dfc9);
-    box(p.x+p.dx*i-p.dy*sign*(r+.45),p.y+p.dy*i+p.dx*sign*(r+.45),.9,.18,.18,.26,0xff8433);
+ return {put,flush};
+}
+export function scene(canvas:HTMLCanvasElement,low=false){
+ const renderer=new T.WebGLRenderer({canvas,antialias:!low,preserveDrawingBuffer:true});
+ renderer.setSize(low?640:1280,low?400:800,false);
+ const world=new T.Scene(),camera=new T.PerspectiveCamera(62,1.6,.5,2300);
+ const haze=new T.FogExp2(0xd2e4ea,.00112);
+ world.background=haze.color;world.fog=haze;
+ const sun=new T.DirectionalLight(0xffebcb,2.18);sun.position.set(-150,270,140);
+ if(!low){
+  const sky=new T.SphereGeometry(1860,24,32),pos=sky.getAttribute("position");
+  const colors:number[]=[],tint=new T.Color(),blue=new T.Color(0x68aece);
+  for(let i=0;i<pos.count;i++){
+   tint.copy(haze.color).lerp(blue,Math.min(1,Math.max(0,pos.getY(i)/720)));
+   colors.push(tint.r,tint.g,tint.b);
+  }
+  sky.setAttribute("color",new T.Float32BufferAttribute(colors,3));
+  const dome=new T.Mesh(sky,new T.MeshBasicMaterial({side:T.BackSide,vertexColors:true,fog:false,depthWrite:false}));
+  dome.onBeforeRender=()=>dome.position.copy(camera.position);
+  world.add(dome,sun.target);
+  renderer.shadowMap.enabled=true;sun.castShadow=true;
+  sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.035;sun.shadow.bias=-.00012;
+  Object.assign(sun.shadow.camera,{left:-102,right:102,top:102,bottom:-102,far:650});
+  sun.shadow.camera.updateProjectionMatrix();
+ }
+ world.add(sun,new T.HemisphereLight(0xe4f5ff,0x9fa5a9,1.81));
+ const material=new T.MeshLambertMaterial(),cube=new T.BoxGeometry();
+ const cylinder=new T.CylinderGeometry(.5,.5,1,low?8:16);
+ function layer(){
+  const blocks=batch(world,material,cube),round=batch(world,material,cylinder);
+  const box:Box=(x,y,z,w,d,h,col,yaw,pitch,shape)=>
+   (shape==="cylinder"?round:blocks).put(x,y,z,w,d,h,col,yaw,pitch);
+  return {box,flush(){blocks.flush();round.flush()}};
+ }
+ const base=layer(),live=layer(),path=layer();
+ // Batch stationary parts in a padded viewing cone. A turn or 20 m of
+ // travel refreshes it before anything on the visible verge can disappear.
+ const terrain:{args:Parameters<Box>;size:number}[]=[];
+ const retain:Box=(...args)=>terrain.push({args,size:Math.max(args[3],args[4],args[5])});
+ const last=new T.Vector3(Infinity,0,0),dir=new T.Vector3(),heading=new T.Vector3();
+ function visible(x:number,y:number,r:number){
+  const u=x-camera.position.x,v=-y-camera.position.z,ahead=u*heading.x+v*heading.z;
+  return ahead+r>=0&&Math.abs(u*heading.z-v*heading.x)<1.45*ahead+2*r;
+ }
+ function refresh(overview:boolean){
+  camera.getWorldDirection(dir);
+  if(!overview&&last.distanceToSquared(camera.position)<400&&heading.dot(dir)>.98)return;
+  last.copy(camera.position);heading.copy(dir);
+  if(overview)last.x=Infinity;
+  for(const {args,size} of terrain){
+   const [x,y,z]=args,dx=x-camera.position.x,dy=y+camera.position.z;
+   if(!overview&&(!visible(x,y,35+size)||z<26&&
+     dx*dx+dy*dy>(size<1.5?125:size<6?210:size<15?365:810)**2))continue;
+   base.box(...args);
+  }
+  base.flush();
+ }
+ let current:Game|undefined,built=false;
+ function stripe(box:Box,p:Segment,at:number,side:number,len:number,w:number,c:number,z=.055){
+  box(p.x+p.dx*at-p.dy*side,p.y+p.dy*at+p.dx*side,z,len,w,.022,c,Math.atan2(p.dy,p.dx));
+ }
+ function ground(game:Game){
+  const b=low?retain:base.box,filled=game instanceof FilledHeat||game instanceof FilledContraction;
+  b(0,0,-.36,1600,1240,.5,0x9aa88e);
+  // A distant port skyline. Only outside the playable fence.
+  for(const s of [-1,1])for(let i=0;i<38;i++){
+   const h=7+(i*37%23);
+   b(-740+i*40,s*532,h/2,31,38,h,i%3?0x889ba4:0x72868e);
+   b(-740+i*40,s*532,h+.2,32,39,.62,0xe6e3d2);
+  }
+  for(const {boundsM:{x:[l,r],y:[bot,top]},zoneId} of xl.districts){
+   const x=(r+l)/2,y=(top+bot)/2;
+   if(!filled){
+    for(let j=0;j<3;j++)b(x+6*j-6,y,3+j,5,13,6+j*2,0xbfc8ca);
+   }else{
+    b(x,y,-.078,r-l,top-bot,.05,zoneId==="zone-dig"?0xbe9668:0xb8b8a8);
+    for(let i=l+8;i<r;i+=8)b(i,y,-.049,.06,top-bot,.01,0x828a86);
+    for(let j=bot+8;j<top;j+=8)b(x,j,-.049,r-l,.06,.01,0x828a86);
    }
   }
-  for(let i=5;i<p.len-3;i+=8)stripe(p,i,0,3,.13,0xd6cdae);
- }
- for(const pad of xl.reloadPads){
-  const p=segment(pad.edgeId,edges[pad.edgeId].a);
-  for(let i=-2;i<=2;i++)stripe(p,pad.progressFromA*p.len+i,pad.offsetM,.6,2.4,0x48e2b8,.1);
- }
- for(const {boundsM:b} of xl.districts){
-  const x=(b.x[1]+b.x[0])/2,y=(b.y[1]+b.y[0])/2;
-  for(let j=0;j<3;j++)box(x+6*j-6,y,3+j,5,13,6+j*2,0xbfc8ca);
- }
- for(let i=0;i<80;i++){
-  const x=-632+i*16,y=i%2?461:-463,h=5+(i*37%23);
-  box(x,y,h/2,13,29,h,i%3?0x889ba4:0x72868e);
-  box(x,y,h,13.3,29.3,.52,0xe6e3d2);
- }
- for(const x of [-530,-480,-430,470,520,570])for(const y of [-367,357]){
-  box(x,y,10,3,3,20,0xb97b3e);box(x,y,20,43,2.4,2.4,0xf4ae41);box(x+18,y,15,.22,.22,10,0x353c41);
- }
- flush(world);
- const markers=new T.Group();world.add(markers);
- function truck(i:number){
-  const group=new T.Group(),paint=colors[i],dark=0x263742;
-  function part(x:number,y:number,z:number,w:number,h:number,d:number,c:number){
-   const m=new T.Mesh(cube,material(c));m.position.set(x,y,z);m.scale.set(w,h,d);group.add(m);
+  if(filled){
+   b(-6,0,-.024,20,222,.02,0x34858d);
+   for(const x of [-16.6,4.6])b(x,0,-.03,1.15,220,.05,0x728287);
+   for(let j=0;j<52;j++)b(-14+j*11%16,j*4-103,-.011,1.9,.15,.005,0x70b2af);
+   // Keep the gallery approach visible along the original step-free route.
+   b(243,19.25,-.016,1.5,25.5,.02,white);
+   for(let j=8;j<32;j+=2)b(243,j,.004,1.38,.24,.018,0x328984);
   }
-  part(0,.72,0,2.12,.68,4.74,dark);part(0,1.43,-1.18,2.14,1.6,2.25,paint);
-  part(0,1.78,-1.15,2.17,.65,2.28,0x27536a);part(0,2.28,-1.18,2.26,.17,2.39,paint);
-  part(0,2.48,-1.2,.78,.18,.37,0xff7b13);part(0,1.08,1.14,2.25,.2,2.42,paint);
-  for(const s of [-1,1]){
-   part(s*1.04,1.35,1.15,.18,.62,2.44,paint);part(s*.8,.8,2.4,.42,.22,.08,0xf34c2c);
-   part(s*.96,1.93,-1.16,.12,.74,2.24,paint);
-   for(const z of [1.48,-1.39]){
-    const wheel=new T.Mesh(new T.CylinderGeometry(.49,.49,.37,12),material(0x18242a));
-    wheel.rotation.z=Math.PI/2;wheel.position.set(1.01*s,.55,z);group.add(wheel);
+  for(const id in edges){
+   const p=segment(id,edges[id].a),r=p.width/2;
+   stripe(b,p,p.len/2,0,p.len+p.width+.55,p.width+1.25,0x858a85,-.009);
+   stripe(b,p,p.len/2,0,p.len+p.width,p.width,0x47545b,.015);
+   for(const sign of [-1,1]){
+    stripe(b,p,p.len/2,sign*(r-.24),Math.max(1,p.len-7),.13,white);
+    for(let i=9;i<p.len-6;i+=low?44:22){
+     const x=p.x+p.dx*i-p.dy*sign*(r+.45),y=p.y+p.dy*i+p.dx*sign*(r+.45);
+     b(x,y,.52,.16,.16,1,white);b(x,y,.9,.18,.18,.25,0xff8433);
+    }
    }
+   for(let i=5;i<p.len-3;i+=8)stripe(b,p,i,0,3,.13,0xd6cdae);
   }
-  part(0,1.34,2.25,2.16,.59,.13,paint);part(0,1.34,2.33,1.66,.1,.04,0xfff2ce);
-  world.add(group);return group;
+  for(const pad of xl.reloadPads){
+   const p=segment(pad.edgeId,edges[pad.edgeId].a);
+   for(let i=-2;i<=2;i++)stripe(b,p,pad.progressFromA*p.len+i,pad.offsetM,.6,2.4,0x48e2b8,.095);
+  }
+  if(filled)for(const m of game.yard.machines){
+   // Ground contacts and short, directional shadows. No shadow-map pass.
+   for(const [x,y,u,v] of m.solids??[]){
+    b((x+u)/2+.7,(y+v)/2+.6,-.018,u-x+1.7,v-y+1.4,.01,0x6c786f);
+   }
+   m.build?.(b);
+  }
+  if(!low)base.flush();
  }
- const rigs=colors.map((_,i)=>truck(i));let current:Game|undefined;
  function route(game:Game){
-  for(const m of [...markers.children]){markers.remove(m);if(m instanceof T.InstancedMesh)m.dispose()}
+  if(!built){ground(game);built=true}
+  const b=path.box;
   if(game instanceof Heat)for(const p of game.track.path){
-   stripe(p,p.len/2,-p.width/2+.46,p.len,.24,0x32dabb,.09);
+   stripe(b,p,p.len/2,-p.width/2+.46,p.len,.24,0x32dabb,.09);
    for(let i=7;i<p.len;i+=22)for(const sign of [-1,1]){
     const u=p.x+p.dx*i-p.dy*sign*.36,v=p.y+p.dy*i+p.dx*sign*.36;
-    box(u,v,.115,1,.19,.025,0x60efc3,Math.atan2(p.dy,p.dx)-sign*.66);
+    b(u,v,.104,1,.19,.025,0x60efc3,Math.atan2(p.dy,p.dx)-sign*.66);
    }
    if(p.start===0||p.name!==game.track.path[game.track.path.indexOf(p)-1]?.name){
-    for(const s of [-1,1])box(p.x-p.dy*s*(p.width/2+1.1),p.y+p.dx*s*(p.width/2+1.1),3.1,.32,.32,6.2,0x193947);
-    box(p.x,p.y,6.12,.54,p.width+2.45,.85,0xf7a932,Math.atan2(p.dy,p.dx));
+    const at=Math.min(10,p.len/2),x=p.x+p.dx*at,y=p.y+p.dy*at;
+    for(const s of [-1,1])b(x-p.dy*s*(p.width/2+1.1),y+p.dx*s*(p.width/2+1.1),3.1,.32,.32,6.2,steel);
+    b(x,y,6.12,.54,p.width+2.45,.85,gold,Math.atan2(p.dy,p.dx));
    }
-  }else for(const id of closed){const p=segment(id,edges[id].a);stripe(p,p.len/2,0,p.len,.55,0xee7249,.12)}
-  flush(markers);current=game;
+  }else for(const id of closed){const p=segment(id,edges[id].a);stripe(b,p,p.len/2,0,p.len,.55,0xee7249,.1)}
+  path.flush();current=game;
  }
- return (game:Game)=>{
+ function truck(i:number,x:number,y:number,dx:number,dy:number){
+  const paint=colors[i],a=Math.atan2(dy,dx);
+  const b=(u:number,v:number,z:number,w:number,d:number,h:number,c:number)=>
+   live.box(x+dx*u-dy*v,y+dy*u+dx*v,z,w,d,h,c,a);
+  b(0,0,.127,5,2.45,.018,0x263239);
+  b(0,0,.78,4.74,2.12,.68,steel);b(1.18,0,1.46,2.25,2.14,1.6,paint);
+  b(1.15,0,1.83,2.28,2.17,.65,0x22455b);b(1.18,0,2.36,2.39,2.26,.17,paint);
+  b(1.2,0,2.53,.37,.78,.18,0xff7b13);b(-1.14,0,1.14,2.42,2.25,.2,paint);
+  for(const s of [-1,1]){
+   b(-1.15,s*1.04,1.41,2.44,.18,.62,paint);
+   b(1.16,s*.96,1.99,.24,.12,.74,paint);
+   for(const u of [-1.48,1.39]){
+    live.box(x+dx*u-dy*s,y+dy*u+dx*s,.56,.98,.98,.37,0x18242a,a+Math.PI/2,Math.PI/2,"cylinder");
+   }
+   b(-2.4,s*.8,.88,.09,.42,.22,0xff4236);
+  }
+  b(-2.25,0,1.4,.13,2.16,.59,paint);b(-2.33,0,1.4,.04,1.66,.1,white);
+ }
+ function paint(game:Game,focus?:{x:number;y:number;dx:number;dy:number},overview=false){
+  if(low)refresh(overview);
+  else{
+   sun.target.position.set(camera.position.x,0,camera.position.z);
+   sun.position.copy(sun.target.position).add(new T.Vector3(-150,270,140));
+   sun.castShadow=!overview;
+  }
+  if(game instanceof FilledHeat||game instanceof FilledContraction){
+   for(const m of game.yard.machines)if(m.move){
+    const [l,b,r,t]=m.area;
+    if(low&&!overview&&!visible((l+r)/2,(b+t)/2,Math.max(12,r-l,t-b)))continue;
+    if(!overview&&m.id!=="T07"&&m.id!=="T22"&&
+     (camera.position.x<l-270||camera.position.x>r+270||-camera.position.z<b-270||-camera.position.z>t+270))continue;
+    m.move(live.box,game.yard.clock(m.id));
+   }
+  }
+  if(focus)truck(0,focus.x,focus.y,focus.dx,focus.dy);
+  else if(game instanceof Heat)for(const c of game.drivers){
+   if(c.i&&game.tick<game.slot(c.i)*54)continue;
+   const p=game.pos(c),dir=game.index===4?tourHeading(game.track.path,c)??p:p;truck(c.i,p.x,p.y,dir.dx,dir.dy);
+  }
+  live.flush();renderer.render(world,camera);
+ }
+ function chase(x:number,y:number,dx:number,dy:number){
+  if(!current)return;
+  const n=Math.hypot(dx,dy);
+  dx/=n;dy/=n;
+  camera.position.set(x-16.5*dx,7.75,-y+16.5*dy);
+  camera.lookAt(x+16*dx,1.8,-y-16*dy);
+  paint(current,{x,y,dx,dy});
+ }
+ function shot(x:number,y:number,z:number,u:number,v:number,w:number){
+  if(!current)return;
+  camera.position.set(x,z,-y);camera.lookAt(u,w,-v);
+  haze.density=.00042;paint(current,undefined,true);haze.density=.00112;
+ }
+ function render(game:Game){
   if(current!==game)route(game);
-  const poses=game instanceof Heat?game.drivers.map(c=>game.pos(c)):game.crews.map(c=>game.pos(c));
-  rigs.forEach((rig,i)=>{
-   const p=poses[i];rig.visible=!!p&&(game instanceof Heat?game.tick>=game.slot(i)*54||i===0:!game.crews[i].ko&&game.crews[i].shuttle);
-   if(!p)return;rig.position.set(p.x,.06,-p.y);rig.rotation.y=Math.atan2(-p.dx,p.dy);
-  });
-  const p=poses[0],ahead=game instanceof Heat?game.pos(game.drivers[0],16):{x:p.x+p.dx*16,y:p.y+p.dy*16};
+  const p=game instanceof Heat?game.pos(game.drivers[0]):game.pos(game.crews[0]);
+  const turn=game instanceof Heat&&game.index===4?tourHeading(game.track.path,game.drivers[0]):undefined;
+  const ahead=turn?{x:p.x+16*turn.dx,y:p.y+16*turn.dy}:game instanceof Heat?game.pos(game.drivers[0],16):{x:p.x+p.dx*16,y:p.y+p.dy*16};
   const a=Math.atan2(ahead.y-p.y,ahead.x-p.x);
-  camera.position.set(p.x-13*Math.cos(a),7.4,-p.y+13*Math.sin(a));camera.lookAt(ahead.x,1.2,-ahead.y);
-  renderer.render(world,camera);
- };
+  camera.position.set(p.x-16.5*Math.cos(a),7.75,-p.y+16.5*Math.sin(a));camera.lookAt(ahead.x,1.8,-ahead.y);
+  paint(game);
+ }
+ return Object.assign(render,{chase,shot,stats:()=>({...renderer.info.render})});
 }

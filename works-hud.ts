@@ -1,5 +1,6 @@
 import { HAUL_RAMP } from "./works-patches/haul-ramp";
 import site from "./works/works-map.v3.json";
+import {districtPads} from "./works-xl/hud-plot";
 import type {Match,CrewState} from "./spine/contract";
 
 const defaultPalette=["#ffa058","#55efdc"],gold="#ffdf63";
@@ -27,7 +28,7 @@ function atlas(){
  for(let x=-400;x<=400;x+=100)line(g,[[x,-300],[x,300]],"#23343d",1);
  for(let y=-300;y<=300;y+=100)line(g,[[-400,y],[400,y]],"#23343d",1);
  for(const {rectM:[x,y,u,v]} of site.laydowns){g.fillStyle="#2d414b";g.fillRect(px(x),py(v),.513*(u-x),.513*(v-y))}
- for(const {boundsM:{x,y}} of site.districts){g.fillStyle="#304450";g.fillRect(px(x[0]),py(y[1]),.513*(x[1]-x[0]),.513*(y[1]-y[0]))}
+ districtPads(g,site.districts,px,py,.513,"#304450");
  g.lineJoin="round";g.lineCap="round";
  for(const lane of site.lanes)line(g,lane.polylineM,"#708691",Math.max(2,lane.widthM*.41));
  for(const lane of site.lanes)line(g,lane.polylineM,"#aec4c9",1);
