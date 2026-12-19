@@ -68,6 +68,8 @@ function orders(){
  const delayed=new Rolling(p).play(later);
  assert.equal(delayed[0],expected[0]);assert.notEqual(delayed[1],expected[1]);
  assert.deepEqual(game.match.controls.filter(Boolean),[1,1]);
+ assert(room.input(drivers[0],1,[1,1,61]));room.advance();
+ assert.deepEqual(room.advance()!.keys[0],[1,1,1]); // No repeated order on a missed frame.
  console.log("Orders in seat and bit order at tick 2. Moving one bundle's edges to tick 3 diverged at 2.");
 }
 

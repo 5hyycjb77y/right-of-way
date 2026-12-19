@@ -335,7 +335,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
    }
    $("net-status").textContent=(seat<0?"Watching ":"")+"Crew "+(follow+1)+"　 /　 P"+pos+"　 /　 "+Math.ceil((race.plan.limit-race.tick)/60)+" s\n"+
     (r.finish?"Finished":race.fit.gates[r.gate].name)+"　 ·　 "+Math.round(r.speed*.0036)+" km/h\n"+
-    (idle?"Late packet · idle":r.item>=0?"Order · "+track.orders[r.item]:"Gate "+r.verified+" / 11");
+    (idle?"Late packet":r.item>=0?"Order · "+track.orders[r.item]:"Gate "+r.verified+" / 11");
   },
   end({reason,split,assisted,awayTicks,counters,round,play}){
    removePlay?.();

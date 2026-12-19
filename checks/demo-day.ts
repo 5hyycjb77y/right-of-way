@@ -157,3 +157,86 @@ assert.equal(lead.cue,"collapse");
 const best=client.state.calls.filter(c=>c.kind==="drop"||c.kind==="collapse").sort((a,b)=>b.points-a.points)[0];
 assert.equal(lead.tick,best.tick);assert(best.text.includes("×5"));
 console.log("Eight-seat lockstep, replay and collapse highlight passed",client.tick);
+import {createHash} from "node:crypto";
+import {rivalPlan,verdict,bank,slot,elapsed,cutKey} from "../modes/demo-day/rivals";
+// Digests captured on the unmodified 5b2c327 checkout, before rival support.
+for(const [ArchiveGame,digest] of [[Archive,"a2ea39537a7de280ca010ac6ad744718d8ab9b19fbb65d9b0b25a5aeb7901c4b"],
+ [DemoGame,"a1f77fd51467948fd14bf8f336d3f782effe4068da5e1fd3d4122a6343c58782"]] as const){
+ const source=new ArchiveGame(planFor()),frames:Frame[]=[],hashes:string[]=[];
+ for(let seq=0;seq<600;seq++){
+  const f:Frame={seq,idle:0,keys:[[1,1,1]]};frames.push(f);hashes.push(...source.play(f));
+ }
+ assert.equal(createHash("sha256").update(hashes.join(",")).digest("hex"),digest);
+ assert.equal(replayDemo({plan:source.plan,frames,hashes,log:[]}).fingerprint(),hashes.at(-1));
+}
+console.log("Both archived 1,800-tick tapes matched pre-rival digests");
+const roster=[0,1,2,3,4,5,6,7];
+assert.deepEqual(roster.map(i=>bank(i,1)),[0,1,0,1,0,1,0,1]);
+for(const i of roster){assert.notEqual(bank(i,1),bank(i,2));assert(slot(i)<4)}
+assert.throws(()=>new DemoGame(rivalPlan(6,roster,0)));
+const latches=new DemoGame(rivalPlan(9,[0,1]));
+while(!latches.pair!.every(q=>q.stacks)&&latches.tick<450)latches.advance([1,1]);
+const [left,right]=latches.pair!;
+assert.notEqual(cutKey(left),cutKey(right));
+latches.advance([cutKey(left),cutKey(left)]);
+assert.equal(left.penalty,0);assert.equal(right.penalty,180);
+assert.equal(left.bays[0].removed,256);assert.equal(right.bays[0].removed,0);
+const controlled=new DemoGame(rivalPlan(7,[0,1])),isolated=new DemoGame(rivalPlan(7,[0,1]));
+for(let i=0;i<500;i++){
+ controlled.advance([i===0?256:9,1]);isolated.advance([0,1]);
+}
+assert.deepEqual(controlled.pair![1],isolated.pair![1]);
+assert(controlled.pair![0].map.blocked&&!controlled.pair![1].map.blocked);
+assert.equal(controlled.pair![0].penalty,180);
+assert.equal(elapsed(controlled.pair![0]),680);
+const copy=new DemoGame(controlled.plan);copy.restore(controlled.snapshot());
+assert.equal(copy.fingerprint(),controlled.fingerprint());
+assert.throws(()=>new DemoGame(rivalPlan(7,[0,1],2)).restore(controlled.snapshot()));
+const pair=copy.pair!;pair[0].finished=500;pair[1].finished=560;
+assert.equal(verdict(pair).winner,1);assert(verdict(pair).photo);
+pair[1].finished=680;assert.equal(verdict(pair).winner,-1);
+pair[1].finished=861;assert(!verdict(pair).photo);
+console.log("Isolation, alternating teams, time penalties, tie and photo cutoff passed");
+let swept=0,tiers=0;
+for(let run=0;run<20;run++){
+ const race=new DemoGame(rivalPlan(8000+run,roster));
+ for(let t=0;t<500;t++){
+  const before=race.pair!.map(q=>({fleet:q.machines.map(m=>({...m})),loads:q.piles.map(p=>p.tiers.map(a=>({...a})))}));
+  race.advance(roster.map(i=>t===0&&i<2?(run%2===i?256:16):[0,1,5,9,6,10][Math.floor(roll()*6)]));
+  race.pair!.forEach((q,side)=>{
+   for(const m of q.machines){
+    const old=before[side].fleet[m.id];
+    for(const p of q.people){
+     assert(!crosses(old,m,clearance(m),p));
+     if(m.rig==="flatbed")assert(!crosses(hitch(old),hitch(m),clearance(hitch(m)),p));
+    }
+    swept++;
+   }
+   for(const pile of q.piles)for(const a of pile.tiers){
+    for(const p of q.people)assert(!crosses(before[side].loads[pile.id][a.id],a,clearance(a),p));
+    tiers++;
+   }
+  });
+ }
+}
+console.log({rivalFuzzTicks:10000,swept,tiers,breaches:0});
+for(const [seed,winner] of [[5308,0],[5310,1],[5312,0]]){
+ const g=new DemoGame(rivalPlan(seed,roster)),frames:Frame[]=[],hashes:string[]=[];
+ const then=performance.now();
+ while(!g.done){
+  const f:Frame={seq:frames.length,idle:0,keys:roster.map(()=>[0,0,0])};
+  frames.push(f);hashes.push(...g.record(f,255));
+ }
+ const cost=(performance.now()-then)/g.tick,quays=g.pair!,result=verdict(quays);
+ console.log({seed,rivalMsPerTick:cost,finished:quays.map(q=>q.finished),...result});
+ assert(cost<=.2);assert.equal(result.winner,winner);
+ assert.notDeepEqual(quays[0].piles.map(p=>p.tiers.length),quays[1].piles.map(p=>p.tiers.length));
+ assert(quays.every(q=>q.finished&&q.piles[4].chain===5&&q.faults===0));
+ if(seed===5312)assert(result.photo&&result.gap===1);
+ const recording={plan:g.plan,frames,hashes,log:[]};
+ assert.equal(replayDemo(recording).fingerprint(),g.fingerprint());
+ const first=pickRoomHighlights(recording)[0];
+ assert.equal(first.tick,quays[winner].calls.find(c=>c.kind==="collapse")!.tick);
+ hashes[0]="";assert.throws(()=>replayDemo(recording));
+}
+console.log("Rival winners and winning collapse first passed");

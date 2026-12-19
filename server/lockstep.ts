@@ -3,7 +3,7 @@ import type {RoomGame} from "../net/game";
 import {createLiveGame} from "../net/live";
 import {DemoGame} from "../modes/demo-day/game";
 import {signature} from "../net/signature";
-import {assistance,compare,validHashes,reportTicks,lead,type Keys,type Member,type Plan,type Tape,type Resync,type Transfer,type AwayReason} from "../net/protocol";
+import {assistance,compare,validHashes,reportTicks,lead,maxLead,type Keys,type Member,type Plan,type Tape,type Resync,type Transfer,type AwayReason} from "../net/protocol";
 import {Seats} from "./seats";
 
 // The timer owns the deadline. A first valid packet wins its slot. Late and
@@ -50,13 +50,21 @@ export class Lockstep{
  }
  get ended(){return this.tape.reason!==undefined}
  get draining(){return this.suspect||this.seq*3>=this.tape.plan.limit||this.race.done&&this.seq*3%reportTicks===0}
- input(m:Member,seq:number,keys:Keys){
-  if(this.ended||!this.seats.canInput(m,seq)||!Number.isInteger(seq)||seq<this.seq||seq>=this.seq+lead||
+ input(m:Member,seq:number,keys:Keys,onLate?:()=>void){
+  if(this.ended||!this.seats.canInput(m,seq)||!Number.isSafeInteger(seq)||seq<0||seq>=this.seq+maxLead||
      !Array.isArray(keys)||keys.length!==3||!keys.every(this.race.validKey))return false;
+  if(seq<this.seq){
+   if(this.late(m,seq))onLate?.();
+   return false;
+  }
   let row=this.pending.get(seq);
   if(!row)this.pending.set(seq,row=new Map());
   if(row.has(m.seat))return false;
   this.seats.heard(m,this.seq);row.set(m.seat,keys);return true;
+ }
+ // Also used to restore a validated late receipt after a Worker restart.
+ late(m:Member,seq:number){
+  return !!(this.tape.frames[seq].idle&(1<<m.seat))&&this.seats.heardLate(m,this.seq,seq);
  }
  away(m:Member,reason:AwayReason){
   if(this.ended)return;
@@ -73,11 +81,20 @@ export class Lockstep{
   const seq=this.seq,row=this.pending.get(seq);
   if(this.tape.plan.version!=="row-gp/1")this.seats.beforeFrame(seq);
   let idle=0,bots=0;
-  const keys=this.drivers.map((m):Keys=>{
+  const keys=this.drivers.map((m,j):Keys=>{
    if(this.seats.isAway(m)){bots|=1<<m.seat;return [0,0,0]}
    const k=row?.get(m.seat);
    if(k)return k;
-   idle|=1<<m.seat;return [0,0,0];
+   idle|=1<<m.seat;
+   // Look back at most 200 ms, stopping at handback. Only a real input
+   // can start a hold. Never repeat a bot decision, order or tool action.
+   for(let i=seq-1;i>=0&&i>=seq-4&&this.seats.owes(m,3*i+3);i--){
+    const prior=this.tape.frames[i];
+    if(prior.idle&(1<<m.seat))continue;
+    const drive=prior.keys[j][2]&this.race.heldMask&15;
+    return [drive,drive,drive];
+   }
+   return [0,0,0];
   });
   this.pending.delete(seq);
   const frame={seq,keys,idle};

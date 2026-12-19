@@ -6,6 +6,7 @@ import {createLiveGame} from "../net/live";
 import {Grid} from "../net/race";
 import {catchUp} from "../net/game";
 import {signature} from "../net/signature";
+import {roomVersion} from "../net/protocol";
 import {issue,randomId,sign} from "../server/tickets";
 import {resolve} from "node:path";
 import {createRequire} from "node:module";
@@ -76,7 +77,7 @@ async function admission(){
 }
 const WS=local("../../../moves-answer/node_modules/ws");
 function socket(origin:string,room:string,token:string,protocol=false){
- const address=origin.replace(/^http/,"ws")+"/room/"+room+"?v=row-room/1&sig="+signature();
+ const address=origin.replace(/^http/,"ws")+"/room/"+room+"?v="+roomVersion+"&sig="+signature();
  const ws=protocol?new WS(address,["row.v1","row.auth."+token],{origin}):new WS(address,{headers:headers(token)});
  active.add(ws);ws.once("close",()=>active.delete(ws));
  const messages:any[]=[],listeners=new Set<()=>void>();

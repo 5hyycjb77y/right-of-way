@@ -108,3 +108,58 @@ assert(late.report(pair[0],60,late.tape.hashes));late.drainTimeout();
 assert.equal(late.tape.reason,"finish");assert(late.tape.assisted);
 assert.equal(late.tape.awayTicks![1],0);
 console.log("First bundle back froze at tick 58. Final-window silence finished with zero bot ticks.");
+
+// Keep the last driving bits for four deadlines, even across a recovery.
+// The roster is deliberately out of seat order. An early future packet
+// must not drive the seat before its exact target.
+{
+ const team=[drivers[5],drivers[1]],m=team[0];
+ const fresh=()=>new Lockstep({...plan,seats:[5,1]},team,team);
+ let r=fresh();
+ assert(r.input(m,0,[17,5,89])); // Last tick has gas, wide and two actions.
+ assert(r.input(m,7,[2,2,2]));
+ assert(!r.input(m,7,[1,1,1]));assert(!r.input(m,8,[1,1,1]));
+ for(let seq=0;seq<8;seq++){
+  assert(r.input(team[1],seq,[5,5,5]));
+  const f=r.advance()!;
+  assert.deepEqual(f.keys[1],[5,5,5]);
+  assert.equal(f.idle,seq>0&&seq<7?32:0);
+  if(seq>0)assert.deepEqual(f.keys[0],seq<=4?[9,9,9]:seq===7?[2,2,2]:[0,0,0]);
+  if(seq===2){
+   const saved=r;r=fresh();
+   r.restore(clone(saved.tape),clone(saved.checkpoint()),clone(saved.race.snapshot()),saved.seq);
+  }
+ }
+ const token=r.seats.issue(m)!;
+ r.away(m,"hidden");assert.equal(r.resume(m.id,m.seat,token,m.signature)?.at,10);
+ r.advance();r.advance();
+ assert.deepEqual(r.advance()!.keys[0],[0,0,0]); // No hold across handback.
+ assert.equal(replay(clone(r.tape)).fingerprint(),r.race.fingerprint());
+}
+
+// One driver only sends late packets, then repeats the last one. Another
+// goes quiet after frame zero. Neither bad keys nor duplicates buy time.
+{
+ const r=new Lockstep({...plan,seats:[0,1],limit:240},pair,pair);
+ for(let seq=0;seq<80;seq++){
+  if(seq===0)assert(r.input(pair[1],0,[5,5,5]));
+  else{
+   const before=r.tape.frames.at(-1)!;
+   assert(!r.input(pair[0],Math.min(seq-1,33),[9,9,9]));
+   if(seq<=64)assert.deepEqual(before.keys[0],[0,0,0]);
+   assert(!r.input(pair[1],0,[9,9,9]));
+   assert(!r.input(pair[1],seq-1,[1,32,1]));
+   assert(!r.input(pair[1],-1,[1,1,1]));
+   assert(!r.input(pair[1],seq+8,[1,1,1]));
+  }
+  r.advance();
+  if(r.seq%20===0)for(const m of pair)if(r.seats.owes(m,r.seq*3))
+   assert(r.report(m,r.seq*3,r.tape.hashes.slice(-60)));
+ }
+ assert.deepEqual(r.tape.transfers,[
+  {rule:"takeover",tick:91,id:2,seat:1,reason:"silent"},
+  {rule:"takeover",tick:193,id:1,seat:0,reason:"silent"}
+ ]);
+ assert.equal(replay(clone(r.tape)).fingerprint(),r.race.fingerprint());
+}
+console.log("Bounded hold, future slots, late-only input, duplicate rejection, handback and restore passed");

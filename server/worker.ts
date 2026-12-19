@@ -21,7 +21,7 @@ const socketLimit=24,spectatorLimit=16;
 const messageTypes=new Set(["ping","echo","ready","format","start","input","hash","confirm","away","radio"]);
 type Pending={ticket?:Ticket,signature:string,expires:number};
 type Peer={connected?:number,loading?:boolean,ticket?:Ticket,member:Member,since:number,count:number,probe?:number,
- // Between SQL commits keep the short accepted input suffix with its socket.
+ // Between SQL commits keep inputs and compact [arrival, target] late receipts.
  seq?:number,inputs?:number[][],reports?:number[],last?:number};
 type Finish=Partial<Assistance>&Pick<Tape,"reason"|"split"|"unreported"|"counters">;
 function send(ws:WebSocket,value:unknown){
@@ -162,8 +162,10 @@ export class MatchRoom{
   for(;;){
    for(const p of this.peers.values()){
     this.life.last=Math.max(this.life.last,p.last??0);
-    for(const [at,seq,a,b,c] of p.inputs??[])if(at===game.seq&&game.input(p.member,seq,[a,b,c])&&seq===0)
-     this.opening?.delete(p.member.id);
+    for(const [at,seq,a,b,c] of p.inputs??[])if(at===game.seq){
+     if(seq<at){game.late(p.member,seq);this.counters[p.member.seat].late++}
+     else if(game.input(p.member,seq,[a,b,c])&&seq===0)this.opening?.delete(p.member.id);
+    }
     for(const tick of p.reports??[])if(tick<=game.seq*3)game.report(p.member,tick,game.tape.hashes.slice(tick-60,tick));
    }
    if(game.seq===end)break;
@@ -510,7 +512,7 @@ export class MatchRoom{
     const seats=drivers.map(m=>m.seat);
     const rolling=msg.format==="rolling";
     const seed=this.life.seed??crypto.getRandomValues(new Uint32Array(1))[0];
-    const plan=msg.format==="demo"?{version:"row-demo/1" as const,seed,seats,limit:10800}:
+    const plan=msg.format==="demo"?{version:"row-demo/1" as const,seed,seats,limit:10800,rivals:"quays/1",round:this.life.round??1}:
      roomPlan(rolling,{seed,seats,limit:rolling?rollingLimit:limit},msg.bots??"steady",msg.toys);
     this.match=new Lockstep(plan,drivers,this.log);
     this.snapshot=this.match.race.snapshot();
@@ -548,9 +550,11 @@ export class MatchRoom{
    return;
   }
   if(msg?.type==="input"){
-   if(Number.isSafeInteger(msg.seq)&&msg.seq>=0&&msg.seq<game.seq&&Array.isArray(msg.keys)&&
-      msg.keys.length===3&&msg.keys.every(game.race.validKey))this.counters[p.member.seat].late++;
-   if(game.input(p.member,msg.seq,msg.keys)){
+   if(game.input(p.member,msg.seq,msg.keys,()=>{
+    p.last=this.life.last=now;
+    this.counters[p.member.seat].late++;
+    (p.inputs??=[]).push([game.seq,msg.seq]);this.persist(ws,p);
+   })){
     p.last=this.life.last=now;
     (p.inputs??=[]).push([game.seq,msg.seq,...msg.keys]);this.persist(ws,p);
     if(msg.seq===0)this.ready(p.member.id);

@@ -2,7 +2,7 @@ import {isBotPace,type BotPace} from "../bot-pace";
 import {isToyboxRule,toyboxGpVersion,toyboxRollingVersion,type ToyboxRule} from "../toybox/rules";
 
 // The lobby uses one transport. The host chooses a game at start.
-export const roomVersion="row-room/1";
+export const roomVersion="row-room/2";
 export const rollingVersion="row-rolling/1";
 export const version="row-gp/2";
 export const rules={items:"last-gate"} as const;
@@ -81,6 +81,7 @@ export function assistance(seats:number[],changes:Transfer[],ticks:number):Assis
  return {assisted:changes.some(c=>c.rule==="takeover"),awayTicks};
 }
 export type Keys=[number,number,number];
+// idle marks a missed deadline, including frames with held driving input.
 export type Frame={seq:number,keys:Keys[],idle:number};
 export type Group={hash:string,clients:Member[],referee:boolean};
 export type Split={tick:number,groups:Group[]};
@@ -91,7 +92,7 @@ export type Counters=Record<number,SeatStats>;
 export const emptyStats=():SeatStats=>({late:0,takeovers:0,handbacks:0,idles:0,rttMs:null});
 export type Tape={plan:Plan,log:Member[],frames:Frame[],hashes:string[],counters?:Counters,split?:Split,reason?:string,unreported?:Member[],
  referee?:string,resyncs?:Resync[],transfers?:Transfer[]}&Partial<Assistance>;
-export const lead=3, interval=50, reportTicks=60;
+export const lead=3, interval=50, reportTicks=60, maxLead=8;
 export const validKey=(k:number)=>Number.isInteger(k)&&k>=0&&k<=511&&!(k&32);
 export function validHashes(h:unknown):h is string[]{
  return Array.isArray(h)&&h.length===reportTicks&&h.every(x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x));

@@ -6,7 +6,8 @@ export class Seats{
  private away=new Map<Member,AwayReason>();
  private handbacks=new Map<Member,number>();
  private liveSince=new Map<Member,number>();
- private lastInput=new Map<Member,number>();
+ private lastHeard=new Map<Member,number>();
+ private lastLate=new Map<Member,number>();
  private failures=new Map<Member,number[]>();
  private pending=new Map<Member,Resync>();
  private grants=new Map<Member,string>();
@@ -22,7 +23,7 @@ export class Seats{
  // rebind to the restored roster, including pending repair references.
  checkpoint(){
   return this.drivers.map(m=>({away:this.away.get(m),at:this.handbacks.get(m),
-   live:this.liveSince.get(m),heard:this.lastInput.get(m),failures:this.failures.get(m),
+   live:this.liveSince.get(m),heard:this.lastHeard.get(m),late:this.lastLate.get(m),failures:this.failures.get(m),
    repair:this.pending.get(m)?.confirmTick,grant:this.grants.get(m)}));
  }
  restore(rows:ReturnType<Seats["checkpoint"]>,repairs:Resync[]){
@@ -32,7 +33,8 @@ export class Seats{
    if(r.away)this.away.set(m,r.away);
    if(r.at!==undefined)this.handbacks.set(m,r.at);
    if(r.live!==undefined)this.liveSince.set(m,r.live);
-   if(r.heard!==undefined)this.lastInput.set(m,r.heard);
+   if(r.heard!==undefined)this.lastHeard.set(m,r.heard);
+   if(r.late!==undefined)this.lastLate.set(m,r.late);
    if(r.failures)this.failures.set(m,r.failures);
    if(r.grant)this.grants.set(m,r.grant);
    if(r.repair!==undefined){
@@ -52,7 +54,13 @@ export class Seats{
  canInput(m:Member,seq:number){
   return this.liveSince.has(m)||seq>=(this.handbacks.get(m)??Infinity);
  }
- heard(m:Member,seq:number){this.lastInput.set(m,seq)}
+ heard(m:Member,seq:number){this.lastHeard.set(m,seq)}
+ // Only fresh late targets from this turn at the wheel count as activity.
+ // Repeating an old packet cannot keep a silent seat alive.
+ heardLate(m:Member,seq:number,target:number){
+  if(target*3<(this.liveSince.get(m)??Infinity)||target<=(this.lastLate.get(m)??-1))return false;
+  this.lastLate.set(m,target);this.heard(m,seq);return true;
+ }
  leave(m:Member,seq:number,reason:AwayReason){
   this.handbacks.delete(m);
   if(!this.liveSince.delete(m))return false;
@@ -101,7 +109,7 @@ export class Seats{
     this.handbacks.delete(m);this.away.delete(m);
     this.liveSince.set(m,seq*3);this.heard(m,seq);
     this.changes.push({rule:"handback",tick:seq*3+1,id:m.id,seat:m.seat});
-   }else if(!this.isAway(m)&&(seq-(this.lastInput.get(m)??0))*interval>=1500)
+   }else if(!this.isAway(m)&&(seq-(this.lastHeard.get(m)??0))*interval>=1500)
     this.leave(m,seq,"silent");
   }
  }

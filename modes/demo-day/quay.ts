@@ -7,9 +7,9 @@ import {deflect,type Person} from "./safety";
 // Long axes face the water. Each pitch leaves room for the previous tiers
 // lying flat, with the next pivot just inside the falling top tier's reach.
 export const lane=-1.2;
-export function row(){
- return [4,3,2,3,4].map((height,id)=>{
-  const x=[-26,-15.5,-7.6,-2.3,5.6][id];
+export function row(alternate=false){
+ return (alternate?[4,2,3,3,4]:[4,3,2,3,4]).map((height,id)=>{
+  const x=alternate&&id===2?-10.2:[-26,-15.5,-7.6,-2.3,5.6][id];
   return {id,x,z:lane,owner:-1,start:-1,age:0,drift:false,unsafe:false,chain:0,impulse:0,struck:0,
    phase:"up" as "up"|"tip"|"settled"|"clear",
    tiers:Array.from({length:height},(_,i)=>({id:i,x,z:lane,y:1.2955+i*2.591,

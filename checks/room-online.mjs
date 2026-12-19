@@ -24,7 +24,7 @@ try{
   await waitFor("document.getElementById('net-token').value.length>100");
   await evaluate(`(()=>{
    const pass=document.getElementById("net-token").value;
-   window.guest=new WebSocket(location.origin.replace("http","ws")+"/room/"+new URLSearchParams(location.search).get("room")+"?v=row-room/1&sig=0000000000000000",["row.v1","row.auth."+pass]);
+   window.guest=new WebSocket(location.origin.replace("http","ws")+"/room/"+new URLSearchParams(location.search).get("room")+"?v=row-room/2&sig=0000000000000000",["row.v1","row.auth."+pass]);
   })()`);
   await waitFor("document.getElementById('net-grid').innerText.includes('Agent')");
   await evaluate("document.querySelector('#net-grid button').click()");

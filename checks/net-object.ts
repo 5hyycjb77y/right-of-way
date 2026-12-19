@@ -94,7 +94,7 @@ export async function wakeRoom(mixed=false){
   const hashes=grids.map(()=>[] as string[]);
   for(let seq=0;seq<(mixed?22:20);seq++){
    for(let i=0;i<8;i++){
-    if(seq===3&&i===2)continue;
+    if(seq===3&&i===2||seq===21&&i===3)continue;
     if(seq===6&&i===4)await wire(i,{type:"input",seq:7,keys:[9,9,9]});
     if(seq===4&&i===2)await wire(i,{type:"input",seq:3,keys:[1,1,1]});
     await wire(i,{type:"input",seq,keys:[1,1,1]});
@@ -114,7 +114,7 @@ export async function wakeRoom(mixed=false){
    run=undefined;pulse();await new Promise<void>(resolve=>setImmediate(resolve));
    sockets.forEach(({received},i)=>{
     const {frame}=received.shift()!;assert.equal(frame.seq,seq);
-    assert.equal(frame.idle,seq===3?4:0);
+    assert.equal(frame.idle,seq===3?4:seq===21?8:0);
     if(seq===7)assert.deepEqual(frame.keys[4],[9,9,9]);
     if(i===6&&seq===12)frame.keys[i][2]=2;
     hashes[i].push(...grids[i].play(frame));
@@ -128,6 +128,8 @@ export async function wakeRoom(mixed=false){
    assert.equal(grids[6].fingerprint(),grids[0].fingerprint());
    await wire(6,{type:"confirm",tick:66,hash:grids[6].fingerprint()});
    await wire(2,{type:"away"});
+   // A late receipt after the last checkpoint lives in the socket suffix.
+   await wire(3,{type:"input",seq:21,keys:[9,9,9]});
    assert(sockets.every(s=>!s.received.length));
   }else for(const s of sockets)assert.equal(s.received.shift()!.reason,"desync");
   const live=await (await room.fetch(new Request("http://localhost/room/example/tape"))).json() as Tape;
@@ -141,6 +143,8 @@ export async function wakeRoom(mixed=false){
   assert.deepEqual(tape.counters,live.counters);
   assert.equal(tape.reason,live.reason);
   if(mixed){
+   assert.equal(tape.counters![3].late,1);
+   assert.deepEqual(tape.frames[21].keys[3],[1,1,1]);
    assert.deepEqual(tape.resyncs,[{rule:"resync",id:7,seat:6,tick:39,signature:"0123456789abcdef",referee:signature(),snapshotTick:60,confirmTick:66,outcome:"confirmed"}]);
    assert.deepEqual(tape.transfers,[{rule:"takeover",id:3,seat:2,tick:67,reason:"hidden"}]);
    assert(tape.assisted);

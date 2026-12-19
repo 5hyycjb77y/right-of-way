@@ -27,7 +27,7 @@ try{
   const linkTitle="This link has expired or changed";
   await check("rotated",old,linkTitle);
   await check("stale",fresh,"This page is out of date",`const send=window.fetch;
-   window.fetch=(url,init)=>send(typeof url==="string"?url.replace("/redeem?v=row-room/1","/redeem?v=old"):url,init)`);
+   window.fetch=(url,init)=>send(typeof url==="string"?url.replace("/redeem?v=row-room/2","/redeem?v=row-room/1"):url,init)`);
   const {sign}=await import("data:text/javascript;base64,"+Buffer.from(esbuild.buildSync({entryPoints:["server/tickets.ts"],bundle:true,format:"esm",write:false}).outputFiles[0].text).toString("base64"));
   const expired=await sign("local-development-only",{room:r.room,role:"crew",jti:crypto.randomUUID().replaceAll("-",""),exp:Date.now()-1});
   await check("expired",root+"#ticket="+expired+"&crew=1",linkTitle);

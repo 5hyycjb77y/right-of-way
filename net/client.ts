@@ -34,7 +34,7 @@ export function connectRoom(code:string,ticket:string,input:()=>number,
  const send=(msg:unknown)=>ws.send(JSON.stringify(msg));
  const hashes:string[]=[],latency:number[]=[],sent=new Map<number,number>();
  let round=1,finished=false,seat=-1,ended=false,idles=0,rtt=0;
- let timing=new InputWindow();
+ let timing=new InputWindow(),next=0;
  function stop(result:Result){
   if(ended)return;
   ended=true;remember();events.end(result);ws.close();
@@ -64,7 +64,7 @@ export function connectRoom(code:string,ticket:string,input:()=>number,
   events.start(msg.self,race);
   runtime.voice?.room(race,seat,true);
   if(document.hidden&&grant)return leave();
-  for(let i=first;i<msg.seq+lead;i++)sample(i);
+  for(next=first;next<msg.seq+lead;next++)sample(next);
  }
  function correct(msg:CatchUp & {rule:Resync}){
   const {suffix}=runtime.catchUp(race,msg);
@@ -79,7 +79,12 @@ export function connectRoom(code:string,ticket:string,input:()=>number,
   if(sentAt!==undefined){latency.push(performance.now()-sentAt);sent.delete(frame.seq)}
   const idle=seat>=0&&!!(frame.idle&(1<<seat));
   if(idle)idles++;
-  if(seat>=0)sample(timing.target(frame,seat));
+  if(seat>=0){
+   // On growth fill both slots. On a downshift the target is already
+   // queued, so don't resample it or consume a pending one-shot action.
+   const target=timing.target(frame,seat);
+   while(next<=target)sample(next++);
+  }
   hashes.push(...race.play(frame));
   if(seat>=0&&hashes.length>first*3&&hashes.length%reportTicks===0)send({type:"hash",end:hashes.length,hashes:hashes.slice(-reportTicks)});
   events.frame(seat,idle);
@@ -92,7 +97,11 @@ export function connectRoom(code:string,ticket:string,input:()=>number,
   if(grant)address.searchParams.set("resume","1");
   if(events.prepare&&!runtime)address.searchParams.set("loading","1");
   ws=new WebSocket(address,["row.v1","row.auth."+ticket]);
-  let probe=0;
+  let probe:number|undefined;
+  function ping(){
+   if(probe!==undefined)return;
+   probe=performance.now();send({type:"ping"});
+  }
 
   const pending:MessageEvent[]=[];
   const receive=(e:MessageEvent)=>{
@@ -104,7 +113,13 @@ export function connectRoom(code:string,ticket:string,input:()=>number,
     switch(msg.type){
      case "identify":send({type:"resume",...grant});break;
      case "refused":stop({reason:"Seat unavailable"});break;
-     case "pong":rtt=performance.now()-probe;send({type:"echo",at:msg.at});break;
+     case "pong":
+      if(probe!==undefined){
+       rtt=performance.now()-probe;probe=undefined;
+       timing.roundTrip(rtt);
+      }
+      if(msg.at!==undefined)send({type:"echo",at:msg.at});
+      break;
      case "probe":send({type:"echo",at:msg.at});break;
      case "promoted":ticket=msg.ticket;events.promoted?.(ticket,msg.invite);break;
      case "lobby":round=msg.round;events.lobby(msg);break;
@@ -112,7 +127,10 @@ export function connectRoom(code:string,ticket:string,input:()=>number,
      case "start":me=msg.self;begin(msg);break;
      case "resync":correct(msg);break;
      case "watch":remember();seat=-1;events.start({...me,seat},race);runtime.voice?.room(race,seat,true);break;
-     case "frame":play(msg.frame);break;
+     case "frame":
+      play(msg.frame);
+      if(seat>=0&&msg.frame.seq%10===0)ping();
+      break;
      case "end":
       if(msg.reason!=="finish"||msg.split){stop(msg);break}
       finished=true;remember();sent.clear();events.end(msg);break;
@@ -121,7 +139,7 @@ export function connectRoom(code:string,ticket:string,input:()=>number,
   };
   ws.onmessage=receive;
   ws.onopen=()=>{
-   if(!grant){probe=performance.now();send({type:"ping"})}
+   if(!grant)ping();
    if(runtime)return;
    void prepare().then(()=>{
     if(ended||ws.readyState!==WebSocket.OPEN)return;

@@ -43,7 +43,7 @@ export function trial(c:Config){
  // independently on eight clients and run complete native tape replay.
  if(!strict)room.race.fingerprint=()=> "0".repeat(64);
  const copies=strict?members.map(()=>new Grid(plan)):[];
- const diagnostics=members.map(()=>({epoch:0,connected:true,available:true,opened:false,first:0,
+ const diagnostics=members.map(()=>({epoch:0,connected:true,available:true,opened:false,first:0,next:0,
   up:-Infinity,down:-Infinity,pending:new Map<number,number>(),hashes:[] as string[],
   lag:[] as number[],idles:0,accepted:0,late:0,lost:0}));
  const timing=members.map(()=>new InputWindow());
@@ -144,12 +144,13 @@ export function trial(c:Config){
      const {matched,suffix}=catchUp(copies[s],e.catch);assert(matched);
      z.hashes.length=e.seq*3-suffix.length;z.hashes.push(...suffix);
     }
-    for(let n=e.at;n<e.seq+lead;n++)send(s,n,e.seq,t);
+    for(z.next=e.at;z.next<e.seq+lead;z.next++)send(s,z.next,e.seq,t);
     break;
    }
    case "frame":{
     if(!z.connected||!z.opened||!z.available)break;
-    send(s,timing[s].target(room.tape.frames[e.seq],s),e.seq,t);
+    const target=timing[s].target(room.tape.frames[e.seq],s);
+    while(z.next<=target)send(s,z.next++,e.seq,t);
     const f=room.tape.frames[e.seq],start=e.seq*3,end=start+3;
     if(strict){
      const h=copies[s].play(f);assert.deepEqual(h,room.tape.hashes.slice(start,end));

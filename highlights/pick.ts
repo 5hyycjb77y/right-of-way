@@ -2,7 +2,7 @@ import type {Event} from "../prix/race";
 import type {RecordRow} from "../royale/match";
 import type {LogEntry} from "../spine/contract";
 import {caption,type Cue,type Unit} from "./captions";
-export type Observation={tick:number;seat:number;kind:"collapse"|"late-pass"|"crew-group"|"last-place";value:number;rival?:number};
+export type Observation={tick:number;seat:number;kind:"collapse"|"late-pass"|"crew-group"|"last-place";value:number;rival?:number;bank?:number};
 export type ReplayLog={mode:"gp"|"rolling"|"yard";seed:number;endTick:number;rigs:readonly string[];
  gp?:readonly Event[];rolling?:readonly RecordRow[];observations?:readonly Observation[];
  spine?:readonly LogEntry[];crewIds?:readonly string[]};

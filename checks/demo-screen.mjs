@@ -23,15 +23,20 @@ try{
   await call("Input.dispatchKeyEvent",{type:"keyUp",code:"KeyW",key:"w",windowsVirtualKeyCode:87});
   await call("Page.navigate",{url:server.origin+"/demo-day.html?capture"});
   await waitFor("window.demo && demo.stats().tick===0");
-  for(const [name,t] of [["row",48],["topple",180],["road",328],["shed",805],["clear",1470]]){
-   const result=await evaluate("demo.seek("+t+")");console.log(name,result);assert(result.calls<=8);
-   if(name==="road")assert.deepEqual(result.chain,[1,2,3,4,5]);
+  for(const [name,t] of [["row",48],["topple",180],["road",359],["shed",805],["clear",1260],["photo",1365]]){
+   const result=await evaluate("demo.seek("+t+",'"+(name==="topple"||name==="shed"?"auto":"race")+"')");console.log(name,result);assert(result.calls<=8);
+   if(name==="road")assert.deepEqual(result.chain,[5,5]);
+   if(name==="photo")assert(result.photo&&result.gap===1);
    await snap(name);
   }
-  if(process.env.CAPTURE)for(const [name,t] of [["domino",28]]){
-   mkdirSync(dir+"/"+name,{recursive:true});
-   for(let i=0;i<198;i++){
-    await evaluate("demo.seek("+(t+i*2)+")");await snap(name+"/"+String(i).padStart(3,"0"),"jpeg");
+  if(process.env.CAPTURE){
+   mkdirSync(dir+"/rivals",{recursive:true});
+   let i=0;
+   for(const [start,n,mode] of [[50,66,"race"],[182,57,"auto"],[365,40,"race"],[762,53,"auto"],[1190,90,"race"],[1365,66,"race"]]){
+    for(let j=0;j<n;j++){
+     await evaluate("demo.seek("+Math.min(1365,start+j*2)+",'"+mode+"')");
+     await snap("rivals/"+String(i++).padStart(3,"0"),"jpeg");
+    }
    }
   }
   await call("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});

@@ -1,19 +1,25 @@
 import {DemoGame} from "../modes/demo-day/game";
+import {verdict} from "../modes/demo-day/rivals";
 import type {Observation,ReplayLog} from "./pick";
 import type {Tape} from "../net/protocol";
 import {tapeHighlight,type Play} from "./tape";
 
 // Calls is a 64-row HUD history. Keep the drops from each three-tick
 // frame, even if later faults have scrolled them off the screen.
+// Rival quays: sample both banks, tagged, and keep only the winning bank's
+// drops once the result is known (state alone is bank 0 until then).
 export function observeDemo(game:DemoGame,rows:Observation[]){
- const {calls,tick}=game.state;
- for(let i=calls.length-1;i>=0&&calls[i].tick>tick-3;i--){
-  const c=calls[i];
-  if(c.kind==="collapse")rows.push({tick:c.tick,seat:c.seat,kind:"collapse",value:c.points});
- }
+ (game.pair??[game.state]).forEach(({calls,tick},bank)=>{
+  for(let i=calls.length-1;i>=0&&calls[i].tick>tick-3;i--){
+   const c=calls[i];
+   if(c.kind==="collapse")rows.push({tick:c.tick,seat:c.seat,kind:"collapse",value:c.points,...(game.pair?{bank}:{})});
+  }
+ });
 }
 export function demoLog(game:DemoGame,observations:Observation[]):ReplayLog{
- return {mode:"yard",seed:game.plan.seed,endTick:game.tick,rigs:game.state.machines.map(m=>m.rig),observations};
+ const win=game.pair?(verdict(game.pair).winner===1?1:0):-1;
+ return {mode:"yard",seed:game.plan.seed,endTick:game.tick,rigs:game.state.machines.map(m=>m.rig),
+  observations:win<0?observations:observations.filter(o=>o.bank===win)};
 }
 
 // The Demo Day renderer owns the wharf and its camera. Borrow its canvas for

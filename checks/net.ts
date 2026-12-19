@@ -2,12 +2,36 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {Grid} from "../net/race";
 import {replay} from "../net/game";
-import {engines,rules,version,lead,compare,type Keys,type Tape,type Member} from "../net/protocol";
+import {engines,rules,version,lead,maxLead,compare,type Keys,type Tape,type Member} from "../net/protocol";
 import {roomHub} from "../server/hub";
 import {toyRooms,wakeRoom} from "./net-object";
 import {Lockstep} from "../server/lockstep";
 import {signature} from "../net/signature";
 import {mixed} from "./net-mixed";
+import {InputWindow} from "../net/input-window";
+
+function timing(){
+ const w=new InputWindow();
+ let seq=0;
+ function step(idle=0){
+  const target=w.target({seq,keys:[],idle},2);
+  return target-seq++;
+ }
+ for(const ms of [0,20,35,60,25]){
+  w.roundTrip(ms);assert.equal(step(1),lead); // Another seat missed.
+ }
+ // Peak 140 ms is under three frames, but the spread needs a fourth.
+ w.roundTrip(140);assert.equal(step(),4);
+ w.roundTrip(550);
+ for(let i=5;i<=8;i++)assert.equal(step(),i);
+ assert.equal(step(),8);
+ for(let i=0;i<5;i++)w.roundTrip(25);
+ for(let n=8;n>3;n--){
+  for(let i=0;i<19;i++)assert.equal(step(),n);
+  assert.equal(step(),n-1);
+ }
+ assert.equal(step(4),3);assert.equal(step(4),4);
+}
 
 async function trial(corrupt:boolean){
  const drivers:Member[]=Array.from({length:8},(_,seat)=>({id:seat+1,seat,engine:engines[seat%3],signature:signature()}));
@@ -27,7 +51,7 @@ async function trial(corrupt:boolean){
  const watcher=new Grid(plan);
  assert(!room.input({...drivers[0],seat:-1},0,[1,1,1]));
  assert(!room.input(drivers[0],0,[32,1,1]));
- assert(!room.input(drivers[0],lead,[1,1,1]));
+ assert(!room.input(drivers[0],maxLead,[1,1,1]));
  for(let i=0;i<80&&!room.ended;i++){
   for(let seq=i?i+lead-1:0;seq<i+lead&&seq<80;seq++)for(const m of drivers){
    if(seq===8&&m.seat===4)continue;
@@ -52,6 +76,7 @@ async function trial(corrupt:boolean){
  }
  assert(reordered>0);assert.equal(late,1);assert.equal(idles,2);
  assert.equal(room.tape.frames[8].idle,16);assert.equal(room.tape.frames[17].idle,8);
+ assert.deepEqual(room.tape.frames[8].keys[4],[1,1,1]);assert.deepEqual(room.tape.frames[17].keys[3],[1,1,1]);
  assert.equal(replay(JSON.parse(JSON.stringify(room.tape))).fingerprint(),room.race.fingerprint());
  if(corrupt){
   assert.equal(room.tape.reason,"desync");assert.equal(room.tape.split!.tick,74);
@@ -71,7 +96,7 @@ async function main(){
  const base=Array(60).fill("a"),other=base.slice();other[6]="b";
  const sig=signature();
  assert.equal(compare(0,base,new Map([[{id:1,seat:0,engine:"V8",signature:sig},other]]),sig)?.tick,7);
- await trial(false);await trial(true);
+ timing();await trial(false);await trial(true);
  await wakeRoom();
  await wakeRoom(true);
  await toyRooms();

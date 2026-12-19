@@ -6,15 +6,16 @@ import {bayX,bayZ,bayCount,pieces} from "./shed";
 import {pose} from "./clip";
 import {apron} from "./quay";
 
-import {framing} from "./camera";
+import {shotFor,shore,type Lens} from "./camera";
+import type {Pair} from "./rivals";
 
 const steel=0x243847,rubber=0x172531,glass=0x28576a,ivory=0xfff0c9,amber=0xffb21c,red=0xe45333;
 const paint=[amber,0x009894,0xf25f36,0xd8dcce,0x4274a5,0xe66536,0xeeba34,0x72c1be];
 const half=Math.PI/2;
 export function createView(canvas:HTMLCanvasElement,low:boolean){
  const renderer=new T.WebGLRenderer({canvas,antialias:!low,alpha:false,powerPreference:"high-performance"});
- const scene=new T.Scene(),camera=new T.OrthographicCamera(-25,25,15,-15,.1,180);
- scene.background=new T.Color(0xcedacb);scene.fog=new T.Fog(0xe4dcc4,73,123);
+ const scene=new T.Scene(),camera=new T.OrthographicCamera(-25,25,15,-15,.1,250);
+ scene.background=new T.Color(0xcedacb);scene.fog=new T.Fog(0xe4dcc4,123,196);
  scene.add(new T.HemisphereLight(0xfff6e8,0xb1c8da,1.85));
  const sun=new T.DirectionalLight(0xffe3b6,2.12);sun.position.set(-28,40,18);scene.add(sun);
  const matte=new T.MeshLambertMaterial(),dummy=new T.Object3D(),col=new T.Color();
@@ -22,14 +23,17 @@ export function createView(canvas:HTMLCanvasElement,low:boolean){
   const mesh=new T.InstancedMesh(g,material,n);mesh.frustumCulled=false;mesh.count=0;
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(mesh);return mesh;
  };
- const terrain=pool(new T.BoxGeometry(),2400),boxes=pool(new T.BoxGeometry(),1800);
+ const terrain=pool(new T.BoxGeometry(),4800),boxes=pool(new T.BoxGeometry(),3200);
  const wheels=pool(new T.CylinderGeometry(.5,.5,1,12),250);
- const smoke=pool(new T.IcosahedronGeometry(.5,0),320,new T.MeshLambertMaterial({transparent:true,opacity:.24,depthWrite:false}));
+ const smoke=pool(new T.IcosahedronGeometry(.5,0),640,new T.MeshLambertMaterial({transparent:true,opacity:.24,depthWrite:false}));
  const glow=pool(new T.BoxGeometry(),320,new T.MeshBasicMaterial());
- let target=terrain;
+ let target=terrain,bank=-1;
+ const accent=[0xffad20,0x1cf0d2];
  function block(x:number,y:number,z:number,w:number,h:number,d:number,color:number,yaw=0,roll=0,mesh=target,q?:number[]){
-  dummy.position.set(x,y,z);dummy.scale.set(w,h,d);
-  if(q)dummy.quaternion.fromArray(q);else dummy.rotation.set(roll,-yaw,0,"YXZ");
+  const sign=bank===1?-1:1;
+  dummy.position.set(x,y,bank<0?z:shore(bank,z));dummy.scale.set(w,h,d);
+  if(q)dummy.quaternion.set(sign*q[0],sign*q[1],q[2],q[3]);
+  else dummy.rotation.set(sign*roll,-sign*yaw,0,"YXZ");
   dummy.updateMatrix();mesh.setMatrixAt(mesh.count,dummy.matrix);mesh.setColorAt(mesh.count++,col.setHex(color));
  }
  function upload(mesh:T.InstancedMesh){
@@ -41,9 +45,15 @@ export function createView(canvas:HTMLCanvasElement,low:boolean){
   }
  }
  // Permanent wharf, inlaid road markings, container cranes and quay furniture.
- block(0,-.45,0,210,.6,150,0x477786);
- block(0,-.2,0,88,.4,60,0xa2a39a);
- if(!low)for(let x=-40;x<=40;x+=5)for(let z=-27;z<=27;z+=6)
+ block(0,-.65,0,300,.65,260,0x26596d);
+ for(let i=0;i<150;i++){
+  block((i*17)%144-72,-.30,(i*23)%17-8,1+i%5*.6,.015,.085,i%3?0x427b8e:0x74a8ad);
+ }
+ for(bank=0;bank<2;bank++){
+ block(0,-.08,-28,88,.26,.65,accent[bank]);
+ for(let i=-42;i<43;i+=3)block(i,.24,-27.6,1.5,.45,.42,accent[bank]);
+ block(0,-.2,0,88,.4,56,0xa2a39a);
+ if(!low)for(let x=-40;x<=40;x+=5)for(let z=-25;z<=25;z+=6)
   block(x,0,z,4.963,.023,5.96,[0x9d9b8d,0xa19f92,0x99998e,0xaaa697][Math.abs(x+z)%4]);
  for(const z of [-17,5,18]){
   block(0,.017,z,88,.02,7.1,0x4f5c60);
@@ -67,26 +77,27 @@ export function createView(canvas:HTMLCanvasElement,low:boolean){
   if(!low)for(let j=-2.8;j<3;j+=.4)block(x+j,y,z+1.22,.09,2.32,.09,c);
   block(x,y+1.22,z,6.06,.09,2.52,steel);
  }
- for(const x of [-33,-12,14,34]){
+ for(const x of [-40,40]){
   for(const a of [-1,1]){
-   block(x+a*4,6,-33,.65,12,.8,red);
-   block(x+a*4,.7,-33,1.5,1.4,4,steel);
+   block(x+a*4,6,33,.65,12,.8,red);
+   block(x+a*4,.7,33,1.5,1.4,4,steel);
   }
-  block(x,12,-33,10,1.2,1.8,red);block(x,13,-38,1.6,.8,25,red);
-  block(x,10,-27,1.2,2,1.5,ivory);block(x,10,-26.2,1,.9,.1,glass);
-  for(const z of [-44,-31])block(x,8,z,.08,10,.08,steel);
+  block(x,12,33,10,1.2,1.8,red);block(x,13,38,1.6,.8,25,red);
+  block(x,10,27,1.2,2,1.5,ivory);block(x,10,26.2,1,.9,.1,glass);
+  for(const z of [44,31])block(x,8,z,.08,10,.08,steel);
  }
  for(let x=-36;x<38;x+=9){
   block(x,3.8,-23,.16,7.6,.16,steel);block(x,7.6,-23,1.9,.28,.48,steel);
   block(x,7.55,-22.73,1.65,.18,.08,ivory);
  }
  for(let i=0;i<50;i++){
-  const x=(i*17)%98-49,z=-55-i%4*8,h=5+i%11;
+  const x=(i*17)%98-49,z=55+i%4*8,h=5+i%11;
   block(x,h/2,z,5,h,7,0x7b9092);block(x,h+.1,z,5.12,.2,7.12,steel);
+ }
  }
  upload(terrain);target=boxes;
  function vehicle(b:Body,selected:boolean,tick:number){
-  const c=cos(b.yaw),s=sin(b.yaw),color=paint[b.id],w=b.w*2,l=b.l*2;
+  const c=cos(b.yaw),s=sin(b.yaw),color=b.id===0?accent[bank]:paint[b.id+bank*4],w=b.w*2,l=b.l*2;
   const local=(x:number,y:number,z:number,a:number,h:number,d:number,k:number,mesh=boxes,roll=0)=>
    block(b.x+x*c-z*s,y-(b.brake?x*.055:0),b.z+x*s+z*c,a,h,d,k,b.yaw,roll,mesh);
   local(.36,.065,-.26,l+.4,.035,w+.4,0x37434a);
@@ -147,17 +158,27 @@ export function createView(canvas:HTMLCanvasElement,low:boolean){
    }
   }
  }
- let cx=-3,cz=-2,span=42,lastCut=-1;
- function draw(s:Yard,seat:number,direct:boolean,snap=false){
-  const {tick}=s;
+ let cx=-3,cz=-2,span=42,lastCut="";
+ function draw(pair:Pair,side:number,id:number,lens:Lens,snap=false){
   boxes.count=wheels.count=smoke.count=glow.count=0;
-  const {subject,span:desired,cut}=framing(s,seat,direct,low);
-  const shot=cut?s.shot.tick:-1;
+  const aspect=canvas.clientWidth/canvas.clientHeight;
+  const view=shotFor(pair,lens,side,id,aspect<.85);
+  const shot=lens+":"+(view.cut?pair[view.focus].shot.tick+"/"+view.focus:"wide");
   const ease=snap||lastCut!==shot?1:.08;lastCut=shot;
-  cx+=(subject.x-cx)*ease;cz+=(subject.z-cz)*ease;span+=(desired-span)*ease;
-  const aspect=canvas.clientWidth/canvas.clientHeight,wide=Math.max(span,span*.59*aspect);
+  cx+=(view.x-cx)*ease;cz+=(view.z-cz)*ease;span+=(view.span-span)*ease;
+  const wide=Math.max(span,span*.61*aspect);
   camera.left=-wide/2;camera.right=wide/2;camera.top=wide/2/aspect;camera.bottom=-camera.top;
-  camera.position.set(cx+20,35,cz+44);camera.lookAt(cx,1.15,cz);camera.updateProjectionMatrix();
+  const close=view.cut||lens==="amber"||lens==="tide";
+  camera.position.set(cx+(close?20:13),close?41:43,cz+(close?48:95));camera.lookAt(cx,1.8,cz);camera.updateProjectionMatrix();
+  for(bank=0;bank<2;bank++){
+   if(close&&view.focus!==bank)continue;
+   quay(pair[bank],side===bank?id:-1,wide,close);
+  }
+  for(const mesh of [boxes,wheels,smoke,glow])upload(mesh);
+  renderer.render(scene,camera);return renderer.info.render.calls;
+ }
+ function quay(s:Yard,seat:number,wide:number,close:boolean){
+  const {tick}=s;
   for(const pile of s.piles){
    if(pile.phase==="clear")continue;
    const pad=apron(pile);
@@ -168,15 +189,15 @@ export function createView(canvas:HTMLCanvasElement,low:boolean){
     }
    }
    for(const p of pile.tiers){
-    if(Math.abs((p.x-cx)*.91-(p.z-cz)*.414)>wide*.5+5)continue;
+    if(Math.abs(p.x-cx)>wide*.5+14)continue;
     block(p.x+.25,p.id*.001+.061,p.z-.22,p.l*2+.36,.012,6.4,0x4a4941);
-    const c=[0x007c83,0xf29d22,0xe55532,0x426c97,0xe4d6af][(p.id+pile.id*2)%5],a=p.roll;
+    const c=[0x007c83,0xf29d22,0xe55532,0x426c97,0xe4d6af][(p.id+pile.id*2+bank*2)%5],a=p.roll;
     const ca=cos(a),sa=sin(a);
     const part=(x:number,y:number,z:number,l:number,h:number,d:number,k:number)=>
      block(p.x+y*sa+z*ca,p.y+y*ca-z*sa,p.z-x,l,h,d,k,-half,a);
     part(0,0,0,6,2.5,2.38,c);
     for(const side of [-1,1]){
-     if(!low)for(let j=-2.8;j<3;j+=.31)part(j,0,side*1.205,.105,2.31,.055,c);
+     if(!low&&close)for(let j=-2.8;j<3;j+=.31)part(j,0,side*1.205,.105,2.31,.055,c);
      for(const y of [-1.22,1.22])part(0,y,side*1.2,6.06,.12,.12,steel);
      for(const z of [-.96,-.26,.26,.96])part(side*3.016,0,z,.09,2.33,.065,ivory);
     }
@@ -201,7 +222,7 @@ export function createView(canvas:HTMLCanvasElement,low:boolean){
   }
   for(const bay of s.bays)if(bay.start>=0)clouds(bayX(bay.id),bayZ(bay.id)+1,tick-bay.start-34,2+bay.id);
   for(const m of s.machines){
-   if(low&&Math.abs((m.x-cx)*.91-(m.z-cz)*.414)>wide*.5+10)continue;
+   if(low&&Math.abs(m.x-cx)>wide*.5+22)continue;
    vehicle(m,m.id===seat,tick);
   }
   for(const p of s.people){
@@ -214,8 +235,6 @@ export function createView(canvas:HTMLCanvasElement,low:boolean){
    }
    for(let i=0;i<8;i++)block(p.x+cos(i*Math.PI/4)*1.25,.4,p.z+sin(i*Math.PI/4)*1.25,.14,.8,.14,amber);
   }
-  for(const mesh of [boxes,wheels,smoke,glow])upload(mesh);
-  renderer.render(scene,camera);return renderer.info.render.calls;
  }
  function resize(){renderer.setSize(canvas.clientWidth,canvas.clientHeight,false)}
  resize();window.addEventListener("resize",resize);

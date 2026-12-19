@@ -1,12 +1,15 @@
 /** CREW-8 local rehearsal. All traffic remains in a synthetic local Node fixture. */
 import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
 import {DatabaseSync} from "node:sqlite";
 import {writeFileSync} from "node:fs";
 import {gzipSync} from "node:zlib";
 import worker,{BudgetGate,MatchRoom} from "../server/worker";
 import type {Env} from "../server/budget";
+import {connectRoom} from "../net/client";
+import {InputWindow} from "../net/input-window";
 import {createGame,catchUp,replay,type RoomGame} from "../net/game";
-import {lead,reportTicks,roomVersion,type Member,type Frame,type Tape} from "../net/protocol";
+import {interval,lead,reportTicks,roomVersion,type Member,type Frame,type Tape} from "../net/protocol";
 import {signature} from "../net/signature";
 type Message={type:string;ticket?:string;invite?:string;round?:number;self?:Member;host?:number;plan?:Tape["plan"];frame?:Frame;seq?:number;at?:number;token?:string;snapshot?:{tick:number};frames?:Frame[];hash?:string;reason?:string};
 type Passes={room:string;host:string;crew:string;spectator:string};
@@ -97,6 +100,7 @@ class Rig{
 type Peer={round?:number;invite?:string;ws:Sock;pass:string;member?:Member;host?:number;game?:RoomGame;token?:string;seq:number;next:number;epoch:number;connected:boolean;lag:boolean;hash:string[];first?:number;end?:string;start?:number;discarded:number;catchup?:number;down:number;up:number;delay:number[];joinHandlerMs:number;joinVirtualMs:number};
 function bind(r:Rig,g:Passes,p:Peer,started:()=>number){
  const c=r.clock;
+ let timing=new InputWindow();
  const send=async(m:unknown)=>{p.up+=await r.wire(g,p.ws,m)};
  const drive=(seq:number,delay:number)=>{
   const epoch=p.epoch,before=c.now;
@@ -106,6 +110,7 @@ function bind(r:Rig,g:Passes,p:Peer,started:()=>number){
   if(m.type==="promoted"){p.pass=m.ticket!;p.invite=m.invite;return}
   if(m.type==="lobby"){p.round=m.round;p.member=m.self;p.host=m.host;return}
   if(m.type==="start"){
+   timing=new InputWindow();
    p.end=undefined;p.member=m.self;p.token=m.token??p.token;p.start=c.now;
    const t=performance.now();p.game=createGame(m.plan!);p.seq=m.seq??0;p.hash=[];p.next=m.at??1;
    if(m.snapshot){
@@ -126,7 +131,10 @@ function bind(r:Rig,g:Passes,p:Peer,started:()=>number){
    const hashes=p.hash.splice(0),end=p.seq*3;
    if(hashes.length===reportTicks)c.add(c.now,()=>send({type:"hash",end,hashes}));
   }
-  while(p.next<=f.seq+lead){
+  // The original incident delays only outbound inputs. Exercise the same
+  // missed-frame feedback as the client, without inventing ping samples.
+  const target=baseline?f.seq+lead:timing.target(f,seat);
+  while(p.next<=target){
    const seq=p.next++,delay=p.lag?Math.ceil((c.now+75+(seq*47+seat*19)%126)/50)*50-c.now:0;
    drive(seq,delay);
   }
@@ -147,6 +155,103 @@ async function start(r:Rig,g:Passes,p:Peer,seed:number,format:string){
  await r.wire(g,p.ws,{type:"start",format,bots:"fast",round:p.round});
  assert.equal(p.game?.plan.seed,seed);
 }
+const tapeSha256=(t:Tape)=>createHash("sha256").update(JSON.stringify(t)).digest("hex");
+// Keep counting missed deadlines even when the referee filled in the keys.
+function gaps(t:Tape,seat:number){
+ const i=t.plan.seats.indexOf(seat);assert(i>=0);
+ let idleFrames=0,neutralFrames=0,run=0,neutral=0,longest=0,longestNeutral=0;
+ for(const f of t.frames){
+  if(f.idle&(1<<seat)){
+   idleFrames++;longest=Math.max(longest,++run);
+   if(f.keys[i].every(k=>k===0)){
+    neutralFrames++;longestNeutral=Math.max(longestNeutral,++neutral);
+   }else neutral=0;
+  }else run=neutral=0;
+ }
+ return {idleFrames,longestIdleMs:longest*interval,neutralFrames,longestNeutralMs:longestNeutral*interval};
+}
+// Use the shipping guest client. Both directions are FIFO. The requested
+// leg delays are crew-phone's, with client callbacks batched every 60 ms
+// on the impaired link. Queueing and scheduling add to the 150–400 ms RTT.
+const jitter=[75,75,75,75,85,100,130,175,200,155,110,80,75,75,75,75,90,110,150,180,125,80,75,75];
+// The same test on 2ce9579 (--only=delay --baseline), full local tapes
+// including counters, and missed deadlines with the throttled guest.
+const samples=[
+ {seed:7501,phase:0,idle:171,local:"44a41fed2ab3f86fdb33b554670fc32fc0d599c909707863a0ac5b6200ae4a17"},
+ {seed:7508,phase:7,idle:150,local:"53ed0b1f0db4ccfd5c3f808faccfdb6aad519215864570cbd3ea135b060da49b"}
+];
+const baseline=process.argv.includes("--baseline");
+if(baseline)assert.equal(roomVersion,"row-room/1");
+async function phone(r:Rig,{seed,phase,idle,local}:typeof samples[number],profile:"local"|"jitter"|"recovery"){
+ const c=r.clock,g=await r.open(seed),epoch=c.now,host=await join(r,g,g.host,()=>epoch);
+ const ticket=await r.redeem(g),{ws}=await r.admit(g,ticket);
+ const sent:number[]=[];
+ let down=epoch,up=epoch,half=0,frame=-1,maxLead=0,finalLead=0,end:string|undefined;
+ class Socket{
+  static OPEN=1;
+  readyState=Socket.OPEN;
+  onopen!:()=>void;
+  onmessage!:(e:{data:string})=>void;
+  constructor(url:URL){
+   assert.equal(url.searchParams.get("v"),roomVersion);
+   c.add(c.now,()=>{
+    this.onopen();
+    ws.receive=m=>{
+     const seq=m.frame?.seq;
+     const delay=seq!==undefined&&(profile==="jitter"||profile==="recovery"&&seq<60)?jitter[(seq+phase)%jitter.length]:0;
+     const due=c.now+delay;
+     down=Math.max(down,delay?epoch+Math.ceil((due-epoch)/60)*60:due);
+     c.add(down,()=>{
+      if(seq!==undefined){frame=seq;half=delay}
+      this.onmessage({data:JSON.stringify(m)});
+     });
+    };
+    for(const m of ws.messages.splice(0))ws.receive(m);
+   });
+  }
+  send(raw:string){
+   const msg=JSON.parse(raw);
+   if(msg.type==="input"){
+    sent.push(msg.seq);finalLead=msg.seq-frame;maxLead=Math.max(maxLead,finalLead);
+   }
+   up=Math.max(up,c.now+half);
+   c.add(up,()=>r.wire(g,ws,msg));
+  }
+  close(){this.readyState=3}
+ }
+ const saved={WebSocket:globalThis.WebSocket,location:globalThis.location,document:globalThis.document,window:globalThis.window,performance};
+ Object.assign(globalThis,{WebSocket:Socket,location:new URL(ORIGIN),document:new EventTarget(),window:new EventTarget(),performance:{now:()=>c.now-epoch}});
+ try{
+  const guest=connectRoom(g.room,ticket,()=>1|(Math.floor((c.now-epoch)/550)%2?4:8),{
+   lobby(){},start(){},frame(){},end(result){end=result.reason}
+  });
+  await yieldIo();await c.to(epoch);
+  await start(r,g,host,seed,"dash");await c.to(epoch+17500);
+  const t=await r.tape(g),stats=guest.stats(),seat=t.plan.seats[1];
+  assert.equal(ws.closed,undefined);assert.equal(end,"finish");assert.equal(t.reason,"finish");
+  assert(!t.split);assert.deepEqual(t.transfers,[]);assert.equal(t.hashes.length,720);
+  assert.equal(host.end,"finish");assert.equal(host.game!.fingerprint(),replay(t).fingerprint());
+  assert.deepEqual(stats.hashes,t.hashes);assert.equal(stats.seat,seat);
+  const lost=gaps(t,seat),sha=tapeSha256(t);
+  assert.equal(lost.idleFrames,stats.idles);assert.equal(gaps(t,host.member!.seat).idleFrames,0);
+  if(!baseline||profile==="local")assert.deepEqual(sent,t.frames.map(f=>f.seq));
+  if(profile==="local"){assert.equal(lost.idleFrames,0);assert.equal(maxLead,lead);assert.equal(sha,local)}
+  else if(profile==="recovery"){assert(maxLead>lead);assert.equal(finalLead,lead)}
+  else if(baseline)assert.equal(lost.idleFrames,idle);
+  else{
+   assert(maxLead>lead&&maxLead<=8);
+   assert(lost.idleFrames*4<idle,`Seed ${seed} missed ${lost.idleFrames} deadlines, baseline ${idle}`);
+  }
+  return {seed,profile,frames:t.frames.length,...lost,late:t.counters![seat].late,
+   takeovers:t.transfers!.length,maxLead,finalLead,matchedHashes:stats.hashes.length,tapeSha256:sha};
+ }finally{Object.assign(globalThis,saved)}
+}
+async function delay(r:Rig,quick=false){
+ const rows=[];
+ for(const sample of quick?samples.slice(0,1):samples)rows.push(await phone(r,sample,"local"),await phone(r,sample,"jitter"));
+ if(!quick&&!baseline)rows.push(await phone(r,samples[0],"recovery"));
+ return rows;
+}
 async function night(r:Rig){
  const c=r.clock,seed=7501,g=await r.open(seed),at=c.now;
  let epoch=at;const begin=()=>epoch;
@@ -161,6 +266,7 @@ async function night(r:Rig){
  assert.equal(a.invite===g.crew,true);
  const old=await join(r,g,g.host,begin);assert.equal(old.member?.seat,0);assert.equal(old.host,a.member!.id);
  const api="/api/rooms/"+g.room;
+ if(!baseline)assert.equal((await r.route(api+"/redeem?v=row-room/1","POST",g.crew)).status,426);
  assert.equal((await r.route(api+"/invite","POST",g.host)).status,403);
  await r.wire(g,old.ws,{type:"start",format:"dash"});assert(!old.game);
  const extra=await join(r,g,await r.redeem(g),begin);
@@ -226,7 +332,8 @@ async function game(r:Rig,seed:number,mode:string,incident=false){
   for(const i of [0,1,2,4,6,7])assert(tape.transfers?.some(x=>x.rule==="takeover"&&x.seat===i));
   for(const i of [4,6])assert(tape.transfers?.some(x=>x.rule==="handback"&&x.seat===i));
  }
- return {seed,mode,finish:tape.reason,ticks:tape.hashes.length,matchingConnected:live.length,ms,startHandlerMs,
+ return {seed,mode,finish:tape.reason,ticks:tape.hashes.length,matchingConnected:live.length,ms,startHandlerMs,tapeSha256:tapeSha256(tape),
+  gaps:tape.plan.seats.map(seat=>({seat,...gaps(tape,seat)})),
   rows:r.rows(g),ninthAtEntry:incident?-1:null,lateAtEntry:incident?-1:null,staleStartIgnored:true,transfers:tape.transfers,
   clients:clients.map(p=>{const d=p.delay.sort((x,y)=>x-y);const q=(f:number)=>d.length?Math.round(d[Math.floor(d.length*f)]*0.06):null;
    return {seat:p.member?.seat,firstVirtualMs:p.first,joinVirtualMs:p.joinVirtualMs,joinHandlerMs:p.joinHandlerMs,catchUpLocalMs:p.catchup,idleTicks:p.discarded,
@@ -248,7 +355,9 @@ async function main(){
  globalThis.Response=Upgrade as typeof Response;
  Object.assign(globalThis,{WebSocketPair:class{0=new Sock();1=new Sock()}});
  try{
-  const rows=which==="quick"?[await night(r),await lobby(r,7506,"idle"),await lobby(r,7507,"empty")]:which==="lobby"?[await lobby(r,7505,"drop"),await lobby(r,7506,"idle"),await lobby(r,7507,"empty")]:
+  const rows=which==="delay"?await delay(r):
+   which==="quick"?[await night(r),await lobby(r,7506,"idle"),await lobby(r,7507,"empty"),...await delay(r,true)]:
+   which==="lobby"?[await lobby(r,7505,"drop"),await lobby(r,7506,"idle"),await lobby(r,7507,"empty")]:
    [await (which==="incident"?game(r,7500,"prix",true):which==="rolling-a"?game(r,7502,"rolling"):which==="prix-b"?game(r,7503,"prix"):which==="rolling-b"?game(r,7504,"rolling"):game(r,7501,"dash"))];
   const data=JSON.stringify(rows,null,2)+"\n",p=process.argv.find(x=>x.startsWith("--ledger="))?.slice(9);
   if(p)writeFileSync(p,gzipSync(data));console.log(data);
