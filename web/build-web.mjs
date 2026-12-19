@@ -100,6 +100,7 @@ const webProviderPlugin = {
       if (match && swaps[match[1]]) return { path: swaps[match[1]] };
       return null;
     });
+    build.onResolve({ filter: /\/room-base$/ }, () => ({ path: resolve(ROOT, 'web/works-site.web.ts') }));
     build.onResolve({ filter: /(?:^|\/)works-site(\.ts)?$/ }, args => {
       if (args.importer.endsWith('works-site.web.ts')) return null;
       return { path: resolve(ROOT, 'web/works-site.web.ts') };

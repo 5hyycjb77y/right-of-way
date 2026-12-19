@@ -25,3 +25,4 @@ export function worksSite():WorksSiteData{
  if(!cached)throw new Error("Works site data not loaded; await ensureWorksSite() first");
  return cached;
 }
+export function roomBase(){return worksSite().base}

@@ -3,6 +3,9 @@ set -eu
 cd "${0:A:h}"
 export PATH="$HOME/tools/node-v22.23.5-darwin-arm64/bin:$PATH"
 export NODE_PATH="$PWD/../../moves-answer/node_modules"
+mkdir -p dist
+zsh checks/run.sh build-room-grid
+if [[ "${1:-}" == "--room-grid" ]]; then exit 0; fi
 if [[ "${1:-}" == "--web" ]]; then
  exec node web/build-web.mjs
 fi

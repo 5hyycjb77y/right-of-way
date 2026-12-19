@@ -69,10 +69,10 @@ export class Race{
  signals=orders.slice(0,3).map(()=>({due:-1,until:-1,ready:0,by:-1}));
  pitMatch:Match;ops:ReturnType<typeof dispatcher>;seen=0;
  readonly shop:ReturnType<typeof paddock>;
- constructor(readonly config:Config,readonly fit:Survey,readonly omit="",readonly itemPolicy:ItemPolicy="last-gate",private readonly seats:readonly number[]=[]){
+ constructor(readonly config:Config,readonly fit:Survey,readonly omit="",readonly itemPolicy:ItemPolicy="last-gate",private readonly seats:readonly number[]=[],shop?:ReturnType<typeof paddock>){
   if(config.bots!==undefined&&!isBotPace(config.bots))throw Error("Incompatible bot pace");
   if(config.toys!==undefined&&!isToyboxRule(config.toys))throw Error("Incompatible toys rule");
-  this.shop=paddock(fit);
+  this.shop=shop??paddock(fit);
   const {seed,human,pick}=config,gates=fit.gates;
   if(!rigs.some(d=>d.type===pick))throw Error("Unknown selection");
   const crews=roster();

@@ -1,7 +1,7 @@
-import {newMatch} from "../spine/match";
+import {prixScene} from "../prix/scene";
 import {loadMatchKit} from "../crew-assets";
 import {createView} from "../view";
-import {Grid,prepareGrid} from "./race";
+import {Grid} from "./race";
 import {Rolling} from "./rolling";
 import {launchDriven} from "../royale/cockpit";
 import {rank} from "../royale/match";
@@ -68,10 +68,14 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",rad
   try{await navigator.clipboard.writeText(link.value);$("net-copy").textContent="Copied"}
   catch{link.select();$("net-copy").textContent="Select & copy"}
  };
- const kit=loadMatchKit();
- prepareGrid();await kit;
+ await loadMatchKit();
  let race:Grid|Rolling,follow=0,paint=false,live=false,watching=false,map=false,tap=0,held=0;
  let render:(seat:number,map:boolean,watching:boolean)=>void=()=>{};
+ let disposePrix:(()=>void)|undefined;
+ function closeView(){
+  disposePrix?.();disposePrix=undefined;
+  pad?.dispose();pad=undefined;clear();
+ }
  const canvas=$("net-plan") as HTMLCanvasElement;
  let drawPlan:typeof import("../prix/screen").plan|undefined;
  let pad:ReturnType<typeof mountTouchControls>|undefined,line=0;
@@ -96,12 +100,14 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",rad
     match:game.match,ready:fn=>{render=fn;draw()}
    });
   }else{
-   const world=await newMatch(game.plan.seed,undefined,undefined,undefined,{map:"works",mode:"yard-tag"});
-   const m=world.m;
-   m.crews.splice(0,m.crews.length,...game.runners.map(r=>r.c));m.state.prix=game;m.state.fleet=game.pit;
+   // Let begin() send the initial input window before mounting WebGL.
+   await Promise.resolve();
+   if(!live||disposePrix)return;
+   const m=prixScene(game);
    const view=createView($("scene") as HTMLCanvasElement,tier,m);
    render=i=>{m.tick=game.tick;view.draw(m,[game.runners[i].c.id],false,false)};
-   window.addEventListener("pagehide",()=>{view.dispose();world.close()});draw();
+   disposePrix=()=>{render=()=>{};view.dispose()};
+   draw();
   }
  }
  function press(k:number){held|=k;tap|=k}
@@ -178,7 +184,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",rad
    root.classList.toggle("rolling",rolling);
    $("net-card").hidden=true;$("net-status").hidden=rolling||!!pad?.touch;
    $("net-status").textContent=label(me)+"　 /　 Get ready";
-   if(first)mount(game).catch(e=>{$("net-status").hidden=false;$("net-status").textContent="View unavailable · "+String(e)});
+   if(first||!rolling&&!disposePrix)mount(game).catch(e=>{$("net-status").hidden=false;$("net-status").textContent="View unavailable · "+String(e)});
   },
   frame(seat,idle){
    if(!paint){paint=true;requestAnimationFrame(draw)}
@@ -201,7 +207,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",rad
   end({reason,split,assisted,awayTicks,counters}){
    showStats(counters);
    live=false;$("net-card").hidden=false;$("net-join").hidden=true;$("net-next").hidden=$("net-status").hidden=canvas.hidden=true;
-   pad?.dispose();pad=undefined;clear();
+   closeView();
    $("net-title").textContent=split?"Split at tick "+split.tick:reason==="finish"?"Flag down":"Race stopped";
    $("net-info").textContent=split?split.groups.map(g=>[...(g.referee?["Room"]:[]),...g.clients.map(m=>label(m)+" ("+m.engine+")")].join(", ")).join(" vs "):
     reason==="finish"&&race instanceof Rolling?
@@ -238,7 +244,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",rad
  $("net-rolling").onclick=()=>start("rolling");
  $("net-start").onclick=()=>start("prix");$("net-short").onclick=()=>start("sprint");
  $("net-dash").onclick=()=>start("dash");
- window.addEventListener("pagehide",()=>pad?.dispose());
+ window.addEventListener("pagehide",()=>{live=false;closeView()});
  if(query.has("test"))Object.assign(window,{netStats:client.stats});
  return true;
 }

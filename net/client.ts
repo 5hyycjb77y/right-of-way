@@ -4,7 +4,8 @@ import type {NowPlaying} from "../radio/model";
 import {roomVersion,type Resync,type Assistance,lead,reportTicks,type Frame,type Member,type Split,type Plan} from "./protocol";
 import {signature} from "./signature";
 import {InputWindow} from "./input-window";
-import {catchUp,createGame,type CatchUp} from "./game";
+import {catchUp,type CatchUp} from "./game";
+import {createLiveGame} from "./live";
 
 type Lobby={self:Member,members:Member[],host:number,counters?:import("./protocol").Counters};
 type Grant={id:number,seat:number,token:string};
@@ -15,8 +16,8 @@ export function roomStart(format:"prix"|"sprint"|"dash"|"rolling",bots:BotPace,t
  return {type:"start",format,bots,...(toys?{toys}:{})};
 }
 export function connectRoom(code:string,input:()=>number,
- events:{radio?:(msg:NowPlaying)=>void,lobby:(info:Lobby)=>void,start:(me:Member,game:ReturnType<typeof createGame>)=>void,frame:(seat:number,idle:boolean)=>void,end:(r:Result)=>void}){
- let race:ReturnType<typeof createGame>;
+ events:{radio?:(msg:NowPlaying)=>void,lobby:(info:Lobby)=>void,start:(me:Member,game:ReturnType<typeof createLiveGame>)=>void,frame:(seat:number,idle:boolean)=>void,end:(r:Result)=>void}){
+ let race:ReturnType<typeof createLiveGame>;
  const url=new URL("/room/"+code,location.href);
  url.protocol=location.protocol==="https:"?"wss:":"ws:";
  url.searchParams.set("v",roomVersion);
@@ -45,7 +46,7 @@ export function connectRoom(code:string,input:()=>number,
  }
  function begin(msg:Start){
   if(msg.plan.version==="row-gp/1")throw Error("Archive only");
-  if(!race)race=createGame(msg.plan);
+  if(!race)race=createLiveGame(msg.plan);
   else if(JSON.stringify(race.plan)!==JSON.stringify(msg.plan))throw Error("Room plan changed");
   seat=msg.self.seat;
   if(msg.token)remember({id:msg.self.id,seat,token:msg.token});

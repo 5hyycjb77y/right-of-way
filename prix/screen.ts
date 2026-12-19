@@ -13,8 +13,7 @@ import {survey,point,rigs} from "./course";
 import {orders,keys} from "./orders";
 import {createView} from "../view";
 import {digest} from "../spine/history";
-import type {Match} from "../spine/contract";
-import {worksSite} from "../works-site";
+import {prixScene} from "./scene";
 import {cup,cupLabel,cupStorage} from "./cup";
 import type {YardRadio} from "../sound";
 import type {QualityPreset} from "../render/quality";
@@ -111,21 +110,11 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
  const itemTest=test&&params.has("items");
  if(itemTest){initial.seed=Number(params.get("seed"))||640;fit=survey(params.get("bell")==="1");initial.bell=fit.bell}
  let race=new Race(itemTest?{...initial,items:true}:test?initial:{...initial,items:itemsMode,cup:cupMode},fit);
- // Reuse worksSite().model directly instead of running newMatch() + buildWorks() a second time.
- const prixModel=worksSite().model;
- const m={
-  model:prixModel,
-  crews:[] as Match["crews"],
-  mech:new Map(),
-  tick:0,
-  scores:[0,0] as [number,number],
-  modeState:{mode:"yard-tag",state:{}},
-  state:{options:{map:"works",mode:"yard-tag"},foam:[],shots:[],pings:[],beacon:{x:0,y:0,z:0},prix:race,fleet:race.pit},
- } as unknown as Match;
+ let m:ReturnType<typeof prixScene>;
  let view:ReturnType<typeof createView>;
  function scene(current=race){
   view?.dispose();
-  m.crews.splice(0,m.crews.length,...current.runners.map(r=>r.c));m.state.prix=current;m.state.fleet=current.pit;
+  m=prixScene(current,m?.model);
   view=createView($("scene") as HTMLCanvasElement,tier,m);
  }
  scene();

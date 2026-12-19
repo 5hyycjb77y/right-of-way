@@ -22,6 +22,7 @@ step voice        zsh checks/run.sh voice
 step hud          zsh heavy.sh zsh checks/run.sh hud
 step build        zsh heavy.sh zsh build.sh
 step build-web    env ROW_RADIO_FIXTURE=1 zsh heavy.sh zsh build.sh --web
+step room-grid    zsh heavy.sh zsh checks/run.sh room-grid
 step radio        zsh heavy.sh zsh checks/run.sh radio
 step radio-web    zsh heavy.sh node checks/radio-web.mjs
 step typecheck    zsh -c 'python3 -I checks/typecheck-config.py checks/out/types.json && zsh heavy.sh ../../moves-answer/node_modules/.bin/tsc -p checks/out/types.json'

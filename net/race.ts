@@ -1,12 +1,11 @@
 import {Race,type Runner} from "../prix/race";
 import {survey,type Survey} from "../prix/course";
-import {paddock} from "../prix/pit";
+import {paddock,type Shop} from "../prix/pit";
 import type {GpToyboxSnapshot} from "../toybox/gp";
 import {isRolling,pacedVersion,toyboxVersion,validatePlan,validKey,type Frame,type Plan} from "./protocol";
 
 let course:Survey|undefined;
-// Both tables are immutable and cached. Build before the first room
-// deadline so two cold browser windows cannot trigger a silent takeover.
+// Reference preparation for replay and diagnostic clients.
 export function prepareGrid(){paddock(course??=survey(false))}
 // Race.step has one keyboard and calls bot(r) separately for each other rig.
 // Use that per-rig seam for *every* seat so all have identical rule treatment.
@@ -16,14 +15,14 @@ export class Grid extends Race{
  readonly validKey=validKey;
  private controls=new Map<number,number>();
  private recording?:{frame:Frame,mask:number,index:number};
- constructor(readonly plan:Plan,fit:Survey=course??=survey(false)){
+ constructor(readonly plan:Plan,fit:Survey=course??=survey(false),shop?:Shop){
   // row-gp/1 is these exact rules. Pass them explicitly so a later change to
   // a Race default can never replay an old room tape differently.
   validatePlan(plan);
   if(isRolling(plan))throw Error("Incompatible GP plan");
   const bots=plan.version===pacedVersion||plan.version===toyboxVersion?plan.rules.bots:undefined;
   const toys=plan.version===toyboxVersion?plan.rules.toys:undefined;
-  super({seed:plan.seed,human:false,pick:"flatbed",round:1,bots,toys},fit,"",plan.version==="row-gp/1"?"last-gate":plan.rules.items,plan.seats);
+  super({seed:plan.seed,human:false,pick:"flatbed",round:1,bots,toys},fit,"",plan.version==="row-gp/1"?"last-gate":plan.rules.items,plan.seats,shop);
  }
  override wantsPit(){return false}
  override bot(r:Runner){
