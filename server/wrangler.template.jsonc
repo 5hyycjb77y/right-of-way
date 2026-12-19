@@ -3,7 +3,7 @@
   "main": "worker.ts",
   "compatibility_date": "2026-09-26",
   "limits": {"cpu_ms": 1000},
-  "vars": {"ROOMS_PER_DAY": "500", "ROOMS_LIVE": "40"},
+  "vars": {"ROOMS_PER_DAY": "500", "ROOMS_LIVE": "40", "DISCORD_CLIENT_ID": ""},
   "assets": {
     "directory": "../dist/web",
     "binding": "ASSETS",

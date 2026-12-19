@@ -49,6 +49,7 @@ step reel         zsh heavy.sh zsh checks/run.sh reel
 step hl-yard      zsh heavy.sh zsh checks/run.sh highlight-yard
 step hl-rolling   zsh heavy.sh zsh checks/run.sh highlight-rolling
 step items-policy zsh heavy.sh zsh checks/run.sh soak-2-items-policy
+step discord      zsh heavy.sh zsh checks/run.sh discord
 step tapes        zsh heavy.sh zsh checks/run.sh tapes
 step items        zsh heavy.sh zsh checks/run.sh items 160 640
 step items-verify zsh heavy.sh zsh checks/run.sh items-verify replay

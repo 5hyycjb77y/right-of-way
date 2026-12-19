@@ -1,6 +1,6 @@
 export type Role="host"|"seat"|"spectator"|"crew"|"standby";
 export type AgentPass={role:"agent",seat:number,sponsor:string,quota:{messages:number,bytes:number}};
-export type Ticket={room:string,exp:number,jti:string}&({role:Role}|AgentPass);
+export type Ticket={room:string,exp:number,jti:string,discord?:string}&({role:Role}|AgentPass);
 export const agentQuota={messages:32,bytes:4608};
 export const randomId=()=>crypto.randomUUID().replaceAll("-","");
 const bytes=new TextEncoder();
@@ -13,6 +13,10 @@ function unpack(value:string){
  return data;
 }
 const key=(secret:string)=>crypto.subtle.importKey("raw",bytes.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign","verify"]);
+export async function opaqueId(secret:string,label:string){
+ const mac=await crypto.subtle.sign("HMAC",await key(secret),bytes.encode(label));
+ return Array.from(new Uint8Array(mac,0,16),b=>b.toString(16).padStart(2,"0")).join("");
+}
 export async function sign(secret:string,ticket:Ticket){
  const body=pack(bytes.encode(JSON.stringify(ticket)));
  const mac=await crypto.subtle.sign("HMAC",await key(secret),bytes.encode(body));

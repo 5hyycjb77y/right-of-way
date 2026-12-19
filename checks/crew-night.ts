@@ -363,4 +363,5 @@ async function main(){
   if(p)writeFileSync(p,gzipSync(data));console.log(data);
  }finally{Date.now=real.now;globalThis.setTimeout=real.set;globalThis.clearTimeout=real.clear;globalThis.Response=real.Response;for(const {db} of r.slots.values())db.close()}
 }
-main().catch(e=>{console.error(e);process.exitCode=1});
+export {Rig,Sock,Upgrade};
+if(/(?:^|\/)crew-night\.(?:cjs|ts)$/.test(process.argv[1]))main().catch(e=>{console.error(e);process.exitCode=1});

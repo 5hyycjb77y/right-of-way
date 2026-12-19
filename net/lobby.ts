@@ -95,6 +95,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
  async function prepare(){
   [track,radio]=await Promise.all([import("./track"),getRadio()]);
   await Promise.all([track.ensureWorksSite(),track.ensureYardRigs(),track.loadMatchKit()]);
+  if(globalThis.ROW_HOSTED&&!root.isConnected)return;
   fm=radio.settings();
   if(fm){
    const panel=document.createElement("details");
@@ -105,7 +106,8 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
   }
  }
  const link=$("net-link") as HTMLInputElement;
- const auth=await credentials(code).catch(()=>{connectionError();return new URLSearchParams()});
+ const auth=globalThis.ROW_HOSTED&&window.rowActivity?.session?new URLSearchParams({ticket:window.rowActivity.session.ticket}):
+  await credentials(code).catch(()=>{connectionError();return new URLSearchParams()});
  let ticket=auth.get("ticket")??"";
  if(!ticket){problem("link");return true}
  const invite=(seat:string)=>{link.value=location.origin+"/?room="+code+"#ticket="+seat+"&crew=1"};
@@ -124,6 +126,20 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
   catch{link.hidden=false;link.select();$("net-copy").textContent="Select & copy"}
  };
  const sponsored=new Set<number>();
+ if(globalThis.ROW_HOSTED&&window.rowActivity?.session){
+  const session=window.rowActivity.session;
+  session.ticket="";
+  $("net-fresh").hidden=true;$("net-copy").textContent="Invite";$("net-copy").onclick=session.invite;
+  const back=root.querySelector<HTMLAnchorElement>('a[href="/"]')!;
+  back.href="#";back.onclick=e=>{e.preventDefault();session.leave()};
+  session.signal.addEventListener("abort",()=>{
+   stopFilm();live=false;closeView();
+   window.removeEventListener("blur",clear);document.removeEventListener("visibilitychange",clear);
+   window.removeEventListener("gamepadconnected",help);window.removeEventListener("gamepaddisconnected",help);
+   window.removeEventListener("pagehide",stopFilm);
+   const fm=$("fm");if(fm&&root.contains(fm))$("gearSheet").querySelector(".sheet-card")?.append(fm);
+  },{once:true});
+ }
  const agentAction=(path:string)=>roomRequest("/api/rooms/"+code+"/"+path,{method:"POST",headers:authorize(ticket)});
  const token=$("net-token") as HTMLInputElement;
  $("net-pass").onclick=async()=>{
@@ -248,6 +264,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
   prepare,
   promoted:(value,crew)=>{
    ticket=value;auth.set("ticket",value);
+   if(globalThis.ROW_HOSTED&&window.rowActivity){$("net-handoff").hidden=false;return}
    if(crew){
     auth.set("invite",crew);invite(crew);
     $("net-handoff").hidden=false;
@@ -271,6 +288,11 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
    $("net-join").hidden=false;$("net-host").hidden=host!==self.id;
    $("net-title").textContent=rematch?"Flag down · "+mode.selectedOptions[0].text:mode.selectedOptions[0].text;
    $("net-info").textContent=host===self.id?"Paste this in your Discord. Anyone can join until the seats fill.":self.seat<0?"Room's full. You're watching, and you're in for the next race if a seat opens.":"Waiting for the host to start.";
+   if(globalThis.ROW_HOSTED&&window.rowActivity){
+    $("net-invites").hidden=false;
+    if(host!==self.id)$("net-handoff").hidden=true;
+    if(host===self.id)$("net-info").textContent="You’re hosting. Pick a race and send it!";
+   }
    const grid=$("net-grid");grid.replaceChildren();
    for(let i=0;i<8;i++){
     const peer=members.find(p=>p.seat===i),row=document.createElement("div");
@@ -281,7 +303,10 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
      chip.textContent=busy?"Loading…":"Ready";chip.className=busy?"busy":"";
      row.append(chip);
     }
-    row.append(name+(peer?(peer.id===self.id?" · You":"")+(peer.id===host?" · Host":""):" · Bot"));
+    if(globalThis.ROW_HOSTED&&peer&&window.rowActivity?.session?.names[peer.id]){
+     const driver=document.createElement("bdi");driver.textContent=window.rowActivity.session.names[peer.id];
+     row.append(driver,(peer.id===self.id?" · You":"")+(peer.id===host?" · Host":""));
+    }else row.append(name+(peer?(peer.id===self.id?" · You":"")+(peer.id===host?" · Host":""):" · Bot"));
     const machine=document.createElement("span");machine.textContent=machines[i];row.append(machine);
     if(peer?.agent){
      row.append(" · Agent");
@@ -407,12 +432,16 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
  // Require a fresh A press when the result card opens.
  let heldA=true;
  function confirm(){
+  if(globalThis.ROW_HOSTED&&!root.isConnected)return;
   const down=Array.from(navigator.getGamepads?.()??[]).some(p=>p?.buttons[0]?.pressed);
   if(down&&!heldA&&!live&&start.offsetParent&&!start.disabled&&!root.querySelector("details[open]"))start.click();
   heldA=down;
   requestAnimationFrame(confirm);
  }
- if(Array.from(navigator.getGamepads?.()??[]).some(Boolean))confirm();
+ if(globalThis.ROW_HOSTED&&window.rowActivity){
+  try{if(Array.from(navigator.getGamepads?.()??[]).some(Boolean))confirm();
+   else window.addEventListener("gamepadconnected",confirm,{once:true,signal:window.rowActivity.session?.signal})}catch{}
+ }else if(Array.from(navigator.getGamepads?.()??[]).some(Boolean))confirm();
  else window.addEventListener("gamepadconnected",confirm,{once:true});
  window.addEventListener("pagehide",()=>{live=false;closeView()});
  if(query.has("test"))Object.assign(window,{netStats:client.stats});

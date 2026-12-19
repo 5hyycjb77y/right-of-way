@@ -226,6 +226,7 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
  function cleanup(){
   if(disposed)return;disposed=true;removePlay?.();
   active=false;if(rafId)cancelAnimationFrame(rafId);
+  if(globalThis.ROW_HOSTED&&window.rowActivity)delete window.rowActivity.exitSolo;
   window.removeEventListener("keydown",onKeyDown,true);
   window.removeEventListener("keyup",onKeyUp,true);
   window.removeEventListener("blur",onBlur);
@@ -254,6 +255,7 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
   stage.innerHTML='<div class="board"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px"><div class="k">▰▰▰ &nbsp; '+heading+'</div><button type="button" id="prixBack">Back</button></div><h2>'+title+'</h2>'+content+'<div class="actions" id="actions"></div></div>';
   $("prixBack").onclick=stageBack;
   controls.panel(stage);
+  if(globalThis.ROW_HOSTED&&window.rowActivity)buttons=buttons.filter(window.rowActivity.inFrame);
   buttons.forEach(([text,fn],i)=>{const b=document.createElement("button");b.textContent=text;b.onclick=fn;if(!i)b.className="go";$("actions").append(b)});
  }
  let postStartScheduled=false;
@@ -517,6 +519,7 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
  window.addEventListener("blur",onBlur);
  window.addEventListener("pagehide",cleanup);
  const skipWall=options?.skipBriefing??(!params.has("wall"));
+ if(globalThis.ROW_HOSTED&&window.rowActivity)window.rowActivity.exitSolo=garage;
  if(!test){
   if(skipWall){start();draw();rafId=requestAnimationFrame(frame);return}
   draw();briefing();rafId=requestAnimationFrame(frame);return;

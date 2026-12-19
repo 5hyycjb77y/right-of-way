@@ -23,6 +23,9 @@ export function resting(){problem("busy")}
 export function connectionError(){problem("network")}
 export function problem(reason:keyof typeof messages){
  const [title,detail,action]=messages[reason];
+ if(globalThis.ROW_HOSTED&&window.rowActivity){
+  window.rowActivity.session?.leave();window.rowActivity.notice(title);return;
+ }
  if(document.getElementById("rooms-resting"))return;
  const card=document.createElement("dialog");card.id="rooms-resting";
  card.style.cssText="margin:auto;width:min(90vw,420px);background:#091925;color:#fff9ed;border:1px solid #405563;border-top:5px solid #ffa158;border-radius:12px;padding:28px;font:16px/1.45 system-ui";

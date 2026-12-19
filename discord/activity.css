@@ -1,0 +1,99 @@
+/* Discord supplies CSS insets in the Activity viewport. Keep the scene full bleed. */
+html.activity {
+ --at:var(--discord-safe-area-inset-top,env(safe-area-inset-top,0px));
+ --ar:var(--discord-safe-area-inset-right,env(safe-area-inset-right,0px));
+ --ab:var(--discord-safe-area-inset-bottom,env(safe-area-inset-bottom,0px));
+ --al:var(--discord-safe-area-inset-left,env(safe-area-inset-left,0px));
+ --safe:var(--at) var(--ar) var(--ab) var(--al);
+}
+.activity #lobby,.activity .menu-sheet {
+ padding:max(8px,var(--at)) max(12px,var(--ar)) max(8px,var(--ab)) max(12px,var(--al));
+}
+.activity #hud,.activity #gp {
+ inset:var(--safe);width:auto;height:auto;
+}
+.activity #net:has(#net-card:not([hidden])){
+ padding:max(10px,var(--at)) var(--ar) max(10px,var(--ab)) var(--al);
+}
+.activity #net #net-status{top:max(3%,var(--at));left:max(3%,var(--al))}
+.activity #net #net-next{bottom:max(3%,var(--ab))}
+.activity #touchPad {
+ --top:max(12px,var(--at));--right:max(12px,var(--ar));
+ --bottom:max(16px,var(--ab));--left:max(12px,var(--al));
+}
+.activity #net article,.activity #net:has(#net-flight) article {
+ width:min(96%,640px);margin:auto;overflow-wrap:anywhere;
+}
+.activity #net-grid bdi{overflow-wrap:anywhere}
+.activity #net-grid .driver:has(button){padding-bottom:30px}
+.activity #net #net-status{max-width:94%;font-size:clamp(11px,2vw,15px)}
+.activity #modeGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.activity #activity-invite{border:1px solid #79f6da66;color:#8af3d8;background:#123439;border-radius:11px;font-weight:750}
+.activity #moreSheet .sheet-grid a{display:flex;align-items:center;padding:12px}
+.activity #modeGrid button{min-width:0;justify-content:center}
+.activity #cardDots button{min-width:0;flex:0 1 38px}
+.activity #cardName,.activity #special{overflow-wrap:anywhere}
+.activity #net #net-grid{gap:5px}
+@media(max-height:520px){
+ .activity #lobby{gap:6px;grid-template-columns:minmax(0,1fr) minmax(255px,40%);overflow:auto}
+ .activity #thumbDock{max-width:390px}
+ .activity #modeGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .activity #modeGrid [data-mode-tile=prix]{grid-column:1 / -1}
+ .activity #net article{padding:10px 12px}
+ .activity #net #net-grid{margin:6px 0}
+ .activity #net #net-grid>div{padding:6px 8px;font-size:13px}
+ .activity #net-grid b{float:right;font-size:10px}
+ .activity #net-grid button{position:static;display:block;margin-top:4px}
+ .activity #net h2{font-size:23px;margin:4px 0}
+ .activity #net p{margin:5px 0;font-size:12px}
+ .activity #net #net-invites{position:absolute;right:12px;top:10px}
+ .activity #net #net-copy{padding:8px 14px;min-width:auto}
+ .activity #net #net-host>*{padding:10px 8px;font-size:14px}
+ .activity #net #net-extras{gap:12px}
+ .activity #gp .strip{right:3%;top:48%;bottom:auto}
+ .activity #gp .strip button{font-size:11px;padding:6px 8px}
+}
+/* Short Discord tiles need a single column. A fixed 360px dock used to
+   leave only 71px for both arrows, the entire machine and its caption. */
+@media(max-width:660px) and (max-height:520px){
+ .activity #lobby{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(148px,1fr) auto}
+ .activity #heroStage,.activity #thumbDock{grid-column:1;grid-row:auto;max-width:none}
+ .activity #heroStage{min-width:0}
+ .activity #topBar{min-height:36px}
+ .activity #gearBtn{min-height:38px}
+ .activity #thumbDock{gap:6px}
+ .activity #modeGrid{grid-template-columns:1.25fr 1fr 1fr}
+ .activity #modeGrid [data-mode-tile=prix]{grid-column:auto}
+ .activity #modeGrid button{min-height:42px;padding:7px 5px;font-size:13px}
+ .activity #lobby #solo,.activity #lobby #moreBtn{min-height:46px;padding-block:9px}
+ .activity #cardCaption{padding:0 4px 5px}
+ .activity #cardName{font-size:19px}
+ .activity #lobby #special{font-size:12px;margin-top:2px}
+ .activity .stage-nav{top:calc(38% - 22px)}
+ .activity #cardDots{display:none}
+ .activity #menuStage{height:calc(100% - 25px)}
+}
+@media(max-width:390px){
+ .activity #modeGrid .tile-dot{display:none}
+ .activity #modeGrid button{font-size:12px}
+ .activity #net #net-invites{position:static}
+}
+.activity #voiceCaptions{top:max(var(--at),30%)!important}
+.activity #activity-note{bottom:max(var(--ab),12%)!important}
+.activity #net #net-card{box-sizing:border-box}
+.activity #net #net-title{padding-right:70px}
+@media(max-height:520px){
+ .activity #net #net-card{display:flex;flex-direction:column}
+ .activity #net #net-join{display:flex;flex-direction:column}
+ .activity #net #net-host{order:-1}
+ .activity #net #net-result{order:1}
+ .activity #net #net-help{padding:6px}
+ .activity #net #net-info{margin:3px 0 6px}
+ .activity #net #net-grid .driver:has(button){position:relative;padding-right:52px}
+ .activity #net #net-grid button{position:absolute;right:4px;bottom:4px;font-size:10px}
+ .activity #net #net-grid b{font-size:10px}
+ .activity #net #net-grid>div{font-size:12px}
+ .activity #net #net-grid span{font-size:11px}
+ .activity #net #net-grid .driver:has(button) b{float:none;display:none}
+ .activity #net #net-grid .driver:has(button) b.busy{display:block}
+}

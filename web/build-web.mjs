@@ -335,6 +335,8 @@ async function main() {
   // 1. ESM code-split app bundle (menu entry + lazy mode chunks).
   const appResult = await esbuild.build({
     entryPoints: [join(ROOT, 'ui.ts')],
+    loader: { '.css': 'text' },
+    define: { 'globalThis.ROW_HOSTED': 'true' },
     bundle: true,
     splitting: true,
     format: 'esm',
@@ -374,6 +376,7 @@ async function main() {
 
   const prixResult = await esbuild.build({
     entryPoints: [join(ROOT, 'web/prix-entry.ts')],
+    define: { 'globalThis.ROW_HOSTED': 'true' },
     bundle: true,
     splitting: true,
     format: 'esm',
@@ -557,6 +560,10 @@ async function main() {
   const prixDepsTag = `<script id="row-prix-deps" type="application/json">${JSON.stringify(prixPreloads)}</script>`;
   const entryTag = `${preloads}${assetsTag}${prixDepsTag}<script type="module" src="${entryRelPath}"></script>`;
   html = html.replace('<script>/*APP*/</script>', entryTag);
+  html = html.replace(/^ +(?=<)/gm, '');
+  // Drop authoring comments and indentation in hosted styles only.
+  html = html.replace(/<style>([\s\S]*?)<\/style>/g, (_, css) =>
+    '<style>' + css.replace(/\/\*[^!][\s\S]*?\*\//g, '').replace(/^\s+/gm, '') + '</style>');
   if (html.includes('/*APP*/')) throw new Error('Failed to inject web entry into template.html');
   const htmlBuf = Buffer.from(html);
   writeFileSync(join(OUT, 'index.html'), htmlBuf);
@@ -582,6 +589,7 @@ async function main() {
   // An independent entry keeps the garage and single-file legacy page byte-identical.
   const demo = await esbuild.build({
     entryPoints:['modes/demo-day/screen.ts'], bundle:true, minify:true, write:false, format:'iife',metafile:true,
+    define:{'globalThis.ROW_HOSTED':'false'},
     target:'es2022',nodePaths:[resolve(ROOT,'../../moves-answer/node_modules')],
     plugins:[{name:'demo-runtime',setup(build){
       build.onResolve({filter:/^\.\/simulation$/},args=>args.importer===join(ROOT,'net/client.ts')?

@@ -7,7 +7,7 @@ import {InputWindow} from "./input-window";
 import type {CatchUp} from "./game";
 import type {createLiveGame} from "./live";
 
-type Lobby={rematch:boolean,round:number,format:string,machines:string[],loading:number[],self:Member,members:Member[],host:number,counters?:import("./protocol").Counters};
+type Lobby={names?:Record<number,string>,rematch:boolean,round:number,format:string,machines:string[],loading:number[],self:Member,members:Member[],host:number,counters?:import("./protocol").Counters};
 type Grant={id:number,seat:number,token:string};
 type Start={token?:string,seq:number,at?:number,self:Member,plan:Plan,snapshot?:CatchUp["snapshot"],frames:Frame[],hash?:string};
 export type Result={round?:number,play?:import("../highlights/tape").Play,reason:string,split?:Split,counters?:Lobby["counters"]}&Partial<Assistance>;
@@ -28,9 +28,10 @@ export function connectRoom(code:string,ticket:string,input:()=>number,
  let grant:Grant|undefined,ws:WebSocket,first=0,retries=0;
  function remember(value?:Grant){
   grant=value;
+  if(globalThis.ROW_HOSTED&&window.rowActivity)return;
   try{if(value)sessionStorage.setItem(storage,JSON.stringify(value));else sessionStorage.removeItem(storage)}catch{}
  }
- if(!url.searchParams.has("watch"))try{grant=JSON.parse(sessionStorage.getItem(storage)??"null")}catch{}
+ if(!(globalThis.ROW_HOSTED&&window.rowActivity)&&!url.searchParams.has("watch"))try{grant=JSON.parse(sessionStorage.getItem(storage)??"null")}catch{}
  const send=(msg:unknown)=>ws.send(JSON.stringify(msg));
  const hashes:string[]=[],latency:number[]=[],sent=new Map<number,number>();
  let round=1,finished=false,seat=-1,ended=false,idles=0,rtt=0;
@@ -122,7 +123,9 @@ export function connectRoom(code:string,ticket:string,input:()=>number,
       break;
      case "probe":send({type:"echo",at:msg.at});break;
      case "promoted":ticket=msg.ticket;events.promoted?.(ticket,msg.invite);break;
-     case "lobby":round=msg.round;events.lobby(msg);break;
+     case "lobby":
+      if(globalThis.ROW_HOSTED&&window.rowActivity?.session)Object.assign(window.rowActivity.session.names,msg.names);
+      round=msg.round;events.lobby(msg);break;
      case "radio":queueMicrotask(()=>events.radio?.(msg));break;
      case "start":me=msg.self;begin(msg);break;
      case "resync":correct(msg);break;
@@ -162,9 +165,17 @@ export function connectRoom(code:string,ticket:string,input:()=>number,
   if(!grant||ws.readyState!==WebSocket.OPEN)return;
   send({type:"away"});ws.close();
  }
- document.addEventListener("visibilitychange",()=>document.hidden?leave():rejoin());
- window.addEventListener("pagehide",()=>{leave();ws.close()});
- window.addEventListener("pageshow",rejoin);
+ if(globalThis.ROW_HOSTED&&window.rowActivity?.session){
+  const {signal}=window.rowActivity.session;
+  signal.addEventListener("abort",()=>{ended=true;remember();ws?.close()},{once:true});
+  document.addEventListener("visibilitychange",()=>document.hidden?leave():rejoin(),{signal});
+  window.addEventListener("pagehide",leave,{signal});
+  window.addEventListener("pageshow",rejoin,{signal});
+ }else{
+  document.addEventListener("visibilitychange",()=>document.hidden?leave():rejoin());
+  window.addEventListener("pagehide",()=>{leave();ws.close()});
+  window.addEventListener("pageshow",rejoin);
+ }
  async function prepare(){
   const [simulation]=await Promise.all([import("./simulation"),events.prepare?.()]);
   runtime=simulation;

@@ -91,7 +91,10 @@ export class Quality {
     this.rank=this.ceiling=device==="low"?0:tiers.indexOf(device);
     this.target=device==="low"||device==="constrained"?30:60;
   }
-  get tier():QualityPreset {return this.isLow?"low":tiers[this.rank]!;}
+  get tier():QualityPreset {
+    if(globalThis.ROW_HOSTED&&window.rowActivity?.hot)return "low";
+    return this.isLow?"low":tiers[this.rank]!;
+  }
   sample(gpuMs:number|null,flash:boolean,pressure=false,frameMs=1000/60) {
     if(this.locked||this.isLow)return;
     if(flash || !Number.isFinite(frameMs) || frameMs<0 || frameMs>1000) {this.reset();return;}

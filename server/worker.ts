@@ -14,6 +14,7 @@ import {emptyStats,type Counters} from "../net/protocol";
 import {budget,type Env} from "./budget";
 import {sign,agentQuota,randomId,type Ticket} from "./tickets";
 import {secretFor} from "./admission";
+import {ActivityRoster} from "./discord";
 export {default} from "./admission";
 export {BudgetGate} from "./budget";
 const bad=(status=400)=>new Response("Room unavailable",{status});
@@ -28,6 +29,7 @@ function send(ws:WebSocket,value:unknown){
  try{ws.send(JSON.stringify(value))}catch{ws.close(1011,"Connection lost")}
 }
 export class MatchRoom{
+ private activity=new ActivityRoster();
  private song?:NowPlaying;
  private counters:Counters={};
  private returning=new Map<WebSocket,Pending>();
@@ -108,6 +110,7 @@ export class MatchRoom{
  }
  private async expire(){
   this.expired=true;this.clock.stop();
+  this.activity=new ActivityRoster();
   for(const ws of this.ctx.getWebSockets())try{ws.close(1000,"room_expired")}catch{}
   this.peers.clear();this.returning.clear();
   try{
@@ -252,9 +255,13 @@ export class MatchRoom{
    return;
   }
   const [ws,p]=next,secret=secretFor(this.env)!;
-  const host:Ticket={room:p.ticket!.room,role:"host",jti:p.ticket!.jti,exp:p.ticket!.exp};
+  const host:Ticket={...p.ticket!,role:"host"};
   this.life.leader=host.jti;delete this.life.hostDue;
   p.ticket=host;this.persist(ws,p);this.saveLife();
+  if(host.discord){
+   void sign(secret,host).then(ticket=>{if(this.peers.get(ws)===p&&this.life.leader===host.jti)send(ws,{type:"promoted",ticket})});
+   return;
+  }
   const crew:Ticket={room:host.room,jti:this.life.crew!,role:"crew",exp:this.life.crewExp??this.life.born+30*minute};
   void Promise.all([sign(secret,host),sign(secret,crew)]).then(([ticket,invite])=>{
    if(this.peers.get(ws)===p&&this.life.leader===host.jti)send(ws,{type:"promoted",ticket,invite});
@@ -277,6 +284,7 @@ export class MatchRoom{
   const format=this.life.format??"prix";
   const machines=Array.from({length:8},(_,i)=>format==="rolling"?R.roles[(seed+i)%8]:garage[(seed+i)%garage.length].name);
   for(const [ws,p] of this.peers)send(ws,{type:"lobby",round:this.life.round??1,rematch:this.between,format,machines,loading,self:p.member,host,counters:host===p.member.id?this.counters:undefined,
+   names:p.ticket?.discord?this.activity.labels(this.peers.values()):undefined,
    members:[...this.peers.values()].map(p=>p.member)});
  }
  private attach(ws:WebSocket,p:Peer){
@@ -393,11 +401,14 @@ export class MatchRoom{
  }
  async fetch(req:Request){
   const url=new URL(req.url);
+  if(req.method==="POST"&&url.pathname.startsWith("/discord/")&&this.env&&!this.expired)
+   return this.ctx.blockConcurrencyWhile(()=>this.activity.register(req,this.env!,this.life,r=>this.fetch(r)));
   if(req.method==="POST"&&url.pathname.startsWith("/init/")){
    if(this.life.room||this.expired)return bad(409);
    this.initialize();
    // Deal once per room so the lobby shows the actual starting rigs.
    this.life.seed=crypto.getRandomValues(new Uint32Array(1))[0];
+   if(req.headers.has("X-Activity")){this.life.discord=req.headers.get("X-Activity")!;this.life.format="dash"}
    this.life.crew=req.headers.get("X-Crew")??undefined;
    this.life.crewExp=Number(req.headers.get("X-Crew-Expiry"))||this.life.born+30*minute;
    this.life.room=url.pathname.slice(6);this.saveLife();await this.arm();
@@ -408,6 +419,9 @@ export class MatchRoom{
   const headers=new Headers();
   if(req.headers.get("Sec-WebSocket-Protocol")==="row.v1")headers.set("Sec-WebSocket-Protocol","row.v1");
   if(this.expired||Date.now()>=expires(this.life))return bad(410);
+  if(ticket&&ticket.role!=="agent"&&ticket.discord!==this.life.discord)return bad(403);
+  if(ticket?.discord&&url.pathname.endsWith("/invite"))return bad(403);
+  if(ticket?.discord&&!this.life.leader&&ticket.role==="seat")ticket.role="host";
   if(ticket&&this.life.leader&&(ticket.role==="host"||ticket.role==="seat"))
    ticket.role=ticket.jti===this.life.leader?"host":"seat";
   if(ticket&&this.life.removed?.includes(ticket.jti))return bad(403);
@@ -434,6 +448,7 @@ export class MatchRoom{
   if(ticket&&ticket.role!=="spectator"&&[...this.peers.values()].some(p=>p.ticket?.jti===ticket.jti))return bad(409);
   const seat=this.match||ticket?.role==="spectator"||ticket?.role==="standby"||url.searchParams.has("watch")?-1:this.freeSeat(ticket?.jti,ticket?.role==="host")??-1;
   if(seat>=0&&this.life.holds)delete this.life.holds[seat];
+  if(seat<0&&ticket?.discord&&ticket.role==="seat")ticket.role="standby";
   if(seat<0&&this.peers.size-seats.length>=spectatorLimit)return bad(409);
   const member:Member={id:++this.serial,seat,engine,signature};
   if(ticket?.role==="host"&&!this.life.leader)this.life.leader=ticket.jti;

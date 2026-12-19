@@ -52,6 +52,9 @@ function getRadio(){
 const $=(id:string)=>document.getElementById(id)!;
 const select=(id:string)=>$(id) as HTMLSelectElement;
 const query=new URLSearchParams(location.search),bench=query.get("bench");
+if(globalThis.ROW_HOSTED&&(query.has("frame_id")||location.hostname.endsWith(".discordsays.com"))){
+ for(const key of ["room","watch","map","shift","mode","fleet"])query.delete(key);
+}
 const touchMenu=isTouchViewport();
 // Free drive still needs a keyboard. Old phone bookmarks return to the garage.
 if(touchMenu){
@@ -501,6 +504,7 @@ let garageInputBound=false;
 let padRaf=0;
 function startPadLoop(){
  if(padRaf||$("lobby").hidden)return;
+ if(globalThis.ROW_HOSTED&&window.rowActivity){try{navigator.getGamepads?.()}catch{return}}
  let prevA=false,prevB=false,prevY=false,prevStart=false,prevLeft=false,prevRight=false,prevUp=false,prevDown=false;
  function pollPad(){
   if($("lobby").hidden){padRaf=0;return}
@@ -945,6 +949,13 @@ async function bootWebMenu(){
 }
 
 async function boot(){
+ if(globalThis.ROW_HOSTED&&(query.has("frame_id")||location.hostname.endsWith(".discordsays.com"))){
+  const {bootActivity}=await import("./discord/activity");
+  bootActivity(query,{modeTiles,getRadio,tier:activeTier,toys:()=>toysOn,reduceMotion:()=>access.options.reduceMotion,
+   bots:()=>botPace,available:()=>webMenuActive&&!raceLaunching,
+   hide:()=>{webMenuActive=false;cancelIdlePrefetch();disposeMenuStage();setSheet(null);radio?.voice?.stop();radio?.score.fadeGarage();document.body.classList.remove("web-menu")},
+   back:returnToGarage});
+ }
  // A ?room= link goes straight to the room lobby: no menu and no intro.
  if(query.has("room")&&/^https?:$/.test(location.protocol)){
   const web=isWebBuild();

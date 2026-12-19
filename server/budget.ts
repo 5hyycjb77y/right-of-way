@@ -1,4 +1,5 @@
 export interface Env{
+ DISCORD_CLIENT_ID?:string;DISCORD_CLIENT_SECRET?:string;DISCORD_BOT_TOKEN?:string;
  ROOMS:DurableObjectNamespace;BUDGET:DurableObjectNamespace;ASSETS:Fetcher;
  API_RATE:{limit(options:{key:string}):Promise<{success:boolean}>};
  ROOM_SECRET?:string;ROOM_LOCAL?:string;ROOMS_PER_DAY?:string;ROOMS_LIVE?:string;

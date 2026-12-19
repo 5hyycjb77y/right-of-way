@@ -1,4 +1,5 @@
 import {roomVersion} from "../net/protocol";
+import {activityOrigin,discordTicket} from "./discord";
 import {budget,type Env} from "./budget";
 import {issue,randomId,sign,verify} from "./tickets";
 
@@ -16,9 +17,12 @@ export default {
   const url=new URL(req.url),api=url.pathname.startsWith("/api/");
   if(!api&&!url.pathname.startsWith("/room/"))return env.ASSETS.fetch(req);
   const origin=req.headers.get("Origin");
-  if(origin!==null&&origin!==url.origin)return bad(403);
   const secret=secretFor(env);
-  if(api){
+  if(url.pathname==="/api/discord/ticket")return discordTicket(req,env,secret);
+  const activity=origin===activityOrigin(env);
+  if(!activity&&origin!==null&&origin!==url.origin)return bad(403);
+  if(activity&&api&&(req.method!=="POST"||url.pathname==="/api/rooms"))return bad(403);
+  if(api&&!activity){
    const key=req.headers.get("CF-Connecting-IP")??"local";
    if(!env.API_RATE||!(await env.API_RATE.limit({key})).success)return resting();
    if(req.method!=="POST")return bad(405);
@@ -44,6 +48,9 @@ export default {
   if(!path||!api&&req.method!=="GET")return bad(404);
   const room=path[1],ticket=secret&&await verify(secret,credential(req),room);
   if(!ticket)return bad(401);
+  // Same-origin tape downloads can omit Origin. They still need a signed ticket.
+  if(!!ticket.discord!==activity&&!(origin===null&&path[2]==="tape"))return bad(403);
+  if(activity&&api&&(!env.API_RATE||!(await env.API_RATE.limit({key:ticket.jti})).success))return resting();
   if((ticket.role==="crew")!==(path[2]==="redeem"))return bad(403);
   if((path[2]==="redeem"||path[2]==="status")&&url.searchParams.has("v")&&url.searchParams.get("v")!==roomVersion)return bad(426);
   if(ticket.role==="standby"&&(api&&path[2]!=="status"||url.searchParams.has("resume")))return bad(403);

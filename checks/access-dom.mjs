@@ -11,6 +11,7 @@ const require=createRequire(join(deps,"../package.json"));
 const {build}=require("esbuild");
 const {JSDOM,VirtualConsole}=require("jsdom");
 const result=await build({
+ define:{"globalThis.ROW_HOSTED":"false"},
  entryPoints:["ui.ts"],bundle:true,write:false,format:"iife",target:"es2022",nodePaths:[deps],loader:{".glb":"binary"},logLevel:"error",
  plugins:[{name:"access-dom-host-stubs",setup(api){
   api.onResolve({filter:/^\.\/view$/},()=>({path:"stub-view",namespace:"access-test"}));

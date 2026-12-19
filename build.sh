@@ -11,7 +11,7 @@ if [[ "${1:-}" == "--web" ]]; then
 fi
 mkdir -p checks/out
 for target in mech/trap-entry boot/model-worker earthworker toys/worker ui; do
- "$NODE_PATH/.bin/esbuild" "$target.ts" --bundle --loader:.glb=binary --target=es2022 --format=iife --minify --log-level=error --metafile="checks/out/${target:t}.meta.json" --outfile="checks/out/${target:t}.js"
+ "$NODE_PATH/.bin/esbuild" "$target.ts" --define:globalThis.ROW_HOSTED=false --bundle --loader:.glb=binary --target=es2022 --format=iife --minify --log-level=error --metafile="checks/out/${target:t}.meta.json" --outfile="checks/out/${target:t}.js"
 done
 # Gzip the embedded workers with the pinned Node, not the host Python: deflate bytes follow the
 # zlib build Python links against, so the page hash would change from machine to machine.
