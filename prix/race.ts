@@ -1,4 +1,6 @@
 import {isBotPace,type BotPace} from "../bot-pace";
+import {isToyboxRule,type ToyboxRule} from "../toybox/rules";
+import {GpToybox} from "../toybox/gp";
 import {Items,type Receipt,type ItemPolicy} from "../items/dispatch";
 import {rules} from "../items/rules";
 import {tools,duration,initial,toggle,rig,inspect,paddock,panel,routeNames,verdict} from "./pit";
@@ -15,7 +17,7 @@ import type {CrewState,Match,Pose} from "../spine/contract";
 
 export const points=[8,6,5,4,3,2,1,0];
 export const enum Key { Gas=1,Brake=2,Inside=4,Wide=8,Order=16,Cab=32,H=64,X=128,O=256,Miss=512,Box=1024,One=2048,Two=4096,Three=8192,Leave=16384 }
-export type Config={seed:number;human:boolean;pick:string;round:number;off?:boolean;grid?:number;stagger?:boolean;bell?:boolean;chief?:boolean;items?:boolean;cup?:boolean;bots?:BotPace};
+export type Config={seed:number;human:boolean;pick:string;round:number;off?:boolean;grid?:number;stagger?:boolean;bell?:boolean;chief?:boolean;items?:boolean;cup?:boolean;bots?:BotPace;toys?:ToyboxRule};
 export type Event=Receipt&{tick:number;i:number;kind:string;text:string;gate:number;order?:number;use?:string;proof?:Proof;proofs?:Proof[]};
 export type Runner={
  parts:MachineConfig;receipts:Proof[][];receipt:string;queued:boolean;service:boolean;work:number;job?:{end:number;to:MachineConfig;index:number};
@@ -62,12 +64,14 @@ export function penalty(proof:Proof){
 export class Race{
  tick=0;events:Event[]=[];runners:Runner[]=[];done=false;
  items?:Items;
+ toybox?:GpToybox;
  nextEntry=0;
  signals=orders.slice(0,3).map(()=>({due:-1,until:-1,ready:0,by:-1}));
  pitMatch:Match;ops:ReturnType<typeof dispatcher>;seen=0;
  readonly shop:ReturnType<typeof paddock>;
  constructor(readonly config:Config,readonly fit:Survey,readonly omit="",readonly itemPolicy:ItemPolicy="last-gate",private readonly seats:readonly number[]=[]){
   if(config.bots!==undefined&&!isBotPace(config.bots))throw Error("Incompatible bot pace");
+  if(config.toys!==undefined&&!isToyboxRule(config.toys))throw Error("Incompatible toys rule");
   this.shop=paddock(fit);
   const {seed,human,pick}=config,gates=fit.gates;
   if(!rigs.some(d=>d.type===pick))throw Error("Unknown selection");
@@ -98,6 +102,7 @@ export class Race{
    fleet(this.pitMatch)!.parked.push(rig);r.c.pose=cab(rig);r.pit=true;
   }
   if(config.items&&!config.cup)this.items=new Items(this,itemPolicy);
+  if(config.toys==="toybox-1")this.toybox=new GpToybox(this);
  }
  standings(){return this.runners.slice().sort(order)}
  log(r:Runner,kind:string,text:string,extra:Partial<Event>={}){
@@ -173,6 +178,10 @@ export class Race{
  }
  bot(r:Runner){
   if(r.service)return r.work?Key.Leave|Key.Gas:Key.One;
+  if(this.toybox){
+   if(this.toybox.botOrder(r))return Key.Gas|Key.Order;
+   if(this.toybox.actionFor(r))return Key.Gas;
+  }
   const j=r.item;
   if(j>=0&&j<3){
    const g=this.fit.switches[j];
@@ -228,13 +237,14 @@ export class Race{
    if(!foot(human.c)){human.pit=false;human.route=-1;human.speed=0;human.parts=initial(human.c.def.type);human.c.def=rig(human.c.def.type,human.parts);const fresh=inspect(this.fit,human.c.def.type,human.parts,human.gate);human.receipts=fresh.table;human.receipt=fresh.id}
   }
   this.items?.begin(input);
+  this.toybox?.begin();
   for(const r of this.runners){
    if(complete(r)||t<r.start)continue;
    if(!r.deposits&&!this.config.off)this.award(r);
    const key=r.c.human?input:this.bot(r);r.input=key;
    if(key&Key.Box&&r.gate<(this.fit.bell?3:1))r.queued=!r.queued;
    if(key&Key.Cab&&!r.service)this.exchange(r);
-   if(key&Key.Order)this.press(r,r.item,true);
+   if(key&Key.Order){if(!this.toybox?.press(r))this.press(r,r.item,true)}
    for(let j=0;j<3;j++)if(key&(Key.H<<j))this.press(r,j,false);
    if(r.pit||r.held>t)continue;
    if(r.service&&this.service(r,key))continue;
@@ -255,11 +265,14 @@ export class Race{
    const limit=hold?Math.sqrt(Math.max(0,2*def.accel*(stop[j!]-r.mm))):Infinity;
    let target=r.miss?((key&Key.Brake)||!r.c.human?-3500:0):key&Key.Brake?0:Math.min(limit,gas*cruise);
    if(this.items)target=this.items.limit(r,target);
-   const accel=def.accel*(target<r.speed?rules.laser.braking:1)/60,old=r.mm;
+   const mod=this.toybox?.drive(r,target,cruise);
+   if(mod)target=mod.target;
+   const stopCap=Math.min(hold?stop[j!]:path.length,mod?.stopMm??Infinity);
+   const accel=def.accel*(target<r.speed?rules.laser.braking:(mod?.accelMul??1))/60,old=r.mm;
    r.speed=lo(r.speed+Math.max(-accel,Math.min(accel,target-r.speed)));
-   r.mm=Math.max(0,Math.min(hold?stop[j!]:path.length,r.mm+r.speed/60));
+   r.mm=Math.max(0,Math.min(stopCap,r.mm+r.speed/60));
    this.items?.collect(r,old);
-   if(hold&&r.mm>=stop[j!]&&!this.items?.kits[r.i].tagged)r.speed=0;
+   if(((hold&&r.mm>=stop[j!])||(mod&&mod.stopMm<Infinity&&r.mm>=mod.stopMm))&&!this.items?.kits[r.i].tagged)r.speed=0;
    if(r.speed<=0&&(r.mm>0||!gas||key&Key.Brake))r.bagged=true;
    if(r.miss){
     if(r.mm<=path.length-5200){r.miss=0;r.speed=0;this.log(r,"return","Gate reset · accelerate")}
@@ -307,7 +320,7 @@ export class Race{
   if(this.fit.bell&&(r.gate===3||r.gate===5)&&r.held>this.tick&&!r.swap){
    return {...path.start,h:(path.start.h+360-(r.held-this.tick)*180/105)%360};
   }
-  return this.items?.pose(r)??point(path,r.mm);
+  return this.toybox?.pose(r)??this.items?.pose(r)??point(path,r.mm);
  }
  sync(){
   for(const r of this.runners){r.c.pose=this.pose(r);r.c.v=r.speed}

@@ -1,3 +1,5 @@
+import {StreamScore} from "./score-stream";
+import {IntensityTimeline,type Pressure} from "./score-timeline";
 import library from "../audio/audio.json";
 import lines from "../voice-lines.json";
 import {assetUrl} from "../web/assets";
@@ -27,6 +29,53 @@ export const dip=Math.pow(10,-16/20);
 export class Score{
  capture?:{ctx:AudioContext,bus:GainNode,data:Record<string,string>};
  private ctx?:AudioContext;
+ private stream?:StreamScore;
+ private scene?:string;
+ private timeline=new IntensityTimeline();
+ private driveUntil=-1;
+ private lastScoreTick=-1;
+ private wanted?:{id:string;tick?:number};
+ streamScene(scene:"garage"|"night"|"works"|"results",clock?:Pressure){
+  const tick=clock?.tick??0;
+  if(this.scene!==scene||tick<this.lastScoreTick){
+   this.timeline=new IntensityTimeline();this.scene=scene;this.lastScoreTick=-1;
+   if(scene==="works"&&this.cue?.id==="cue.drive-out")this.driveUntil=tick+Math.round(60*(files.find(f=>f.id==="cue.drive-out")?.durationS??0));
+   else{this.driveUntil=-1;this.silence(true);this.cue=undefined}
+  }
+  this.lastScoreTick=tick;
+  if(scene==="works"&&clock){
+   this.timeline.step(clock);
+   if(tick>=this.driveUntil)this.streamCue("cue.works-l"+this.timeline.level,tick);
+   this.stream?.frame(tick);
+  }else this.streamCue("cue."+scene);
+ }
+ private streamCue(id:string,tick?:number){
+  const f=files.find(row=>row.id===id);if(!f)return;
+  this.wanted={id,tick};
+  if(!this.stream||!this.enabled||this.yielded)return;
+  if(this.cue){this.silence(true);this.cue=undefined}
+  this.stream.play(f,tick===undefined?0:tick/60,tick!==undefined,tick===undefined?0:Math.floor(tick*7/720));
+ }
+ wake(){
+  this.stream?.resume();
+  if(this.wanted)this.streamCue(this.wanted.id,this.wanted.tick);
+ }
+ private yielded=false;
+ /** The yard radio is playing: the streamed score steps aside (stings, countdown and safety calls still play).
+  * On release the wanted cue restarts at its bar position, so Works layers come back on the grid. */
+ yieldMusic(on:boolean){
+  if(on===this.yielded)return;
+  this.yielded=on;
+  if(on)this.stream?.fadeOut();
+  else if(this.wanted)this.streamCue(this.wanted.id,this.wanted.tick);
+ }
+ fadeGarage(){
+  if(this.scene==="garage"){this.scene=undefined;this.wanted=undefined;this.stream?.fadeOut()}
+ }
+ leaveScore(){
+  this.scene=undefined;this.wanted=undefined;this.stream?.stop();
+ }
+
  private live=new Set<{source:AudioBufferSourceNode;level:GainNode;music:boolean}>();
  private cache=new Map<string,Promise<{file:string;buffer:AudioBuffer}>>();
  private cue?:{id:string;offset:number;started?:number};
@@ -38,6 +87,7 @@ export class Score{
  enabled=true;played:string[]=[];failed:string[]=[];
  connect(ctx:AudioContext){
   this.ctx=ctx;
+  this.stream=new StreamScore(ctx,file=>this.played.push(file),file=>this.failed.push(file));
   if(this.cue&&this.enabled&&!this.bed)this.resume();
  }
  private localMasters(){
@@ -77,12 +127,14 @@ export class Score{
   this.bed=undefined;
  }
  set(on:boolean){
-  this.enabled=on;
+  this.enabled=on;this.stream?.set(on);
+  if(on)this.wake();else this.stream?.pause();
   for(const a of this.voices)a.muted=!on;
   for(const v of this.live)v.level.gain.value=on?(v.music?.52*this.gain:.75):0;
   if(on&&this.cue&&this.cue.started===undefined&&this.ctx)this.resume();
  }
  pause(){
+  this.stream?.pause();
   if(this.cue?.started!==undefined&&this.ctx){
    this.cue.offset+=this.ctx.currentTime-this.cue.started;
    this.cue.started=undefined;
@@ -90,7 +142,7 @@ export class Score{
   if(this.cue&&this.bed)this.cue.offset=this.bed.currentTime;
   this.silence();
  }
- resume(){if(this.cue)this.play(this.cue.id,this.cue.offset)}
+ resume(){this.wake();if(this.cue)this.play(this.cue.id,this.cue.offset)}
  fadeIntro(){
   if(this.cue?.id!=="cue.boot")return;
   const serial=++this.serial;
@@ -102,14 +154,18 @@ export class Score{
   setTimeout(()=>{if(serial===this.serial){this.silence(true);this.cue=undefined}},155);
  }
  stop(){
-  this.silence();this.cue=undefined;
+  this.leaveScore();this.silence();this.cue=undefined;
   clearInterval(this.ramp);clearTimeout(this.restore);this.gain=1;
  }
  play(id:string,startSeconds=0){
   if(typeof Audio==="undefined")return;
   const f=files.find(row=>row.id===id);if(!f)throw Error("Missing master "+id);
   const music=f.kind==="cue";
-  if(music){this.silence(true);this.cue={id,offset:startSeconds}}
+  if(music){
+   if(id==="cue.boot"){if(this.scene==="garage")this.fadeGarage();else if(this.scene)this.leaveScore()}
+   else this.leaveScore();
+   this.silence(true);this.cue={id,offset:startSeconds}
+  }
   if(!this.enabled)return;
   const ctx=this.ctx,capture=this.capture;
   // Local files cannot fetch adjacent audio under file://. The offline
@@ -154,7 +210,7 @@ export class Score{
   clearInterval(this.ramp);clearTimeout(this.restore);
   const from=this.gain,at=performance.now();
   const volume=(v:number)=>{
-   this.gain=v;if(this.bed)this.bed.volume=.52*v;
+   this.gain=v;this.stream?.duckTo(v);if(this.bed)this.bed.volume=.52*v;
    for(const voice of this.live)if(voice.music)voice.level.gain.value=this.enabled?.52*v:0;
   };
   this.ramp=window.setInterval(()=>{

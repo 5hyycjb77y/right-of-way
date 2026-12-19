@@ -1,4 +1,6 @@
 import type {BotPace} from "../bot-pace";
+import {isToyboxRule,type ToyboxRule} from "../toybox/rules";
+import {createRollingToybox,pressRollingToy,rollingToyAnchored,rollingToyBlockedEdge,rollingToyBotAct,rollingToyEdgeScale,stepRollingToybox,type RollingToyboxState} from "../toybox/rolling";
 import {digest} from "../spine/history";
 import {R,final} from "./rules";
 import {nodes,starts,edge,links,other,adj,path,radius,tree,posts,kiosk,depots,refuge,options,center,inward,duration,eta,type Offer} from "./roads";
@@ -36,8 +38,11 @@ export class Match{
  t=-1;wave=-1;active=-1;finished=false;winner=-1;
  stock=R.stock.slice();crews:Crew[];log:RecordRow[]=[];
  bids:{i:number,lag:number}[]=[];claims:{i:number,id:number,time:number,entry:number}[]=[];
- constructor(public seed:number,public seats:number[]=[],public renewalWorks=true,defer=false,bots?:BotPace){
+ toybox?:RollingToyboxState;
+ constructor(public seed:number,public seats:number[]=[],public renewalWorks=true,defer=false,bots?:BotPace,toys?:ToyboxRule){
+  if(toys!==undefined&&!isToyboxRule(toys))throw Error("Incompatible toys rule");
   this.crews=starts.map((_,i)=>crew(i,seed,bots==="fast"&&!seats.includes(i)?fastTiers:R.tiers));
+  if(toys==="toybox-2")this.toybox=createRollingToybox(seed);
   if(!defer)this.step();
  }
  hash(){return digest(this)}
@@ -52,14 +57,16 @@ export class Match{
   return this.active>=0&&radius[u]>this.limit&&radius[v]>this.limit&&this.t>=R.phases[this.active][1]+R.cure;
  }
  can(u:number,v:number){
+  if(this.toybox&&rollingToyBlockedEdge(this,u,v))return false;
   return !this.cured(u,v)&&!this.crews.some(({trip:p})=>p&&p.end>this.t&&
    ((p.a===v&&p.b===u)||(p.a===u&&p.b===v&&this.t-p.start<R.gap)));
  }
  move(c:Crew,to:number){
+  if(this.toybox&&rollingToyAnchored(this,c))return;
   c.target=to;if(to===c.at)return;
   const a=c.at,b=path(a,to)[1],start=this.t;
   if(!this.can(a,b)){c.queued=true;return}
-  let end=start+duration(a,b,c.rig,c.skill);
+  let end=start+duration(a,b,c.rig,c.skill)*(this.toybox?rollingToyEdgeScale(this,c,a,b,true):1);
   if(2*R.widths[c.rig]+R.buffer>links[edge(a,b)].width)for(const {trip:p} of this.crews)
    if(p&&p.a===a&&p.b===b&&p.end>start)end=Math.max(end,p.end+R.tail);
   c.trip={a,b,start,end};
@@ -120,6 +127,7 @@ export class Match{
   const c=this.crews[i];
   if(!this.seats.includes(i)||c.ko||c.job||c.done||this.finished||this.t>=this.deadline)return false;
   if(button===3){
+   if(this.toybox&&pressRollingToy(this,c))return true;
    if(this.eligible(c))c.renew=!c.renew;
    else if(this.depotPossible(c))c.detour=!c.detour;
    else return false;
@@ -154,6 +162,7 @@ export class Match{
  observe(c:Crew){
   const outside=position(c,this.t).r>this.limit+1e-8;
   if(!outside){c.out=c.box=c.extra=0;return}
+  if(this.toybox&&rollingToyAnchored(this,c))return;
   c.out++;c.total++;
   const stuck=c.trip&&this.cured(c.trip.a,c.trip.b);
   c.box=!c.trip&&adj[c.at].every(e=>!this.can(c.at,other(e,c.at)))?c.box+1:0;
@@ -166,6 +175,10 @@ export class Match{
  }
  act(c:Crew){
   if(c.job||c.trip)return;
+  if(this.toybox){
+   rollingToyBotAct(this,c);
+   if(rollingToyAnchored(this,c))return;
+  }
   c.queued=false;const t=this.t;
   if(c.detour){
    if(!this.depotPossible(c))c.detour=false;
@@ -202,6 +215,7 @@ export class Match{
   if(this.finished)return;
   if(this.pending)this.dispatch();
   this.t++;
+  if(this.toybox)stepRollingToybox(this);
   for(const c of this.live)this.settle(c);
   const next=R.phases.findIndex(p=>p[0]===this.t);
   if(next>=0){

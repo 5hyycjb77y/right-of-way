@@ -1,4 +1,6 @@
 import type {BotPace} from "../bot-pace";
+import type {ToyboxRule} from "../toybox/rules";
+import {pressRollingToy,rollingToyAnchored,rollingToyBlockedEdge,rollingToyEdgeScale} from "../toybox/rolling";
 import {Match,type Crew} from "./match";
 import {R,final} from "./rules";
 import {depots,tree,kiosk,options,inward,refuge,nodes,links,edge,path,duration,type Offer} from "./roads";
@@ -22,6 +24,7 @@ export class Driven extends Match{
  }
  override can(a:number,b:number){
   if(!this.seats.length)return super.can(a,b);
+  if(this.toybox&&rollingToyBlockedEdge(this,a,b))return false;
   return !this.cured(a,b)&&!this.occupants(a,b).some(c=>{
    const p=c.trip!;return p.a!==a||this.frame/D.hz-p.start<R.gap;
   });
@@ -43,8 +46,8 @@ export class Driven extends Match{
  headings=Array(8).fill(0) as number[];
  reserved=Array(8).fill(-1) as number[];
  coast=Array(8).fill(false) as boolean[];
- constructor(seed:number,seats:number[]=[],renewal=true,bots?:BotPace){
-  super(seed,seats,renewal,true,bots);this.step();
+ constructor(seed:number,seats:number[]=[],renewal=true,bots?:BotPace,toys?:ToyboxRule){
+  super(seed,seats,renewal,true,bots,toys);this.step();
  }
  override reaction(c:Crew,lag:number,ann:number){return ann+lag*D.reaction[c.skill]-(c.credit?D.help:0)}
  override releaseFor(c:Crew,early:number,ready:number){
@@ -66,6 +69,7 @@ export class Driven extends Match{
   const c=this.crews[i];
   if(!this.seats.includes(i)||this.finished||c.ko||c.job)return;
   if(input===Input.Cab){
+   if(this.toybox&&pressRollingToy(this,c))return;
    if(c.done&&this.wave===final)return;
    if(this.eligible(c)){c.renew=!c.renew;c.detour=false}
    else if(this.t<D.stockWindow&&!c.checked){
@@ -97,6 +101,7 @@ export class Driven extends Match{
  }
  override move(c:Crew,to:number){
   const human=this.seats.includes(c.i);
+  if(this.toybox&&rollingToyAnchored(this,c))return;
   if(human&&(!(this.controls[c.i]&Input.Gas)||this.controls[c.i]&Input.Brake))return;
   if(c.ko||Boolean(c.trip))return;
   super.move(c,to);
@@ -105,7 +110,8 @@ export class Driven extends Match{
    this.headings[c.i]=b.x>a.x?0:b.x<a.x?180:b.y>a.y?90:270;
    if(this.seats.length){
     const q=this.occupants(p.a,p.b);q.push(c);
-    if(human){p.progress=0;p.start=this.frame/D.hz;p.end=Math.max(p.end,p.start+duration(p.a,p.b,c.rig,c.skill))}
+    const scale=this.toybox?rollingToyEdgeScale(this,c,p.a,p.b):1;
+    if(human){p.progress=0;p.start=this.frame/D.hz;p.end=Math.max(p.end,p.start+duration(p.a,p.b,c.rig,c.skill)*scale)}
     else if(q.some(other=>other!==c&&other.trip?.progress!==undefined&&
      R.widths[other.rig]+R.widths[c.rig]+R.buffer>links[edge(p.a,p.b)].width))p.progress=0;
     if(p.progress!==undefined)p.end=Math.max(p.end,this.fence(c).eta);
@@ -158,7 +164,7 @@ export class Driven extends Match{
    const p=c.trip,i=c.i;
    if(c.ko||!p||p.progress===undefined)continue;
    const {limit,eta}=this.fence(c);
-   const span=duration(p.a,p.b,c.rig,c.skill);
+   const span=duration(p.a,p.b,c.rig,c.skill)*(this.toybox?rollingToyEdgeScale(this,c,p.a,p.b):1);
    const left=1-p.progress,speed=this.seats.includes(i)?this.throttle[i]:1,delta=speed/(D.hz*span);
    p.progress=Math.min(limit,p.progress+delta);
    p.end=p.progress>=1?(this.frame+(delta?left/delta:0))/D.hz:

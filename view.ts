@@ -17,6 +17,7 @@ import {readBox} from "./mech/toys/solids";
 import {createWorksView,WORKS_LOBBY_CAMERA} from "./works-view";
 import {CHAIR_VISUAL} from "./chair";
 import {dressCourse} from "./prix/track";
+import {crossdockToyboxView} from "./toybox/crossdock-visual";
 import {fleet,cab,bed} from "./spine/boarding";
 import {getCrewKit,getCrewViewCtor,crewSpec} from "./crew";
 import type {CrewKit} from "./avatar/runtime";
@@ -156,6 +157,8 @@ function wheelchair(color:number){
  if(prix)own(prix.group);
  const rolling=m.state.rolling;
  if(rolling)own(rolling.group);
+ const crossdockToys=m.state.crossdockToybox?crossdockToyboxView(m):null;
+ if(crossdockToys)own(crossdockToys.group);
  const labels=new Map<string,T.Sprite>(),actors=new Map<string,T.Group>(),doors=new Map<string,T.Mesh>(),foam=new Map<string,T.Group>();
  function flag(txt:string,i:number){
   const t=paint(384,68,g=>{g.fillStyle="#07121ddb";g.fillRect(0,0,384,68);g.fillStyle=i?"#40f6db":"#ffad63";g.fillRect(0,0,12,68);g.font="bold 37px Helvetica";g.textAlign="center";g.fillText(txt,192,49)});
@@ -338,6 +341,7 @@ function wheelchair(color:number){
    else m.mech.set("d10-bridge-leaf",{elementId:"d10-bridge-leaf",kind:"toy-turn",value:angle,target:angle});
   }
   applyEquipmentPose(m);
+  crossdockToys?.update();
   if(!worksMap){
    setTowerPower(modelScene,"wl-w",!m.state.towerOff?.["wl-w"]);
    setTowerPower(modelScene,"wl-e",!m.state.towerOff?.["wl-e"]);

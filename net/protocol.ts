@@ -1,4 +1,5 @@
 import {isBotPace,type BotPace} from "../bot-pace";
+import {isToyboxRule,toyboxGpVersion,toyboxRollingVersion,type ToyboxRule} from "../toybox/rules";
 
 // The lobby uses one transport. The host chooses a game at start.
 export const roomVersion="row-room/1";
@@ -7,25 +8,38 @@ export const version="row-gp/2";
 export const rules={items:"last-gate"} as const;
 export const pacedVersion="row-gp/3";
 export const pacedRollingVersion="row-rolling/2";
+export const toyboxVersion=toyboxGpVersion;
+export const toyboxRolling=toyboxRollingVersion;
 export const engines=["V8","JavaScriptCore","SpiderMonkey","unknown"] as const;
 export type Engine=typeof engines[number];
 export type Member={id:number,seat:number,engine:Engine,signature:string};
 type RacePlan={seed:number,seats:number[],limit:number};
 type BotRules={bots:BotPace};
-export type RollingPlan=RacePlan & ({version:typeof rollingVersion}|{version:typeof pacedRollingVersion,rules:BotRules});
+type ToyRules={toys:ToyboxRule};
+export type RollingPlan=RacePlan & ({version:typeof rollingVersion}|{version:typeof pacedRollingVersion,rules:BotRules}|{version:typeof toyboxRolling,rules:Partial<BotRules> & ToyRules});
 export type Plan=RollingPlan|RacePlan & (
- {version:"row-gp/1"}|{version:typeof version,rules:typeof rules}|{version:typeof pacedVersion,rules:typeof rules & BotRules});
+ {version:"row-gp/1"}|{version:typeof version,rules:typeof rules}|{version:typeof pacedVersion,rules:typeof rules & BotRules}|
+ {version:typeof toyboxVersion,rules:typeof rules & Partial<BotRules> & ToyRules});
 export function isRolling(plan:Plan):plan is RollingPlan{
- return plan.version===rollingVersion||plan.version===pacedRollingVersion;
+ return plan.version===rollingVersion||plan.version===pacedRollingVersion||plan.version===toyboxRolling;
 }
 // Old starts and recordings retain their original plan shape. Only the host
 // chooses a rule. Clients, spectators and replays always take it from the plan.
-export function roomPlan(rolling:boolean,base:RacePlan,bots?:BotPace):Plan{
- if(rolling)return bots===undefined?{...base,version:rollingVersion}:{...base,version:pacedRollingVersion,rules:{bots}};
+export function roomPlan(rolling:boolean,base:RacePlan,bots?:BotPace,toys?:ToyboxRule):Plan{
+ if(rolling){
+  if(toys!==undefined)return {...base,version:toyboxRolling,rules:bots===undefined?{toys}:{bots,toys}};
+  return bots===undefined?{...base,version:rollingVersion}:{...base,version:pacedRollingVersion,rules:{bots}};
+ }
+ if(toys!==undefined)return {...base,version:toyboxVersion,rules:bots===undefined?{...rules,toys}:{...rules,bots,toys}};
  return bots===undefined?{...base,version,rules}:{...base,version:pacedVersion,rules:{...rules,bots}};
 }
 export function validatePlan(plan:Plan){
  if(isRolling(plan)){
+  if(plan.version===toyboxRolling){
+   const allowed=plan.rules?.bots===undefined?1:2;
+   if(!isToyboxRule(plan.rules?.toys)||(plan.rules.bots!==undefined&&!isBotPace(plan.rules.bots))||Object.keys(plan.rules).length!==allowed)
+    throw Error("Incompatible Rolling rules");
+  }
   if(plan.version===pacedRollingVersion&&(!isBotPace(plan.rules?.bots)||Object.keys(plan.rules).length!==1))
    throw Error("Incompatible Rolling rules");
   if(!Number.isSafeInteger(plan.seed)||!Array.isArray(plan.seats)||!plan.seats.length||
@@ -34,6 +48,13 @@ export function validatePlan(plan:Plan){
   return;
  }
  if(plan.version==="row-gp/1")return;
+ if(plan.version===toyboxVersion){
+  const allowed=plan.rules?.bots===undefined?2:3;
+  if(plan.rules?.items!==rules.items||!isToyboxRule(plan.rules.toys)||
+    (plan.rules.bots!==undefined&&!isBotPace(plan.rules.bots))||Object.keys(plan.rules).length!==allowed)
+   throw Error("Incompatible race rules");
+  return;
+ }
  if(plan.version===pacedVersion){
   if(plan.rules?.items!==rules.items||!isBotPace(plan.rules.bots)||Object.keys(plan.rules).length!==2)
    throw Error("Incompatible race rules");

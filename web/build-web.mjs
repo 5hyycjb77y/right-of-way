@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { basename, extname, join, relative, resolve } from 'node:path';
 import { deflateSync, inflateSync } from 'node:zlib';
@@ -455,6 +455,43 @@ async function main() {
   }
 
   // 5. Audio files + replay export.js (on-demand).
+  // Only the catalog URL enters the shell. Music bypasses the byte cache
+  // and the offline/reel bundle. A partial production drop fails the build.
+  const radioDir = join(ROOT, 'chump-fm');
+  const fixture = process.env.ROW_RADIO_FIXTURE === '1' || !existsSync(radioDir);
+  const catalog = fixture ? {
+    version: 1, fixture: true,
+    stations: {
+      'site-radio': {name:'Site Radio', tracks:['test-clean']},
+      'chump-fm': {name:'CHUMP FM', tracks:['test-clean','test-explicit']},
+    },
+    tracks: ['test-clean','test-explicit'].map((id,i) => ({
+      id, title: i ? 'Explicit filter test' : 'Silent test signal', artist:'Right of Way',
+      explicit: !!i, durationS:6, ogg:'radio-silence.ogg', m4a:'radio-silence.m4a',
+    })),
+  } : JSON.parse(readFileSync(join(radioDir,'tracks.json'),'utf8'));
+  const ids = new Set();
+  for (const t of catalog.tracks) {
+    if (!/^[a-z0-9.-]{1,96}$/.test(t.id) || ids.has(t.id) || typeof t.explicit !== 'boolean' ||
+        !Number.isFinite(t.durationS) || t.durationS <= 0 || !t.title || !t.artist) throw Error('Invalid radio track '+t.id);
+    ids.add(t.id);
+    for (const ext of ['ogg','m4a']) {
+      const file = t[ext];
+      if (file !== (fixture ? 'radio-silence' : t.id)+'.'+ext) throw Error('Invalid radio file '+file);
+      const bytes = readFileSync(join(fixture ? join(ROOT,'checks/fixtures') : radioDir,file));
+      if (!bytes.length) throw Error('Empty radio file '+file);
+      t[ext] = emitHashedAsset(null,'radio-'+basename(file,'.'+ext),'.'+ext,bytes,assetMap,filesMap);
+    }
+  }
+  for (const station of ['chump-fm','site-radio']) {
+    const list = catalog.stations[station].tracks;
+    const expected = catalog.tracks.filter(t => station === 'chump-fm' || !t.explicit);
+    if (!list.length || list.length !== expected.length || expected.some(t => !list.includes(t.id)))
+      throw Error('Invalid radio playlist '+station);
+  }
+  emitHashedAsset('radio/tracks.json','radio-tracks','.json',Buffer.from(JSON.stringify(catalog)),assetMap,filesMap);
+  console.log(fixture ? 'Radio: silent fixture' : 'Radio: '+ids.size+' mastered songs');
+
   const audioDir = join(ROOT, 'audio');
   const exportMasters = {};
   for (const name of readdirSync(audioDir).sort()) {

@@ -19,7 +19,7 @@ import type {QualityPreset} from "../render/quality";
 const $=(id:string)=>document.getElementById(id)!;
 const label=(m:Member)=>m.seat<0?"Spectator "+m.id:"Crew "+(m.seat+1);
 const keys:Record<string,number>={KeyW:1,KeyS:2,KeyA:4,KeyD:8,Space:16,KeyH:64,KeyX:128,KeyO:256};
-export async function online(query:URLSearchParams,tier:QualityPreset|"auto"){
+export async function online(query:URLSearchParams,tier:QualityPreset|"auto",radio:YardRadio){
  if(!/^https?:$/.test(location.protocol))return false;
  const code=query.get("room");
  if(code===null){
@@ -53,6 +53,15 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto"){
  <p><a href="/">Garage</a>　<a id="net-save" hidden>Save tape</a></p></article>
  <div id="net-status" hidden></div><button id="net-next" hidden>Next crew ↗</button><canvas id="net-plan" width="446" height="365" hidden></canvas>`;
  if(!/^[0-9a-f]{32}$/.test(code)){$("net-info").textContent="Invalid room link";return true}
+ const fm=radio.settings();
+ if(fm){
+  const panel=document.createElement("details");
+  panel.id="roomRadio";
+  panel.style.cssText="position:fixed;top:calc(64px + env(safe-area-inset-top));right:12px;z-index:66;color:white;background:#091925f7;padding:12px;border-radius:10px;max-width:min(340px,94vw);max-height:70dvh;overflow:auto";
+  panel.innerHTML="<summary>Radio settings</summary>";
+  panel.append($("fm"));document.body.append(panel);
+  panel.addEventListener("toggle",()=>{if(panel.open)clear()});
+ }
  const link=$("net-link") as HTMLInputElement;
  link.value=location.origin+"/?room="+code;
  $("net-copy").onclick=async()=>{
@@ -83,7 +92,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto"){
  }
  async function mount(game:Grid|Rolling){
   if(game instanceof Rolling){
-   await launchDriven(tier,"watch","","",false,new YardRadio(),{
+   await launchDriven(tier,"watch","","",false,radio,{
     match:game.match,ready:fn=>{render=fn;draw()}
    });
   }else{
@@ -112,11 +121,11 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto"){
    if(!(race instanceof Rolling)||!race.match.crews[follow].ko)break;
   }
  }
- let bindings=keys;
+ let bindings=keys,heard=0;
  window.addEventListener("blur",clear);
  document.addEventListener("visibilitychange",clear);
  window.addEventListener("keydown",e=>{
-  if(!live||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(!live||e.ctrlKey||e.metaKey||e.altKey||(e.target as Element)?.closest?.("#roomRadio[open]"))return;
   if(isActionKey(e.code)||bindings[e.code]||["Escape","Tab","KeyV"].includes(e.code)){e.preventDefault();e.stopImmediatePropagation()}
   if(e.repeat)return;
   if(!watching&&isActionKey(e.code)){act(currentAction().code);return}
@@ -145,6 +154,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto"){
   }
   tap=0;return key;
  },{
+  radio:msg=>fm?.follow(msg),
   lobby({self,host,members,counters}){
    showStats(counters);
    $("net-join").hidden=false;$("net-host").hidden=host!==self.id;
@@ -162,6 +172,8 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto"){
   start(me,game){
    const first=!race,rolling=game instanceof Rolling;
    race=game;live=true;watching=me.seat<0;follow=watching?race.plan.seats[0]:me.seat;
+   heard=rolling?game.match.log.length:game.events.length;
+   fm?.join(()=>race.tick,me.seat===game.plan.seats[0]?client.radio:undefined);
    bindings=rolling?rollingKeys:keys;clear();mountPad(rolling);
    root.classList.toggle("rolling",rolling);
    $("net-card").hidden=true;$("net-status").hidden=rolling||!!pad?.touch;
@@ -170,8 +182,18 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto"){
   },
   frame(seat,idle){
    if(!paint){paint=true;requestAnimationFrame(draw)}
-   if(race instanceof Rolling)return;
+   if(race instanceof Rolling){
+    fm?.mode(race.match.crews[follow].rig<2);
+    const log=race.match.log;
+    for(;heard<log.length;heard++)if(log[heard]?.action==="knockout")radio.safety();
+    return;
+   }
    const r=race.runners[follow],pos=race.standings().indexOf(r)+1;
+   fm?.mode(r.c.def.type==="walker"||r.c.def.type==="chair");
+   for(;heard<race.events.length;heard++){
+    const event=race.events[heard];
+    if(event?.kind==="warning")radio.signal({kind:"alarm",source:"Game rule",label:event.text});
+   }
    $("net-status").textContent=(seat<0?"Watching ":"")+"Crew "+(follow+1)+"　 /　 P"+pos+"　 /　 "+Math.ceil((race.plan.limit-race.tick)/60)+" s\n"+
     (r.finish?"Finished":race.fit.gates[r.gate].name)+"　 ·　 "+Math.round(r.speed*.0036)+" km/h\n"+
     (idle?"Late packet · idle":r.item>=0?"Order · "+orders[r.item]:"Gate "+r.verified+" / 11");

@@ -81,6 +81,7 @@ function join(watch=false,inject=false,grant?:Grant){
    }
   }
   const hashes:string[]=[];
+  let heard=false;
   ws.on("error",(err:Error)=>reject(Error(label+" after "+last+": "+err.message)));
   ws.on("message",(raw:Buffer)=>{
    if(expected||stopped)return;
@@ -88,6 +89,10 @@ function join(watch=false,inject=false,grant?:Grant){
   });
   function receive(raw:Buffer){
    const msg=JSON.parse(raw.toString());
+   if(args.includes("--radio")&&msg.type==="radio"){
+    assert.deepEqual(msg,{type:"radio",station:"chump-fm",track:"test-clean",startTick:0});
+    heard=true;log(label,"received host radio");
+   }
    if(msg.type==="probe"||msg.type==="pong")send({type:"echo",at:msg.at});
    if(msg.type==="pong"){
     log(label,"pong after",Math.round(performance.now()-pingAt),"ms");pingAt=0;
@@ -104,6 +109,8 @@ function join(watch=false,inject=false,grant?:Grant){
     progress("start seat="+msg.self.seat+" seq="+msg.seq,12000);
     assert.equal(msg.plan.version,rolling?rollingVersion:version);
     race=inject?new Glitch(msg.plan):createGame(msg.plan);seat=msg.self.seat;
+    if(args.includes("--radio")&&!watch&&!grant)
+     send({type:"radio",station:"chump-fm",track:seat===0?"test-clean":"ignored",startTick:10000});
     log(label,"game ready in",Math.round(performance.now()-received),"ms");
     if(grant){
      assert.equal(msg.self.id,grant.id);assert.equal(seat,grant.seat);
@@ -147,12 +154,14 @@ function join(watch=false,inject=false,grant?:Grant){
     if(race.tick%60===0&&race.tick>first*3)send({type:"hash",end:race.tick,hashes:hashes.slice(-60)});
    }
    if(msg.type==="end"){
+    if(args.includes("--radio"))assert(heard,"Missing radio on "+label);
     if(seat===0&&away){
      assert.equal(msg.counters[1].takeovers,1);assert.equal(msg.counters[1].handbacks,1);
      assert(Number.isFinite(msg.counters[0].rttMs));
     }else if(seat!==0)assert.equal(msg.counters,undefined);
     log(label,"end",msg.reason);assert.equal(msg.reason,"finish");close();
     readTape(path).then(tape=>{
+     if(args.includes("--radio"))assert(!JSON.stringify(tape).includes("test-clean"));
      if(rolling)assert(race.done);else assert.equal(tape.hashes.length,1800);assert.equal(tape.log.length,3);
      assert.equal(repairs,Number(inject));assert.equal(tape.resyncs?.length,Number(mixed));
      if(away){

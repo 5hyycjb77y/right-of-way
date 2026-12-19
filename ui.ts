@@ -38,9 +38,11 @@ function insideCut(t:ResponseType,deg:number,left:boolean){
  return Math.atan(w/(w/Math.tan(deg*rad)+(left?-1:1)*track/2))/rad;
 }
 let radio:YardRadio|undefined;
-async function getRadio(){
- if(!radio){const {YardRadio}=await import("./sound");radio=new YardRadio();radio.setEnabled(access.options.soundEnabled)}
- return radio;
+let radioReady:Promise<YardRadio>|undefined;
+function getRadio(){
+ return radioReady??=import("./sound").then(({YardRadio})=>{
+  radio=new YardRadio();radio.setEnabled(access.options.soundEnabled);return radio;
+ }).catch(err=>{radioReady=undefined;throw err});
 }
 const $=(id:string)=>document.getElementById(id)!;
 const select=(id:string)=>$(id) as HTMLSelectElement;
@@ -158,6 +160,13 @@ function matchChoice():MatchOptions{
 showShift();
 if(query.has("route")&&Array.from(route.options).some(o=>o.value===query.get("route")))route.value=query.get("route")!;
 refreshMenuShortcuts();syncSound();
+function garageMusic(){
+ if(radio){radio.score.streamScene("garage");radio.wake()}
+ else void getRadio().then(()=>{if(webMenuActive)garageMusic()}).catch(()=>{});
+}
+for(const event of ["pointerdown","keydown","click"])window.addEventListener(event,()=>{
+ if(webMenuActive)garageMusic();
+},true);
 window.addEventListener("pointerdown",()=>radio?.wake(),{once:true});
 
 const picks=[...garage,walker,...(isWorks?[chairSummary]:[])];
@@ -334,6 +343,7 @@ for(const tile of modeTiles){
 // More & Gear modal sheets.
 let activeSheet:"more"|"gear"|null=null;
 function setSheet(which:"more"|"gear"|null){
+ if(which==="gear"&&isWebBuild())void getRadio().then(r=>r.settings());
  activeSheet=which;
  $("moreSheet").hidden=which!=="more";
  $("gearSheet").hidden=which!=="gear";
@@ -565,7 +575,7 @@ function introControls(){
   }catch(e){fail(e)}
   finally{
    toggle.checked=!readCinePrefs().disabled;
-   raceLaunching=false;$("lobby").hidden=false;scheduleMenuStage(40);$("solo").focus();
+   raceLaunching=false;$("lobby").hidden=false;garageMusic();scheduleMenuStage(40);$("solo").focus();
   }
  };
 }
@@ -578,6 +588,7 @@ function returnToGarage(){
  $("lobby").hidden=false;
  document.body.classList.add("web-menu");
  webMenuActive=true;
+ garageMusic();
  $("moreCupSub").textContent=cupLabel()+" · items off";
  syncMenuUrl(arena);
  if(!webMenuInitialized){void bootWebMenu()}
@@ -597,6 +608,7 @@ export async function startRace(req:RaceRequest){
  setSheet(null);
  disposeMenuStage();
  webMenuActive=false;
+ radio?.score.fadeGarage();
  document.body.classList.remove("web-menu");
  $("lobby").hidden=true;
  const web=isWebBuild();
@@ -855,7 +867,7 @@ async function boot(){
   })]);
   const {online}=await import("./net/lobby");
   hideBootProgress();
-  if(await online(query,quality))return;
+  if(await online(query,quality,await getRadio()))return;
  }
  const web=isWebBuild();
  const directMode=Boolean(mode)||query.has("fleet")||query.get("map")==="works-xl";

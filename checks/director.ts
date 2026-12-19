@@ -117,4 +117,5 @@ function main() {
   console.log("Director priority, suppression, hold, lock, cooldown, idle-follow and reset checks passed");
 }
 
-main();
+if(process.argv[2]==="--reel")require("./director-reel");
+else main();

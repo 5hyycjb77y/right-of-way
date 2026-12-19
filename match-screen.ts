@@ -173,7 +173,7 @@ export async function launchMatch(host: MatchHostContext) {
   fileInput.onchange = () => { const f = fileInput.files?.[0]; if (f) void loadReplayFile(f); };
 
   function dialog(show: boolean) {
-    paused = show; releaseControls(); $("dialog").hidden = !show; if (show) radio.quiet();
+    paused = show; releaseControls(); $("dialog").hidden = !show; if (show) {radio.quiet();if(!ended)radio.score.pause()} else radio.score.resume();
     $("title").textContent = ended ? (game.m.scores[0] === game.m.scores[1] ? "Draw" : game.m.scores[0] > game.m.scores[1] ? "Amber wins" : "Teal wins") + "   " + game.m.scores.join(" – ") : started ? "Shift paused" : "How to play";
     if (ended && game.m.modeState.mode === "commissioning") $("title").textContent = game.m.scores[0] + " stamps earned";
     if (ended) {
@@ -578,12 +578,23 @@ export async function launchMatch(host: MatchHostContext) {
       if (count !== lastCount && (count || lastCount > 0)) line = count ? "Starter · countdown " + count : "Starter · start bell";
       lastCount = count;
       let newest: ReturnType<typeof signal>;
+      let certifiedBlocked=false,hold=false,walkerAdvisory=false;
       for (; cueSeen < m.log.length; cueSeen++) {
         const entry = m.log[cueSeen], event = entry.modeEvent;
         if (event?.kind === "tag" && event.method === "laser" && event.basis === "game rule") radio.score.fire("tag.laser", "game-rule");
         if (event?.kind === "tag" && event.basis === "certified") radio.score.fire("tag." + event.method, "certified");
         if (entry.call?.basis === "certified" && /^Proven boxed in\b/.test(entry.call.text)) radio.score.fire("call.boxed-in", "certified");
+        const call=entry.call;
+        certifiedBlocked ||= call?.basis==="certified"&&/^Blocked\b/i.test(call.text);
+        hold ||= /^Held\b|^Hold[ :·!]|^Not proven\b/i.test(call?.text??"");
+        walkerAdvisory ||= call?.basis==="game-rule"&&/^Walker inside moving machine zone\b/i.test(call.text);
         const next = signal(m, entry, ids, cueAnchors); if (next && (!newest || priority(next.kind) >= priority(newest.kind))) newest = next;
+      }
+      if(works&&!testing&&started&&!ended&&countdown<=0){
+        const contested=m.crews.some(a=>a.zones.some(z=>m.crews.some(b=>a.team!==b.team&&b.zones.includes(z)))&&
+          m.crews.some(b=>a.team!==b.team&&a.pose.level===b.pose.level&&Math.hypot(a.pose.x-b.pose.x,a.pose.y-b.pose.y)<=5000));
+        radio.score.streamScene(query.get("lighting")==="night"?"night":"works",{tick:m.tick,endTick,certifiedBlocked,hold,
+          walkerAdvisory,locked:driver.holdUntil>m.tick,contested});
       }
       if (newest && now < cueUntil - 2800 && priority(newest.kind) < cuePriority) newest = undefined;
       if (newest) {
@@ -643,6 +654,7 @@ export async function launchMatch(host: MatchHostContext) {
     }
     if (modeResult(game.m).over || game.m.tick >= (game.m.modeState.mode === "the-pour" ? 25200 : 18000)) {
       const result = modeResult(game.m);
+      if(!testing)radio.score.streamScene("results");
       if (!result.draw && result.winner != null) radio.score.fire(result.winner === "0" || demo ? "match.end.win" : "match.end.lose", "game-rule");
       ended = true; dialog(true);
     }

@@ -35,15 +35,18 @@ import {worksBeam} from "./referee";
 import {tagBasis} from "../modes/tag";
 import {fleet,install,dispatcher,controls,linkRiders,loaded,transferBot} from "./boarding";
 import {orderedLog} from "./events";
+import {isToyboxRule,type ToyboxRule} from "../toybox/rules";
+import {createCrossdockToybox} from "../toybox/crossdock";
 
 import {IDLE_INPUT,snapshotInput,snapshotInputFrame} from "./input-frame";
 export const idle=IDLE_INPUT;
 export type MapId="works"|"crossdock";
-export type MatchOptions={boarding?:boolean;bodyMode?:BodyMode;crewLooks?:CrewLooks;botRules?:typeof BOT_RULES_VERSION;physics?:typeof SURF_VERSION;map?:MapId;mode?:ModeId; variant?:"classic"|"infection";scriptId?:string;customGrid?:boolean;busyRigs?:boolean;trip?:number;district?:string};
+export type MatchOptions={boarding?:boolean;bodyMode?:BodyMode;crewLooks?:CrewLooks;botRules?:typeof BOT_RULES_VERSION;physics?:typeof SURF_VERSION;map?:MapId;mode?:ModeId; variant?:"classic"|"infection";scriptId?:string;customGrid?:boolean;busyRigs?:boolean;trip?:number;district?:string;toys?:ToyboxRule};
 export async function newMatch(seed=5308,crews=roster(),dispatch?:TrapDispatch,replay?:Match["workerResults"],options:MatchOptions={}){
  if(crews.length<2||crews.length>8||new Set(crews.map(c=>c.id)).size!==crews.length||new Set(crews.map(c=>c.team)).size!==2||crews.some(c=>![0,1].includes(c.team)))throw Error("Choose 2–8 unique crews on two teams");
  if(options.physics!==undefined&&options.physics!==SURF_VERSION)throw Error("Unknown movement rules.");
  if(options.botRules!==undefined&&options.botRules!==BOT_RULES_VERSION)throw Error("Unknown bot rules.");
+ if(options.toys!==undefined&&!isToyboxRule(options.toys))throw Error("Unknown toys rule.");
  // A fixed tape from an earlier v4 build has no producer tag. Keep its original hashed options.
  if(replay===undefined)options={...options,botRules:BOT_RULES_VERSION};
  const playback=replay===undefined?undefined:replayWorker(replay);
@@ -133,7 +136,10 @@ export async function newMatch(seed=5308,crews=roster(),dispatch?:TrapDispatch,r
  const transfers=rides?dispatcher(m,obstaclesFor,(c,i)=>yard?.action(c,i)):undefined;
  const glass=glassOffice((m,c)=>m.state.shots.find((s:Shot)=>s.crew===c.id&&s.tick===m.tick));
  if(yard&&base)mechanics.push(overwatchMechanic(m.state.plan),worksMast(obstaclesFor),worksBeam(()=>beamBase!,()=>yard.obstacles()));
- else mechanics.push(doors,bridge,glass,overwatchMechanic(m.state.plan),boxedIn((_,c)=>obstaclesFor(c),dispatch,playback),living.mechanic);
+ else{
+  mechanics.push(doors,bridge,glass,overwatchMechanic(m.state.plan),boxedIn((_,c)=>obstaclesFor(c),dispatch,playback),living.mechanic);
+  if(options.toys==="toybox-2")mechanics.push(createCrossdockToybox(m));
+ }
  if(!works)living.mechanic.onModelChange?.(m);
  // Resolve the initially closed leaves once while constructing every match.
  // First paint, starting-grid checks and replay all read the same mechanism pose.

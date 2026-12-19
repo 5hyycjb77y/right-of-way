@@ -1,8 +1,9 @@
 import {Key,type Race} from "../prix/race";
 import {Input,type Driven} from "../royale/driven";
+import {rollingToyAction} from "../toybox/rolling";
 
 // Return a stock key, never a new command. Each host still encodes its own tape.
-export interface Action { code:string; label:string }
+export interface Action { code:string; label:string; actionId?:string }
 export const action = (code:string, label:string):Action => ({code,label});
 export const isActionKey = (code:string) => code==="Space" || code==="Enter";
 export const driveKeys = {KeyW:Key.Gas,KeyS:Key.Brake,KeyA:Key.Inside,KeyD:Key.Wide};
@@ -23,6 +24,8 @@ export function raceAction(race:Race, seat:number, room=false, braking=false):Ac
     // Deliberate practice only. Never manufacture a miss during normal driving.
     if(braking && !r.retry) return action("KeyF","DRILL");
   }
+  const toy=race.toybox?.actionFor(r);
+  if(toy)return toy;
   if(r.item>=0 && !(race.signals[r.item]?.ready>t)) return action("Space","ORDER");
   let next=-1;
   race.fit.switches.forEach((gate,j)=>{
@@ -53,6 +56,8 @@ export class RaceAssist {
 export function rollingAction(m:Driven, seat:number, stockWindow:number):Action {
   const c=m.crews[seat];
   if(c.job)return action("KeyW","DRIVE");
+  const toy=rollingToyAction(m,seat);
+  if(toy)return toy;
   if(c.renew||c.detour)return action("KeyE","CANCEL");
   if(m.eligible(c))return action("KeyE","KIOSK");
   if(m.t<stockWindow&&!c.checked)return action("KeyE",c.rig<2?"BOARD":"SWAP");

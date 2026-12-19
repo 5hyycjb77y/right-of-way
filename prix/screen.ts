@@ -1,4 +1,6 @@
+import {gpPressure} from "./score-timeline";
 import type {BotPace} from "../bot-pace";
+import {isToyboxRule,type ToyboxRule} from "../toybox/rules";
 import {rules} from "../items/rules";
 import {itemHud} from "../items/visual";
 import {itemSound} from "../items/calls";
@@ -78,8 +80,9 @@ export interface PrixLaunchOptions{
  readonly cup?:boolean;
  readonly chief?:boolean;
  readonly bots?:BotPace;
+ readonly toys?:ToyboxRule;
  readonly onGarage?:()=>void;
- readonly onNext?:(next:{bell?:boolean;cup?:boolean;chief?:boolean;items?:boolean;pick?:string;bots?:BotPace})=>void;
+ readonly onNext?:(next:{bell?:boolean;cup?:boolean;chief?:boolean;items?:boolean;pick?:string;bots?:BotPace;toys?:ToyboxRule})=>void;
 }
 // The immutable course survey keys the referee's own paddock cache. Prepare
 // both while the plan is stationary, then consume once on the matching grid.
@@ -92,6 +95,8 @@ export function preparePrixSurvey(bell:boolean){
 export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:string,test:boolean,radio:YardRadio,options?:PrixLaunchOptions){
  const controls=bindings(),params=new URLSearchParams(location.search);
  const botsPreference:BotPace=options?.bots??(params.get("bots")==="steady"?"steady":"fast");
+ const toysParam=params.get("toys");
+ const toysPreference:ToyboxRule|undefined=options?.toys??(isToyboxRule(toysParam)?toysParam:undefined);
  const saved=cup(),round=watch||saved.round===3?1:saved.round+1;
  const cupMode=!test&&!watch&&(options?.cup??params.get("cup")==="1");
  const bellMode=test?round===2:(cupMode?round===2:(options?.bell??params.get("bell")==="1"));
@@ -102,7 +107,7 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
  if(demo){watch=false;pick="telehandler"}
  const chiefMode=!test&&!watch&&(options?.chief??params.get("chief")==="1");
  const itemsMode=test?false:(cupMode?false:(options?.items??params.get("items")!=="0"));
- const initial={seed:watch?5323:5307+round,human:!watch,pick,round,grid,bell:fit.bell,chief:chiefMode,bots:test?options?.bots:botsPreference};
+ const initial={seed:watch?5323:5307+round,human:!watch,pick,round,grid,bell:fit.bell,chief:chiefMode,bots:test?options?.bots:botsPreference,...(toysPreference&&!test?{toys:toysPreference}:{})};
  const itemTest=test&&params.has("items");
  if(itemTest){initial.seed=Number(params.get("seed"))||640;fit=survey(params.get("bell")==="1");initial.bell=fit.bell}
  let race=new Race(itemTest?{...initial,items:true}:test?initial:{...initial,items:itemsMode,cup:cupMode},fit);
@@ -153,7 +158,7 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
  let active=test,follow=watch?3:0,recorded=false,mark=0,pressed=0,tap=0,review:any=null,prev=0,debt=0,seen=0,autocut=watch;
  const inputs:number[]=[],trace:string[]=[];
  let busy=false,clip:Blob|undefined,decision:Change|undefined,finishTask:Promise<void>|undefined;
- const score=radio.score;
+ const score=radio.score,lighting=new URLSearchParams(location.search).get("lighting");
  const mobilePlan=document.createElement("canvas");
  mobilePlan.width=446;mobilePlan.height=365;mobilePlan.hidden=true;
  mobilePlan.style.cssText="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(88vw,78vh,480px);background:#091925ee;border:1px solid #8cf7e0;border-radius:12px";
@@ -241,8 +246,9 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
   location.search="?map=works&shift=prix&pick="+encodeURIComponent(pick)+"&tier="+tier;
  }
  function launchNext(next:{bell?:boolean;cup?:boolean;chief?:boolean;items?:boolean}){
-  if(options?.onNext){cleanup();options.onNext({...next,pick,bots:botsPreference});return}
+  if(options?.onNext){cleanup();options.onNext({...next,pick,bots:botsPreference,...(toysPreference?{toys:toysPreference}:{})});return}
   const q=new URLSearchParams({map:"works",shift:"prix",mode:watch?"watch":"solo",tier,pick,bots:botsPreference});
+  if(toysPreference)q.set("toys",toysPreference);
   if(next.bell)q.set("bell","1");
   if(next.cup)q.set("cup","1");
   if(next.chief)q.set("chief","1");
@@ -301,6 +307,7 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
  function result(){
   if(recorded)return;recorded=true;
   const ranked=race.standings(),totals=round===1?Array(8).fill(0):saved.totals.slice();
+  if(!test)score.streamScene("results");
   if(!clip)score.fire(watch||ranked[0].i===0?"match.end.win":"match.end.lose","game-rule");
   ranked.forEach((r,n)=>totals[r.i]+=points[n]);
   let msg=watch||!race.config.cup?"Casual race · no cup points stored":"Cup race "+round+" of 3";
@@ -455,16 +462,21 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
   if(recent.some(e=>e.kind==="adjust"&&e.i===follow))radio.wrench();
   for(const e of recent){
    if(race.items)itemSound(radio,e,follow,names);
-   if(e.kind==="warning"){score?.safety();radio.signal({kind:"alarm",label:e.text,source:"Game rule"})}
+   if(e.kind==="warning")radio.signal({kind:"alarm",label:e.text,source:"Game rule"});
    if(e.i!==follow)continue;
    if(e.kind==="gate"&&e.gate===0&&e.proof?.state==="clear")score?.play("cue.drive-out");
-   if(e.kind==="gate"&&e.gate===(bell?4:6))score?.play("cue.final-leg");
-   if(e.kind==="miss")score?.safety();
+   // Adaptive L3 replaces the old final-leg music bed; never stack them.
+   if(e.kind==="miss")radio.safety();  // ducks the score and the radio
    if(["flip","hold","contact","gate","shortcut","outside"].includes(e.kind)){
     const call=caption(e);
-    if(call){score?.fire(call.event,call.basis);if(call.event==="travel.blocked"||call.event==="travel.not-proven")score?.safety()}
+    if(call){score?.fire(call.event,call.basis);if(call.event==="travel.blocked"||call.event==="travel.not-proven")radio.safety()}
    }
   }
+  if(active&&!test&&!race.done&&t>=660)score.streamScene(lighting==="night"?"night":"works",{
+   ...gpPressure(t,recent.filter(e=>e.i===follow)),
+   finalLeg:driver.gate>=(bell?4:6),
+   contested:race.runners.some(r=>r.i!==follow&&!r.finish&&r.gate===driver.gate&&r.route===driver.route&&Math.abs(r.mm-driver.mm)<5000)
+  });
   if(!compact||review){
   const verdictEvent=findLast(race.events,e=>e.i===follow&&t-e.tick<120&&["flip","contact","hold","gate","shortcut","outside"].includes(e.kind));
   const line=verdictEvent&&caption(verdictEvent);

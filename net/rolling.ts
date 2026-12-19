@@ -1,7 +1,7 @@
 import {Driven,Input} from "../royale/driven";
 import {R} from "../royale/rules";
 import {encode,decode} from "../spine/history";
-import {isRolling,pacedRollingVersion,validatePlan,type Frame,type Plan,type RollingPlan} from "./protocol";
+import {isRolling,pacedRollingVersion,toyboxRolling,validatePlan,type Frame,type Plan,type RollingPlan} from "./protocol";
 import type {RoomGame} from "./game";
 
 export const rollingLimit=R.end*R.driven.hz;
@@ -18,7 +18,9 @@ export class Rolling implements RoomGame{
  constructor(plan:Plan){
   validatePlan(plan);
   if(!isRolling(plan)||plan.limit!==rollingLimit)throw Error("Incompatible Rolling plan");
-  this.plan=plan;this.match=new Driven(plan.seed,plan.seats.slice(),true,plan.version===pacedRollingVersion?plan.rules.bots:undefined);
+  const bots=plan.version===pacedRollingVersion||plan.version===toyboxRolling?plan.rules.bots:undefined;
+  const toys=plan.version===toyboxRolling?plan.rules.toys:undefined;
+  this.plan=plan;this.match=new Driven(plan.seed,plan.seats.slice(),true,bots,toys);
   this.order=plan.seats.map((_,j)=>j).sort((a,b)=>plan.seats[a]-plan.seats[b]);
  }
  get tick(){return this.match.frame}

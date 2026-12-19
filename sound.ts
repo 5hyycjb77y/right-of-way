@@ -1,8 +1,20 @@
 import {Score} from "./prix/score";
+import {SafetyBus} from "./radio/model";
+import {Player} from "./radio/player";
 import {assetUrl} from "./web/assets";
 import type { Signal } from "./access/cues";
 // A little three-note dispatch call. All sound is generated locally after a gesture.
 export class YardRadio {
+  musicBus?: SafetyBus;
+  player?: Player;
+  settings() {
+    if (assetUrl("radio/tracks.json")) this.player ??= new Player(this);
+    return this.player;
+  }
+  safety(seconds=.3) {
+    this.score.safety();
+    this.musicBus?.duck(seconds);
+  }
   score=new Score();
   private ctx?: AudioContext;
   private harmonics:OscillatorNode[]=[];
@@ -19,6 +31,9 @@ export class YardRadio {
       const mix = this.master = a.createGain();
       mix.gain.value = .26;
       mix.connect(a.destination);
+      // Monitor only. Safety notes and reel capture stay on master.
+      this.musicBus = new SafetyBus(a.createGain());
+      this.musicBus.node.connect(a.destination);
       this.score.connect(a);
       const gain=this.gain=a.createGain();
       gain.gain.value=0;gain.connect(mix);
@@ -33,7 +48,8 @@ export class YardRadio {
         shaft.connect(trim).connect(gain);shaft.start();this.harmonics.push(shaft);
       }
     }
-    void this.ctx.resume().catch(() => {});
+    this.score.wake();
+    void this.ctx.resume().then(()=>this.score.wake()).catch(() => {});
   }
   async recording() {
     this.wake();
@@ -72,6 +88,7 @@ export class YardRadio {
     if (this.enabled === enabled) return;
     this.enabled = enabled;this.score.set(enabled);
     if (this.enabled) this.wake();
+    this.player?.sound(enabled);
     if (this.master) this.master.gain.setTargetAtTime(this.enabled ? .26 : 0, this.ctx!.currentTime, .015);
   }
   get unlocked(){return this.ctx?.state==="running"}
@@ -91,7 +108,7 @@ export class YardRadio {
   wrench(){this.note(160,65,.22);for(let n=0;n<9;n++)this.note(550,135,.07,.16+.106*n);this.note(280,72,.23,1.14)}
   quiet() { if (this.gain) this.gain.gain.setTargetAtTime(0,this.ctx!.currentTime,.04); }
   signal(cue: Signal) {
-    if(cue.kind==="alarm"||cue.kind==="bell")this.score.safety();
+    if(cue.kind==="alarm"||cue.kind==="bell"||/\bhorn\b|\bhold!/i.test(cue.label))this.safety();
     if (cue.kind === "verdict") {
       if (cue.verdict === "clear") { this.note(659, 784, .12); this.note(988, 988, .22, .12); }
       else if (cue.verdict === "blocked") { this.note(180, 83, .2); this.note(130, 72, .16, .16); }
@@ -100,6 +117,7 @@ export class YardRadio {
   }
   reset() { this.seen = 0; this.seconds = -1; }
   update(speed:number,countdown:number,events:readonly {crew?:string;call?:{text:string};shot?:unknown}[],ids:string[],machine="flatbed") {
+    this.player?.mode(machine==="walker" || machine==="chair");
     const a=this.ctx;
     if (a && this.enabled) {
       const road=Math.min(1,Math.abs(speed)/9000);
@@ -114,7 +132,7 @@ export class YardRadio {
       this.seconds=s;
       for(let i=this.seen;i<events.length;i++){
         const e=events[i], text=e.call?.text??"";
-        if(text.startsWith("Warning")){this.note(740,490,.3);this.note(740,490,.3,.41);continue}
+        if(text.startsWith("Warning")){this.safety(.71);this.note(740,490,.3);this.note(740,490,.3,.41);continue}
         if(/delivered|delivery verified/i.test(text)){[523,659,784].forEach((f,j)=>this.note(f,f,.44,j*.11));continue}
         if(!e.crew||!ids.includes(e.crew))continue;
         if(e.shot)this.note(1380,310,.21);

@@ -1,4 +1,5 @@
 import {rollingLimit} from "../net/rolling";
+import {isStation,type NowPlaying} from "../radio/model";
 import {isBotPace} from "../bot-pace";
 import {roomVersion,roomPlan,interval,assistance,type Assistance,type Transfer,type Member,type Tape} from "../net/protocol";
 import {engineOf} from "../net/signature";
@@ -9,7 +10,7 @@ import {emptyStats,type Counters} from "../net/protocol";
 interface Env {ROOMS:DurableObjectNamespace;ASSETS:Fetcher}
 const bad=(status=400)=>new Response("Room unavailable",{status});
 const socketLimit=24,spectatorLimit=16;
-const messageTypes=new Set(["ping","echo","start","input","hash","confirm","away"]);
+const messageTypes=new Set(["ping","echo","start","input","hash","confirm","away","radio"]);
 export default {
  async fetch(req:Request,env:Env){
   const url=new URL(req.url);
@@ -29,6 +30,7 @@ function send(ws:WebSocket,value:unknown){
  try{ws.send(JSON.stringify(value))}catch{ws.close(1011,"Connection lost")}
 }
 export class MatchRoom{
+ private song?:NowPlaying;
  private counters:Counters={};
  private returning=new Map<WebSocket,string>();
  private saved=0;
@@ -174,6 +176,7 @@ export class MatchRoom{
    this.log.push(member);this.saveRoster();
    this.attach(ws,peer);
    send(ws,{type:"start",plan:this.match.tape.plan,self:member,...this.catchUp()});
+   if(this.song)send(ws,{type:"radio",...this.song});
   }else this.lobby();
   return new Response(null,{status:101,webSocket:client});
  }
@@ -198,6 +201,7 @@ export class MatchRoom{
    this.peers.set(ws,peer);ws.serializeAttachment(peer);this.attach(ws,peer);
    this.checkpoint();
    send(ws,{type:"start",plan:game.tape.plan,self:back.member,at:back.at,...this.catchUp()});
+   if(this.song)send(ws,{type:"radio",...this.song});
    return;
   }
   if(msg?.type==="ping"){p.probe=now;send(ws,{type:"pong",at:now});return}
@@ -243,6 +247,14 @@ export class MatchRoom{
   }
   const game=this.match;
   if(p.member.seat<0||game.seats.watching(p.member))return;
+  if(msg.type==="radio"){
+   // Ephemeral host announcements. No roster, checkpoint or tape writes.
+   if(p.member.seat!==game.tape.plan.seats[0]||!isStation(msg.station)||
+      typeof msg.track!=="string"||!/^[a-z0-9.-]{1,96}$/.test(msg.track))return;
+   this.song={station:msg.station,track:msg.track,startTick:game.seq*3};
+   this.broadcast({type:"radio",...this.song});
+   return;
+  }
   if(msg?.type==="input"){
    if(Number.isSafeInteger(msg.seq)&&msg.seq>=0&&msg.seq<game.seq&&Array.isArray(msg.keys)&&
       msg.keys.length===3&&msg.keys.every(game.race.validKey))this.counters[p.member.seat].late++;

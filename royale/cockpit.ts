@@ -1,4 +1,7 @@
+let scoreLight:string|null|undefined;
+function soundLighting(){return scoreLight===undefined?scoreLight=new URLSearchParams(location.search).get("lighting"):scoreLight}
 import type {BotPace} from "../bot-pace";
+import {isToyboxRule,type ToyboxRule} from "../toybox/rules";
 import {loadMatchKit} from "../crew-assets";
 import {newMatch} from "../spine/match";
 import {roster} from "../spine/bots";
@@ -23,6 +26,7 @@ export async function launchDriven(tier:QualityPreset|"auto",mode:string,pick:st
  // Online hook. The room supplies the seated match and owns all inputs and ticks.
  room?:{match:Driven,ready:(draw:(seat:number,map:boolean,watching:boolean)=>void)=>void},bots?:BotPace){
  const params=new URLSearchParams(location.search),seed=room?.match.seed??(Number(params.get("seed"))||384+Math.floor(Math.random()*64));
+ const toysParam=params.get("toys"),toysMode:ToyboxRule|undefined=!test&&isToyboxRule(toysParam)?toysParam:undefined;
  let count=room?0:mode==="watch"?0:mode==="split"?2:1;
  const occupied:number[]=[];
  for(const id of [pick,other].slice(0,count)){
@@ -32,7 +36,7 @@ export async function launchDriven(tier:QualityPreset|"auto",mode:string,pick:st
  }
  const kit=loadMatchKit(),game=await newMatch(seed,undefined,undefined,undefined,{map:"works",mode:"yard-tag"});await kit;
  const world=game.m,actors=roster(),scene=document.getElementById("scene") as HTMLCanvasElement;
- const m=room?.match??new Driven(seed,occupied,true,bots),track=course(m);
+ const m=room?.match??new Driven(seed,occupied,true,bots,toysMode),track=course(m);
  world.crews.splice(0,world.crews.length,...actors);world.state.rolling=track;
  actors.forEach((actor,i)=>{
   actor.def=definitions[m.crews[i].rig];actor.human=m.seats.includes(i);
@@ -203,8 +207,10 @@ export async function launchDriven(tier:QualityPreset|"auto",mode:string,pick:st
    radio.update(watched.v,0,[],[],watched.def.type);
    for(const e of m.log.slice(seen))if(e.action==="knockout")radio.signal({kind:"alarm",label:e.detail,source:"Game rule"});
    seen=m.log.length;
+   if(!test&&!m.finished)radio.score.streamScene(soundLighting()==="night"?"night":"works",{tick:m.frame,endTick:R.horn*60});
    if(m.finished){
     menu(true);
+    if(!test)radio.score.streamScene("results");
     if(m.winner>=0)radio.score.fire(!count||occupied.includes(m.winner)?"match.end.win":"match.end.lose","game-rule");
    }
   }

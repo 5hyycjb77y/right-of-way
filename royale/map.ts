@@ -2,6 +2,7 @@ import {R,final} from "./rules";
 import {type Match,position,rank,type Crew} from "./match";
 import {nodes,roads,radius,center,posts,path,kiosk,depots,eta,refuge,inward,tree} from "./roads";
 import site from "../works/works-map.v3.json";
+import {paintRollingToybox2D} from "../toybox/rolling-visual";
 export const colors=["#ffb951","#8ad9ff","#ff8394","#81ebc0","#c5a6ff","#f9e480","#6fc9ce","#fcb8e4"];
 const ink="#091621",paper="#f6f3e8",muted="#a4bbc5",mint="#6aebc0",gold="#ffb44f",red="#ff8d78";
 export const clock=(s:number)=>Math.floor(Math.max(s,0)/60)+":"+String(Math.max(0,Math.ceil(s))%60).padStart(2,"0");
@@ -110,6 +111,7 @@ export function mapView(canvas:HTMLCanvasElement){
    line(ex,y+16,ex-70,y+52,2,mint);chip(ex-136,y+54,"KIOSK  +"+R.recovery+"s",mint);
   }
   g.lineCap="butt";
+  if(m.toybox)paintRollingToybox2D(g,m,X,Y);
   const spots:{x:number,y:number}[]=[];
   for(const c of m.live.slice().sort((a,b)=>Number(b===who)-Number(a===who))){
    const pos=position(c,time),x=X(pos.x),y=Y(pos.y);

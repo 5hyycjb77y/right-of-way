@@ -17,8 +17,12 @@ step() { local name=$1; shift
 cp checks/fixtures/prix.json.gz checks/fixtures/prix-ticks.json.gz checks/fixtures/items-ticks.json.gz checks/fixtures/shift-save.json checks/fixtures/second-2.json checks/fixtures/second-8.json checks/fixtures/xl-chrome.gz proof/
 cp checks/fixtures/toys-chrome.json proof2/
 step truth        zsh checks/run.sh truth
+step sound-1      zsh checks/run.sh sound-1
+step hud          zsh heavy.sh zsh checks/run.sh hud
 step build        zsh heavy.sh zsh build.sh
-step build-web    zsh heavy.sh zsh build.sh --web
+step build-web    env ROW_RADIO_FIXTURE=1 zsh heavy.sh zsh build.sh --web
+step radio        zsh heavy.sh zsh checks/run.sh radio
+step radio-web    zsh heavy.sh node checks/radio-web.mjs
 step typecheck    zsh -c 'python3 -I checks/typecheck-config.py checks/out/types.json && zsh heavy.sh ../../moves-answer/node_modules/.bin/tsc -p checks/out/types.json'
 step web          zsh heavy.sh node checks/web.mjs
 step cine-model   zsh heavy.sh zsh checks/run.sh cine-model

@@ -1,7 +1,8 @@
 import {Race,type Runner} from "../prix/race";
 import {survey,type Survey} from "../prix/course";
 import {paddock} from "../prix/pit";
-import {isRolling,pacedVersion,validatePlan,validKey,type Frame,type Plan} from "./protocol";
+import type {GpToyboxSnapshot} from "../toybox/gp";
+import {isRolling,pacedVersion,toyboxVersion,validatePlan,validKey,type Frame,type Plan} from "./protocol";
 
 let course:Survey|undefined;
 // Both tables are immutable and cached. Build before the first room
@@ -20,8 +21,9 @@ export class Grid extends Race{
   // a Race default can never replay an old room tape differently.
   validatePlan(plan);
   if(isRolling(plan))throw Error("Incompatible GP plan");
-  const bots=plan.version===pacedVersion?plan.rules.bots:undefined;
-  super({seed:plan.seed,human:false,pick:"flatbed",round:1,bots},fit,"",plan.version==="row-gp/1"?"last-gate":plan.rules.items,plan.seats);
+  const bots=plan.version===pacedVersion||plan.version===toyboxVersion?plan.rules.bots:undefined;
+  const toys=plan.version===toyboxVersion?plan.rules.toys:undefined;
+  super({seed:plan.seed,human:false,pick:"flatbed",round:1,bots,toys},fit,"",plan.version==="row-gp/1"?"last-gate":plan.rules.items,plan.seats);
  }
  override wantsPit(){return false}
  override bot(r:Runner){
@@ -54,12 +56,15 @@ export class Grid extends Race{
  snapshot(){
   return {tick:this.tick,done:this.done,events:this.events.length,next:this.nextEntry,
    signals:this.signals.map(s=>({...s})),runners:this.runners.map(r=>
-    Object.fromEntries(Object.entries(r).filter(([,v])=>typeof v!=="object")))};
+    Object.fromEntries(Object.entries(r).filter(([,v])=>typeof v!=="object"))),
+   ...(this.toybox?{toybox:this.toybox.snapshot()}:{})};
  }
- restore(s:ReturnType<Grid["snapshot"]>){
+ restore(s:ReturnType<Grid["snapshot"]>&{toybox?:GpToyboxSnapshot}){
   if(!("runners" in s))throw Error("Wrong GP snapshot");
   this.tick=s.tick;this.done=s.done;this.events.length=s.events;this.nextEntry=s.next;
   this.signals=s.signals.map(x=>({...x}));
-  s.runners.forEach((r,i)=>Object.assign(this.runners[i],r));this.sync();
+  s.runners.forEach((r,i)=>Object.assign(this.runners[i],r));
+  if(this.toybox&&s.toybox)this.toybox.restore(s.toybox);
+  this.sync();
  }
 }

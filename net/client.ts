@@ -1,4 +1,5 @@
 import type {BotPace} from "../bot-pace";
+import type {NowPlaying} from "../radio/model";
 import {roomVersion,type Resync,type Assistance,lead,reportTicks,type Frame,type Member,type Split,type Plan} from "./protocol";
 import {signature} from "./signature";
 import {InputWindow} from "./input-window";
@@ -9,7 +10,7 @@ type Grant={id:number,seat:number,token:string};
 type Start={token?:string,seq:number,at?:number,self:Member,plan:Plan,snapshot?:CatchUp["snapshot"],frames:Frame[],hash?:string};
 export type Result={reason:string,split?:Split,counters?:Lobby["counters"]}&Partial<Assistance>;
 export function connectRoom(code:string,input:()=>number,
- events:{lobby:(info:Lobby)=>void,start:(me:Member,game:ReturnType<typeof createGame>)=>void,frame:(seat:number,idle:boolean)=>void,end:(r:Result)=>void}){
+ events:{radio?:(msg:NowPlaying)=>void,lobby:(info:Lobby)=>void,start:(me:Member,game:ReturnType<typeof createGame>)=>void,frame:(seat:number,idle:boolean)=>void,end:(r:Result)=>void}){
  let race:ReturnType<typeof createGame>;
  const url=new URL("/room/"+code,location.href);
  url.protocol=location.protocol==="https:"?"wss:":"ws:";
@@ -89,6 +90,7 @@ export function connectRoom(code:string,input:()=>number,
      case "pong":rtt=performance.now()-probe;send({type:"echo",at:msg.at});break;
      case "probe":send({type:"echo",at:msg.at});break;
      case "lobby":events.lobby(msg);break;
+     case "radio":queueMicrotask(()=>events.radio?.(msg));break;
      case "start":me=msg.self;begin(msg);break;
      case "resync":correct(msg);break;
      case "watch":remember();seat=-1;events.start({...me,seat},race);break;
@@ -113,5 +115,6 @@ export function connectRoom(code:string,input:()=>number,
  window.addEventListener("pageshow",rejoin);
  open();
  return {start:(format:"prix"|"sprint"|"dash"|"rolling",bots:BotPace)=>send({type:"start",format,bots}),
+  radio:(song:NowPlaying)=>{if(!ended&&ws.readyState===WebSocket.OPEN)send({type:"radio",...song})},
   stats:()=>({hashes,latency,idles,rtt,seat,ended,tick:race?.tick??0})};
 }

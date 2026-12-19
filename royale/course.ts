@@ -5,6 +5,7 @@ import {nodes,roads,radius,adj,other,depots,kiosk,inward,posts,path,eta} from ".
 import {R,final} from "./rules";
 import {position} from "./match";
 import type {Driven} from "./driven";
+import {courseRollingToybox} from "../toybox/rolling-visual";
 
 const mint=0x58ffcc,amber=0xffac32,navy=0x102533;
 const paint=(color:number)=>new T.MeshBasicMaterial({color,toneMapped:false});
@@ -105,8 +106,10 @@ export function course(m:Driven){
  ]),gold);
  const returnLabel=water();returnLabel.position.set((east.x+boundary.x)/2,0,-east.y+4.5);
  const writeBack=sign(returnLabel,5.8,1.05);
+ const toybox=m.toybox&&courseRollingToybox(m,group);
  let last=-1,lastLineKey="";
  function update(time:number){
+  toybox?.();
   const [ann,close,next]=R.phases[m.wave];
   const key=Math.floor(time*5);if(last===key)return;last=key;
   wet.reset();set.reset();tape.reset();

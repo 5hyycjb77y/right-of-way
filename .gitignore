@@ -3,6 +3,7 @@
 /audio/export.js
 /checks/out/
 /dist/
+/chump-fm/
 /proof/
 /proof2/
 # results/ holds old check outputs and media; only the night lighting data is a build input

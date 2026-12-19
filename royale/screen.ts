@@ -1,4 +1,7 @@
+let scoreLight:string|null|undefined;
+function soundLighting(){return scoreLight===undefined?scoreLight=new URLSearchParams(location.search).get("lighting"):scoreLight}
 import type {BotPace} from "../bot-pace";
+import {isToyboxRule,type ToyboxRule} from "../toybox/rules";
 import {Match,runTrace,rank} from "./match";
 import {mapView,colors,crewName,keys,clock} from "./map";
 import {R,final} from "./rules";
@@ -9,6 +12,7 @@ import {mountTouchControls} from "../web/touch";
 export function launchRoyale(watch:boolean,test:boolean,radio:YardRadio,bots?:BotPace){
  const query=new URLSearchParams(location.search);
  const seed=Number(query.get("seed"))||384+Math.floor(Math.random()*64);
+ const toysParam=query.get("toys"),toysMode:ToyboxRule|undefined=!test&&isToyboxRule(toysParam)?toysParam:undefined;
  const root=document.createElement("section");root.id="rolling";
  document.body.append(root);
  for(const id of ["hud","lobby"])document.getElementById(id)!.hidden=true;
@@ -25,7 +29,7 @@ export function launchRoyale(watch:boolean,test:boolean,radio:YardRadio,bots?:Bo
  #rolling [hidden]{display:none}
  </style><canvas width="1440" height="900" tabindex="0" aria-label="Dispatch map. V changes crew, space pauses, arrow up changes speed."></canvas><article></article>`;
  const canvas=root.querySelector("canvas")!,panel=root.querySelector("article")!,g=canvas.getContext("2d")!,map=mapView(canvas);
- let m=new Match(seed,[],true,false,bots),focus=0,paused=true,rate=1,debt=0,prev=0,count=watch?0:1;
+ let m=new Match(seed,[],true,false,bots,toysMode),focus=0,paused=true,rate=1,debt=0,prev=0,count=watch?0:1;
  let roster=[0,1,2,3],seen=0,buttons:{x:number,y:number,w:number,h:number,fn:()=>void}[]=[];
  const ink="#091621",mint="#6aebc0",paper="#f6f3e8",gold="#ffb44f",muted="#a4bbc5";
  function text(x:number,y:number,s:string,size:number,color=paper,w=1370){
@@ -114,6 +118,7 @@ export function launchRoyale(watch:boolean,test:boolean,radio:YardRadio,bots?:Bo
     if(e.action==="receipt"&&focus===e.i){radio.reset();radio.update(0,0,[{call:{text:"Delivery verified"}}],[])}
    }
    seen=m.log.length;
+   if(m.finished)radio.score.streamScene("results");
    if(m.finished&&m.winner>=0)radio.score.fire(m.seats.length&&!m.seats.includes(m.winner)?"match.end.lose":"match.end.win","game-rule");
   }
  }
@@ -122,6 +127,7 @@ export function launchRoyale(watch:boolean,test:boolean,radio:YardRadio,bots?:Bo
    debt+=Math.min(.25,Math.max(0,(now-prev)/1000))*rate;
    while(debt>=1&&!paused&&!m.finished){debt--;advance()}
   }
+  if(!test&&!paused&&!m.finished)radio.score.streamScene(soundLighting()==="night"?"night":"works",{tick:m.t*60,endTick:R.horn*60});
   prev=now;draw(m.finished?0:debt);requestAnimationFrame(frame);
  }
  function start(){
