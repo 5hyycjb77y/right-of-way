@@ -29,8 +29,8 @@ async function check(){
  await f.message(ping,1);assert.equal(f.sockets[1].sends,1);
  const over=fixture();await over.message(ping.padEnd(4609));assert.equal(over.sockets[0].closed,1008);
  const query=new Request("http://localhost/room/example?watch=1&sig="+signature());
- assert.equal(fixture(16,16).room.fetch(query).status,409);
- assert.equal(fixture(24,16).room.fetch(new Request("http://localhost/room/example?resume=1")).status,409);
+ assert.equal((await fixture(16,16).room.fetch(query)).status,409);
+ assert.equal((await fixture(24,16).room.fetch(new Request("http://localhost/room/example?resume=1"))).status,409);
  console.log("Room guards passed. 512 generated type cases, byte boundaries, independent rates and capacity.");
 }
 check().catch(e=>{console.error(e);process.exitCode=1});

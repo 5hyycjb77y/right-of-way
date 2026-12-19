@@ -336,7 +336,9 @@ $("cardNext").onclick=()=>stepMachine(1);
 
 // 4 mode tiles: Grand Prix, Last Crew Rolling, Free drive, Online rooms.
 function openOnlineRoom(){
- location.href="/?room="+Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,"0")).join("")+"&toys="+(toysOn?"on":"off");
+ if(!/^https?:$/.test(location.protocol))return;
+ syncMenuUrl();
+ void import("./net/invite").then(m=>m.createRoom(toysOn).catch(m.resting));
 }
 if(!/^https?:$/.test(location.protocol)){
  const roomsTile=document.getElementById("net-create");

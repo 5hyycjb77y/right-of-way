@@ -13,7 +13,7 @@ import {DatabaseSync} from "node:sqlite";
 export async function toyRooms(){
  for(const format of ["prix","sprint","dash","rolling"] as const){
   const rolling=format==="rolling",toys=rolling?"toybox-2":"toybox-1";
-  const base={seed:rolling?389:5308,seats:[0,1],limit:rolling?rollingLimit:format==="prix"?36000:format==="sprint"?1800:720};
+  const base={seats:[0,1],limit:rolling?rollingLimit:format==="prix"?36000:format==="sprint"?1800:720};
   for(const on of [true,false]){
    const sockets=[0,1].map(seat=>{
     const member={id:seat+1,seat,signature:signature(),engine:"V8"};
@@ -34,11 +34,15 @@ export async function toyRooms(){
    }finally{globalThis.setTimeout=realTimer}
    const plans=sockets.map(s=>{assert.equal(s.received[0].type,"start");return s.received[0].plan});
    assert.deepEqual(plans[0],plans[1]);
+   const {seed}=plans[0];assert.equal(seed,seed>>>0);
+   assert.deepEqual(plans[0].seats,base.seats);assert.equal(plans[0].limit,base.limit);
+   const rule=rolling?"orders":"flag";
+   assert("rules" in plans[0]&&Reflect.get(plans[0].rules,rule)===(rolling?8:3600));
    if(!on){
     assert.equal(JSON.stringify(start),JSON.stringify({type:"start",format,bots:"fast"}));
-    const legacy=rolling?{...base,version:"row-rolling/2",rules:{bots:"fast"}}:
-     {...base,version:"row-gp/3",rules:{items:"last-gate",bots:"fast"}};
-    assert.equal(JSON.stringify(plans[0]),JSON.stringify(legacy));
+    const expected=rolling?{...base,seed,version:"row-rolling/2",rules:{bots:"fast",orders:8}}:
+     {...base,seed,version:"row-gp/3",rules:{items:"last-gate",bots:"fast",flag:3600}};
+    assert.deepEqual(plans[0],expected);
     continue;
    }
    assert.equal(plans[0].version,rolling?"row-rolling/3":"row-gp/4");
@@ -68,19 +72,20 @@ export async function wakeRoom(mixed=false){
   return {close(){},deserializeAttachment:()=>state,send:(s:string)=>received.push(JSON.parse(s)),received};
  });
  let synced=false;
- const ctx={storage:{sql,async sync(){synced=true}},getWebSockets:()=>sockets,blockConcurrencyWhile:(fn:()=>Promise<void>)=>fn()};
+ let alarmAt:number|null=null;
+ const ctx={storage:{sql,async getAlarm(){return alarmAt},async setAlarm(t:number){alarmAt=t},async sync(){synced=true}},getWebSockets:()=>sockets,blockConcurrencyWhile:(fn:()=>Promise<void>)=>fn()};
  const room=new MatchRoom(ctx as unknown as DurableObjectState);
  const wire=(i:number,value:unknown)=>room.webSocketMessage(sockets[i] as unknown as WebSocket,JSON.stringify(value));
- const realTimer=globalThis.setTimeout;
+ const realTimer=globalThis.setTimeout,realNow=Date.now;
+ let now=Date.now();Date.now=()=>now;
  let run:(()=>void)|undefined,delay=0;
  try{
   globalThis.setTimeout=((cb:()=>void,ms:number)=>{run=cb;delay=ms;return 0}) as unknown as typeof setTimeout;
   await wire(1,{type:"start"});assert.equal(run,undefined);
   await wire(0,{type:"start",format:"dash"});
   assert(synced);
-  const fallback=run as unknown as ()=>void;
-  assert.equal(typeof fallback,"function");
-  assert.equal(delay,8000);
+  assert.equal(run,undefined);assert.equal(alarmAt,now+8000);
+  const fallback=async()=>{now+=8000;alarmAt=null;await room.alarm()};
   await wire(7,{type:"input",seq:0,keys:[-1,1,1]});
   const grids=sockets.map(({received})=>{
    const start=received.shift()!;assert.equal(start.type,"start");
@@ -94,16 +99,16 @@ export async function wakeRoom(mixed=false){
     if(seq===4&&i===2)await wire(i,{type:"input",seq:3,keys:[1,1,1]});
     await wire(i,{type:"input",seq,keys:[1,1,1]});
     if(seq===0&&i<7){
-     assert.equal(run,fallback);
+     assert.equal(run,undefined);
      // Exercise the bounded start with one driver still missing.
-     if(mixed&&i===6){fallback();assert.notEqual(run,fallback)}
+     if(mixed&&i===6){await fallback();assert.equal(typeof run,"function")}
     }
    }
    if(seq===0){
-    assert.notEqual(run,fallback);
+    assert.equal(typeof run,"function");
     assert(delay>0&&delay<=1000);
     const scheduled:(()=>void)|undefined=run;
-    fallback();assert.equal(run,scheduled);
+    await fallback();assert.equal(run,scheduled);
    }
    const pulse=run as unknown as ()=>void;
    run=undefined;pulse();await new Promise<void>(resolve=>setImmediate(resolve));
@@ -125,14 +130,14 @@ export async function wakeRoom(mixed=false){
    await wire(2,{type:"away"});
    assert(sockets.every(s=>!s.received.length));
   }else for(const s of sockets)assert.equal(s.received.shift()!.reason,"desync");
-  const live=await room.fetch(new Request("http://localhost/room/example/tape")).json() as Tape;
+  const live=await (await room.fetch(new Request("http://localhost/room/example/tape"))).json() as Tape;
   assert.equal(live.counters![2].idles,1);assert.equal(live.counters![2].late,1);
   assert.equal(live.counters![2].takeovers,Number(mixed));
   let ready:Promise<void>|undefined;
   const restored=new MatchRoom({...ctx,getWebSockets:()=>sockets.filter((_,i)=>i!==2),
    blockConcurrencyWhile:(fn:()=>Promise<void>)=>ready=fn()} as unknown as DurableObjectState);
   await ready;
-  const tape=await restored.fetch(new Request("http://localhost/room/example/tape")).json() as Tape;
+  const tape=await (await restored.fetch(new Request("http://localhost/room/example/tape"))).json() as Tape;
   assert.deepEqual(tape.counters,live.counters);
   assert.equal(tape.reason,live.reason);
   if(mixed){
@@ -141,7 +146,7 @@ export async function wakeRoom(mixed=false){
    assert(tape.assisted);
    assert.equal(replay(tape).tick,66);
    (run as unknown as ()=>void)();await new Promise<void>(resolve=>setImmediate(resolve));
-   const next=await restored.fetch(new Request("http://localhost/room/example/tape")).json() as Tape;
+   const next=await (await restored.fetch(new Request("http://localhost/room/example/tape"))).json() as Tape;
    assert.equal(replay(next).tick,69);assert.deepEqual(next.frames.slice(0,22),live.frames);
    console.log("DO repair at 60 + 2 frames, only crew 7, SQLite recovery matched");
    return;
@@ -151,5 +156,5 @@ export async function wakeRoom(mixed=false){
   assert.deepEqual(tape.hashes,hashes[0]);
   assert.equal(replay(tape).tick,60);
   console.log("DO wake, 8 sockets, split at 39, SQLite cold read and replay matched");
- }finally{globalThis.setTimeout=realTimer;db.close()}
+ }finally{globalThis.setTimeout=realTimer;Date.now=realNow;db.close()}
 }

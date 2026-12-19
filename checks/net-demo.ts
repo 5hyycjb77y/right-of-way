@@ -10,24 +10,24 @@ const WS=require("../../../moves-answer/node_modules/ws");
 const index=process.argv.indexOf("--origin");
 const url=new URL(index<0?"http://127.0.0.1:8791":process.argv[index+1]);
 assert(["https:","http:"].includes(url.protocol)&&url.href===url.origin+"/");
-const code=crypto.randomUUID().replaceAll("-","");
+let code:string;
 const start=performance.now();
 const log=(...data:unknown[])=>console.log(Math.round(performance.now()-start)+"ms",...data);
 const sockets=new Set<InstanceType<typeof WS>>();
 Object.assign(globalThis,{
  location:url,window:new EventTarget(),document:Object.assign(new EventTarget(),{hidden:false}),
  WebSocket:class extends WS{
-  constructor(address:URL){
-   super(address,{origin:url.origin});
+  constructor(address:URL,protocols:string[]){
+   super(address,protocols,{origin:url.origin});
    sockets.add(this);
    this.on("error",(e:Error)=>log("connection error",e.message));
    this.on("close",(code:number)=>{sockets.delete(this);log("socket closed",code)});
   }
  }
 });
-function driver(){
+function driver(ticket:string){
  return new Promise<ReturnType<ReturnType<typeof connectRoom>["stats"]>>((resolve,reject)=>{
-  const client=connectRoom(code,()=>1,{
+  const client=connectRoom(code,ticket,()=>1,{
    lobby(info){
     if(info.members.length===2&&info.self.id===info.host)client.start("sprint","fast");
    },
@@ -45,8 +45,10 @@ function driver(){
 }
 async function main(){
  prepareGrid();
- const clients=await Promise.all([driver(),driver()]);
- const response=await fetch(url.origin+"/room/"+code+"/tape",{signal:AbortSignal.timeout(5000),redirect:"error"});
+ const room=await (await fetch(url.origin+"/api/rooms",{method:"POST"})).json();
+ code=room.room;
+ const clients=await Promise.all([driver(room.host),driver(room.seat)]);
+ const response=await fetch(url.origin+"/room/"+code+"/tape",{headers:{Authorization:"Bearer "+room.host},signal:AbortSignal.timeout(5000),redirect:"error"});
  assert.equal(response.status,200);
  const tape=await response.json() as Tape;
  log("transfers",tape.transfers,"away ticks",tape.awayTicks);

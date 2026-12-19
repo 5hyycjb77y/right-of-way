@@ -1,0 +1,21 @@
+{
+  "name": "right-of-way",
+  "main": "worker.ts",
+  "compatibility_date": "2026-09-26",
+  "limits": {"cpu_ms": 1000},
+  "vars": {"ROOMS_PER_DAY": "500", "ROOMS_LIVE": "40"},
+  "assets": {
+    "directory": "../dist/web",
+    "binding": "ASSETS",
+    "run_worker_first": ["/room/*", "/api/*"]
+  },
+  "ratelimits": [{"name":"API_RATE", "namespace_id":"1001", "simple":{"limit":12,"period":60}}],
+  "durable_objects": {"bindings": [
+    {"name":"ROOMS","class_name":"MatchRoom"},
+    {"name":"BUDGET","class_name":"BudgetGate"}
+  ]},
+  "migrations": [
+    {"tag":"net-1","new_sqlite_classes":["MatchRoom"]},
+    {"tag":"safe-1","new_sqlite_classes":["BudgetGate"]}
+  ]
+}

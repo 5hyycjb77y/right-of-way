@@ -10,7 +10,8 @@ gzip -cn Right-of-Way.html > checks/out/net-dev/public/page.gz
 python3 -I - <<'PY'
 from pathlib import Path
 import json
-config=json.loads(Path("server/wrangler.jsonc").read_text())
+config=json.loads(Path("server/wrangler.template.jsonc").read_text())
+config["vars"]["ROOM_LOCAL"]="1"
 config["main"]="../../net-local.ts"
 config["assets"]["directory"]="public"
 config["assets"]["run_worker_first"]=True

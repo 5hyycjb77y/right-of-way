@@ -1,3 +1,4 @@
+import {authorize,createRoom,credentials,resting,roomRequest} from "./invite";
 import {prixScene} from "../prix/scene";
 import {loadMatchKit} from "../crew-assets";
 import {createView} from "../view";
@@ -25,7 +26,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",rad
  if(code===null){
   const create=document.createElement("button");
   create.textContent="Online rooms ↗";create.className="link";create.id="net-create";
-  create.onclick=()=>{location.href="/?room="+Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,"0")).join("")};
+  create.onclick=()=>void createRoom(toysOn).catch(resting);
   $("guide").before(create);return false;
  }
  $("lobby").hidden=true;$("hud").hidden=true;
@@ -44,8 +45,10 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",rad
  #net-plan{position:absolute;width:min(88vw,78vh,480px);background:#091925ef;border-radius:12px}
  </style><article id="net-card"><small>The Works　 /　 Online rooms</small><h2 id="net-title">Lining up</h2>
  <p id="net-info">Preparing the track…</p>
- <div id="net-join" hidden><nav><input id="net-link" aria-label="Room link" readonly><button id="net-copy">Copy link</button></nav>
- <div id="net-grid"></div><p id="net-people"></p>
+ <div id="net-join" hidden><nav id="net-invites"><input id="net-link" aria-label="Room link" readonly><button id="net-copy">Copy link</button><button id="net-fresh">New link</button></nav>
+ <nav id="net-agent" hidden><button id="net-pass">Invite agent</button>
+ <input id="net-token" aria-label="Private agent pass" readonly hidden><button id="net-pass-copy" hidden>Copy pass</button></nav>
+ <p id="net-agent-info" aria-live="polite"></p><div id="net-grid"></div><p id="net-people"></p>
  ${isTouchViewport()?"<p>Auto drive · Hold left to brake. Swipe to choose a line or post. Tap A for the action shown.</p>":` <p>W to drive · S to brake. Empty seats play as bots.</p>
  <p><strong>Last Crew Rolling</strong><br>A/D choose a post · E service · F refuge · Tab dispatch map</p>
  <p><strong>Grand Prix</strong><br>A inside · D bypass · Space for an order</p>`}
@@ -63,10 +66,35 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",rad
   panel.addEventListener("toggle",()=>{if(panel.open)clear()});
  }
  const link=$("net-link") as HTMLInputElement;
- link.value=location.origin+"/?room="+code;
+ const auth=credentials(code),ticket=auth.get("ticket")??"";
+ if(!ticket){$("net-info").textContent="Ask the host for a new invite link.";return true}
+ const invite=(seat:string)=>{link.value=location.origin+"/?room="+code+"#ticket="+seat};
+ if(auth.has("invite"))invite(auth.get("invite")!);
+ $("net-fresh").onclick=async()=>{
+  const response=await roomRequest("/api/rooms/"+code+"/invite",{method:"POST",headers:authorize(ticket)});
+  if(!response.ok){$("net-info").textContent="Could not issue an invite.";return}
+  invite((await response.json()).seat);$("net-copy").textContent="Copy link";
+ };
  $("net-copy").onclick=async()=>{
   try{await navigator.clipboard.writeText(link.value);$("net-copy").textContent="Copied"}
   catch{link.select();$("net-copy").textContent="Select & copy"}
+ };
+ const sponsored=new Set<number>();
+ const agentAction=(path:string)=>roomRequest("/api/rooms/"+code+"/"+path,{method:"POST",headers:authorize(ticket)});
+ const token=$("net-token") as HTMLInputElement;
+ $("net-pass").onclick=async()=>{
+  const note=$("net-agent-info");
+  try{
+   const response=await agentAction("agent-pass");
+   if(!response.ok){note.textContent=response.status===429?"Please wait before inviting another agent.":"No agent seat available.";return}
+   const {pass,seat}=await response.json();sponsored.add(seat);
+   token.value=pass;token.hidden=$("net-pass-copy").hidden=false;
+   note.textContent="Crew "+(seat+1)+" reserved. Give this private pass only to your agent. Connect within 30 minutes.";
+  }catch{note.textContent="Could not reserve a seat."}
+ };
+ $("net-pass-copy").onclick=async()=>{
+  try{await navigator.clipboard.writeText(token.value);$("net-pass-copy").textContent="Copied"}
+  catch{token.select()}
  };
  await loadMatchKit();
  let race:Grid|Rolling,follow=0,paint=false,live=false,watching=false,map=false,tap=0,held=0;
@@ -151,7 +179,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",rad
    }
   });
  }
- const client=connectRoom(code,()=>{
+ const client=connectRoom(code,ticket,()=>{
   if(watching)return 0;
   const key=(pad?.drive(held&race.heldMask)??0)|tap|line;
   if(line&&race instanceof Grid){
@@ -163,13 +191,28 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",rad
   radio:msg=>fm?.follow(msg),
   lobby({self,host,members,counters}){
    showStats(counters);
+   $("net-invites").hidden=host!==self.id;
+   $("net-agent").hidden=self.seat<0;
    $("net-join").hidden=false;$("net-host").hidden=host!==self.id;
    $("net-title").textContent=label(self);
-   $("net-info").textContent=host===self.id?"You host. Share the link, then start when everyone’s ready.":"Waiting for the host to start.";
+   $("net-info").textContent=host===self.id?"Share one link per driver. Choose New link for the next invite.":"Waiting for the host to start.";
    const grid=$("net-grid");grid.replaceChildren();
    for(let i=0;i<8;i++){
     const peer=members.find(p=>p.seat===i),row=document.createElement("div");
     row.textContent=(i+1)+"　"+(peer?peer.engine+(peer.id===host?" · Host":""):"Bot");
+    if(peer?.agent){
+     row.append(" · Agent");
+     if(self.id===host||sponsored.has(i)){
+      const remove=document.createElement("button");remove.textContent="Remove agent";
+      remove.onclick=async()=>{
+       if((await agentAction("kick-agent?seat="+i)).ok){
+        sponsored.delete(i);token.value="";token.hidden=$("net-pass-copy").hidden=true;
+        $("net-agent-info").textContent="Agent removed.";
+       }
+      };
+      row.append(remove);
+     }
+    }
     if(peer?.id===self.id)row.style.color="#79f6da";
     grid.append(row);
    }
@@ -208,6 +251,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",rad
    showStats(counters);
    live=false;$("net-card").hidden=false;$("net-join").hidden=true;$("net-next").hidden=$("net-status").hidden=canvas.hidden=true;
    closeView();
+   if(reason==="room_expired"||reason==="offline_fallback"){resting();return}
    $("net-title").textContent=split?"Split at tick "+split.tick:reason==="finish"?"Flag down":"Race stopped";
    $("net-info").textContent=split?split.groups.map(g=>[...(g.referee?["Room"]:[]),...g.clients.map(m=>label(m)+" ("+m.engine+")")].join(", ")).join(" vs "):
     reason==="finish"&&race instanceof Rolling?
@@ -220,7 +264,14 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",rad
     $("net-info").textContent+=" — Unranked. Time away · "+Object.entries(awayTicks!).map(([s,t])=>
      "Crew "+(+s+1)+" "+(t/60).toFixed(2)+" s").join(" · ");
    }
-   const save=$("net-save") as HTMLAnchorElement;save.href="/room/"+code+"/tape";save.hidden=false;
+   const save=$("net-save") as HTMLAnchorElement;save.href="#";save.hidden=false;
+   save.onclick=async e=>{
+    e.preventDefault();
+    const response=await roomRequest("/room/"+code+"/tape",{headers:authorize(ticket)});
+    if(!response.ok){save.textContent="Tape unavailable";return}
+    const a=document.createElement("a");a.href=URL.createObjectURL(await response.blob());
+    a.download="Right-of-Way.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+   };
   }
  });
  function showStats(rows?:import("./protocol").Counters){

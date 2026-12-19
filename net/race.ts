@@ -22,7 +22,8 @@ export class Grid extends Race{
   if(isRolling(plan))throw Error("Incompatible GP plan");
   const bots=plan.version===pacedVersion||plan.version===toyboxVersion?plan.rules.bots:undefined;
   const toys=plan.version===toyboxVersion?plan.rules.toys:undefined;
-  super({seed:plan.seed,human:false,pick:"flatbed",round:1,bots,toys},fit,"",plan.version==="row-gp/1"?"last-gate":plan.rules.items,plan.seats,shop);
+  const flag=plan.version===pacedVersion||plan.version===toyboxVersion?plan.rules.flag:undefined;
+  super({seed:plan.seed,human:false,pick:"flatbed",round:1,bots,toys,flag},fit,"",plan.version==="row-gp/1"?"last-gate":plan.rules.items,plan.seats,shop);
  }
  override wantsPit(){return false}
  override bot(r:Runner){

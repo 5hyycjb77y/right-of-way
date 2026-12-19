@@ -61,6 +61,20 @@ export class Rolling implements RoomGame{
   if(target.service!==(c.detour||c.renew)&&(m.eligible(c)||m.t<R.driven.stockWindow&&!c.checked))key|=Input.Cab;
   return key;
  }
+ // Count accepted orders including Cab toy actions. The log is already
+ // part of snapshots, so catch-up needs no independent counter.
+ private allowed(i:number){
+  const cap="rules" in this.plan?this.plan.rules.orders:undefined;
+  if(cap===undefined)return true;
+  const m=this.match;
+  let used=0;
+  for(let k=m.log.length-1;k>=0;k--){
+   const row=m.log[k];
+   if(row.wave===m.wave+1&&row.i===i&&
+      (row.action==="order"||row.action==="reposition"||row.action==="toy")&&++used>=cap)return false;
+  }
+  return true;
+ }
  play(frame:Frame){return this.record(frame,0)}
  record(frame:Frame,mask:number){
   if(frame.seq*3!==this.tick||frame.keys.length!==this.plan.seats.length||
@@ -71,7 +85,7 @@ export class Rolling implements RoomGame{
     const i=this.plan.seats[j];
     if(mask&(1<<i))frame.keys[j][n]=this.bot(i);
     else this.decisions.delete(i);
-    for(const bit of orders)if(frame.keys[j][n]&bit)this.match.order(i,bit);
+    for(const bit of orders)if(frame.keys[j][n]&bit&&this.allowed(i))this.match.order(i,bit);
    }
    this.match.tick(frame.keys.map(keys=>keys[n]&this.heldMask));
    hashes.push(this.fingerprint());

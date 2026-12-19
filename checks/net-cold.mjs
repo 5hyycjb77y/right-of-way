@@ -6,12 +6,14 @@ import {once} from "node:events";
 import {resolve} from "node:path";
 import assert from "node:assert/strict";
 import esbuild from "../../../moves-answer/node_modules/esbuild/lib/main.js";
-const {Miniflare}=createRequire(realpathSync(process.env.WRANGLER))("miniflare");
+const {Miniflare,convertV4MiniflareOptions}=createRequire(realpathSync(process.env.WRANGLER))("miniflare");
 const dir=mkdtempSync(resolve("checks/out/cold-"));
 await esbuild.build({entryPoints:["server/worker.ts"],bundle:true,format:"esm",outfile:dir+"/worker.mjs"});
 await esbuild.build({entryPoints:["checks/net-demo.ts"],bundle:true,platform:"node",outfile:dir+"/demo.cjs"});
-const open=port=>new Miniflare({modules:true,scriptPath:dir+"/worker.mjs",host:"127.0.0.1",port,
- compatibilityDate:"2026-07-11",durableObjects:{ROOMS:{className:"MatchRoom",useSQLite:true}},durableObjectsPersist:dir+"/db"});
+const open=port=>new Miniflare(convertV4MiniflareOptions({host:"127.0.0.1",port,resourcePersistencePath:dir+"/db",
+ workers:[{name:"cold",modules:true,scriptPath:dir+"/worker.mjs",bindings:{ROOM_LOCAL:"1"},compatibilityDate:"2026-09-26",
+ ratelimits:{API_RATE:{namespace_id:"1001",simple:{limit:12,period:60}}},
+ durableObjects:{ROOMS:{className:"MatchRoom",useSQLite:true},BUDGET:{className:"BudgetGate",useSQLite:true}}}]}));
 process.chdir(dir);
 let mf=open(0);
 try{

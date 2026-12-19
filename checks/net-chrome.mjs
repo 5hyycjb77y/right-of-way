@@ -41,9 +41,10 @@ function send(method,params={},sessionId){
  });
 }
 const rolling=process.argv.includes("--rolling");
-const base="http://127.0.0.1:8791",code=crypto.randomUUID().replaceAll("-","");
+const base="http://127.0.0.1:8791";
+const {room:code,host,seat}=await (await fetch(base+"/api/rooms",{method:"POST"})).json();
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function page(){
+async function page(ticket){
  // Separate windows keep both drivers visible until the deliberate freeze.
  const {targetId}=await send("Target.createTarget",{url:"about:blank",newWindow:true});
  const {sessionId}=await send("Target.attachToTarget",{targetId,flatten:true});
@@ -54,7 +55,7 @@ async function page(){
   return r.result.value;
  };
  await call("Runtime.enable");await call("Page.enable");await call("Inspector.enable");
- await call("Page.navigate",{url:base+"/?room="+code+"&test=1"});
+ await call("Page.navigate",{url:base+"/?room="+code+"&test=1#ticket="+ticket});
  async function until(condition){
   for(let i=0;i<240;i++){
    if(await evaluate(condition))return;
@@ -70,7 +71,7 @@ async function page(){
 }
 try{
  console.log((await send("Browser.getVersion")).product);
- const a=await page(),b=await page();
+ const a=await page(host),b=await page(seat);
  await a.until("document.querySelector('#net-grid').innerText.split('Bot').length===7");
  console.log("two seats ready");
  const sprint=process.argv.includes("--sprint"),ticks=sprint?1800:720;
@@ -103,7 +104,7 @@ try{
   }
   writeFileSync("checks/out/rolling/cockpit.png",await a.shot());
  }else await Promise.all([a,b].map(p=>p.until("netStats().ended")));
- const tape=await (await fetch(base+"/room/"+code+"/tape")).json();
+ const tape=await (await fetch(base+"/room/"+code+"/tape",{headers:{Authorization:"Bearer "+host}})).json();
  writeFileSync(rolling?"checks/out/rolling/chrome.json":"checks/out/net-tape.json",JSON.stringify(tape));
  console.log(tape.reason,tape.split,tape.log,tape.referee,tape.resyncs,tape.hashes.length,tape.hashes.at(-1));
  assert.equal(tape.log.length,2);
@@ -136,7 +137,7 @@ try{
   assert(tape.frames.some(f=>f.keys[seat][0]===1));
  }
  if(rolling){
-  assert.equal(tape.plan.version,"row-rolling/1");assert.equal(tape.reason,undefined);
+  assert.equal(tape.plan.version,"row-rolling/3");assert.equal(tape.reason,undefined);
   assert.equal(tape.frames.flatMap(f=>f.keys[0]).filter(k=>k&8).length,1);
   console.log("Rolling live prefix, two rendered cockpits, one Right order",tape.hashes.length);
  }else{assert.equal(tape.reason,"finish");assert.equal(tape.hashes.length,ticks)}

@@ -16,7 +16,7 @@ export function roomStart(format:"prix"|"sprint"|"dash"|"rolling",bots:BotPace,t
  const toys=toyRule(format==="rolling",toysOn);
  return {type:"start",format,bots,...(toys?{toys}:{})};
 }
-export function connectRoom(code:string,input:()=>number,
+export function connectRoom(code:string,ticket:string,input:()=>number,
  events:{radio?:(msg:NowPlaying)=>void,lobby:(info:Lobby)=>void,start:(me:Member,game:ReturnType<typeof createLiveGame>)=>void,frame:(seat:number,idle:boolean)=>void,end:(r:Result)=>void}){
  let race:ReturnType<typeof createLiveGame>;
  const url=new URL("/room/"+code,location.href);
@@ -87,7 +87,7 @@ export function connectRoom(code:string,input:()=>number,
   if(ended||ws&&ws.readyState!==WebSocket.CLOSED)return;
   const address=new URL(url);
   if(grant)address.searchParams.set("resume","1");
-  ws=new WebSocket(address);
+  ws=new WebSocket(address,["row.v1","row.auth."+ticket]);
   let probe=0;
   ws.onopen=()=>{if(!grant){probe=performance.now();send({type:"ping"})}};
   ws.onmessage=e=>{
@@ -109,8 +109,11 @@ export function connectRoom(code:string,input:()=>number,
     }
    }catch(e){stop({reason:String(e)})}
   };
-  ws.onclose=()=>{
+  ws.onclose=e=>{
    if(ended)return;
+   // Browsers hide HTTP errors during the WebSocket handshake behind 1006.
+   if(e.code===1013||e.reason==="room_expired"||e.code===1006&&!grant)
+    return stop({reason:"offline_fallback"});
    if(!grant||retries>=8)return stop({reason:"Room closed or full"});
    if(!document.hidden)setTimeout(rejoin,Math.min(2000,150*2**retries++));
   };

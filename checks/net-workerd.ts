@@ -5,7 +5,7 @@ import {Grid,prepareGrid} from "../net/race";
 import {createGame,type RoomGame,replay,catchUp} from "../net/game";
 import {perturb} from "../net/perturb";
 import {signature} from "../net/signature";
-import {lead,roomVersion,rollingVersion,version,type Tape} from "../net/protocol";
+import {lead,roomVersion,pacedRollingVersion,pacedVersion,type Tape} from "../net/protocol";
 const WS=require("../../../moves-answer/node_modules/ws");
 const args=process.argv.slice(2),index=args.indexOf("--origin");
 const target=new URL(index<0?"http://127.0.0.1:8791":args[index+1]);
@@ -22,11 +22,11 @@ function later(fn:()=>void,delay:number){
 }
 function cancel(timer:ReturnType<typeof setTimeout>){clearTimeout(timer);timers.delete(timer)}
 async function readTape(room:string){
- const response=await fetch(origin+room+"/tape",{signal:AbortSignal.timeout(5000),redirect:"error"});
+ const response=await fetch(origin+room+"/tape",{headers:{Authorization:"Bearer "+tickets.host},signal:AbortSignal.timeout(5000),redirect:"error"});
  if(!response.ok)throw Error("Tape HTTP "+response.status);
  return await response.json() as Tape;
 }
-const path="/room/"+crypto.randomUUID().replaceAll("-","");
+let path:string,tickets:{host:string,seat:string,spectator:string};
 const runs:Promise<void>[]=[];
 let nextId=0;
 const ready=new Set<string>();
@@ -50,7 +50,8 @@ function join(watch=false,inject=false,grant?:Grant){
   const fault=perturb(1,true);
   const sig=inject?fault.run(signature):signature();
   const label=(watch?"watch":grant?"resume":"driver")+"-"+(++nextId);
-  const ws=new WS(origin.replace(/^http/,"ws")+path+"?sig="+sig+"&v="+roomVersion+(grant?"&resume=1":""),{origin,perMessageDeflate:!args.includes("--no-compression")});
+  const ticket=watch?tickets.spectator:(grant?grant.seat===0:nextId===1)?tickets.host:tickets.seat;
+  const ws=new WS(origin.replace(/^http/,"ws")+path+"?sig="+sig+"&v="+roomVersion+(grant?"&resume=1":""),{origin,headers:{Authorization:"Bearer "+ticket},perMessageDeflate:!args.includes("--no-compression")});
   sockets.add(ws);
   let expected=false,last="connect",deadline:ReturnType<typeof setTimeout>;
   function progress(stage:string,ms=8000,print=true){
@@ -107,7 +108,7 @@ function join(watch=false,inject=false,grant?:Grant){
    if(msg.type==="start"){
     const received=performance.now();
     progress("start seat="+msg.self.seat+" seq="+msg.seq,12000);
-    assert.equal(msg.plan.version,rolling?rollingVersion:version);
+    assert.equal(msg.plan.version,rolling?pacedRollingVersion:pacedVersion);
     race=inject?new Glitch(msg.plan):createGame(msg.plan);seat=msg.self.seat;
     if(args.includes("--radio")&&!watch&&!grant)
      send({type:"radio",station:"chump-fm",track:seat===0?"test-clean":"ignored",startTick:10000});
@@ -173,7 +174,7 @@ function join(watch=false,inject=false,grant?:Grant){
       if(grant){assert.equal(back.tick,first*3+1);assert(!JSON.stringify(tape).includes(grant.token))}
       if(seat===0){
        mkdirSync(output,{recursive:true});
-       writeFileSync(savedPath,JSON.stringify({origin,path,tape}));
+       writeFileSync(savedPath,JSON.stringify({origin,path,tape,...(index<0?{host:tickets.host}:{})}),{mode:0o600});
        console.log(tape.transfers,"away ticks",tape.awayTicks);
       }
      }
@@ -204,6 +205,7 @@ async function main(){
   const saved=JSON.parse(readFileSync(savedPath,"utf8"));
   assert.match(saved.path,/^\/room\/[a-f0-9]{32}$/);
   assert.equal(saved.origin??"http://127.0.0.1:8791",origin);
+  tickets={host:saved.host,seat:"",spectator:""};
   const cold=await readTape(saved.path);
   assert.deepEqual(cold,saved.tape);
   console.log("Cold read identical",cold.hashes.length,cold.transfers,replay(cold).fingerprint());
@@ -214,6 +216,9 @@ async function main(){
  }
  log("origin",origin);
  later(()=>failRun(Error("Room timeout")),rolling?430000:85000);
+ const response=await fetch(origin+"/api/rooms",{method:"POST"});
+ assert.equal(response.status,200);const created=await response.json();
+ tickets=created;path="/room/"+created.room;
  track(join());track(join(false,mixed));
  try{
   await Promise.race([failure,Promise.all(runs)]);

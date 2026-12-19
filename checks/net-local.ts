@@ -1,7 +1,7 @@
 // Test only. Offline HTML exceeds the per-asset cap. Serve those same bytes
 // from a gzip file in the local asset binding without touching Neon's build.
 import worker from "../server/worker";
-export {MatchRoom} from "../server/worker";
+export {MatchRoom,BudgetGate} from "../server/worker";
 export default {
  async fetch(req:Request,env:Parameters<typeof worker.fetch>[1]){
   if(new URL(req.url).pathname!=="/")return worker.fetch(req,env);

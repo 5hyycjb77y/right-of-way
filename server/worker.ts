@@ -1,31 +1,26 @@
+import {FrameClock,lifetime,expires,minute} from "./lifetime";
 import {rollingLimit} from "../net/rolling";
 import {isStation,type NowPlaying} from "../radio/model";
 import {isBotPace} from "../bot-pace";
 import {isToyboxRule,toyRule} from "../toybox/rules";
-import {roomVersion,roomPlan,interval,assistance,type Assistance,type Transfer,type Member,type Tape} from "../net/protocol";
+import {roomPlan,interval,assistance,type Assistance,type Transfer,type Member,type Tape} from "../net/protocol";
 import {engineOf} from "../net/signature";
 import {Lockstep} from "./lockstep";
 import {roomHub} from "./hub";
 import {emptyStats,type Counters} from "../net/protocol";
 
-interface Env {ROOMS:DurableObjectNamespace;ASSETS:Fetcher}
+import {budget,type Env} from "./budget";
+import {issue,sign,agentQuota,randomId,type Ticket} from "./tickets";
+import {secretFor} from "./admission";
+export {default} from "./admission";
+export {BudgetGate} from "./budget";
 const bad=(status=400)=>new Response("Room unavailable",{status});
 const socketLimit=24,spectatorLimit=16;
 const messageTypes=new Set(["ping","echo","start","input","hash","confirm","away","radio"]);
-export default {
- async fetch(req:Request,env:Env){
-  const url=new URL(req.url);
-  if(!url.pathname.startsWith("/room/"))return env.ASSETS.fetch(req);
-  const path=/^\/room\/([0-9a-f]{32})(\/tape)?$/.exec(url.pathname);
-  if(!path||req.method!=="GET")return bad(404);
-  if(!path[2]&&(req.headers.get("Upgrade")?.toLowerCase()!=="websocket"||
-     req.headers.get("Origin")!==url.origin||url.searchParams.get("v")!==roomVersion||
-     !/^[0-9a-f]{16}$/.test(url.searchParams.get("sig")??"")))return bad();
-  return env.ROOMS.get(env.ROOMS.idFromName(path[1])).fetch(req);
- }
-};
-
-type Peer={member:Member,since:number,count:number,probe?:number};
+type Pending={ticket?:Ticket,signature:string,expires:number};
+type Peer={ticket?:Ticket,member:Member,since:number,count:number,probe?:number,
+ // Between SQL commits keep the short accepted input suffix with its socket.
+ seq?:number,inputs?:number[][],reports?:number[],last?:number};
 type Finish=Partial<Assistance>&Pick<Tape,"reason"|"split"|"unreported"|"counters">;
 function send(ws:WebSocket,value:unknown){
  try{ws.send(JSON.stringify(value))}catch{ws.close(1011,"Connection lost")}
@@ -33,7 +28,7 @@ function send(ws:WebSocket,value:unknown){
 export class MatchRoom{
  private song?:NowPlaying;
  private counters:Counters={};
- private returning=new Map<WebSocket,string>();
+ private returning=new Map<WebSocket,Pending>();
  private saved=0;
  private sent=0;
  private outstanding=new Set<number>();
@@ -44,43 +39,105 @@ export class MatchRoom{
  private finish?:Finish;
  private snapshot?:ReturnType<Lockstep["race"]["snapshot"]>;
  private snapshotSeq=0;
- private timer?:ReturnType<typeof setTimeout>;
+ private clock=new FrameClock();
+ private life=lifetime(Date.now());
+ private expired=false;
+ private savedSeq=0;
  private opening?:Set<number>;
  private earliest=0;
  private serial=0;
  private log:Member[]=[];
  private sql:SqlStorage;
- constructor(private ctx:DurableObjectState){
+ constructor(private ctx:DurableObjectState,private env?:Env){
   this.sql=ctx.storage.sql;
+  if(ctx.setWebSocketAutoResponse)ctx.setWebSocketAutoResponse(
+   new WebSocketRequestResponsePair('{"type":"ping"}','{"type":"pong"}'));
+  // A stale signed ticket must not recreate a room after deleteAll().
+  if(env&&!this.sql.exec("SELECT 1 FROM sqlite_master WHERE type='table' AND name='recovery'").toArray().length)return;
+  this.initialize();
+ }
+ private initialize(){
+  const ctx=this.ctx;
   this.sql.exec("CREATE TABLE IF NOT EXISTS tape (n INTEGER PRIMARY KEY, data TEXT NOT NULL)");
   this.sql.exec("CREATE TABLE IF NOT EXISTS transfers (n INTEGER PRIMARY KEY, data TEXT NOT NULL)");
   for(const ws of ctx.getWebSockets()){
-   const peer:Peer=ws.deserializeAttachment();
+   const peer:Peer|Pending=ws.deserializeAttachment();
+   if(peer&&"expires" in peer){this.returning.set(ws,peer);continue}
    if(!peer){ws.close(1001,"Room restarted");continue}
    this.peers.set(ws,peer);this.serial=Math.max(this.serial,peer.member.id);
   }
-  // Grants and unconfirmed reports belong in a separate private table.
+  // Lifetime and legacy recovery data never enter the public tape.
   this.sql.exec("CREATE TABLE IF NOT EXISTS recovery (id INTEGER PRIMARY KEY, data TEXT NOT NULL)");
+  this.life=this.privateRow(2)??this.life;
+  if(this.peers.size)delete this.life.empty;
   this.finish=this.read(-2);
   if(!this.finish&&this.read(-1)){
    void ctx.blockConcurrencyWhile(async()=>{
-    try{await this.recover()}
+    try{await this.recover();await this.arm()}
     catch{
      this.finish={reason:"room interrupted"};this.write(-2,this.finish);
+     delete this.life.startBy;await this.arm();
      this.broadcast({type:"end",...this.finish});
     }
    });
+  }else if(typeof ctx.storage.getAlarm==="function")void ctx.blockConcurrencyWhile(()=>this.arm());
+ }
+ private privateRow(id:number){
+  return JSON.parse(this.sql.exec<{data:string}>("SELECT data FROM recovery WHERE id=?",id).toArray()[0]?.data??"null");
+ }
+ private saveLife(){
+  this.sql.exec("INSERT OR REPLACE INTO recovery VALUES(2,?)",JSON.stringify(this.life));
+ }
+ private async arm(){
+  if(this.expired||!this.ctx.storage.getAlarm)return;
+  const due=Math.min(expires(this.life),this.life.startBy??Infinity,...[...this.returning.values()].map(p=>p.expires));
+  const current=await this.ctx.storage.getAlarm();
+  if(!this.expired&&(current===null||current>due))await this.ctx.storage.setAlarm(due);
+ }
+ async alarm(){
+  const now=Date.now();
+  if(now>=expires(this.life))return this.expire();
+  for(const [ws,p] of this.returning)if(p.expires<=now){
+   this.returning.delete(ws);ws.close(1008,"Resume expired");
+  }
+  if(this.life.startBy!==undefined&&now>=this.life.startBy)this.begin();
+  await this.arm();
+ }
+ private async expire(){
+  this.expired=true;this.clock.stop();
+  for(const ws of this.ctx.getWebSockets())try{ws.close(1000,"room_expired")}catch{}
+  this.peers.clear();this.returning.clear();
+  try{
+   if(this.life.room&&this.env)await budget(this.env,this.life.room,"release");
+  }finally{
+   // A gate outage must not retain the room. The allocation has a bounded lease.
+   await this.ctx.storage.deleteAlarm();await this.ctx.storage.deleteAll();
   }
  }
- private checkpoint(full=false){
+ private persist(ws:WebSocket,p:Peer){ws.serializeAttachment?.(p)}
+ private checkpoint(){
   if(!this.match||this.finish)return;
-  const put=(id:number,data:unknown)=>this.sql.exec("INSERT OR REPLACE INTO recovery VALUES(?,?)",id,JSON.stringify(data));
-  if(full)put(1,{from:this.snapshotSeq,snapshot:this.snapshot});
-  put(0,{state:this.match.checkpoint(),counters:this.counters});
+  const game=this.match,n=game.seq;
+  // One SQLite row commits both the public chunk and its private recovery
+  // point. Re-checkpointing at the same sequence must retain that chunk.
+  const chunk=n===this.savedSeq?this.read(n):undefined;
+  const frames=chunk?.frames??game.tape.frames.slice(this.savedSeq);
+  const hashes=chunk?.hashes??game.tape.hashes.slice(this.savedSeq*3);
+  this.write(n,{frames,hashes,recovery:{state:game.checkpoint(),counters:this.counters,
+   snapshot:this.snapshot,from:this.snapshotSeq,life:this.life,opening:this.opening&&[...this.opening],earliest:this.earliest}});
+  this.savedSeq=n;
+  for(const [ws,p] of this.peers){
+   delete p.inputs;delete p.reports;p.seq=n;this.persist(ws,p);
+  }
  }
  private async recover(){
-  const get=(id:number)=>JSON.parse(this.sql.exec<{data:string}>("SELECT data FROM recovery WHERE id=?",id).toArray()[0].data);
-  const {state,counters}=get(0),{snapshot,from}=get(1);
+  const last=this.sql.exec<{data:string}>("SELECT data FROM tape WHERE n>=0 ORDER BY n DESC LIMIT 1").toArray()[0];
+  const current=last&&JSON.parse(last.data).recovery;
+  const {state,counters,snapshot,from}=current??{...this.privateRow(0),...this.privateRow(1)};
+  if(current){
+   this.life=current.life;this.earliest=current.earliest;
+   if(current.opening)this.opening=new Set(current.opening);
+  }
   const tape=this.readTape()!;
   this.log=tape.log;this.serial=Math.max(...this.log.map(m=>m.id));
   const drivers=tape.plan.seats.map(seat=>this.log.find(m=>m.seat===seat)!);
@@ -95,6 +152,21 @@ export class MatchRoom{
    if(!member){this.detach(ws);continue}
    p.member=member;this.attach(ws,p);
   }
+  this.savedSeq=game.seq;
+  // Reapply the sub-second suffix in arrival order per driver. Inputs in
+  // the lead window and successful report votes belong to the same suffix.
+  const end=Math.max(game.seq,...[...this.peers.values()].map(p=>p.seq??0));
+  for(;;){
+   for(const p of this.peers.values()){
+    this.life.last=Math.max(this.life.last,p.last??0);
+    for(const [at,seq,a,b,c] of p.inputs??[])if(at===game.seq&&game.input(p.member,seq,[a,b,c])&&seq===0)
+     this.opening?.delete(p.member.id);
+    for(const tick of p.reports??[])if(tick<=game.seq*3)game.report(p.member,tick,game.tape.hashes.slice(tick-60,tick));
+   }
+   if(game.seq===end)break;
+   const frame=game.advance();if(!frame)throw Error("Invalid room suffix");
+   for(const m of game.drivers)if(frame.idle&(1<<m.seat))this.counters[m.seat].idles++;
+  }
   // Hibernating sockets keep their seats. A new process can have none.
   // In that case bots bridge the gap until a normal grant-based resume.
   const present=this.drivers();
@@ -102,14 +174,20 @@ export class MatchRoom{
   this.flush();
   if(game.ended)return this.seal();
   this.checkpoint();
-  this.schedule(Date.now()+(game.seq?interval:1000));
+  if(this.opening){
+   if(!this.opening.size||Date.now()>=(this.life.startBy??0))this.begin();
+  }else this.schedule(Date.now()+(game.seq?interval:1000));
  }
  private read(n:number){return JSON.parse(this.sql.exec<{data:string}>("SELECT data FROM tape WHERE n=?",n).toArray()[0]?.data??"null")}
  private write(n:number,value:unknown){this.sql.exec("INSERT OR REPLACE INTO tape VALUES(?,?)",n,JSON.stringify(value))}
  private broadcast(value:unknown){for(const ws of this.peers.keys())send(ws,value)}
- private drivers(){return [...this.peers.values()].map(p=>p.member).filter(m=>m.seat>=0).sort((a,b)=>a.id-b.id)}
+ private drivers(){
+  return [...this.peers.values()].filter(p=>p.member.seat>=0)
+   .sort((a,b)=>Number(b.ticket?.role==="host")-Number(a.ticket?.role==="host")||a.member.id-b.member.id)
+   .map(p=>p.member);
+ }
  private lobby(){
-  const drivers=this.drivers(),host=drivers[0]?.id;
+  const drivers=this.drivers(),host=this.env?[...this.peers.values()].find(p=>p.ticket?.role==="host")?.member.id:drivers[0]?.id;
   this.counters=Object.fromEntries(drivers.map(m=>[m.seat,this.counters[m.seat]??emptyStats()]));
   for(const [ws,p] of this.peers)send(ws,{type:"lobby",self:p.member,host,counters:host===p.member.id?this.counters:undefined,
    members:[...this.peers.values()].map(p=>p.member)});
@@ -134,8 +212,12 @@ export class MatchRoom{
    tape.resyncs!.push(...JSON.parse(row.data));
   }
   for(const row of this.sql.exec<{data:string}>("SELECT data FROM tape WHERE n>=0 ORDER BY n")){
-   const {frame,hashes}=JSON.parse(row.data);
-   tape.frames.push(frame);tape.hashes.push(...hashes);
+   const {frame,frames,hashes}=JSON.parse(row.data);
+   tape.frames.push(...(frames??[frame]));tape.hashes.push(...hashes);
+  }
+  if(this.match){
+   tape.frames.push(...this.match.tape.frames.slice(this.savedSeq));
+   tape.hashes.push(...this.match.tape.hashes.slice(this.savedSeq*3));
   }
   if(meta.plan.version!=="row-gp/1"){
    const changes:Transfer[]=[];
@@ -150,26 +232,103 @@ export class MatchRoom{
   if(!tape)return bad(404);
   return Response.json(tape,{headers:{"cache-control":"no-store","content-disposition":'attachment; filename="Right-of-Way.json"'}});
  }
- fetch(req:Request){
+ private async agentAction(ticket:Ticket,url:URL){
+  const sponsor=[...this.peers.values()].find(p=>p.ticket?.jti===ticket.jti&&p.member.seat>=0);
+  if(!sponsor||this.finish||ticket.role!=="host"&&ticket.role!=="seat")return bad(403);
+  const agents=this.life.agents??={};
+  if(url.pathname.endsWith("/kick-agent")){
+   const seat=Number(url.searchParams.get("seat")),agent=agents[seat];
+   if(!agent||ticket.role!=="host"&&ticket.jti!==agent.sponsor)return bad(403);
+   delete agents[seat];this.saveLife();
+   for(const [ws,p] of this.peers)if(p.ticket?.jti===agent.jti){
+    this.detach(ws,"Seat removed");
+    if(this.match){this.match.away(p.member,"close");this.flush()}
+    else this.lobby();
+   }
+   if(this.match){if(this.match.ended)this.seal();else this.checkpoint()}
+   return new Response(null,{status:204});
+  }
+  if(this.match)return bad(409);
+  const now=Date.now(),history=this.life.sponsors??={};
+  const recent=(history[ticket.jti]??[]).filter(t=>now-t<minute);
+  if(recent.length>=3)return bad(429);
+  const taken=new Set(this.drivers().map(m=>m.seat));
+  const seat=Array.from({length:8},(_,i)=>i).find(i=>!taken.has(i)&&!agents[i]);
+  if(seat===undefined)return bad(409);
+  const jti=randomId(),exp=now+30*minute;
+  history[ticket.jti]=[...recent,now];agents[seat]={jti,exp,sponsor:ticket.jti};this.saveLife();
+  const pass=await sign(secretFor(this.env!)!,{room:ticket.room,role:"agent",seat,jti,
+   exp,sponsor:ticket.jti,quota:agentQuota});
+  return Response.json({seat,pass,exp,quota:agentQuota},{headers:{"cache-control":"no-store"}});
+ }
+ private agentSocket(ticket:Ticket,signature:string,headers:Headers){
+  if(ticket.role!=="agent"||this.finish)return bad(403);
+  const reservation=this.life.agents?.[ticket.seat];
+  if(!reservation||reservation.jti!==ticket.jti||reservation.sponsor!==ticket.sponsor)return bad(403);
+  const prior=[...this.peers].find(([,p])=>p.ticket?.jti===ticket.jti);
+  if(!prior&&this.peers.size+this.returning.size>=socketLimit)return bad(409);
+  let member=prior?.[1].member,at:number|undefined;
+  if(this.match){
+   if(!member){
+    const back=this.match.resume(reservation.member!,ticket.seat,reservation.grant!,signature);
+    if(!back)return bad(409);member=back.member;at=back.at;
+   }
+   if(member.signature!==signature||this.match.seats.watching(member))return bad(409);
+  }else if(!member){
+   if(this.serial>=256)return bad(409);
+   member={id:++this.serial,seat:ticket.seat,signature,engine:engineOf(signature),agent:true};
+   reservation.member=member.id;this.saveLife();
+  }
+  if(prior)this.detach(prior[0],"Agent reconnected");
+  const peer:Peer=prior?.[1]??{ticket,member,since:Date.now(),count:0};
+  const [client,ws]=Object.values(new WebSocketPair());
+  this.ctx.acceptWebSocket(ws);this.peers.set(ws,peer);this.persist(ws,peer);
+  if(this.match){
+   this.attach(ws,peer);if(!prior)this.checkpoint();
+   send(ws,{type:"start",plan:this.match.tape.plan,self:member,at,...this.catchUp()});
+  }else{delete this.life.empty;this.saveLife();this.lobby()}
+  return new Response(null,{status:101,headers,webSocket:client});
+ }
+ async fetch(req:Request){
   const url=new URL(req.url);
+  if(req.method==="POST"&&url.pathname.startsWith("/init/")){
+   if(this.life.room||this.expired)return bad(409);
+   this.initialize();this.life.room=url.pathname.slice(6);this.saveLife();await this.arm();
+   return new Response(null,{status:204});
+  }
+  const ticket:Ticket|undefined=JSON.parse(req.headers.get("X-Room-Claims")??"null");
+  if(this.env&&(!ticket||!this.life.room||ticket.room!==this.life.room))return bad(410);
+  const headers=new Headers();
+  if(req.headers.get("Sec-WebSocket-Protocol")==="row.v1")headers.set("Sec-WebSocket-Protocol","row.v1");
+  if(this.expired||Date.now()>=expires(this.life))return bad(410);
+  if(ticket?.role==="agent")return this.agentSocket(ticket,url.searchParams.get("sig")!,headers);
+  if(ticket&&req.method==="POST"&&!url.pathname.endsWith("/invite"))return this.agentAction(ticket,url);
   if(url.pathname.endsWith("/tape"))return this.download();
+  if(url.pathname.endsWith("/invite")){
+   if(!ticket||ticket.role!=="host"||this.finish||this.match||
+    ![...this.peers.values()].some(p=>p.ticket?.jti===ticket.jti))return bad(403);
+   const seat=await issue(secretFor(this.env!)!,ticket.room,"seat");
+   return Response.json({seat},{headers:{"cache-control":"no-store"}});
+  }
+  if(ticket?.role==="host"&&url.searchParams.has("watch"))return bad(403);
   if(this.finish||this.peers.size+this.returning.size>=socketLimit)return bad(409);
   const signature=url.searchParams.get("sig")!;
   if(url.searchParams.has("resume")){
-   if(!this.match)return bad(409);
+   if(!this.match||ticket?.role==="spectator")return bad(409);
    const [client,ws]=Object.values(new WebSocketPair());
-   this.ctx.acceptWebSocket(ws);this.returning.set(ws,signature);
+   const pending={ticket,signature,expires:Date.now()+3000};
+   this.ctx.acceptWebSocket(ws);ws.serializeAttachment(pending);this.returning.set(ws,pending);void this.arm();
    send(ws,{type:"identify"});
-   setTimeout(()=>{if(this.returning.delete(ws))ws.close(1008,"Resume expired")},3000);
-   return new Response(null,{status:101,webSocket:client});
+   return new Response(null,{status:101,headers,webSocket:client});
   }
   if(this.serial>=256)return bad(409);
   const engine=engineOf(signature);
   const seats=this.drivers().map(m=>m.seat);
-  const seat=this.match||url.searchParams.has("watch")?-1:Array.from({length:8},(_,i)=>i).find(i=>!seats.includes(i))??-1;
+  if(ticket&&ticket.role!=="spectator"&&[...this.peers.values()].some(p=>p.ticket?.jti===ticket.jti))return bad(409);
+  const seat=this.match||ticket?.role==="spectator"||url.searchParams.has("watch")?-1:Array.from({length:8},(_,i)=>i).find(i=>!seats.includes(i)&&!this.life.agents?.[i])??-1;
   if(seat<0&&this.peers.size-seats.length>=spectatorLimit)return bad(409);
   const member:Member={id:++this.serial,seat,engine,signature};
-  const peer={member,since:Date.now(),count:0};
+  const peer={ticket,member,since:Date.now(),count:0};
   const [client,ws]=Object.values(new WebSocketPair());
   this.ctx.acceptWebSocket(ws);ws.serializeAttachment(peer);
   this.peers.set(ws,peer);
@@ -178,27 +337,32 @@ export class MatchRoom{
    this.attach(ws,peer);
    send(ws,{type:"start",plan:this.match.tape.plan,self:member,...this.catchUp()});
    if(this.song)send(ws,{type:"radio",...this.song});
-  }else this.lobby();
-  return new Response(null,{status:101,webSocket:client});
+  }else{delete this.life.empty;this.saveLife();this.lobby()}
+  return new Response(null,{status:101,headers,webSocket:client});
  }
  async webSocketMessage(ws:WebSocket,raw:string|ArrayBuffer){
+  if(this.expired)return;
+  if(Date.now()>=expires(this.life))return this.expire();
   const p=this.peers.get(ws),sig=this.returning.get(ws);
   if((!p&&!sig)||this.finish)return;
   const now=Date.now();
   if(p&&now-p.since>=1000){p.since=now;p.count=0}
-  if((p&&++p.count>48)||typeof raw!=="string"||raw.length>4608||new TextEncoder().encode(raw).length>4608){
+  const quota=p?.ticket?.role==="agent"?p.ticket.quota:{messages:48,bytes:4608};
+  if((p&&++p.count>quota.messages)||typeof raw!=="string"||raw.length>quota.bytes||new TextEncoder().encode(raw).length>quota.bytes){
    this.returning.delete(ws);
    ws.close(1008,"Room limit");return;
   }
+  if(p)this.persist(ws,p);
   let msg;
   try{msg=JSON.parse(raw)}catch{this.returning.delete(ws);ws.close(1008,"Invalid message");return}
   if(p&&!messageTypes.has(msg?.type)){ws.close(1008,"Unknown message");return}
   if(!p){
    this.returning.delete(ws);
    const game=this.match!;
-   const back=msg?.type==="resume"&&game.resume(msg.id,msg.seat,msg.token,sig!);
+   const back=sig&&now<sig.expires&&msg?.type==="resume"&&
+    (!this.env||sig.ticket?.jti===this.life.admitted?.[msg.id])&&game.resume(msg.id,msg.seat,msg.token,sig.signature);
    if(!back){send(ws,{type:"refused"});ws.close(1008,"Resume refused");return}
-   const peer={member:back.member,since:now,count:0};
+   const peer={ticket:sig.ticket,member:back.member,since:now,count:0};
    this.peers.set(ws,peer);ws.serializeAttachment(peer);this.attach(ws,peer);
    this.checkpoint();
    send(ws,{type:"start",plan:game.tape.plan,self:back.member,at:back.at,...this.catchUp()});
@@ -214,7 +378,7 @@ export class MatchRoom{
    return;
   }
   if(!this.match){
-   if(msg?.type!=="start"||this.drivers()[0]!==p.member)return;
+   if(this.opening||this.env&&p.ticket?.role!=="host"||msg?.type!=="start"||this.drivers()[0]!==p.member)return;
    if(msg.bots!==undefined&&!isBotPace(msg.bots))return;
    if(msg.format!==undefined&&!["prix","dash","sprint","rolling"].includes(msg.format))return;
    if(msg.toys!==undefined&&(!isToyboxRule(msg.toys)||msg.toys!==toyRule(msg.format==="rolling",true)))return;
@@ -226,30 +390,36 @@ export class MatchRoom{
     const limit=msg.format==="dash"?720:msg.format==="sprint"?1800:36000;
     const seats=drivers.map(m=>m.seat);
     const rolling=msg.format==="rolling";
-    const plan=roomPlan(rolling,{seed:rolling?389:5308,seats,limit:rolling?rollingLimit:limit},msg.bots,msg.toys);
+    const seed=crypto.getRandomValues(new Uint32Array(1))[0];
+    const plan=roomPlan(rolling,{seed,seats,limit:rolling?rollingLimit:limit},msg.bots??"steady",msg.toys);
     this.match=new Lockstep(plan,drivers,this.log);
     this.snapshot=this.match.race.snapshot();
     this.saveRoster();
     const grants=new Map(drivers.map(m=>[m,this.match!.seats.issue(m)]));
-    this.checkpoint(true);
-    // A cold course build can take longer than the whole silence window.
-    // Cross a real I/O boundary before reading the Workers clock. Finish the
-    // roster write before sending start, so its output gate cannot hold it.
-    await this.ctx.storage.sync();
+    for(const m of drivers)if(m.agent)this.life.agents![m.seat].grant=grants.get(m);
+    this.life.admitted=Object.fromEntries([...this.peers.values()].filter(p=>p.ticket&&p.member.seat>=0)
+     .map(p=>[p.member.id,p.ticket!.jti]));
+    this.life.last=Date.now();this.life.hard=this.life.last+plan.limit*1000/60+5*minute;
+    delete this.life.empty;
+    this.life.startBy=this.life.last+8000;
     this.opening=new Set(drivers.map(m=>m.id));
     this.earliest=Date.now()+1000;
+    this.saveLife();this.checkpoint();await this.arm();
+    // Commit the roster before acknowledging the start.
+    await this.ctx.storage.sync();
     for(const [client,peer] of this.peers){
-     this.attach(client,peer);send(client,{type:"start",plan,self:peer.member,token:grants.get(peer.member),seq:0,frames:[]});
+     this.attach(client,peer);send(client,{type:"start",plan,self:peer.member,token:peer.member.agent?undefined:grants.get(peer.member),seq:0,frames:[]});
     }
     // Input 0 is the existing clients' acknowledgement. Bound the wait so
     // a connected but unresponsive driver cannot hold the room forever.
-    this.timer=setTimeout(()=>this.begin(),8000);
+    // The shared alarm covers drivers who never acknowledge.
    });
    return;
   }
   const game=this.match;
   if(p.member.seat<0||game.seats.watching(p.member))return;
   if(msg.type==="radio"){
+   if(p.member.agent)return;
    // Ephemeral host announcements. No roster, checkpoint or tape writes.
    if(p.member.seat!==game.tape.plan.seats[0]||!isStation(msg.station)||
       typeof msg.track!=="string"||!/^[a-z0-9.-]{1,96}$/.test(msg.track))return;
@@ -260,12 +430,23 @@ export class MatchRoom{
   if(msg?.type==="input"){
    if(Number.isSafeInteger(msg.seq)&&msg.seq>=0&&msg.seq<game.seq&&Array.isArray(msg.keys)&&
       msg.keys.length===3&&msg.keys.every(game.race.validKey))this.counters[p.member.seat].late++;
-   if(game.input(p.member,msg.seq,msg.keys)&&msg.seq===0)this.ready(p.member.id);
+   if(game.input(p.member,msg.seq,msg.keys)){
+    p.last=this.life.last=now;
+    (p.inputs??=[]).push([game.seq,msg.seq,...msg.keys]);this.persist(ws,p);
+    if(msg.seq===0)this.ready(p.member.id);
+   }
    return;
   }
   if(msg?.type==="away"){this.detach(ws);game.away(p.member,"hidden")}
-  else if(msg?.type==="hash")game.report(p.member,msg.end,msg.hashes);
-  else if(msg?.type==="confirm")game.confirm(p.member,msg.tick,msg.hash);
+  else if(msg?.type==="hash"){
+   if(!game.report(p.member,msg.end,msg.hashes))return;
+   if(!game.ended&&msg.hashes.every((h:string,i:number)=>h===game.tape.hashes[msg.end-60+i])){
+    (p.reports??=[]).push(msg.end);this.persist(ws,p);
+    this.flush();return;
+   }
+  }
+  else if(msg?.type==="confirm"){if(!game.confirm(p.member,msg.tick,msg.hash))return}
+  else return;
   this.flush();
   if(game.ended)this.seal();else this.checkpoint();
  }
@@ -301,26 +482,27 @@ export class MatchRoom{
  private begin(){
   if(!this.opening||this.finish)return;
   this.opening=undefined;
-  clearTimeout(this.timer);
+  delete this.life.startBy;this.checkpoint();
   this.schedule(Math.max(this.earliest,Date.now()+interval));
  }
  private schedule(due:number){
-  this.timer=setTimeout(()=>this.pulse(due).catch(()=>this.seal("room error")),Math.max(1,due-Date.now()));
+  this.clock.at(due,()=>this.pulse(due).catch(()=>this.seal("room error")));
  }
  private async pulse(due:number){
-  if(this.finish)return;
+  if(this.finish||this.expired)return;
+  if(Date.now()>=expires(this.life))return this.expire();
   const game=this.match!,frame=game.advance();
   if(!frame){
-   this.timer=setTimeout(()=>{game.drainTimeout();this.seal()},2500);
+   this.clock.at(Date.now()+2500,()=>{game.drainTimeout();this.seal()});
    return;
   }
-  this.write(frame.seq,{frame,hashes:game.tape.hashes.slice(-3)});
   for(const m of game.drivers)if(frame.idle&(1<<m.seat))this.counters[m.seat].idles++;
   if(game.seq%100===0)for(const [ws,p] of this.peers)if(p.member.seat>=0){
    p.probe=Date.now();send(ws,{type:"probe",at:p.probe});
   }
   if(game.seq%20===0){this.snapshot=game.race.snapshot();this.snapshotSeq=game.seq}
-  this.checkpoint(game.seq%20===0);
+  if(game.seq%20===0)this.checkpoint();
+  else for(const [ws,p] of this.peers){p.seq=game.seq;this.persist(ws,p)}
   await this.hub!.publish(frame);
   if(this.finish)return;
   this.flush();
@@ -329,14 +511,14 @@ export class MatchRoom{
  }
  private seal(reason?:string){
   if(this.finish)return;
-  clearTimeout(this.timer);
+  this.clock.stop();this.checkpoint();
   const game=this.match!;
   if(reason)game.stop(reason);
   this.flush();
   this.finish={assisted:game.tape.assisted,awayTicks:game.tape.awayTicks,reason:game.tape.reason,split:game.tape.split,unreported:game.tape.unreported};
   this.finish.counters=this.counters;
   this.write(-2,this.finish);
-  this.sql.exec("DELETE FROM recovery");
+  this.sql.exec("DELETE FROM recovery WHERE id<2");this.saveLife();
   for(const [ws,p] of this.peers)send(ws,{type:"end",...this.finish,
    counters:p.member.id===game.drivers[0].id?this.counters:undefined});
  }
@@ -348,7 +530,7 @@ export class MatchRoom{
  webSocketClose(ws:WebSocket){
   const peer=this.peers.get(ws);this.detach(ws);
   if(!peer||this.finish)return;
-  if(!this.match)this.lobby();
+  if(!this.match){if(!this.peers.size){this.life.empty=Date.now();this.saveLife();void this.arm()}this.lobby()}
   else if(peer.member.seat>=0){
    this.match.away(peer.member,"close");this.flush();
    if(this.match.ended)this.seal();else this.checkpoint();
