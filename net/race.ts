@@ -19,7 +19,7 @@ export class Grid extends Race{
   // row-gp/1 is these exact rules. Pass them explicitly so a later change to
   // a Race default can never replay an old room tape differently.
   validatePlan(plan);
-  if(isRolling(plan))throw Error("Incompatible GP plan");
+  if(isRolling(plan)||plan.version==="row-xl/2")throw Error("Incompatible GP plan");
   const bots=plan.version===pacedVersion||plan.version===toyboxVersion?plan.rules.bots:undefined;
   const toys=plan.version===toyboxVersion?plan.rules.toys:undefined;
   const flag=plan.version===pacedVersion||plan.version===toyboxVersion?plan.rules.flag:undefined;

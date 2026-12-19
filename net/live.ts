@@ -1,3 +1,5 @@
+import {XLRoom} from "../works-xl/room";
+import {xlVersion} from "./protocol";
 import {tables} from "../dist/room-grid";
 import type {Survey} from "../prix/course";
 import type {Shop} from "../prix/pit";
@@ -15,6 +17,7 @@ function loadGrid(){
 // Only live GP needs these tables. Archive replay keeps the cold constructor.
 export function createLiveGame(plan:Plan){
  validatePlan(plan);
+ if(plan.version===xlVersion)return new XLRoom(plan);
  if(isRolling(plan))return new Rolling(plan);
  const {fit,shop}=cached??=loadGrid();
  return new Grid(plan,fit,shop);

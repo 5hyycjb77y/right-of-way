@@ -1,3 +1,5 @@
+import {XLRoom} from "../works-xl/room";
+import {reportTicks,xlVersion} from "./protocol";
 import {Grid} from "./race";
 import {Rolling} from "./rolling";
 import {isRolling,validatePlan,type Frame,type Plan,type Tape} from "./protocol";
@@ -16,6 +18,7 @@ export interface RoomGame{
 }
 export function createGame(plan:Plan){
  validatePlan(plan);
+ if(plan.version===xlVersion)return new XLRoom(plan);
  return isRolling(plan)?new Rolling(plan):new Grid(plan);
 }
 export type CatchUp={snapshot:ReturnType<RoomGame["snapshot"]>,frames:Frame[],hash?:string};
@@ -34,5 +37,7 @@ export function replay(tape:Tape){
    if(hash!==tape.hashes[3*i+j])throw Error("Replay differs at tick "+(3*i+j+1));
   });
  }
+ if(game instanceof XLRoom&&tape.reason==="finish"&&(!game.done||tape.hashes.length!==Math.ceil(game.tick/reportTicks)*reportTicks))
+  throw Error("Incomplete XL result");
  return game;
 }

@@ -87,6 +87,42 @@ export function yardGuide(root:HTMLElement,sites:readonly Site[],draw:(g:CanvasR
  @media(max-height:740px){#xlGuide .entry{padding-block:6px}}
  @media(max-width:1070px){#xlGuide .chart{grid-template-columns:1fr}#xlGuide .plot{max-width:690px;margin:auto}}
  @media(max-width:650px){#xlGuide .directory{grid-template-columns:1fr}#xlGuide .entry{padding-block:12px}#xlGuide header{gap:8px}#xlGuide h2,#xlGuide small{width:100%}#xl #xlGuide select{flex:1;min-width:214px;padding-inline:6px;font-size:14px}#xl #xlClose{padding-inline:10px}}
+ /* Keep the selector, map and back button in view while browsing the index. */
+ @media(max-width:1070px),(max-height:720px){
+ #xl #xlGuide[open]{--gt:max(6px,var(--xl-t,env(safe-area-inset-top)));--gb:max(6px,var(--xl-b,env(safe-area-inset-bottom)));
+ --gl:max(6px,var(--xl-l,env(safe-area-inset-left)));--gr:max(6px,var(--xl-r,env(safe-area-inset-right)));
+ inset:var(--gt) var(--gr) var(--gb) var(--gl);width:auto;height:auto;max-height:none;margin:0;padding:10px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);overflow:clip}
+ #xl #xlGuide header{display:flex;min-width:0;flex-wrap:nowrap;gap:6px;padding-bottom:8px;margin-bottom:8px}
+ #xl #xlGuide h2{font-size:19px;width:auto;white-space:nowrap}
+ #xl #xlGuide small{display:none}
+ #xl #xlGuide select,#xl #xlClose{min-width:0;width:auto;padding:6px;font-size:14px;height:40px}
+ #xl #xlGuide select{flex:1 1 0;width:0;max-width:280px}
+ #xl #xlGuide .chart{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:stretch;min-height:0;gap:12px}
+ #xl #xlGuide .chart>div:first-child{display:flex;min-height:0;flex-direction:column;justify-content:center}
+ #xl #xlGuide .plot{position:relative;min-height:0;width:auto;height:auto;max-width:100%;aspect-ratio:1080/828;align-self:center;flex-shrink:1;margin:0}
+ #xl #xlGuide .brief{flex-shrink:0;max-height:38%;font-size:14px;line-height:1.3;margin:6px 0 0;min-height:0;overflow:auto;touch-action:pan-y}
+ #xl #xlGuide .brief b{font-size:12px}
+ #xl #xlGuide .directory{min-height:0;overflow:auto;overscroll-behavior:contain;display:block;touch-action:pan-y;scrollbar-width:thin}
+ #xl #xlGuide .entry{position:relative;padding:6px 2px;min-height:44px;font-size:14px;touch-action:pan-y}
+ #xl #xlGuide .entry span{font-size:10px}
+ }
+ @media(max-width:590px),(max-height:450px){
+ #xl #xlGuide[open]{padding:7px}
+ #xl #xlGuide header{padding:0 0 5px;margin-bottom:5px}
+ #xl #xlGuide .chart{gap:8px}
+ #xl #xlGuide .entry{font-size:13px;gap:4px}
+ #xl #xlGuide .entry span{position:absolute;clip-path:inset(100%)}
+ #xl #xlGuide .brief,#xl #xlGuide .brief b{font-size:12px}
+ #xl #xlGuide h2{font-size:16px;letter-spacing:-.045em}
+ }
+ @media(max-width:440px){#xl #xlGuide h2{position:absolute;clip-path:inset(100%)}}
+ @media(max-width:650px) and (orientation:portrait){
+ #xl #xlGuide .chart{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+ #xl #xlGuide .plot{width:min(100%,49dvh)}
+ #xl #xlGuide .entry{font-size:14px}
+ #xl #xlGuide .entry span{position:static;clip-path:none}
+ #xl #xlGuide .brief,#xl #xlGuide .brief b{max-height:none;font-size:14px}
+ }
  </style>
  <header><h2 id="xlGuideTitle">Works <em>XL</em>　/　Yard map</h2>
  <small>${sites.filter(s=>!s.code).length} SITES　/　${xl.districts.length} DISTRICTS</small>
@@ -98,12 +134,13 @@ export function yardGuide(root:HTMLElement,sites:readonly Site[],draw:(g:CanvasR
  const canvas=dialog.querySelector("canvas")!,g=canvas.getContext("2d")!,district=dialog.querySelector("select")!,
   brief=dialog.querySelector<HTMLElement>(".brief")!,list=dialog.querySelector<HTMLElement>(".directory")!;
  for(const d of xl.districts)district.add(new Option(d.name,d.zoneId));
+ const pinSize=()=>matchMedia("(max-width:650px)").matches?27:20;
  let selected="",pins:Pin[]=[],phase:((id:string)=>Phase)|undefined;
  function focus(id:string){
   selected=id;
   draw(g);
   const scale=Math.min(canvas.width/1330,canvas.height/1020);
-  pins=sitePins(g,sites,x=>canvas.width/2+x*scale,y=>canvas.height/2-y*scale,20,id,district.value);
+  pins=sitePins(g,sites,x=>canvas.width/2+x*scale,y=>canvas.height/2-y*scale,pinSize(),id,district.value);
   for(const row of list.querySelectorAll("button"))row.setAttribute("aria-pressed",String(row.dataset.site===selected));
   const site=sites.find(s=>s.id===selected);
   const d=xl.districts.find(d=>d.zoneId===(site?.district||district.value));
@@ -114,7 +151,7 @@ export function yardGuide(root:HTMLElement,sites:readonly Site[],draw:(g:CanvasR
  }
  function populate(){
   const columns=[document.createElement("div"),document.createElement("div")];
-  list.replaceChildren(...columns);list.classList.toggle("filtered",!!district.value);
+  list.scrollTop=0;list.replaceChildren(...columns);list.classList.toggle("filtered",!!district.value);
   for(const d of xl.districts){
    if(district.value&&d.zoneId!==district.value)continue;
    const section=document.createElement("section"),heading=document.createElement("h4");heading.textContent=d.name;section.append(heading);
@@ -134,13 +171,13 @@ export function yardGuide(root:HTMLElement,sites:readonly Site[],draw:(g:CanvasR
  }
  canvas.onclick=e=>{
   const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*canvas.width/r.width,y=(e.clientY-r.top)*canvas.height/r.height;
-  const pin=pins.find(p=>Math.hypot(p.u-x,p.v-y)<24);
+  const pin=pins.find(p=>Math.hypot(p.u-x,p.v-y)<pinSize()+4);
   if(pin&&district.value&&pin.site.district!==district.value){district.value=pin.site.district;populate()}
   focus(pin&&pin.site.id!==selected?pin.site.id:"");
  };
  district.onchange=populate;
  dialog.querySelector("button")!.onclick=()=>dialog.close();
- return {dialog,open(readPhase?:typeof phase){phase=readPhase;district.value="";populate();dialog.showModal();dialog.scrollTop=0}};
+ return {dialog,refresh(){if(dialog.open)focus(selected)},open(readPhase?:typeof phase){phase=readPhase;district.value="";populate();dialog.showModal();dialog.scrollTop=0}};
 }
 
 // Map touches to the same key masks as a keyboard. Keep a short tap until

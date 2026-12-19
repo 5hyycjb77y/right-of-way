@@ -20,7 +20,17 @@ type BotRules={bots:BotPace};
 type ToyRules={toys:ToyboxRule};
 export type RollingPlan=RacePlan & ({version:typeof rollingVersion}|{version:typeof pacedRollingVersion,rules:BotRules & {orders?:8}}|{version:typeof toyboxRolling,rules:Partial<BotRules> & ToyRules & {orders?:8}});
 export type DemoPlan=RacePlan & {version:"row-demo/1"};
+// Only the room plan selects the online R2 rule. Solo recordings keep their own header.
+export const xlVersion="row-xl/2";
+export const xlLimit=36000;
+export type XLPlan=RacePlan & {version:typeof xlVersion};
+export function xlPlan(seed:number,seats:number[]):XLPlan{
+ const plan:XLPlan={version:xlVersion,seed,seats,limit:xlLimit};
+ validatePlan(plan);
+ return plan;
+}
 export type Plan=DemoPlan|RollingPlan|RacePlan & (
+ {version:typeof xlVersion}|
  {version:"row-gp/1"}|{version:typeof version,rules:typeof rules}|{version:typeof pacedVersion,rules:typeof rules & BotRules & {flag?:3600}}|
  {version:typeof toyboxVersion,rules:typeof rules & Partial<BotRules> & ToyRules & {flag?:3600}});
 export function isRolling(plan:Plan):plan is RollingPlan{
@@ -43,6 +53,13 @@ function bounded(r:object,key:"orders"|"flag",size:number){
   (value===undefined||value===(key==="orders"?8:3600));
 }
 export function validatePlan(plan:Plan):asserts plan is Exclude<Plan,DemoPlan>{
+ if(plan.version===xlVersion){
+  if(!Number.isSafeInteger(plan.seed)||plan.seed<0||plan.seed>0xffffffff||plan.limit!==xlLimit||
+     !Array.isArray(plan.seats)||plan.seats.length<2||plan.seats.length>8||new Set(plan.seats).size!==plan.seats.length||
+     Array.from(plan.seats).some(s=>!Number.isInteger(s)||s<0||s>=8)||Object.keys(plan).length!==4)
+   throw Error("Incompatible XL room");
+  return;
+ }
  if(isRolling(plan)){
   if(plan.version===toyboxRolling){
    const allowed=plan.rules?.bots===undefined?1:2;

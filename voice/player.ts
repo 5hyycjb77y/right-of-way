@@ -241,6 +241,7 @@ export class VoicePlayer {
     void this.batch(events,fresh?"rolling":undefined);
   }
   room(game:ReturnType<typeof createGame>,seat:number,reset=false){
+   if("heat" in game)return; // XL uses the district and crossing captions.
     if(reset){
       this.begin("match" in game?game.match:game,seat<0?undefined:String(seat));
       this.seen="events" in game?game.events.length:0;this.tick=game.tick||-1;

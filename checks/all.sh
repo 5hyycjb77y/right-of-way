@@ -75,6 +75,8 @@ step xl-foot      zsh heavy.sh zsh checks/run.sh xl-foot
 step xl-ring      zsh heavy.sh zsh checks/run.sh xl-ring
 step xl-fleet     zsh heavy.sh zsh checks/run.sh xl-fleet
 step xl-fill      zsh heavy.sh zsh checks/run.sh xl-fill
+step xl-room      zsh heavy.sh zsh checks/run.sh xl-room
+step xl-online    zsh heavy.sh zsh checks/run.sh xl-online
 step findings     zsh heavy.sh zsh checks/run.sh findings
 # Pinned hashes (the toy run's own timing file varies by wall clock; its match flag is checked instead).
 if shasum -a 256 -c checks/expected.sha256 > $log/hashes.log 2>&1; then print "ok    pinned hashes ($(grep -c ': OK' $log/hashes.log))"

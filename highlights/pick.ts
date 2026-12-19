@@ -1,9 +1,9 @@
 import type {Event} from "../prix/race";
 import type {RecordRow} from "../royale/match";
 import type {LogEntry} from "../spine/contract";
-import {caption,type Cue,type Unit} from "./captions";
-export type Observation={tick:number;seat:number;kind:"collapse"|"late-pass"|"crew-group"|"last-place";value:number;rival?:number;bank?:number};
-export type ReplayLog={mode:"gp"|"rolling"|"yard";seed:number;endTick:number;rigs:readonly string[];
+import {caption,type Cue,type XLCue,type Unit} from "./captions";
+export type Observation={tick:number;seat:number;kind:XLCue|"collapse"|"late-pass"|"crew-group"|"last-place";value:number;rival?:number;bank?:number};
+export type ReplayLog={mode:"gp"|"rolling"|"yard"|"xl";seed:number;endTick:number;rigs:readonly string[];
  gp?:readonly Event[];rolling?:readonly RecordRow[];observations?:readonly Observation[];
  spine?:readonly LogEntry[];crewIds?:readonly string[]};
 export type Source={stream:"gp"|"rolling"|"observations"|"spine";ordinal:number;row:unknown;field:string};
@@ -12,6 +12,7 @@ type Pick={cue:Cue;tick:number;seat:number;fact:Fact;count:number;closeness:numb
 export type Moment=Readonly<Pick&{startTick:number;endTick:number;caption:string;shareLine:string}>;
 export type Options={recent?:readonly Cue[]};
 const priorities:Record<Cue,number>={"certified-squeeze":0,"certified-block":0,"boxed-tagout":0,"photo-finish":1,
+ "freight-stop":1,"bridge-beat":0,"gate-lead":1,"xl-flag":3,
  collapse:1,"rolling-knockout":1,comeback:1,"late-pass":2,foam:2,"crew-group":3};
 const rec=(x:unknown):Record<string,unknown>=>x!==null&&typeof x==="object"?x as Record<string,unknown>:{};
 const nonnegative=(x:unknown):x is number=>typeof x==="number"&&Number.isFinite(x)&&x>=0;
@@ -28,6 +29,16 @@ export function pick(log:ReplayLog,options:Options={}):Moment[]{
  const last=new Map<number,{o:Observation;s:Source}>();
  for(const [i,o] of (log.observations??[]).entries()){
   const s=src("observations",i,o,"value");
+  if(log.mode==="xl"&&Number.isSafeInteger(o.value)&&o.value>=0){
+   if(o.kind==="freight-stop"&&o.value<=250)
+    add(o.kind,o.tick,o.seat,"sampled",o.value,"mm","T05 stop line less cab progress, rounded up",[s],1,1-o.value/250);
+   if(o.kind==="bridge-beat"&&o.value<=90)
+    add(o.kind,o.tick,o.seat,"sampled",round(o.value/60),"s","Sampled ticks from rear clearance to closure",[s],1,1-o.value/90);
+   if(o.kind==="gate-lead"&&o.value<=12&&o.rival!==undefined&&o.rival!==o.seat&&log.rigs[o.rival])
+    add(o.kind,o.tick,o.seat,"sampled",o.value,"m","Lead reversal at a Seven Yards arch",[s],2,1-o.value/12);
+   if(o.kind==="xl-flag"&&o.value===o.tick)
+    add(o.kind,o.tick,o.seat,"game-rule",round(o.value/60),"s","First Seven Yards finish tick",[s]);
+  }
   // Rank drops by their actual points. The caption still reports time.
   if(o.kind==="collapse"&&Number.isFinite(o.value))add(o.kind,o.tick,o.seat,"game-rule",round(o.tick/60),"s","Demo Day collapse",[{...s,field:"tick"}],1,o.value/100);
   if(o.kind==="last-place")last.set(o.seat,{o,s});
@@ -88,7 +99,7 @@ export function pick(log:ReplayLog,options:Options={}):Moment[]{
   if(out.some(q=>q.cue===p.cue))continue;
   const startTick=Math.max(0,Math.min(log.endTick-length,p.tick-480)),endTick=startTick+length;
   if(out.some(q=>q.startTick<endTick&&startTick<q.endTick))continue;
-  const line=caption(p.cue,log.rigs[p.seat]!,p.fact.value),mode=log.mode==="gp"?"Grand Prix · The Works":log.mode==="rolling"?"Last Crew Rolling":"The Yard";
+  const line=caption(p.cue,log.mode==="xl"?String(p.seat+1):log.rigs[p.seat]!,p.fact.value),mode=log.mode==="xl"?"Seven Yards · Works XL":log.mode==="gp"?"Grand Prix · The Works":log.mode==="rolling"?"Last Crew Rolling":"The Yard";
   out.push({...p,startTick,endTick,caption:line,shareLine:`Right of Way · ${mode} · ${line}`});
   if(out.length===3)break;
  }

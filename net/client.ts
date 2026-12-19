@@ -11,7 +11,8 @@ type Lobby={names?:Record<number,string>,rematch:boolean,round:number,format:str
 type Grant={id:number,seat:number,token:string};
 type Start={token?:string,seq:number,at?:number,self:Member,plan:Plan,snapshot?:CatchUp["snapshot"],frames:Frame[],hash?:string};
 export type Result={round?:number,play?:import("../highlights/tape").Play,reason:string,split?:Split,counters?:Lobby["counters"]}&Partial<Assistance>;
-export function roomStart(format:"prix"|"sprint"|"dash"|"rolling"|"demo",bots:BotPace,toysOn:boolean){
+export function roomStart(format:"prix"|"sprint"|"dash"|"rolling"|"demo"|"xl",bots:BotPace,toysOn:boolean){
+ if(format==="xl")return {type:"start",format};
  const toys=toyRule(format==="rolling",toysOn);
  return {type:"start",format,bots,...(toys?{toys}:{})};
 }
@@ -190,7 +191,7 @@ export function connectRoom(code:string,ticket:string,input:()=>number,
  }
  if(grant||!events.prepare)void prepare().then(open).catch(()=>{calls?.dispose();events.end({reason:"assets"})});
  else open();
- return {format:(format:string)=>send({type:"format",format}),start:(format:"prix"|"sprint"|"dash"|"rolling"|"demo",bots:BotPace,toysOn=true)=>send({...roomStart(format,bots,toysOn),round}),
+ return {format:(format:string)=>send({type:"format",format}),start:(format:"prix"|"sprint"|"dash"|"rolling"|"demo"|"xl",bots:BotPace,toysOn=true)=>send({...roomStart(format,bots,toysOn),round}),
   radio:(song:NowPlaying)=>{if(!ended&&ws.readyState===WebSocket.OPEN)send({type:"radio",...song})},
   stats:()=>({hashes,latency,idles,rtt,seat,ended:ended||finished,tick:race?.tick??0})};
 }

@@ -38,15 +38,19 @@ export function launchXL(query:URLSearchParams,test:boolean){
  #xl article>nav{margin:16px 0}
  #xl article h2 em{color:#ffb54d}
  #xl :focus-visible{outline:3px solid #fff7df;outline-offset:3px}
- #xl.touch>canvas{width:min(100vw,calc(160dvh - 198px))}
- #xl.touch #xlTools{top:8px;bottom:auto}
- #xl.touch #xlPad{position:absolute;bottom:6px;left:0;width:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:0 6px}
+ #xl.touch{--left:max(6px,var(--xl-l,env(safe-area-inset-left)));--right:max(6px,var(--xl-r,env(safe-area-inset-right)));
+  --top:max(8px,var(--xl-t,env(safe-area-inset-top)));--bottom:max(6px,var(--xl-b,env(safe-area-inset-bottom)))}
+ #xl.touch article{width:min(1140px,95vw,calc(100vw - var(--left) - var(--right)));max-height:calc(100dvh - var(--top) - var(--bottom));position:absolute;inset:var(--top) var(--right) var(--bottom) var(--left);height:max-content;margin:auto}
+ #xl.touch>canvas{width:min(100vw,calc((100dvh - var(--top) - var(--bottom) - 110px)*1.6));inset:var(--top) 0 var(--bottom);margin:auto}
+ #xl.touch #xlTools{top:var(--top);right:var(--right);bottom:auto}
+ #xl.touch #xlTools button{min-height:44px}
+ #xl.touch #xlPad{position:absolute;bottom:var(--bottom);left:var(--left);right:var(--right);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
  #xl.touch #xlPad button{font-size:14px;padding:0;min-height:48px;user-select:none;touch-action:none}
  #xl.touch #xlPad button:last-child{background:#ffb54d;color:#081923}
  #xl.touch #xlPad button:active{background:#75edce;color:#081923}
  @media(min-aspect-ratio:9/5){
-  #xl.touch>canvas{width:min(calc(100vw - 182px),160dvh)}
-  #xl.touch #xlTools{right:6px;flex-direction:column;align-items:stretch;gap:4px;width:80px}
+  #xl.touch>canvas{width:min(calc(100vw - var(--left) - var(--right) - 172px),calc((100dvh - var(--top) - var(--bottom))*1.6));left:var(--left);right:var(--right)}
+  #xl.touch #xlTools{flex-direction:column;align-items:stretch;gap:4px;width:80px}
   #xl.touch #xlTools button{padding:8px 4px}
   #xl.touch #xlPad{grid-template-columns:80px 80px;justify-content:space-between;pointer-events:none}
   #xl.touch #xlPad button{pointer-events:auto}

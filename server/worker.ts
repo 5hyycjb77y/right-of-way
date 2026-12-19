@@ -1,5 +1,6 @@
 import {roundSite,selection} from "../modes/demo-day/sites";
 import {relay,type Bucket} from "../hype/relay";
+import {xlPlan} from "../net/protocol";
 import {R} from "../royale/rules";
 import {garage} from "../garage";
 import {FrameClock,lifetime,expires,minute} from "./lifetime";
@@ -286,6 +287,7 @@ export class MatchRoom{
   const seed=this.life.seed??0;
   const format=this.life.format??"prix";
   const machines=Array.from({length:8},(_,i)=>format==="rolling"?R.roles[(seed+i)%8]:garage[(seed+i)%garage.length].name);
+  if(format==="xl")machines.fill("Yard flatbed");
   for(const [ws,p] of this.peers)send(ws,{type:"lobby",round:this.life.round??1,rematch:this.between,format,machines,loading,self:p.member,host,counters:host===p.member.id?this.counters:undefined,
    names:p.ticket?.discord?this.activity.labels(this.peers.values()):undefined,
    members:[...this.peers.values()].map(p=>p.member)});
@@ -519,12 +521,18 @@ export class MatchRoom{
   }
   if(!this.match){
    if(this.opening||this.env&&p.ticket?.role!=="host"||this.drivers()[0]!==p.member)return;
+   if(msg.type==="format"&&msg.format==="xl"){
+    this.life.format="xl";this.saveLife();this.lobby();return;
+   }
    if(msg.type==="format"&&["prix","dash","sprint","rolling","demo"].includes(msg.format)){
     this.life.format=msg.format;this.saveLife();this.lobby();return;
    }
    if(this.between&&msg.round!==(this.life.round??1))return;
    if(msg.type!=="start"||[...this.peers.values()].some(peer=>peer.loading))return;
    if(msg.bots!==undefined&&!isBotPace(msg.bots))return;
+   if(msg.format==="xl"){
+    if(this.drivers().length<2||msg.toys!==undefined)return;
+   }else
    if(msg.format!==undefined&&!["prix","dash","sprint","rolling","demo"].includes(msg.format))return;
    if(msg.format==="demo"&&msg.toys!==undefined)return;
    if(msg.toys!==undefined&&(!isToyboxRule(msg.toys)||msg.toys!==toyRule(msg.format==="rolling",true)))return;
@@ -540,6 +548,7 @@ export class MatchRoom{
     const rolling=msg.format==="rolling";
     const seed=this.life.seed??crypto.getRandomValues(new Uint32Array(1))[0];
     const plan=msg.format==="demo"?{version:"row-demo/1" as const,seed,seats,limit:10800,rivals:"quays/1",round:this.life.round??1,...selection(roundSite(this.life.round??1))}:
+     msg.format==="xl"?xlPlan(seed,seats):
      roomPlan(rolling,{seed,seats,limit:rolling?rollingLimit:limit},msg.bots??"steady",msg.toys);
     this.match=new Lockstep(plan,drivers,this.log);
     this.snapshot=this.match.race.snapshot();

@@ -1,10 +1,16 @@
-export type Cue="collapse"|"photo-finish"|"late-pass"|"certified-squeeze"|"certified-block"|"boxed-tagout"|"rolling-knockout"|"foam"|"comeback"|"crew-group";
+export type XLCue="freight-stop"|"bridge-beat"|"gate-lead"|"xl-flag";
+export type Cue=XLCue|"collapse"|"photo-finish"|"late-pass"|"certified-squeeze"|"certified-block"|"boxed-tagout"|"rolling-knockout"|"foam"|"comeback"|"crew-group";
 export type Unit="s"|"mm"|"m"|"place"|"crews";
 const names:Readonly<Record<string,string>>=Object.freeze({flatbed:"Flatbed",tender:"Crash tender",broom:"Broom",
  loader:"Wheel loader",reach:"Reach stacker",telehandler:"Telehandler",mixer:"Mixer",walker:"Walking crew",chair:"Wheelchair crew"});
 export function caption(cue:Cue,rig:string,n:number):string{
  const name=Object.hasOwn(names,rig.toLowerCase())?names[rig.toLowerCase()]!:"Crew";
  switch(cue){
+  case "freight-stop":return `Crew ${rig} stops within ${n} mm of the freight stop line.`;
+  case "bridge-beat":return n===0?`Crew ${rig} clears the bridge just as it closes.`:
+   `Crew ${rig} clears the bridge about ${n} s before it closes.`;
+  case "gate-lead":return `Crew ${rig} takes the lead within ${n} m of the gate.`;
+  case "xl-flag":return `Crew ${rig} wins Seven Yards in ${n} s.`;
   case "collapse":return `${name} brings it down at ${n} s.`;
   case "photo-finish":return n===0?"The two leaders have the same recorded time.":`${name} wins by ${n} s on the race clock.`;
   case "late-pass":return `${name} takes the lead with at most ${n} m left (replay sample).`;

@@ -1,4 +1,5 @@
 import {mountCalls,type Anchor} from "../hype/room";
+import type {XLRoom} from "../works-xl/room";
 import {mountHighlight} from "../highlights/player";
 import {resultTape} from "../highlights/download";
 import {assetUrl} from "../web/assets";
@@ -63,6 +64,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
  <p id="net-people"></p><div id="net-grid"></div>
  <nav id="net-host"><select id="net-mode" aria-label="Race mode">
  <option value="prix">Grand Prix</option><option value="rolling">Last Crew Rolling</option>
+ <option value="xl">Seven Yards · Works XL</option>
  <option value="sprint">30 s Sprint</option><option value="dash">12 s Dock Dash</option></select>
  <button class="go" id="net-start" disabled>Start</button></nav>
  <p id="net-help"></p>
@@ -158,11 +160,14 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
   catch{token.select()}
  };
 
+ let xl:XLRoom|undefined,xlView:ReturnType<typeof import("../works-xl/room-view").mountRoom>|undefined;
+ let xlMount=0;
  let race:Grid|Rolling,follow=0,paint=false,live=false,watching=false,map=false,tap=0,held=0;
  let render:(seat:number,map:boolean,watching:boolean)=>void=()=>{};
  let project:Anchor|undefined;
  let disposeView:(()=>void)|undefined;
  function closeView(){
+  xlMount++;xlView?.close();xlView=undefined;xl=undefined;
   project=undefined;disposeView?.();disposeView=undefined;
   pad?.dispose();pad=undefined;clear();
  }
@@ -171,6 +176,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
  let pad:ReturnType<typeof track.mountTouchControls>|undefined,line=0;
  function draw(){
   paint=false;if(!live)return;
+  if(xl){xlView?.draw();return}
   render(follow,map,watching);
   if(!pad?.touch)return;
   if(race instanceof track.Rolling){
@@ -240,6 +246,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
  window.addEventListener("blur",clear);
  document.addEventListener("visibilitychange",clear);
  window.addEventListener("keydown",e=>{
+  if(xl)return;
   if(!live||e.ctrlKey||e.metaKey||e.altKey||(e.target as Element)?.closest?.("#roomRadio[open]"))return;
   if(track.isActionKey(e.code)||bindings[e.code]||["Escape","Tab","KeyV"].includes(e.code)){e.preventDefault();e.stopImmediatePropagation()}
   if(e.repeat)return;
@@ -264,6 +271,11 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
  let removePlay:(()=>void)|undefined;
  const plays=document.createElement("nav");plays.style.display="contents";$("net-host").after(plays);
  function help(){
+  if(mode.value==="xl"){
+   $("net-help").textContent="Seven Yards · 2–8 drivers · "+(isTouchViewport()?"Hold Gas to drive · Tap Tag · Yard map":
+    "W/S drive and brake · A/D steer · Space to tag · M for map · V to switch when watching");
+   return;
+  }
   let pad=false;try{pad=Array.from(navigator.getGamepads?.()??[]).some(Boolean)}catch{}
   $("net-help").textContent=isTouchViewport()?"Auto drive · Hold left to brake · Swipe to steer · Tap A for the action":
    pad?"Gamepad A for the shown action · Drive with W/S and steer with A/D":
@@ -272,6 +284,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
  window.addEventListener("gamepadconnected",help);window.addEventListener("gamepaddisconnected",help);
  const client=connectRoom(code,ticket,()=>{
   if(watching)return 0;
+  if(xl)return xlView?.input()??0;
   const key=(pad?.drive(held&race.heldMask)??0)|tap|line;
   if(line&&race instanceof track.Grid){
    const r=race.runners[follow];
@@ -299,6 +312,9 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
    mode.value=format;help();
    start.disabled=loading.length>0;
    start.textContent=loading.length?"Waiting for "+loading.length:rematch?"Run it back":"Start race";
+   if(format==="xl"&&!loading.length&&members.filter(m=>m.seat>=0).length<2){
+    start.disabled=true;start.textContent="Need 2 drivers";
+   }
    $("net-connection").hidden=!counters;
    showStats(counters);
    $("net-invites").hidden=host!==self.id;
@@ -321,6 +337,9 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
      chip.textContent=busy?"Loading…":"Ready";chip.className=busy?"busy":"";
      row.append(chip);
     }
+    if(format==="xl"&&!(globalThis.ROW_HOSTED&&peer&&window.rowActivity?.session?.names[peer.id])){
+     row.append("Crew "+(i+1)+(peer?(peer.id===self.id?" · You":"")+(peer.id===host?" · Host":""):" · Bot"));
+    }else
     if(globalThis.ROW_HOSTED&&peer&&window.rowActivity?.session?.names[peer.id]){
      const driver=document.createElement("bdi");driver.textContent=window.rowActivity.session.names[peer.id];
      row.append(driver,(peer.id===self.id?" · You":"")+(peer.id===host?" · Host":""));
@@ -351,6 +370,19 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
   },
   start(me,game){
    removePlay?.();removePlay=undefined;stopFilm();
+   if("heat" in game){
+    closeView();xl=game;live=true;watching=me.seat<0;
+    const mountId=xlMount;
+    fm?.join(()=>game.tick,me.seat===game.plan.seats[0]?client.radio:undefined);
+    root.classList.remove("rolling");
+    $("net-handoff").hidden=$("net-result").hidden=$("net-card").hidden=$("net-next").hidden=canvas.hidden=true;
+    $("net-status").hidden=false;$("net-status").textContent="Seven Yards · Lining up…";
+    void import("../works-xl/room-view").then(({mountRoom})=>{
+     if(mountId!==xlMount||!live)return;
+     xlView=mountRoom(game,me.seat,tier);$("net-status").hidden=true;draw();
+    }).catch(()=>{if(mountId===xlMount)$("net-status").textContent="Seven Yards view unavailable"});
+    return;
+   }
    const first=race!==game,rolling=game instanceof track.Rolling;
    $("net-handoff").hidden=$("net-result").hidden=true;map=false;
    race=game;live=true;watching=me.seat<0;follow=watching?race.plan.seats[0]:me.seat;
@@ -364,6 +396,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
   },
   frame(seat,idle){
    if(!paint){paint=true;requestAnimationFrame(draw)}
+   if(xl){xlView?.late(idle);return}
    if(race instanceof track.Rolling){
     fm?.mode(race.match.crews[follow].rig<2);
     const log=race.match.log;
@@ -388,6 +421,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
      return onlineHighlight(tape,play,tier,signal);
     },start);
    }
+   const finishedXL=xl;
    stopFilm();showStats(counters);
    live=false;$("net-card").hidden=false;$("net-join").hidden=true;$("net-next").hidden=$("net-status").hidden=canvas.hidden=true;
    closeView();
@@ -402,6 +436,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
    }
    $("net-title").textContent=split?"Split at tick "+split.tick:reason==="finish"?"Flag down":"Race stopped";
    $("net-info").textContent=split?split.groups.map(g=>[...(g.referee?["Room"]:[]),...g.clients.map(m=>label(m)+" ("+m.engine+")")].join(", ")).join(" vs "):
+    reason==="finish"&&finishedXL?finishedXL.heat.order().map((c,i)=>(c.finish?"P"+(i+1):"DNF")+" Crew "+(c.i+1)).join("  ·  "):
     reason==="finish"&&race instanceof track.Rolling?
      (race.match.winner<0?"Draw":"Crew "+(race.match.winner+1)+" wins")+" · "+
      race.match.crews.slice().sort((a,b)=>Number(!!a.ko)-Number(!!b.ko)||track.rank(a,b))

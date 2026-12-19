@@ -5,7 +5,7 @@ import {FilledHeat,FilledContraction} from "./filled";
 import {tourHeading} from "./tour";
 import type {Box} from "./machine";
 export type Game=Heat|Contraction;
-const colors=[0xffad32,0x6ae2c0,0xd95d3a,0x9dbafa,0xbc9ef3,0xffdf72,0x9faeb7,0xbb4341];
+export const colors=[0xffad32,0x6ae2c0,0xd95d3a,0x9dbafa,0xbc9ef3,0xffdf72,0x9faeb7,0xbb4341];
 const steel=0x1d3544,white=0xfff4d8,gold=0xffb529;
 
 // One palette per mesh. Switching a signal or advancing a hinge only changes
@@ -187,7 +187,7 @@ export function scene(canvas:HTMLCanvasElement,low=false){
   }
   b(-2.25,0,1.4,.13,2.16,.59,paint);b(-2.33,0,1.4,.04,1.66,.1,white);
  }
- function paint(game:Game,focus?:{x:number;y:number;dx:number;dy:number},overview=false){
+ function paint(game:Game,focus?:{x:number;y:number;dx:number;dy:number},overview=false,seat?:number){
   if(low)refresh(overview);
   else{
    sun.target.position.set(camera.position.x,0,camera.position.z);
@@ -204,9 +204,21 @@ export function scene(canvas:HTMLCanvasElement,low=false){
    }
   }
   if(focus)truck(0,focus.x,focus.y,focus.dx,focus.dy);
-  else if(game instanceof Heat)for(const c of game.drivers){
-   if(c.i&&game.tick<game.slot(c.i)*54)continue;
-   const p=game.pos(c),dir=game.index===4?tourHeading(game.track.path,c)??p:p;truck(c.i,p.x,p.y,dir.dx,dir.dy);
+  else if(game instanceof Heat){
+   // Guided cabs can occupy the very same space at a closed crossing.
+   // In the room chase camera, keep the followed cab visible. Omit meshes
+   // overlapping it or each other, without displacing any driver.
+   const seen:{x:number;y:number}[]=[];
+   const drivers=seat===undefined?game.drivers:[game.drivers[seat],...game.drivers.filter(c=>c.i!==seat)];
+   for(const c of drivers){
+    if((seat===undefined?!!c.i:c.i!==seat)&&game.tick<game.slot(c.i)*54)continue;
+    const p=game.pos(c),dir=game.index===4?tourHeading(game.track.path,c)??p:p;
+    if(seat!==undefined){
+     if(seen.some(q=>Math.abs((p.x-q.x)*p.dx+(p.y-q.y)*p.dy)<5&&Math.abs((p.x-q.x)*p.dy-(p.y-q.y)*p.dx)<2.45))continue;
+     seen.push(p);
+    }
+    truck(c.i,p.x,p.y,dir.dx,dir.dy);
+   }
   }
   live.flush();renderer.render(world,camera);
  }
@@ -223,14 +235,31 @@ export function scene(canvas:HTMLCanvasElement,low=false){
   camera.position.set(x,z,-y);camera.lookAt(u,w,-v);
   haze.density=.00042;paint(current,undefined,true);haze.density=.00112;
  }
- function render(game:Game){
+ // Fit the chase camera to the room or reel without stretching the scene.
+ // Keep the low-tier pixel budget across phone rotations.
+ function resize(){
+  const w=canvas.clientWidth,h=canvas.clientHeight;
+  if(!w||!h||camera.aspect===w/h)return;
+  camera.aspect=w/h;camera.updateProjectionMatrix();
+  const scale=Math.min(1.5,Math.sqrt((low?256000:1024000)/(w*h)));
+  renderer.setSize(Math.round(w*scale),Math.round(h*scale),false);
+ }
+ function render(game:Game,follow?:number){
+  const seat=follow??0;
   if(current!==game)route(game);
-  const p=game instanceof Heat?game.pos(game.drivers[0]):game.pos(game.crews[0]);
-  const turn=game instanceof Heat&&game.index===4?tourHeading(game.track.path,game.drivers[0]):undefined;
-  const ahead=turn?{x:p.x+16*turn.dx,y:p.y+16*turn.dy}:game instanceof Heat?game.pos(game.drivers[0],16):{x:p.x+p.dx*16,y:p.y+p.dy*16};
+  const p=game instanceof Heat?game.pos(game.drivers[seat]):game.pos(game.crews[seat]);
+  const turn=game instanceof Heat&&game.index===4?tourHeading(game.track.path,game.drivers[seat]):undefined;
+  const ahead=turn?{x:p.x+16*turn.dx,y:p.y+16*turn.dy}:game instanceof Heat?game.pos(game.drivers[seat],16):{x:p.x+p.dx*16,y:p.y+p.dy*16};
   const a=Math.atan2(ahead.y-p.y,ahead.x-p.x);
   camera.position.set(p.x-16.5*Math.cos(a),7.75,-p.y+16.5*Math.sin(a));camera.lookAt(ahead.x,1.8,-ahead.y);
-  paint(game);
+  paint(game,undefined,false,follow);
  }
- return Object.assign(render,{chase,shot,stats:()=>({...renderer.info.render})});
+ function dispose(){
+  world.traverse(obj=>{
+   if(obj instanceof T.InstancedMesh)obj.dispose();
+   if(obj instanceof T.Mesh&&obj.geometry!==cube&&obj.geometry!==cylinder){obj.geometry.dispose();obj.material.dispose()}
+  });
+  sun.shadow.dispose();cube.dispose();cylinder.dispose();material.dispose();renderer.dispose();
+ }
+ return Object.assign(render,{chase,shot,resize,dispose,stats:()=>({...renderer.info.render})});
 }

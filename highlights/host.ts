@@ -1,3 +1,5 @@
+import {XLRoom} from "../works-xl/room";
+import {observeXL,xlLog} from "../works-xl/observations";
 import type {RoomGame} from "../net/game";
 import type {Tape} from "../net/protocol";
 import {Grid} from "../net/race";
@@ -22,6 +24,7 @@ export class HostHighlights{
   if(this.disabled||this.last===game.tick)return;
   try{
    this.last=game.tick;
+   if(game instanceof XLRoom)observeXL(game,this.samples,this.order);
    if(game instanceof Grid||game instanceof Rolling)observe(game,this.samples,this.order);
    else if(game instanceof DemoGame)observeDemo(game,this.samples);
    if(game instanceof Grid){
@@ -42,8 +45,8 @@ export class HostHighlights{
  result(game:RoomGame,tape:Tape){
   if(this.disabled||tape.reason!=="finish"||tape.split||tape.hashes.length<600)return;
   try{
-   if(!(game instanceof Grid||game instanceof Rolling||game instanceof DemoGame))return;
-   const log=game instanceof DemoGame?demoLog(game,this.samples):roomLog(game,this.samples);
+   if(!(game instanceof Grid||game instanceof Rolling||game instanceof DemoGame||game instanceof XLRoom))return;
+   const log=game instanceof XLRoom?xlLog(game,this.samples):game instanceof DemoGame?demoLog(game,this.samples):roomLog(game,this.samples);
    if(game instanceof Grid)log.gp=this.events;
    const first=pick(log)[0];
    return first&&describe(first);

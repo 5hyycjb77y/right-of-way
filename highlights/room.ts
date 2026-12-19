@@ -1,3 +1,5 @@
+import {XLRoom} from "../works-xl/room";
+import {observeXL,xlLog} from "../works-xl/observations";
 import {createGame} from "../net/game";
 import {demoLog,observeDemo} from "./demo";
 import {checkedFrames} from "./tape";
@@ -9,11 +11,13 @@ import {observePrix,observeRolling} from "./observe";
 import {R} from "../royale/rules";
 import {pick,type Observation,type ReplayLog,type Options} from "./pick";
 
-export function observe(game:Grid|Rolling,rows:Observation[],old:number[]){
+export function observe(game:Grid|Rolling|XLRoom,rows:Observation[],old:number[]){
+ if(game instanceof XLRoom)return observeXL(game,rows,old);
  if(game instanceof Grid)observePrix(game,rows,old);
  else observeRolling(game.match,rows);
 }
-export function roomLog(game:Grid|Rolling,observations:Observation[]):ReplayLog{
+export function roomLog(game:Grid|Rolling|XLRoom,observations:Observation[]):ReplayLog{
+ if(game instanceof XLRoom)return xlLog(game,observations);
  return game instanceof Grid?{mode:"gp",seed:game.plan.seed,endTick:game.tick,rigs:game.runners.map(r=>r.c.def.type),gp:game.events,observations}:
   {mode:"rolling",seed:game.plan.seed,endTick:game.tick,rigs:game.match.crews.map(c=>R.roles[c.role]!),rolling:game.match.log,observations};
 }

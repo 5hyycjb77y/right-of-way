@@ -1,3 +1,4 @@
+import {xlMatrix} from "./xl.mjs";
 import assert from 'node:assert/strict';
 import {demoMatrix} from './demo-day.mjs';
 import {createHash} from 'node:crypto';
@@ -143,6 +144,7 @@ try{
  const candidateFixedJsc=run(temp,bundles.candidate,'jsc','candidate','fixed',{tape});
 
  const comparisons={
+  xl:xlMatrix(temp,game,esbuild,jsc),
   demoDay:demoMatrix(temp,game,esbuild,jsc),
   preAutonomous:{nodeVsJsc:differences(preNode,preJsc)},
   candidateAutonomous:{nodeVsJsc:differences(candidateNode,candidateJsc)},
@@ -151,6 +153,7 @@ try{
   botVersion:{pre:preNode.botRules,candidate:candidateNode.botRules}
  };
  const checks={
+  xlExact:comparisons.xl.count===0,
   demoDayExact:comparisons.demoDay.count===0,
   candidateAutonomousInputsMatchAcrossEngines:comparisons.candidateAutonomous.nodeVsJsc.input.count===0,
   candidateAutonomousContinuationMatchesAcrossEngines:comparisons.candidateAutonomous.nodeVsJsc.continuation.count===0,

@@ -69,6 +69,8 @@ export class Heat{
   return place(list[i],c.s+ahead-list[i].start,c.side);
  }
  // The original tape uses the unobstructed route. Only R2 supplies a referee.
+ protected automatic(i:number){return this.watch||i>0}
+ protected controls(_i:number,key:number){return key}
  protected admits(_driver:Driver,_distance:number,_side:number){return true}
  step(input=0){
   if(this.state.d17Trench!=="off")throw Error("D17 changed · heat held");
@@ -76,7 +78,7 @@ export class Heat{
   const {path,total}=this.track;
   for(const c of this.drivers){
    if(c.finish||this.tick<=this.slot(c.i)*54)continue;
-   const bot=this.watch||c.i>0,p=path[c.index],next=path[c.index+1],to=p.start+p.len-c.s;
+   const bot=this.automatic(c.i),p=path[c.index],next=path[c.index+1],to=p.start+p.len-c.s;
    let target=p.limit/3.6;
    if(next){
     const corner=next.dx!==p.dx||next.dy!==p.dy;
@@ -85,7 +87,7 @@ export class Heat{
    }
    if(bot)target*=1-c.i*.006;
    if(c.slow>this.tick)target*=.58;
-   const key=bot?Key.Gas:input,gas=(key&Key.Gas)&&!(key&Key.Brake);
+   const key=bot?Key.Gas:this.controls(c.i,input),gas=(key&Key.Gas)&&!(key&Key.Brake);
    const dv=gas?Math.min(3.7/60,Math.max(-6/60,target-c.v)):-(key&Key.Brake?7.5:1.8)/60;
    c.v=Math.max(0,Math.min(p.limit/3.6,c.v+dv));
    const edge=p.width/2-1.28;

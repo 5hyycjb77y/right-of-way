@@ -29,12 +29,15 @@ const contains=(r:Rect,x:number,y:number,pad=0)=>
 // XL has straight cardinal legs. Project the admission lines once per route,
 // including the reverse direction and repeated visits to the same road.
 function crossings(track?:Track){
- const lines:{id:string;at:number}[]=[];
+ const lines:{id:string;at:number;stop:number;clear:number}[]=[];
  for(const p of track?.path??[])for(const {id,barrier} of gates){
   const [x,y,u,v]=barrier!;
   if(p.dx?(p.y<y||p.y>v):(p.x<x||p.x>u))continue;
   const distance=p.dx?(p.dx>0?x-p.x:p.x-u):(p.dy>0?y-p.y:p.y-v);
-  if(distance>=0&&distance<=p.len)lines.push({id,at:p.start+distance});
+  if(distance>=0&&distance<=p.len){
+   const at=p.start+distance;
+   lines.push({id,at,stop:at-nose,clear:at+(p.dx?u-x:v-y)+nose});
+  }
  }
  return lines.sort((a,b)=>a.at-b.at);
 }
@@ -43,7 +46,7 @@ const nose=2.7;
 export class Yard {
  readonly machines=machines;
  readonly sites=sites;
- private readonly lines;
+ readonly lines;
  private current=new Uint32Array(machines.length);
  private pending=this.current.slice();
  private readonly holds=new Uint8Array(machines.length);
@@ -57,6 +60,11 @@ export class Yard {
   this.closed=gates.filter(m=>this.phase(m.id)==="closed").map(m=>m.barrier!);
  }
  snapshot(){return Array.from(this.current)}
+ restore(clocks:number[],tick:number){
+  if(clocks.length!==machines.length||clocks.some(t=>!Number.isInteger(t)||t<0||t>tick))
+   throw Error("Incompatible yard clocks");
+  this.current.set(clocks);this.holds.fill(0);this.people=[];this.publish();
+ }
  clock(id:string){return this.current[byId.get(id)!]}
  held(id:string){return !!this.holds[byId.get(id)!]}
  phase(id:string):Phase{
