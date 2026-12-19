@@ -82,6 +82,11 @@ html.activity {
 .activity #activity-note{bottom:max(var(--ab),12%)!important}
 .activity #net #net-card{box-sizing:border-box}
 .activity #net #net-title{padding-right:70px}
+.activity #net-card>small,.activity .brand-title{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.activity #net-host:has(.watch-play) select{flex-basis:100%}
+.activity #net-host:has(.watch-play) button{font-size:15px}
+.activity #net-card #yard-roster{color:#8af3d8}
+.activity #net-card #yard-share{align-self:center}
 @media(max-height:520px){
  .activity #net #net-card{display:flex;flex-direction:column}
  .activity #net #net-join{display:flex;flex-direction:column}

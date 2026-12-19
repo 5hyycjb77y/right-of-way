@@ -3,27 +3,27 @@ import type {QualityPreset} from "../render/quality";
 import type {YardRadio} from "../sound";
 import css from "./activity.css";
 
-type Garage={
+export type Garage={
  modeTiles:HTMLButtonElement[],
  getRadio:()=>Promise<YardRadio>,tier:()=>QualityPreset|"auto",
  toys:()=>boolean,reduceMotion:()=>boolean,bots:()=>string,
  available:()=>boolean,hide:()=>void,back:()=>void
 };
-type Session={ticket:string,invite:()=>void,leave:()=>void,signal:AbortSignal,names:Record<number,string>};
+type Session={ticket:string,invite:()=>void,leave:()=>void,signal:AbortSignal,names:Record<number,string>,
+ quays:import("./quays").Quays,lobby:(info:import("../net/client").Lobby)=>void,refresh:()=>void,
+ share:(caption:string,signal:AbortSignal)=>void};
 declare global{
  var ROW_HOSTED:boolean|undefined;
  interface Window{
-  rowActivity?:{hot?:boolean,session?:Session,exitSolo?:()=>void,notice:(message:string)=>void,inFrame:(action:[string,()=>void])=>boolean};
+  rowActivity?:{
+   ready?:boolean,thermal?:number,csp:Map<string,number>,connected:number,
+   ticketStatus?:number,negotiated?:boolean,proxies?:number,hot?:boolean,
+   session?:Session,exitSolo?:()=>void,notice:(message:string)=>void,inFrame:(action:[string,()=>void])=>boolean
+  };
  }
 }
 
 const $=(id:string)=>document.getElementById(id)!;
-// The hosted build writes the public origin into og:url (ROW_PUBLIC_ORIGIN),
-// which keeps the domain out of the source.
-const site=(()=>{
- const meta=document.querySelector('meta[property="og:url"]')?.getAttribute("content")??"";
- try{return new URL(meta||"/",location.href).href}catch{return location.origin+"/"}
-})();
 let handshake:Promise<DiscordSDK>|undefined;
 export function ready(launch:URLSearchParams){
  return handshake??=(async()=>{
@@ -46,19 +46,24 @@ export function bootActivity(launch:URLSearchParams,garage:Garage){
  const notice=(message:string)=>{
   banner.textContent=message;banner.hidden=false;banner.onclick=()=>{banner.hidden=true};
  };
- const activity:NonNullable<Window["rowActivity"]>={notice,inFrame:([label])=>label!=="Works XL"};
+ const activity:NonNullable<Window["rowActivity"]>={csp:new Map(),connected:0,notice,inFrame:([label])=>label!=="Works XL"};
  window.rowActivity=activity;
  const sdk=ready(launch);
+ const diagnostic=()=>void import("./panel").then(({panel})=>panel(garage));
+ let hold=0,x=0,y=0;
+ document.addEventListener("pointerdown",e=>{
+  x=e.clientX;y=e.clientY;
+  if((e.target as Element)?.closest?.(".brand-title,#net-card>small"))hold=window.setTimeout(diagnostic,800);
+ });
+ document.addEventListener("pointermove",e=>{if(Math.hypot(e.clientX-x,e.clientY-y)>10)clearTimeout(hold)});
+ for(const event of ["pointerup","pointercancel"])document.addEventListener(event,()=>clearTimeout(hold));
+ if(launch.has("diag"))diagnostic();
+ document.addEventListener("securitypolicyviolation",e=>{
+  const key=e.effectiveDirective;
+  activity.csp.set(key,(activity.csp.get(key)??0)+1);
+ });
+ void sdk.then(()=>activity.ready=true,()=>activity.ready=false);
  const invite=()=>void sdk.then(s=>s.commands.openInviteDialog()).catch(()=>notice("Invites aren’t available here."));
- const external=(url:string)=>void sdk.then(s=>s.commands.openExternalLink({url})).catch(()=>notice("Couldn’t open the link."));
- document.addEventListener("click",e=>{
-  const link=(e.target as Element)?.closest?.("a[href]") as HTMLAnchorElement|null;
-  if(!link||link.download||link.getAttribute("href")?.startsWith("#"))return;
-  e.preventDefault();
-  if(!/^https?:$/.test(link.protocol))return;
-  external(link.origin===location.origin?new URL(link.pathname,site).href:link.href);
- },true);
-
  let opening=false,cooldown=0,others=false,revision=0;
  async function join(){
   if(opening||activity.session)return;
@@ -75,40 +80,20 @@ export function bootActivity(launch:URLSearchParams,garage:Garage){
   const host=$("net-create") as HTMLButtonElement;
   host.disabled=true;host.setAttribute("aria-busy","true");
   try{
-   const client=await sdk;
-   const {code}=await client.commands.authorize({client_id:client.clientId,response_type:"code",prompt:"none",scope:["identify"]});
-   if(!garage.available())return;
-   const response=await fetch("/api/discord/ticket",{method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({code,instanceId:client.instanceId}),cache:"no-store",credentials:"omit",redirect:"error"});
-   if(response.status===429){
-    const seconds=Math.max(1,Number(response.headers.get("Retry-After"))||60);
-    cooldown=Date.now()+seconds*1000;notice("Pit stop · try again in "+seconds+" s");return;
-   }
-   if(!response.ok)throw Error("Room unavailable");
-   const {room,ticket}=await response.json();
-   if(!/^[a-f0-9]{32}$/.test(room)||!ticket)throw Error("Missing ticket");
-   const {online}=await import("../net/lobby");
-   if(!garage.available())return;
-   const cancel=new AbortController();
-   const leave=()=>{
-    if(cancel.signal.aborted)return;
-    cancel.abort();delete activity.session;
-    $("net")?.remove();garage.back();
-   };
-   activity.session={ticket,invite,leave,signal:cancel.signal,names:{}};
-   garage.hide();
-   const query=new URLSearchParams({room,bots:garage.bots()});
-   if(launch.get("intro")==="0")query.set("intro","0");
-   await online(query,garage.tier(),garage.getRadio,garage.toys(),garage.reduceMotion());
+   const [{enter},client]=await Promise.all([import("./crew"),sdk]);
+   const seconds=await enter(client,garage,launch,invite);
+   if(seconds){cooldown=Date.now()+seconds*1000;notice("Pit stop · try again in "+seconds+" s")}
   }catch{
-   activity.session?.leave();
+   window.rowActivity?.session?.leave();
    notice("Couldn’t join the crew. Play solo or try Host again.");
   }finally{opening=false;host.disabled=false;host.removeAttribute("aria-busy")}
  }
- // Keep the existing in-page Grand Prix and the complete room format picker.
- // Other solo modes navigate to new documents, so offer those on the site.
+ // Only a selectable event belongs in keyboard cycling. Host and Invite act immediately.
  const host=$("net-create");
- // Host and external links are actions. Cycling modes must never invoke them.
+ const solo=async(path:string,title:string)=>{
+  const {openSolo}=await import("./solo");
+  if(!opening&&garage.available())openSolo(garage,path,title,join);
+ };
  const choices=garage.modeTiles.filter(tile=>tile.dataset.modeTile==="prix");
  garage.modeTiles.splice(0,garage.modeTiles.length,...choices);
  host.removeAttribute("aria-pressed");
@@ -121,13 +106,15 @@ export function bootActivity(launch:URLSearchParams,garage:Garage){
  const extra=document.createElement("div");extra.className="sheet-grid";
  for(const tile of document.querySelectorAll<HTMLButtonElement>('[data-mode-tile="free"],[data-mode-tile="driven"]')){
   tile.removeAttribute("aria-pressed");
-  tile.onclick=()=>external(site+"?map=works&shift="+tile.dataset.modeTile);
-  tile.textContent=tile.textContent!.trim()+" ↗";extra.append(tile);
+  tile.onclick=()=>void solo("/?mode=solo&map=works&shift="+tile.dataset.modeTile,tile.textContent!.trim());
+  extra.append(tile);
  }
- extra.append($("demo-tile"));more.before(extra);more.hidden=true;
- $("moreXL").onclick=()=>external(site+"?map=works-xl");
+ const demo=$("demo-tile");demo.textContent="Demolition Day";
+ demo.onclick=e=>{e.preventDefault();void solo("/demo-day.html","Demolition Day")};
+ extra.append(demo);more.before(extra);more.hidden=true;
+ $("moreXL").onclick=()=>void solo("/?map=works-xl","Works XL");
  const participants=({participants}:Participants)=>{
-  revision++;
+  revision++;activity.connected=participants.length;activity.session?.refresh();
   const next=participants.length>1;
   if(next&&!others)void join();
   others=next;
@@ -137,6 +124,7 @@ export function bootActivity(launch:URLSearchParams,garage:Garage){
   // SDK 2.5.0 uses 2 for SERIOUS and 3 for CRITICAL. Latch for this frame
   // so a cooling device does not immediately jump back to high detail.
   void client.subscribe("THERMAL_STATE_UPDATE",({thermal_state})=>{
+   activity.thermal=thermal_state;
    if(thermal_state<2)return;
    activity.hot=true;
    ($("tier") as HTMLSelectElement).value="low";

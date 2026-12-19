@@ -297,7 +297,7 @@ export class MatchRoom{
    Array.from({length:8},(_,i)=>format==="rolling"?R.roles[(seed+i)%8]:garage[(seed+i)%garage.length].name);
   if(format==="xl")machines.fill("Yard flatbed");
   for(const [ws,p] of this.peers)send(ws,{type:"lobby",round:this.life.round??1,rematch:this.between,format,machines,loading,self:p.member,host,counters:host===p.member.id?this.counters:undefined,
-   night,names:p.ticket?.discord?this.activity.labels(this.peers.values()):undefined,
+   night,...(p.ticket?.discord?this.activity.roster(this.peers.values()):{}),
    members:[...this.peers.values()].map(p=>p.member)});
  }
  private attach(ws:WebSocket,p:Peer){
@@ -416,6 +416,8 @@ export class MatchRoom{
   const url=new URL(req.url);
   if(req.method==="POST"&&url.pathname.startsWith("/discord/")&&this.env&&!this.expired)
    return this.ctx.blockConcurrencyWhile(()=>this.activity.register(req,this.env!,this.life,r=>this.fetch(r)));
+  if(req.method==="POST"&&url.pathname==="/announce"&&this.env&&!this.expired)
+   return this.activity.restore(req,this.life,this.peers.values(),()=>{if(!this.match)this.lobby()});
   if(req.method==="POST"&&url.pathname.startsWith("/init/")){
    if(this.life.room||this.expired)return bad(409);
    this.initialize();

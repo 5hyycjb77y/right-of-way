@@ -52,7 +52,7 @@ function getRadio(){
 const $=(id:string)=>document.getElementById(id)!;
 const select=(id:string)=>$(id) as HTMLSelectElement;
 const query=new URLSearchParams(location.search),bench=query.get("bench");
-if(globalThis.ROW_HOSTED&&(query.has("frame_id")||location.hostname.endsWith(".discordsays.com"))){
+if(globalThis.ROW_HOSTED&&window.name!=="row-solo"&&(query.has("frame_id")||location.hostname.endsWith(".discordsays.com"))){
  for(const key of ["room","watch","map","shift","mode","fleet"])query.delete(key);
 }
 const touchMenu=isTouchViewport();
@@ -949,7 +949,7 @@ async function bootWebMenu(){
 }
 
 async function boot(){
- if(globalThis.ROW_HOSTED&&(query.has("frame_id")||location.hostname.endsWith(".discordsays.com"))){
+ if(globalThis.ROW_HOSTED&&window.name!=="row-solo"&&(query.has("frame_id")||location.hostname.endsWith(".discordsays.com"))){
   const {bootActivity}=await import("./discord/activity");
   bootActivity(query,{modeTiles,getRadio,tier:activeTier,toys:()=>toysOn,reduceMotion:()=>access.options.reduceMotion,
    bots:()=>botPace,available:()=>webMenuActive&&!raceLaunching,

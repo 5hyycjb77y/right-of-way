@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import {Rig,Sock,Upgrade} from "./crew-night";
 import worker from "../server/admission";
+import {MatchRoom} from "../server/worker";
 
 export const app="123456789012345678",origin="https://"+app+".discordsays.com";
 export const instance="i-test-yard",user=(index:number)=>String(400000000000000000n+BigInt(index));
@@ -33,5 +34,9 @@ export function fixture(){
  const route=(path:string,init:RequestInit={})=>worker.fetch(new Request("https://yard.test"+path,init),env);
  const request=(code:string,instanceId=instance,from=origin)=>route("/api/discord/ticket",{method:"POST",
   headers:{Origin:from,"Content-Type":"application/json"},body:JSON.stringify({instanceId,code})});
- return {rig,env,keys,route,request};
+ const wake=(slot:ReturnType<Rig["room"]>)=>{
+  // Recreate the whole object from the SQLite database and socket attachments.
+  slot.obj=new MatchRoom(Reflect.get(slot.obj,"ctx"),env);
+ };
+ return {rig,env,keys,route,request,wake};
 }

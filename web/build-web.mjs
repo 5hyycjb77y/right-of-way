@@ -82,6 +82,10 @@ function downsampleRg8(src, srcEdge) {
 const webProviderPlugin = {
   name: 'row-web-providers',
   setup(build) {
+    // Like the dedicated Demo entry below, supply the transport's simulation
+    // at its import boundary. The renderer stays behind the Activity room join.
+    build.onResolve({filter:/^\.\/simulation$/},args=>args.importer===join(ROOT,'net/client.ts')?
+      {path:join(ROOT,'discord/simulation.ts')}:undefined);
     build.onResolve({filter:/\/voice\/runtime$/},()=>({path:join(ROOT,'voice/player.ts')}));
     build.onLoad({ filter: /\/web\/menu-routes\.ts$/ }, async ({path}) => {
       const source = await esbuild.build({entryPoints:[path],bundle:true,format:'esm',write:false});
@@ -563,7 +567,7 @@ async function main() {
   html = html.replace(/^ +(?=<)/gm, '');
   // Drop authoring comments and indentation in hosted styles only.
   html = html.replace(/<style>([\s\S]*?)<\/style>/g, (_, css) =>
-    '<style>' + css.replace(/\/\*[^!][\s\S]*?\*\//g, '').replace(/^\s+/gm, '') + '</style>');
+    '<style>' + css.replace(/\/\*[^!][\s\S]*?\*\//g, '').replace(/^\s+/gm, '').replace(/}\s*\n/g, '}') + '</style>');
   if (html.includes('/*APP*/')) throw new Error('Failed to inject web entry into template.html');
   const htmlBuf = Buffer.from(html);
   writeFileSync(join(OUT, 'index.html'), htmlBuf);

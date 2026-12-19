@@ -9,7 +9,7 @@ import type {createLiveGame} from "./simulation";
 import type {NightCommand,NightLobby} from "./protocol";
 import type {Choice,Format} from "../night/playlist";
 
-export type Lobby=NightLobby & {names?:Record<number,string>,rematch:boolean,round:number,format:string,machines:string[],loading:number[],self:Member,members:Member[],host:number,counters?:import("./protocol").Counters};
+export type Lobby=NightLobby & {proxyCount?:number,names?:Record<number,string>,rematch:boolean,round:number,format:string,machines:string[],loading:number[],self:Member,members:Member[],host:number,counters?:import("./protocol").Counters};
 type Grant={id:number,seat:number,token:string};
 type Start={token?:string,seq:number,at?:number,self:Member,plan:Plan,snapshot?:CatchUp["snapshot"],frames:Frame[],hash?:string};
 export type Result={round?:number,play?:import("../highlights/tape").Play,reason:string,split?:Split,counters?:Lobby["counters"]}&Partial<Assistance>;
@@ -136,6 +136,7 @@ export function connectRoom(code:string,ticket:string,input:()=>number,
      case "probe":send({type:"echo",at:msg.at});break;
      case "promoted":ticket=msg.ticket;events.promoted?.(ticket,msg.invite);break;
      case "lobby":
+      if(globalThis.ROW_HOSTED&&window.rowActivity?.session)window.rowActivity.session.lobby(msg);
       if(globalThis.ROW_HOSTED&&window.rowActivity?.session)Object.assign(window.rowActivity.session.names,msg.names);
       round=msg.round;revision=msg.night?.revision;events.lobby(msg);calls?.lobby(msg);break;
      case "radio":queueMicrotask(()=>events.radio?.(msg));break;
@@ -154,6 +155,7 @@ export function connectRoom(code:string,ticket:string,input:()=>number,
   };
   ws.onmessage=receive;
   ws.onopen=()=>{
+   if(globalThis.ROW_HOSTED&&window.rowActivity?.session)window.rowActivity.negotiated=ws.protocol==="row.v1";
    if(!grant)ping();
    if(runtime)return;
    void prepare().then(()=>{

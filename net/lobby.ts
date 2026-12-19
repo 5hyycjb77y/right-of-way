@@ -135,12 +135,13 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
  const sponsored=new Set<number>();
  if(globalThis.ROW_HOSTED&&window.rowActivity?.session){
   const session=window.rowActivity.session;
+  ($("net-mode") as HTMLSelectElement).add(new Option("Demolition Day · Rival quays","demo"));
   session.ticket="";
   $("net-fresh").hidden=true;$("net-copy").textContent="Invite";$("net-copy").onclick=session.invite;
   const back=root.querySelector<HTMLAnchorElement>('a[href="/"]')!;
   back.href="#";back.onclick=e=>{e.preventDefault();session.leave()};
   session.signal.addEventListener("abort",()=>{
-   stopFilm();live=false;closeView();
+   removePlay?.();stopFilm();live=false;closeView();
    window.removeEventListener("blur",clear);document.removeEventListener("visibilitychange",clear);
    window.removeEventListener("gamepadconnected",help);window.removeEventListener("gamepaddisconnected",help);
    window.removeEventListener("pagehide",stopFilm);
@@ -274,6 +275,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
  }
  const mode=$("net-mode") as HTMLSelectElement,start=$("net-start") as HTMLButtonElement;
  for(const f of ["demo","coop"] as const){
+  if([...mode.options].some(o=>o.value===f))continue;
   const option=new Option(titles[f],f);option.hidden=true;mode.add(option);
  }
  let removePlay:(()=>void)|undefined;
@@ -282,8 +284,11 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
  function showPlay(round:number,play:import("../highlights/tape").Play){
   if(shownRound===round)return;
   removePlay?.();shownRound=round;
+  // Decide before the first await: the Activity's quay view stops right after the result.
+  const activityQuays=globalThis.ROW_HOSTED&&window.rowActivity?.session?.quays.live?window.rowActivity.session.quays:undefined;
   removePlay=mountHighlight(plays,async signal=>{
    const tape=await resultTape(code!,ticket,round,signal);
+   if(activityQuays)return activityQuays.highlight(tape,play,signal);
    if(tape.plan.version==="row-demo/1")return (await import("../night/demo")).demoHighlight(tape,play,tier,signal);
    return (await import("../highlights/online")).onlineHighlight(tape,play,tier,signal);
   },start);
@@ -296,12 +301,17 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
    return;
   }
   let pad=false;try{pad=Array.from(navigator.getGamepads?.()??[]).some(Boolean)}catch{}
+  if(globalThis.ROW_HOSTED&&mode.value==="demo"){
+   $("net-help").textContent="Hold ↑ or W to tip the stacks · E / X cut the shed · R recovers loads. Crews swap quays each round.";
+   return;
+  }
   $("net-help").textContent=isTouchViewport()?"Auto drive · Hold left to brake · Swipe to steer · Tap A for the action":
    pad?"Gamepad A for the shown action · Drive with W/S and steer with A/D":
    "W drive · S brake · A/D "+(mode.value==="rolling"?"pick a post · Tab map":"choose a line")+" · Space for the action";
  }
  window.addEventListener("gamepadconnected",help);window.addEventListener("gamepaddisconnected",help);
  const client=connectRoom(code,ticket,()=>{
+  if(globalThis.ROW_HOSTED&&window.rowActivity?.session?.quays.live)return window.rowActivity.session.quays.input();
   if(watching)return 0;
   if(xl)return xlView?.input()??0;
   if(demo)return demo.input();
@@ -367,6 +377,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
      const driver=document.createElement("bdi");driver.textContent=window.rowActivity.session.names[peer.id];
      row.append(driver,(peer.id===self.id?" · You":"")+(peer.id===host?" · Host":""));
     }else row.append(name+(peer?(peer.id===self.id?" · You":"")+(peer.id===host?" · Host":""):" · Bot"));
+    if(globalThis.ROW_HOSTED&&format==="demo"&&!peer)row.replaceChildren("Yard bot "+(i+1));
     const machine=document.createElement("span");machine.textContent=machines[i];row.append(machine);
     if(peer?.agent){
      row.append(" · Agent");
@@ -407,6 +418,10 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
     }).catch(()=>{if(mountId===xlMount)$("net-status").textContent="Seven Yards view unavailable"});
     return;
    }
+   if(globalThis.ROW_HOSTED&&game instanceof quay.DemoGame&&game.pair&&window.rowActivity?.session?.quays.start(me,game)){
+    $("net-card").hidden=$("net-status").hidden=$("net-result").hidden=true;
+    return;
+   }
    if(game instanceof quay.DemoGame){
     closeView();live=true;watching=me.seat<0;demolition=game;
     $("net-card").hidden=$("net-next").hidden=$("net-status").hidden=canvas.hidden=true;
@@ -425,6 +440,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
    if(first||!rolling&&!disposeView)mount(game).catch(e=>{$("net-status").hidden=false;$("net-status").textContent="View unavailable · "+String(e)});
   },
   frame(seat,idle){
+   if(globalThis.ROW_HOSTED&&window.rowActivity?.session?.quays.live)return;
    if(demo){demo.frame();return}
    if(!paint){paint=true;requestAnimationFrame(draw)}
    if(xl){xlView?.late(idle);return}
@@ -452,6 +468,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
    stopFilm();showStats(counters);
    live=false;$("net-card").hidden=false;$("net-join").hidden=true;$("net-next").hidden=$("net-status").hidden=canvas.hidden=true;
    closeView();
+   if(globalThis.ROW_HOSTED&&reason!=="finish"&&window.rowActivity?.session?.quays.live)window.rowActivity.session.quays.stop();
    if(reason==="assets"){problem("assets");return}
    if(reason==="room_expired"){problem("ended");return}
    if(reason==="offline_fallback"){resting();return}
@@ -469,6 +486,10 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
      race.match.crews.slice().sort((a,b)=>Number(!!a.ko)-Number(!!b.ko)||track.rank(a,b))
       .map(c=>"Crew "+(c.i+1)+" "+(c.ko?c.ko+" out":c.score+" pts")).join(" · "):
     reason==="finish"&&race instanceof track.Grid?race.standings().map((r,i)=>"P"+(i+1)+" Crew "+(r.i+1)+(race instanceof track.Grid&&race.props?.clean(r)?" · ✓ Clean line":"")).join("  ·  "):reason;
+   if(globalThis.ROW_HOSTED&&window.rowActivity?.session?.quays.live){
+    const summary=window.rowActivity.session.quays.stop();
+    if(reason==="finish"&&!split)$("net-info").textContent=summary;
+   }
    if(assisted){
     $("net-title").textContent+=" · Assisted";
     $("net-info").textContent+=" — Unranked. Time away · "+Object.entries(awayTicks!).map(([s,t])=>
@@ -507,6 +528,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
  mode.onchange=()=>{start.disabled=true;client.format(mode.value)};
  start.onclick=()=>{
   start.disabled=true;
+  if(globalThis.ROW_HOSTED&&mode.value==="demo"){client.start("demo","steady",false);return}
   client.start(mode.value as Parameters<typeof client.start>[0],bots,toysOn);
  };
  // Require a fresh A press when the result card opens.

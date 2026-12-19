@@ -76,7 +76,7 @@ export function controls(bar:HTMLElement,layer:HTMLElement,send:(id:Cue)=>void,w
  const opts={signal,capture:true};
  window.addEventListener("pointerdown",e=>{
   wake();
-  if(!layer.contains(e.target as Node)&&!bar.contains(e.target as Node))close();
+  if(!(e.target instanceof Node)||!layer.contains(e.target)&&!bar.contains(e.target))close();
  },opts);
  window.addEventListener("pointermove",e=>{
   if(!held||e.pointerType==="touch")return;
@@ -91,7 +91,8 @@ export function controls(bar:HTMLElement,layer:HTMLElement,send:(id:Cue)=>void,w
   if(target.closest?.("input,textarea,select,[contenteditable=true]")&&!panel.contains(target))return;
   if(!e.repeat)wake();
   if(e.code==="Escape"&&(!wheel.hidden||!panel.hidden)){e.preventDefault();e.stopImmediatePropagation();close(true);return}
-  if((layer.contains(target)||bar.contains(target))&&["Tab","Space","Enter"].includes(e.code)){
+  // A key event dispatched on window has no Node target.
+  if(target instanceof Node&&(layer.contains(target)||bar.contains(target))&&["Tab","Space","Enter"].includes(e.code)){
    e.stopImmediatePropagation();return;
   }
   if(!panel.hidden)return;

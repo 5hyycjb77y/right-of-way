@@ -1,5 +1,5 @@
 import {budget,type Env} from "./budget";
-import {opaqueId,randomId,sign,type Ticket} from "./tickets";
+import {opaqueId,randomId,sign,verify,type Ticket} from "./tickets";
 import type {Lifetime} from "./lifetime";
 
 const api="https://discord.com/api/v10";
@@ -20,6 +20,16 @@ async function discord<T>(path:string,init:RequestInit):Promise<T>{
  return response.json<T>();
 }
 
+// Names and keyed per-room address buckets exist only in the active roster.
+// The browser holds its own name and proof in memory, separate from the
+// ticket that becomes a hibernatable socket attachment.
+type Label={jti:string,name:string,proxy?:string};
+const proofFor=(secret:string,generation:string,jti:string,name:string)=>
+ opaqueId(secret,"discord-display:"+generation+":"+jti+":"+name);
+async function proxyFor(req:Request,secret:string,room:string){
+ const ip=req.headers.get("CF-Connecting-IP");
+ return ip?opaqueId(secret,"discord-proxy:"+room+":"+ip):undefined;
+}
 export async function discordTicket(req:Request,env:Env,secret?:string){
  const origin=activityOrigin(env);
  if(!origin)return fail(404);
@@ -29,8 +39,20 @@ export async function discordTicket(req:Request,env:Env,secret?:string){
  if(req.headers.get("content-type")?.split(";")[0]!=="application/json"||Number(req.headers.get("content-length"))>2048)return fail(400);
  const body=await req.json<{code?:unknown,instanceId?:unknown}>().catch(()=>null);
  const code=body?.code,id=body?.instanceId;
- if(typeof code!=="string"||!code||code.length>512||typeof id!=="string"||!/^[-_a-zA-Z0-9]{1,200}$/.test(id))return fail(400);
  try{
+  if(new URL(req.url).pathname==="/api/discord/announce"){
+   const {room,name,proof}=body as {room?:string,name?:string,proof?:string}??{};
+   if(typeof room!=="string"||!/^[a-f0-9]{32}$/.test(room)||typeof name!=="string"||!name||name.length>64)return fail(400);
+   const auth=req.headers.get("Authorization");
+   const ticket=auth?.startsWith("Bearer ")?await verify(secret,auth.slice(7),room):undefined;
+   if(!ticket?.discord||ticket.role==="agent")return fail(403);
+   if(!(await env.API_RATE.limit({key:ticket.jti})).success)return fail(429,60);
+   if(proof!==await proofFor(secret,ticket.discord,ticket.jti,name))return fail(403);
+   const proxy=await proxyFor(req,secret,room);
+   return await env.ROOMS.get(env.ROOMS.idFromName(room)).fetch("https://room/announce",
+    {method:"POST",body:JSON.stringify({jti:ticket.jti,generation:ticket.discord,name,proxy})});
+  }
+  if(typeof code!=="string"||!code||code.length>512||typeof id!=="string"||!/^[-_a-zA-Z0-9]{1,200}$/.test(id))return fail(400);
   const token=await discord<{access_token:string,scope:string}>("/oauth2/token",{method:"POST",
    body:new URLSearchParams({grant_type:"authorization_code",client_id:env.DISCORD_CLIENT_ID!,
     client_secret:env.DISCORD_CLIENT_SECRET,code,scope:"identify"})});
@@ -50,21 +72,22 @@ export async function discordTicket(req:Request,env:Env,secret?:string){
   const jti=await opaqueId(secret,"discord-member:"+room+":"+user.id);
   const name=Array.from(user.global_name||user.username||"Driver").slice(0,32).join("");
   const response=await env.ROOMS.get(env.ROOMS.idFromName(room)).fetch("https://room/discord/"+room,
-   {method:"POST",body:JSON.stringify({jti,name})});
+   {method:"POST",body:JSON.stringify({jti,name,proxy:await proxyFor(req,secret,room)})});
   if(!response.ok)return fail(response.status,response.status===429?60:undefined);
   const generation=await response.text();
   const ticket=await sign(secret,{room,jti,role:"seat",discord:generation,exp:Date.now()+1800000});
-  return Response.json({room,ticket},{headers:{"Cache-Control":"no-store"}});
+  const proof=await proofFor(secret,generation,jti,name);
+  return Response.json({room,ticket,name,proof},{headers:{"Cache-Control":"no-store"}});
  }catch(error){return error instanceof Response?error:fail(502)}
 }
 
 // Only the verified internal route enters here, inside the object's input gate.
 // Keep names out of Member, socket attachments, SQL and agent messages.
 export class ActivityRoster{
- private names=new Map<string,string>();
+ private names=new Map<string,Label>();
  async register(req:Request,env:Env,life:Lifetime,init:(request:Request)=>Promise<Response>){
   const room=new URL(req.url).pathname.slice("/discord/".length);
-  const {jti,name}=await req.json<{jti:string,name:string}>();
+  const label=await req.json<Label>(),{jti}=label;
   if(!life.room){
    if(!(await budget(env,room,"reserve")).ok)return fail(429);
    try{
@@ -74,15 +97,25 @@ export class ActivityRoster{
   }
   if(!life.discord||life.room!==room)return fail(409);
   if(this.names.size>=256&&!this.names.has(jti))return fail(409);
-  this.names.set(jti,name);
+  this.names.set(jti,label);
   return new Response(life.discord);
  }
- labels(peers:Iterable<{ticket?:Ticket,member:{id:number}}>) {
-  const labels:Record<number,string>={};
-  for(const {ticket,member} of peers){
-   const name=ticket&&this.names.get(ticket.jti);
-   if(name)labels[member.id]=name;
+ async restore(req:Request,life:Lifetime,peers:Iterable<{ticket?:Ticket}>,refresh:()=>void){
+  const {generation,...label}=await req.json<Label&{generation:string}>();
+  if(!life.discord||generation!==life.discord||![...peers].some(p=>p.ticket?.jti===label.jti&&p.ticket.discord===generation))return fail(403);
+  if(!this.names.has(label.jti)&&this.names.size<256){
+   this.names.set(label.jti,label);refresh();
   }
-  return labels;
+  return new Response(null,{status:204,headers:{"Cache-Control":"no-store"}});
+ }
+ roster(peers:Iterable<{ticket?:Ticket,member:{id:number}}>) {
+  const labels:Record<number,string>={};
+  const proxies=new Set<string>();
+  for(const {ticket,member} of peers){
+   const label=ticket&&this.names.get(ticket.jti);
+   if(label)labels[member.id]=label.name;
+   if(label?.proxy)proxies.add(label.proxy);
+  }
+  return {names:labels,proxyCount:proxies.size||undefined};
  }
 }

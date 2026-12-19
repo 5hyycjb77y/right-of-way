@@ -18,7 +18,7 @@ export default {
   if(!api&&!url.pathname.startsWith("/room/"))return env.ASSETS.fetch(req);
   const origin=req.headers.get("Origin");
   const secret=secretFor(env);
-  if(url.pathname==="/api/discord/ticket")return discordTicket(req,env,secret);
+  if(url.pathname==="/api/discord/ticket"||url.pathname==="/api/discord/announce")return discordTicket(req,env,secret);
   const activity=origin===activityOrigin(env);
   if(!activity&&origin!==null&&origin!==url.origin)return bad(403);
   if(activity&&api&&(req.method!=="POST"||url.pathname==="/api/rooms"))return bad(403);
