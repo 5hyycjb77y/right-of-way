@@ -12,7 +12,7 @@ export function* alternatives(race:Race,inputs:number[]):Generator<Change>{
    const p=alt.runners[0];
    alt.step(inputs[alt.tick]??(p.miss?Key.Brake:p.service?Key.Leave:Key.Gas));
   }
-  if(!alt.done)continue;
+  if(!alt.done||alt.config.soloEnd&&alt.runners.some(r=>!r.finish))continue;
   const without=alt.standings().map(p=>p.i);
   const shift=Math.max(...actual.map((i,n)=>Math.abs(n-without.indexOf(i))));
   const changedWinner=without[0]!==winner;

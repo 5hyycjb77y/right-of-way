@@ -1,4 +1,5 @@
 import {xlMatrix} from "./xl.mjs";
+import {soloMatrix} from "./solo.mjs";
 import assert from 'node:assert/strict';
 import {demoMatrix} from './demo-day.mjs';
 import {createHash} from 'node:crypto';
@@ -47,11 +48,7 @@ async function build(variant){
  return result.outputFiles[0].text;
 }
 
-function run(bundleDir,bundle,engine,variant,kind,{tape,includeInputs=false}={}){
- const spec={variant,kind,includeInputs,...(tape?{tape}:{})};
- const specJson=serialize(spec);
- const script=join(bundleDir,`${variant}-${kind}-${engine}.js`);
- const prelude=String.raw`
+const prelude=String.raw`
 if(typeof globalThis.TextEncoder==="undefined")globalThis.TextEncoder=class TextEncoder{
  encode(text=""){
   const escaped=encodeURIComponent(String(text)),bytes=[];
@@ -97,6 +94,11 @@ if(typeof print==="function"){
  globalThis.clearInterval=()=>{};
 }
 `;
+
+function run(bundleDir,bundle,engine,variant,kind,{tape,includeInputs=false}={}){
+ const spec={variant,kind,includeInputs,...(tape?{tape}:{})};
+ const specJson=serialize(spec);
+ const script=join(bundleDir,`${variant}-${kind}-${engine}.js`);
  const output=`
 const rowOut=typeof print==="function"?print:(text)=>console.log(text);
  RowXengine.execute(${JSON.stringify(specJson)}).then(rowOut,error=>{rowOut("XENGINE_ERROR "+(error&&error.message||error)+"\\n"+(error&&error.stack||""));throw error});
@@ -144,6 +146,7 @@ try{
  const candidateFixedJsc=run(temp,bundles.candidate,'jsc','candidate','fixed',{tape});
 
  const comparisons={
+  solo:soloMatrix(temp,game,esbuild,jsc,prelude),
   xl:xlMatrix(temp,game,esbuild,jsc),
   demoDay:demoMatrix(temp,game,esbuild,jsc),
   preAutonomous:{nodeVsJsc:differences(preNode,preJsc)},
@@ -153,6 +156,7 @@ try{
   botVersion:{pre:preNode.botRules,candidate:candidateNode.botRules}
  };
  const checks={
+  soloExact:comparisons.solo.count===0,
   xlExact:comparisons.xl.count===0,
   demoDayExact:comparisons.demoDay.count===0,
   candidateAutonomousInputsMatchAcrossEngines:comparisons.candidateAutonomous.nodeVsJsc.input.count===0,

@@ -1,5 +1,5 @@
 import {preparePlan,prepareCrew,prepareFleet} from "../web/prix-loader";
-export function startRacePreload(shift:string,works:boolean,preview:boolean){
+export function startRacePreload(shift:string,works:boolean,preview:boolean,reduced=false){
  let begin!:()=>void;
  const start=new Promise<void>(r=>begin=r);
  let seconds=0,skipped=false;
@@ -13,6 +13,10 @@ export function startRacePreload(shift:string,works:boolean,preview:boolean){
   await start;
   if(preview)return;
   if(works&&shift==="prix"){
+   // Boot immediately after first paint. bootPrixWeb overlaps the site,
+   // low-detail fleet and runtime, and loads the kit before grid warm-up.
+   // Only the long cut needs staged full-detail passes and idle decoding.
+   if(reduced){state.fraction=.7;state.label="Building grid";return}
    await until(1.55);
    if(!skipped){
     state.label="Checking routes";

@@ -14,11 +14,11 @@ type Options={map:string,shift:string,tier:QualityPreset|"auto",reduced:boolean,
 export function intro(o:Options){
  const works=o.map==="works",q=new URLSearchParams(location.search);
  const speed=q.get("cine")==="1"?Math.min(4,Math.max(1,Number(q.get("cineSpeed"))||1)):1;
- const preload=startRacePreload(o.shift,works,!!o.preview);
+ const preload=startRacePreload(o.shift,works,!!o.preview,o.reduced);
  const state=preload.state;
  const lines:Line[]=[],frames:number[]=[];
  const metrics={bootLines:lines,frames,started:performance.now(),firstPaint:0,litFrame:0,elapsed:0,
-  shot:"",svgBytes:0,angle:0,clear:false,lit:0,steps:0,skipped:false,ended:0,readyAt:0,
+  shot:"",stills:[] as number[],svgBytes:0,angle:0,clear:false,lit:0,steps:0,skipped:false,ended:0,readyAt:0,
   sound:"muted",played:o.radio.score.played,error:"",handoff:0,arena:o.map};
  Object.assign(window,{__cine:metrics,__cineBootLog:lines});
  let finish!:()=>void;
@@ -71,8 +71,12 @@ export function intro(o:Options){
       while(sim<=Math.min(1140,Math.floor(pose*60))){flight.bay?.stepFrame(sim/60,sim);sim++}
      }
      if(!still||index!==(pose===26?2:1)){
-      flight.paint(pose,o.reduced);
-      index=pose===26?2:1;
+      // Slow GPUs may finish warming after the second pose is due. Always
+      // present the first still for a frame before advancing to the title.
+      const shot=works&&o.reduced&&!index?9.8:pose;
+      flight.paint(shot,o.reduced);
+      if(still)metrics.stills.push(shot);
+      index=shot===26?2:1;
       if(!metrics.litFrame)metrics.litFrame=performance.now();
      }
      const b=flight.bay?.status();
@@ -83,7 +87,7 @@ export function intro(o:Options){
     metrics.sound=!o.radio.enabled?"muted":o.radio.unlocked?"playing":"locked";
     overlay.audio.hidden=metrics.sound!=="locked";
     overlay.update(t,duration,flight?.caption(pose)??"",state.ready?"Ready  /  Tap to start":state.label+"  "+Math.round(100*state.fraction)+"%",still);
-    if(t>=duration&&state.ready&&flight&&!warming)return close(false);
+    if(t>=duration&&state.ready&&flight&&!warming&&(!works||!o.reduced||index===2))return close(false);
     if(!closed)raf=requestAnimationFrame(draw);
    }catch(e){failed(e)}
   };

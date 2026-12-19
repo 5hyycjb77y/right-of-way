@@ -1,10 +1,11 @@
+import {order} from "./order";
 import {demoHighlight} from "../../highlights/demo";
 import {mountHighlight} from "../../highlights/player";
 import {resultTape} from "../../highlights/download";
 import {loadSite} from "./load-site";
-import {markedCut,rebind,rotation,roundSite,siteOf,structure,title,type Site} from "./sites";
-import {DemoGame,nextBay,total} from "./game";
-import {rivalPlan,crewName,verdict,bank,slot,progress,completed,elapsed,cutKey,type Pair,type Quay} from "./rivals";
+import {rebind,rotation,roundSite,siteOf,structure,title,type Site} from "./sites";
+import {DemoGame,total} from "./game";
+import {rivalPlan,crewName,verdict,bank,slot,progress,completed,elapsed,type Pair,type Quay} from "./rivals";
 import {shotFor,type Lens} from "./camera";
 import {createView} from "./view";
 import {demoCalls} from "../../hype/demo";
@@ -78,12 +79,9 @@ function render(snap=false){
  });
  $("crew").textContent=crewName(focus)+"  /  "+(seat<0?view.cut?"Collapse cam":lensLabel[lens]:rig[id]);
  $("crew").classList.toggle("tide",focus===1);
- const falling=q.piles.some(p=>p.phase==="tip"),left=q.piles.filter(p=>p.phase!=="clear").length,bay=nextBay(q);
- const site=siteOf(q),cut=markedCut(q);
- $("job").textContent=!q.stacks?falling?"Stand clear":"W • Drive or E • Pull":
-  !q.shed&&site!=="shed"?cut?(cut.key===16?"E":"X")+" • "+cut.name+" 0"+(cut.i+1):title[site]+" settling":
-  !q.shed?bay?(cutKey(q)===16?"E":"X")+" • "+(bay.removed&256?"Cut supports":"Strip roof")+" 0"+(bay.id+1):"Shed settling":
-  left?"R • Recover ×"+left:"Road clear";
+ const falling=q.piles.some(p=>p.phase==="tip"),left=q.piles.filter(p=>p.phase!=="clear").length;
+ const site=siteOf(q),job=order(q);
+ $("job").textContent=!q.stacks&&!falling?"W • Drive or E • Pull":job.text;
  $("road").textContent=q.map.blocked?"BLOCKED":falling?"DROPPING":q.shed&&left?"LOADING":"OPEN";
  $("road").style.color=q.map.blocked?"#ff815e":"#88efc8";
  $("score").textContent=total(q)+" pts"+(q.penalty?" +"+q.penalty/60+"s":"");

@@ -10,7 +10,7 @@ export type Garage={
  available:()=>boolean,hide:()=>void,back:()=>void
 };
 type Session={ticket:string,invite:()=>void,leave:()=>void,signal:AbortSignal,names:Record<number,string>,
- quays:import("./quays").Quays,lobby:(info:import("../net/client").Lobby)=>void,refresh:()=>void,
+ quays:typeof import("./quays").quays,lobby:(info:import("../net/client").Lobby)=>void,refresh:()=>void,
  share:(caption:string,signal:AbortSignal)=>void};
 declare global{
  var ROW_HOSTED:boolean|undefined;

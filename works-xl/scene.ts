@@ -41,7 +41,7 @@ function batch(world:T.Scene,material:T.Material,geometry:T.BufferGeometry){
  return {put,flush};
 }
 export function scene(canvas:HTMLCanvasElement,low=false){
- const renderer=new T.WebGLRenderer({canvas,antialias:!low,preserveDrawingBuffer:true});
+ const renderer=new T.WebGLRenderer({canvas,antialias:!low,preserveDrawingBuffer:!low});
  renderer.setSize(low?640:1280,low?400:800,false);
  const world=new T.Scene(),camera=new T.PerspectiveCamera(62,1.6,.5,2300);
  const haze=new T.FogExp2(0xd2e4ea,.00112);
@@ -80,7 +80,7 @@ export function scene(canvas:HTMLCanvasElement,low=false){
  const last=new T.Vector3(Infinity,0,0),dir=new T.Vector3(),heading=new T.Vector3();
  function visible(x:number,y:number,r:number){
   const u=x-camera.position.x,v=-y-camera.position.z,ahead=u*heading.x+v*heading.z;
-  return ahead+r>=0&&Math.abs(u*heading.z-v*heading.x)<1.45*ahead+2*r;
+  return ahead+r>=0&&Math.abs(u*heading.z-v*heading.x)<Math.max(.65,camera.aspect*.91)*ahead+2*r;
  }
  function refresh(overview:boolean){
   camera.getWorldDirection(dir);
@@ -95,7 +95,7 @@ export function scene(canvas:HTMLCanvasElement,low=false){
   }
   base.flush();
  }
- let current:Game|undefined,built=false;
+ let current:Game|undefined,built=false,groundCount=0;
  function stripe(box:Box,p:Segment,at:number,side:number,len:number,w:number,c:number,z=.055){
   box(p.x+p.dx*at-p.dy*side,p.y+p.dy*at+p.dx*side,z,len,w,.022,c,Math.atan2(p.dy,p.dx));
  }
@@ -153,8 +153,11 @@ export function scene(canvas:HTMLCanvasElement,low=false){
   if(!low)base.flush();
  }
  function route(game:Game){
-  if(!built){ground(game);built=true}
-  const b=path.box;
+  if(!built){ground(game);built=true;groundCount=terrain.length}
+  // On the low tier cull the route arrows and distant gantries with the
+  // static yard. Retain the ground when starting another course.
+  if(low){terrain.length=groundCount;last.x=Infinity}
+  const b=low?retain:path.box;
   if(game instanceof Heat)for(const p of game.track.path){
    stripe(b,p,p.len/2,-p.width/2+.46,p.len,.24,0x32dabb,.09);
    for(let i=7;i<p.len;i+=22)for(const sign of [-1,1]){
@@ -167,7 +170,8 @@ export function scene(canvas:HTMLCanvasElement,low=false){
     b(x,y,6.12,.54,p.width+2.45,.85,gold,Math.atan2(p.dy,p.dx));
    }
   }else for(const id of closed){const p=segment(id,edges[id].a);stripe(b,p,p.len/2,0,p.len,.55,0xee7249,.1)}
-  path.flush();current=game;
+  if(!low)path.flush();
+  current=game;
  }
  function truck(i:number,x:number,y:number,dx:number,dy:number){
   const paint=colors[i],a=Math.atan2(dy,dx);
@@ -237,14 +241,28 @@ export function scene(canvas:HTMLCanvasElement,low=false){
  }
  // Fit the chase camera to the room or reel without stretching the scene.
  // Keep the low-tier pixel budget across phone rotations.
- function resize(){
+ let pixels=low?256000:1024000,previous=0,samples=0,slow=0;
+ function resize(force=false){
   const w=canvas.clientWidth,h=canvas.clientHeight;
-  if(!w||!h||camera.aspect===w/h)return;
-  camera.aspect=w/h;camera.updateProjectionMatrix();
-  const scale=Math.min(1.5,Math.sqrt((low?256000:1024000)/(w*h)));
+  if(!w||!h||!force&&Math.abs(camera.aspect-w/h)<.001)return;
+  camera.aspect=w/h;camera.fov=w<h?73:62;camera.updateProjectionMatrix();
+  last.x=Infinity;
+  const scale=Math.min(1.5,Math.sqrt(pixels/(w*h)));
   renderer.setSize(Math.round(w*scale),Math.round(h*scale),false);
  }
+ // A sustained miss on the low tier scales the 3D layer once per session.
+ // A map break, loading pause or hidden tab is not a slow frame.
+ function pace(){
+  const now=performance.now(),ms=now-previous;previous=now;
+  if(ms<5||ms>100)return;
+  if(ms>21)slow++;
+  if(++samples===48){
+   if(slow>=10){pixels=144000;resize(true)}
+   samples=slow=0;
+  }
+ }
  function render(game:Game,follow?:number){
+  if(low&&pixels===256000)pace();
   const seat=follow??0;
   if(current!==game)route(game);
   const p=game instanceof Heat?game.pos(game.drivers[seat]):game.pos(game.crews[seat]);

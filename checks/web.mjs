@@ -117,11 +117,12 @@ function startServer() {
   });
 }
 
-async function withChrome(fn,{visible=false}={}) {
+async function withChrome(fn,{visible=false,software=false}={}) {
   const profile = mkdtempSync(join(tmpdir(), 'row-web-gate-'));
   const proc = spawn(chrome, [
     visible?'--new-window':'--headless=new', '--enable-automation', '--no-first-run', '--no-default-browser-check',
     '--disable-background-networking', '--log-level=3',
+    ...(software?['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']:[]),
     '--user-data-dir=' + profile, '--remote-debugging-pipe',
     '--disable-renderer-backgrounding', '--disable-background-timer-throttling',
     '--disable-backgrounding-occluded-windows', '--disable-component-update',

@@ -2,7 +2,7 @@ import type {DiscordSDK} from "../vendor/discord-sdk/index.mjs";
 import type {Garage} from "./activity";
 import type {Lobby} from "../net/client";
 import {online} from "../net/lobby";
-import {Quays} from "./quays";
+import {quays} from "./quays";
 
 const $=(id:string)=>document.getElementById(id)!;
 const modes:Record<string,string>={prix:"Grand Prix",sprint:"Sprint",dash:"Dock Dash",rolling:"Last Crew Rolling",demo:"Demolition Day",xl:"Seven Yards · Works XL"};
@@ -26,7 +26,6 @@ export async function enter(client:DiscordSDK,garage:Garage,launch:URLSearchPara
   cancel.abort();delete activity.session;
   $("net")?.remove();garage.back();
  };
- const quays=new Quays(garage.tier()==="low",signal);
  const names:Record<number,string>={};
  let roster:Lobby|undefined,pending=false,timer=0,retries=0;
  // Only report our own verified display if the new room instance has lost
@@ -50,7 +49,10 @@ export async function enter(client:DiscordSDK,garage:Garage,launch:URLSearchPara
   const {members,format,round,rematch}=roster;
   const crew=members.filter(m=>!m.agent),standby=crew.filter(m=>m.seat<0);
   const heading=$("net-card").querySelector("small")!;
-  heading.textContent=modes[format]+" · Round "+(round+Number(rematch))+" · "+crew.length+" in the yard";
+  const night=roster.night;
+  const stage=night?night.index===night.formats.length?"Night complete":"Crew night · Round "+(night.index+1)+" of "+night.formats.length:
+   modes[format]+" · Round "+(round+Number(rematch));
+  heading.textContent=stage+" · "+crew.length+" in the yard";
   watchers.replaceChildren();
   for(const [index,m] of standby.entries()){
    const label=document.createElement("bdi");label.textContent=roster.names?.[m.id]||names[m.id]||"Guest "+(index+1);

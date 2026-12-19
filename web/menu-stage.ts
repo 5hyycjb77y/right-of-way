@@ -5,6 +5,7 @@ import {MACHINE_SPECS,type ResponseType} from "../machines/spec";
 import {toMesh} from "../machines/mesh";
 import CHAIR_SPEC from "../avatar/wheelchair.json";
 import {isWebBuild,fetchAssetBytes} from "./assets";
+import {garageShow} from "./garage-show";
 
 export type StageHandle={
  setMachine:(kind:string)=>void;
@@ -223,7 +224,7 @@ export function createMenuStage(
  const inflight=new Map<string,Promise<void>>();
  let currentKind="";
  let activeEntry:{group:T.Group;radius:number;centerY:number;dispose:()=>void}|undefined;
- let reducedMotion=false;
+ const show=garageShow(canvas);
  let disposed=false;
  let raf=0;
  let yaw=-.62;
@@ -272,7 +273,7 @@ export function createMenuStage(
   const vFov=camera.fov*Math.PI/180;
   const hFov=2*Math.atan(Math.tan(vFov/2)*camera.aspect);
   const minFov=Math.min(vFov,hFov);
-  const dist=Math.max(r*1.85,(r*1.16)/Math.sin(minFov/2));
+  const dist=Math.max(r*1.85,(r*(w>h*1.45&&h>370?.96:1.18))/Math.sin(minFov/2));
   camera.position.set(0,cy+dist*.31,dist*.95);
   camera.lookAt(0,cy-r*offsetY,0);
   camera.updateProjectionMatrix();
@@ -285,8 +286,8 @@ export function createMenuStage(
   if(activeEntry&&activeEntry!==entry)turntable.remove(activeEntry.group);
   activeEntry=entry;
   if(entry.group.parent!==turntable)turntable.add(entry.group);
-  curScale=reducedMotion?1:.92;targetScale=1;
-  yaw=-.62;
+  curScale=show.still?1:.92;targetScale=1;
+  yaw=-.82;
   frameCamera();
  }
 
@@ -318,7 +319,7 @@ export function createMenuStage(
   raf=requestAnimationFrame(tick);
   const dt=Math.min(.05,Math.max(0,(now-lastT)/1000));
   lastT=now;
-  if(!dragging&&!reducedMotion)yaw+=dt*.34;
+  if(!dragging&&!show.still)yaw+=dt*.19;
   curScale+=(targetScale-curScale)*Math.min(1,dt*12);
   turntable.rotation.y=yaw;
   turntable.scale.setScalar(curScale);
@@ -333,12 +334,13 @@ export function createMenuStage(
    currentKind=kind;
    ensureKind(kind);
   },
-  setReducedMotion(reduced:boolean){reducedMotion=reduced},
+  setReducedMotion(reduced:boolean){show.reduce(reduced)},
   setOffsetY(ndcOffsetY:number){offsetY=ndcOffsetY},
   dispose(){
    if(disposed)return;
    disposed=true;
    cancelAnimationFrame(raf);
+   show.dispose();
    canvas.removeEventListener("pointerdown",onDown);
    canvas.removeEventListener("pointermove",onMove);
    canvas.removeEventListener("pointerup",onUp);

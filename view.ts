@@ -17,6 +17,7 @@ import {readBox} from "./mech/toys/solids";
 import {createWorksView,WORKS_LOBBY_CAMERA} from "./works-view";
 import {CHAIR_VISUAL} from "./chair";
 import {dressCourse} from "./prix/track";
+import {raceFeedback} from "./render/race-feedback";
 import {crossdockToyboxView} from "./toybox/crossdock-visual";
 import {fleet,cab,bed} from "./spine/boarding";
 import {getCrewKit,getCrewViewCtor,crewSpec} from "./crew";
@@ -154,6 +155,7 @@ function wheelchair(color:number){
  }
  }
  const prix=m.state.prix?dressCourse(m.state.prix):null;
+ const feedback=prix&&canvas.id==="scene"?raceFeedback(canvas):undefined;
  if(prix)own(prix.group);
  const rolling=m.state.rolling;
  if(rolling)own(rolling.group);
@@ -424,6 +426,9 @@ function wheelchair(color:number){
    const c=crewById.get(id)!,p=c.pose,k=cam[i],a=p.h*Math.PI/180,C=Math.cos(a),S=Math.sin(a);
    k.aspect=w/h;k.fov=effectiveFov(ids.length===2,cameraOptions.fov);
    const manual=focused.get(i);
+   const runner=feedback&&m.state.prix?.runners.find((r:any)=>r.c===c);
+   const feel=runner&&!manual&&!showroom&&ids.length===1?feedback!.draw(m.state.prix,runner,cameraOptions.reduceMotion):undefined;
+   if(feedback&&!feel)feedback.clear();
    if(manual){k.position.copy(manual.eye);k.lookAt(manual.target)}
    else if(showroom&&worksMap){
     const eye:MapPointMeters=[WORKS_LOBBY_CAMERA.eye[0]+worksShowroomSway,WORKS_LOBBY_CAMERA.eye[1],WORKS_LOBBY_CAMERA.eye[2]];
@@ -432,10 +437,12 @@ function wheelchair(color:number){
    }
    else if(showroom){k.position.set(-33.5+crossdockShowroomSway,7.4,16.7);k.lookAt(-27.2,1.4,4.2);k.fov=64+cameraOptions.fov}
    else{
-    const foot=c.def.type==="walker"||c.def.type==="chair",d=foot?3700:prix?15500:10900;
+    const foot=c.def.type==="walker"||c.def.type==="chair",d=foot?3700:prix?15500+950*(feel?.pull??0):10900;
+    k.fov+=4*(feel?.pull??0);
     k.position.set((p.x-C*d)/1000,(p.z+(foot?3200:prix?9200:7200))/1000,-(p.y-S*d)/1000);
     _tmpLook.set((p.x+C*(foot?2600:6100))/1000,(p.z+(foot?1150:1000))/1000,-(p.y+S*(foot?2600:6100))/1000);
     k.lookAt(_tmpLook);
+    if(feel?.kick){k.translateY(.18*feel.kick);k.rotateZ(.009*feel.kick)}
     if(i===0){if(cameraOptions.yaw)k.rotateY(cameraOptions.yaw);if(cameraOptions.pitch)k.rotateX(cameraOptions.pitch)}
    }
    k.updateProjectionMatrix();
@@ -492,7 +499,7 @@ function wheelchair(color:number){
   if(p.z< -1||p.z>1)return;
   return {x:(1+p.x)/2,y:(1-p.y)/2};
  }
-  return {crewAnchor,warmGrid,draw,focus,attachCrewKit,mount:own,modelGroup:(model=renderedModel)=>{syncModelScene(model);return modelScene.group},setAccessCamera(options:typeof cameraOptions){cameraOptions=options;if(options.reduceMotion)focused.clear()},dispose(){crewView?.dispose();worksView?.dispose();retireOwned(...ownedObjects);gfx.dispose();renderer.dispose()},stats(){const {post,shadow,reflections}=gfx.stats(m.model);return {post,shadow,reflections,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles,skinnedCrews:crewView?.size??0,
+  return {crewAnchor,warmGrid,draw,focus,attachCrewKit,mount:own,modelGroup:(model=renderedModel)=>{syncModelScene(model);return modelScene.group},setAccessCamera(options:typeof cameraOptions){cameraOptions=options;if(options.reduceMotion)focused.clear()},dispose(){feedback?.dispose();crewView?.dispose();worksView?.dispose();retireOwned(...ownedObjects);gfx.dispose();renderer.dispose()},stats(){const {post,shadow,reflections}=gfx.stats(m.model);return {post,shadow,reflections,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles,skinnedCrews:crewView?.size??0,
    duplicateLeaves:[...modelScene.bayLeafMeshes].filter(([id,leaves])=>doors.get(id)?.visible&&leaves.some(l=>l.visible)).length,
    projectedLeaves:[...doors.values()].filter(o=>o.visible).length,
    instancedModelParts:modelScene.instancedParts,individualModelParts:modelScene.individualParts,worksDistricts:worksView?.districtCount??0,worksRoads:worksView?.roadCount??0,logarithmicDepth:worksMap}}};

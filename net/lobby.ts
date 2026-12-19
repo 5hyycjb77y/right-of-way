@@ -286,12 +286,13 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
  function showPlay(round:number,play:import("../highlights/tape").Play){
   if(shownRound===round)return;
   removePlay?.();shownRound=round;
-  // Decide before the first await: the Activity's quay view stops right after the result.
-  const activityQuays=globalThis.ROW_HOSTED&&window.rowActivity?.session?.quays.live?window.rowActivity.session.quays:undefined;
   removePlay=mountHighlight(plays,async signal=>{
    const tape=await resultTape(code!,ticket,round,signal);
-   if(activityQuays)return activityQuays.highlight(tape,play,signal);
-   if(tape.plan.version==="row-demo/1")return (await import("../night/demo")).demoHighlight(tape,play,tier,signal);
+   if(tape.plan.version==="row-demo/1"){
+    const clip=await quay.demoHighlight(tape,play,tier,signal);
+    if(globalThis.ROW_HOSTED&&clip&&!signal.aborted&&"rivals" in tape.plan)window.rowActivity?.session?.share(clip.moment.caption,signal);
+    return clip;
+   }
    return (await import("../highlights/online")).onlineHighlight(tape,play,tier,signal);
   },start);
  }
@@ -303,8 +304,8 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
    return;
   }
   let pad=false;try{pad=Array.from(navigator.getGamepads?.()??[]).some(Boolean)}catch{}
-  if(globalThis.ROW_HOSTED&&mode.value==="demo"){
-   $("net-help").textContent="Hold ↑ or W to tip the stacks · E / X cut the shed · R recovers loads. Crews swap quays each round.";
+  if(mode.value==="demo"||mode.value==="coop"){
+   $("net-help").textContent="Tip the stacks with ↑ or W · Follow the lit E or X to cut · R recovers loads.";
    return;
   }
   $("net-help").textContent=isTouchViewport()?"Auto drive · Hold left to brake · Swipe to steer · Tap A for the action":
@@ -313,7 +314,6 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
  }
  window.addEventListener("gamepadconnected",help);window.addEventListener("gamepaddisconnected",help);
  const client=connectRoom(code,ticket,()=>{
-  if(globalThis.ROW_HOSTED&&window.rowActivity?.session?.quays.live)return window.rowActivity.session.quays.input();
   if(watching)return 0;
   if(xl)return xlView?.input()??0;
   if(demo)return demo.input();
@@ -338,8 +338,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
   lobby(info){
    const {self,host,members,counters,machines,loading,format,rematch}=info;
    if(loading.length&&!rematch)flyover();
-   if(info.night)$("net-join").prepend($("net-host"));
-   else $("net-grid").after($("net-host"));
+   $("net-join").prepend($("net-host"));
    if(rematch){
     if(host===self.id)start.after(plays);
     else $("net-host").after(plays);
@@ -420,15 +419,12 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
     }).catch(()=>{if(mountId===xlMount)$("net-status").textContent="Seven Yards view unavailable"});
     return;
    }
-   if(globalThis.ROW_HOSTED&&game instanceof quay.DemoGame&&game.pair&&window.rowActivity?.session?.quays.start(me,game)){
-    $("net-card").hidden=$("net-status").hidden=$("net-result").hidden=true;
-    return;
-   }
    if(game instanceof quay.DemoGame){
-    closeView();live=true;watching=me.seat<0;demolition=game;
+    closeView();live=true;watching=me.seat<0;demolition=game;follow=Math.max(0,me.seat);
+    root.classList.remove("rolling");clear();
     $("net-card").hidden=$("net-next").hidden=$("net-status").hidden=canvas.hidden=true;
     $("net-handoff").hidden=$("net-result").hidden=true;
-    demo=quay.mountDemo(root,game,me.seat,tier==="low"||innerWidth<820);return;
+    demo=quay.mountDemo(root,game,me.seat,tier==="low"||innerWidth<820,reduceMotion||motion.matches,radio);return;
    }
    const first=race!==game,rolling=game instanceof track.Rolling;
    $("net-handoff").hidden=$("net-result").hidden=true;map=false;
@@ -442,7 +438,6 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
    if(first||!rolling&&!disposeView)mount(game).catch(e=>{$("net-status").hidden=false;$("net-status").textContent="View unavailable · "+String(e)});
   },
   frame(seat,idle){
-   if(globalThis.ROW_HOSTED&&window.rowActivity?.session?.quays.live)return;
    if(demo){demo.frame();return}
    if(!paint){paint=true;requestAnimationFrame(draw)}
    if(xl){xlView?.late(idle);return}
@@ -456,7 +451,9 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
    fm?.mode(r.c.def.type==="walker"||r.c.def.type==="chair");
    for(;heard<race.events.length;heard++){
     const event=race.events[heard];
-    if(event?.i===follow&&(event.kind==="scatter"||event.kind==="reroute"))pad?.toast(event.text,true);
+    if(event?.i===follow&&(event.kind==="scatter"||event.kind==="reroute"||event.kind==="contact"))pad?.toast(event.text,true);
+    if(event?.i===follow&&(event.kind==="contact"||event.kind==="scatter"))radio.introTone(156,38,.21,.19);
+    if(event?.i===follow&&event.kind==="finish")radio.introTone(466,932,.32,.14);
     if(event?.kind==="warning")radio.signal({kind:"alarm",source:"Game rule",label:event.text});
    }
    $("net-status").textContent=(seat<0?"Watching ":"")+"Crew "+(follow+1)+"　 /　 P"+pos+"　 /　 "+Math.ceil((race.plan.limit-race.tick)/60)+" s\n"+
@@ -470,7 +467,6 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
    stopFilm();showStats(counters);
    live=false;$("net-card").hidden=false;$("net-join").hidden=true;$("net-next").hidden=$("net-status").hidden=canvas.hidden=true;
    closeView();
-   if(globalThis.ROW_HOSTED&&reason!=="finish"&&window.rowActivity?.session?.quays.live)window.rowActivity.session.quays.stop();
    if(reason==="assets"){problem("assets");return}
    if(reason==="room_expired"){problem("ended");return}
    if(reason==="offline_fallback"){resting();return}
@@ -488,10 +484,6 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
      race.match.crews.slice().sort((a,b)=>Number(!!a.ko)-Number(!!b.ko)||track.rank(a,b))
       .map(c=>"Crew "+(c.i+1)+" "+(c.ko?c.ko+" out":c.score+" pts")).join(" · "):
     reason==="finish"&&race instanceof track.Grid?race.standings().map((r,i)=>"P"+(i+1)+" Crew "+(r.i+1)+(race instanceof track.Grid&&race.props?.clean(r)?" · ✓ Clean line":"")).join("  ·  "):reason;
-   if(globalThis.ROW_HOSTED&&window.rowActivity?.session?.quays.live){
-    const summary=window.rowActivity.session.quays.stop();
-    if(reason==="finish"&&!split)$("net-info").textContent=summary;
-   }
    if(assisted){
     $("net-title").textContent+=" · Assisted";
     $("net-info").textContent+=" — Unranked. Time away · "+Object.entries(awayTicks!).map(([s,t])=>

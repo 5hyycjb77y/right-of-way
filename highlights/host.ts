@@ -43,7 +43,8 @@ export class HostHighlights{
   else this.disabled=true;
  }
  result(game:RoomGame,tape:Tape){
-  if(this.disabled||tape.reason!=="finish"||tape.split||tape.hashes.length<600)return;
+  if(this.disabled||tape.reason!=="finish"||tape.split)return;
+  if(tape.hashes.length<600&&!(game instanceof DemoGame&&game.done&&game.tick===tape.hashes.length))return;
   try{
    if(!(game instanceof Grid||game instanceof Rolling||game instanceof DemoGame||game instanceof XLRoom))return;
    const log=game instanceof XLRoom?xlLog(game,this.samples):game instanceof DemoGame?demoLog(game,this.samples):roomLog(game,this.samples);

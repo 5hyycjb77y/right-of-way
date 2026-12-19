@@ -21,13 +21,16 @@ for(let round=1;round<=3;round++){
  const dummy=new Proxy({},{get:(object,k)=>object[k]??(()=>{})});
  w.HTMLCanvasElement.prototype.getContext=function(){dummy.canvas=this;return dummy};
  let frame;w.requestAnimationFrame=fn=>{frame=fn;return 1};
+ w.cancelAnimationFrame=()=>{frame=undefined};
  w.eval(outputFiles[0].text+"\nwindow.modulePrix=modulePrix;");
- await w.modulePrix.launchPrix("constrained",false,"telehandler",false,{wrench(){},wake(){},quiet(){},signal(){},update(){}});
+ const score={play(){},fire(){},streamScene(){},pause(){},resume(){},stop(){}};
+ await w.modulePrix.launchPrix("constrained",false,"telehandler",false,{score,wrench(){},wake(){},quiet(){},signal(){},safety(){},update(){}},{cup:true,skipBriefing:false});
  assert(w.document.getElementById("stage").textContent.includes("Cup race "+round));
  assert(w.document.getElementById("stage").textContent.includes(round===2?"First Bell":"Works Grand Prix"));
  assert(w.document.getElementById("stage").textContent.includes("Grid "+(round-1)*3));
  const chief=round===1;
- w.document.querySelectorAll("#actions button")[chief?1:0].click();
+ const enter=[...w.document.querySelectorAll("#actions button")].find(b=>b.textContent==="Yard Cup · "+round+"/3");
+ assert(enter,"Cup launch action");enter.click();
  const tap=code=>{w.dispatchEvent(new w.KeyboardEvent("keydown",{code}));w.dispatchEvent(new w.KeyboardEvent("keyup",{code}))};
  if(chief)tap("KeyP");
  w.dispatchEvent(new w.KeyboardEvent("keydown",{code:"KeyW"}));
@@ -45,5 +48,5 @@ for(let round=1;round<=3;round++){
  assert.deepEqual(table.map(row=>+row.cells[4].textContent),[8,6,5,4,3,2,1,0]);
  assert.equal(w.modulePrix.cupLabel().includes("Cup complete"),round===3);
  console.log("Round",round,state,w.modulePrix.cupLabel());
- prior=state;w.dispatchEvent(new w.Event("pagehide"));w.close();
+ prior=state;w.dispatchEvent(new w.Event("pagehide"));assert(!w.document.getElementById("gp"));w.close();
 }

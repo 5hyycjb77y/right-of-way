@@ -1,6 +1,6 @@
 import {building} from "./buildings";
 import {markedCut,register,rebind,structure,type Site} from "./sites";
-import {sha256HexOf} from "../../../../moves-answer/packages/bim-kernel/src/authorship/canonical";
+import {snapshotHash} from "./snapshot-hash";
 import type {Frame,DemoPlan,Plan,Tape} from "../../net/protocol";
 import type {RoomGame} from "../../net/game";
 import {body,contact,extent,hitch,momentum,type Box,type DemoPhysicsBackend} from "./physics";
@@ -79,15 +79,19 @@ export function step(s:Yard,keys:number[],backend:DemoPhysicsBackend=momentum){
  backend.step(s.machines,keys);
  for(const b of s.machines){
   const k=keys[b.id],prev=old[b.id];
-  for(const o of s.map.boxes){
-   const hit=sweep(prev,b,o,extent(b,1,0),extent(b,0,1));
-   if(!hit&&!contact(b,o)&&!(b.rig==="flatbed"&&contact(hitch(b),o)))continue;
+  // A body already at rest cannot impart an impulse or change pose on
+  // rollback. Still run the refuge guard and explicit pull/cut actions.
+  if(b.vx||b.vz||b.spin||b.x!==prev.x||b.z!==prev.z||b.yaw!==prev.yaw||b.trailer!==prev.trailer){
+   const rx=extent(b,1,0),rz=extent(b,0,1),trailer=b.rig==="flatbed"?hitch(b):undefined;
+   for(const o of s.map.boxes){
+   if(!sweep(prev,b,o,rx,rz)&&!contact(b,o)&&!(trailer&&contact(trailer,o)))continue;
    const p=s.piles[o.id];
    if(p&&p.phase==="up"&&b.x<p.x&&b.vx>.4){
     if(topple(p,tick,b.id,b.mass*b.vx,k&64?3:1,!!(k&256)))cue(p);
     else if(tick%30===0)call(b.id,"tip","Too light • Raise the boom",0,p);
    }
    b.x=prev.x;b.z=prev.z;b.yaw=prev.yaw;b.trailer=prev.trailer;b.vx=b.vz=b.spin=0;break;
+   }
   }
   const id=repel(b,prev,s.people);if(id>=0)fault(id,b);
   if(!s.stacks){
@@ -225,7 +229,7 @@ export class DemoGame implements RoomGame{
    this.single=state;
   }
  }
- fingerprint(){return sha256HexOf(this.body())}
+ fingerprint(){return snapshotHash(this.body())}
  // Run exactly one tick for local input, room frames and verified playback.
  advance(inputs:number[],mask=0){
   if(!this.pair)throw Error("Expected rivals");

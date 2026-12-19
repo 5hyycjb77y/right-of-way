@@ -25,6 +25,8 @@ export function nightPanel(code:string,ticket:()=>string,send:(c:Choice)=>void,s
  #night-panel #night-edit{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:6px}
  #night-panel #night-edit label{min-width:0}#night-edit select{width:100%}
  #night-panel #night-board{background:#102839;border-radius:6px;padding:10px 14px;margin:8px 0}
+ #night-panel .quick{margin:8px 0;background:#ffb35c;color:#081621;font-weight:800}
+ #night-panel #night-board[open]{max-height:36vh;overflow:auto}
  #night-panel summary{color:#84efda;font:700 13px/1.5 monospace;text-transform:uppercase}
  #night-panel table{width:100%;border-collapse:collapse;font-size:14px}
  #night-panel td{padding:5px 0;border-bottom:1px solid #ffffff12}#night-panel td:first-child{width:32px}
@@ -35,6 +37,7 @@ export function nightPanel(code:string,ticket:()=>string,send:(c:Choice)=>void,s
  #night-panel #night-notes{font-size:13px}#night-body + #night-picker{margin-top:12px}#night-panel nav{margin-top:8px}
  </style>
  <label id="night-picker"><strong>Playlist</strong><select id="night-kind" aria-label="Playlist"><option value="off">Single race</option></select></label>
+ <button class="quick" id="night-quick">Dash + demolition · 3 rounds</button>
  <div id="night-body" hidden>
  <p id="night-crown" role="status"></p>
  <details id="night-board"><summary></summary><table aria-label="Night standings"><tbody></tbody></table></details>
@@ -47,6 +50,7 @@ export function nightPanel(code:string,ticket:()=>string,send:(c:Choice)=>void,s
  <p id="night-notes"></p>
  </div>`;
  byId("net-result").before(panel);
+ button("night-quick").onclick=()=>send({action:"custom",formats:["dash","demo","demo"]});
  const select=byId("night-kind") as HTMLSelectElement;
  const change=new Option("Choose a new playlist…","");change.disabled=change.hidden=true;select.add(change);
  for(const [value,name] of Object.entries(kinds))select.add(new Option(name,value));
@@ -59,11 +63,12 @@ export function nightPanel(code:string,ticket:()=>string,send:(c:Choice)=>void,s
  function hide(){
   clearTimeout(timer);board.open=false;panel.hidden=true;
  }
- function update({night:n,self,host,rematch}:Lobby){
+ function update({night:n,self,host}:Lobby){
   const owner=self.id===host;
   const picker=owner&&(!n||editable(n));
   byId("night-picker").hidden=!picker;select.value=n&&complete(n)?"":n?.kind??"off";
   byId("night-body").hidden=!n;mode.hidden=!!n;
+  byId("night-quick").hidden=!!n;
   if(!n){hide();panel.hidden=!owner;return}
   panel.hidden=false;
   const final=complete(n),repeat=n.completed.includes(n.index),last=n.rounds.at(-1);
@@ -71,11 +76,21 @@ export function nightPanel(code:string,ticket:()=>string,send:(c:Choice)=>void,s
   else byId("night-body").before(byId("night-picker"));
   const heading=byId("net-title"),next=titles[upcoming(n)];
   heading.textContent=final?"Crew of the night":next;
+  // Keep the host's actual button (and verified play) above the long roster.
+  if(owner){
+   if(final)byId("night-best").after(byId("net-host"));
+   else byId("night-board").before(byId("net-host"));
+  }
   byId("net-info").textContent=kinds[n.kind]+"  ·  "+(final?"Final standings":(repeat?"Replay ":"Round ")+(n.index+1)+" / "+n.formats.length)+
    (owner?"":self.seat<0?"  ·  Watching":"  ·  Waiting for host");
-  if(!start.disabled)start.textContent=final||rematch?"Run it back":"Start night";
+  if(!start.disabled)start.textContent=final?"Run it back":!last?"Start night":(repeat?"Replay ":"Start ")+next;
+  const hints:Record<Format,string>={
+   dash:"Hold W to drive. Phones drive automatically. Swipe to pick a line.",sprint:"Hold W or use auto drive on phones. Choose a line at each split.",
+   demo:"Pull the stacks. Follow the prompt on your quay.",coop:"Pull together. Follow the prompt to clear the road.",
+   prix:"Follow the gates. Space or the action button uses an order.",rolling:"Stay in the yard. Choose your next post before the roads close."
+  };
   byId("net-help").textContent=final?"Run it back starts a fresh night with the same playlist.":
-   "Races pay 8 to 1 by place. Rivals earn 8 for a win or 4 for a draw. Co-op splits 8 equally.";
+   hints[upcoming(n)]+" Races pay 8 to 1. Rivals pay 8 for a win, 4 for a draw. Co-op splits 8.";
   const order=panel.querySelector("ol")!;
   order.replaceChildren(...n.formats.map((f,i)=>{
    const row=document.createElement("li"),played=n.completed.includes(i);
@@ -104,8 +119,10 @@ export function nightPanel(code:string,ticket:()=>string,send:(c:Choice)=>void,s
   skip.hidden=!owner||final;skip.textContent=repeat?"Cancel repeat":"Skip round";
   button("night-repeat").hidden=!owner||repeat||!n.completed.includes(n.index-1);
   const lead=n.standings[0];
-  byId("night-notes").textContent=repeat?"Replay to replace your points. Drivers who left keep theirs. Both tapes stay available.":
-   final&&last&&lead.points===n.standings[1]?.points?"Tied on points. The earlier arrival wins.":"";
+  const mine=n.standings.find(r=>r.id===self.id);
+  byId("night-notes").textContent=last&&mine&&lead?mine.points===lead.points?(lead.points===n.standings[1]?.points?"Tied for first":"You lead")+" · "+pts(mine.points):pts(mine.points)+" · "+pts(lead.points-mine.points)+" behind the lead":"";
+  if(repeat)byId("night-notes").textContent="Replay to replace your points. Drivers who left keep theirs. Both tapes stay available.";
+  else if(final&&last&&lead.points===n.standings[1]?.points)byId("night-notes").textContent="Tied on points. The earlier arrival wins.";
 
   board.hidden=!last;
   const label=(s:Standing)=>crew(s.seat)+(n.standings.some(r=>r.seat===s.seat&&r.id!==s.id)?"  #"+s.id:"");

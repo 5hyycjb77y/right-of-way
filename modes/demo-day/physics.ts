@@ -18,8 +18,7 @@ export const axleLimit=80*Math.PI/180;
 export function hitch(b:Body):Box{
  return {x:b.x-b.l*cos(b.yaw)-3*cos(b.trailer),z:b.z-b.l*sin(b.yaw)-3*sin(b.trailer),yaw:b.trailer,l:3,w:1.18};
 }
-export function extent(b:Box,x:number,z:number){
- const c=cos(b.yaw),s=sin(b.yaw);
+export function extent(b:Box,x:number,z:number,c=cos(b.yaw),s=sin(b.yaw)){
  return b.l*Math.abs(c*x+s*z)+b.w*Math.abs(c*z-s*x);
 }
 // Separating axis with stable tie order. Approximate the pressure centre by the
@@ -28,18 +27,19 @@ export function contact(a:Box,b:Box){
  const dx=b.x-a.x,dz=b.z-a.z;
  if(Math.abs(dx)>a.l+a.w+b.l+b.w||Math.abs(dz)>a.l+a.w+b.l+b.w)return;
  let d=1e6,x=0,z=0;
- for(const angle of [a.yaw,b.yaw]){
-  let u=cos(angle),v=sin(angle);
+ const ac=cos(a.yaw),as=sin(a.yaw),bc=cos(b.yaw),bs=sin(b.yaw);
+ for(let axis=0;axis<2;axis++){
+  let u=axis===0?ac:bc,v=axis===0?as:bs;
   for(let i=0;i<2;i++){
-   const p=dx*u+dz*v,depth=extent(a,u,v)+extent(b,u,v)-Math.abs(p);
+   const p=dx*u+dz*v,depth=extent(a,u,v,ac,as)+extent(b,u,v,bc,bs)-Math.abs(p);
    if(depth<=0)return;
    if(depth<d){d=depth;x=p<0?-u:u;z=p<0?-v:v}
    const t=u;u=-v;v=t;
   }
  }
- const ha=extent(a,-z,x),hb=extent(b,-z,x),t=dz*x-dx*z;
+ const ha=extent(a,-z,x,ac,as),hb=extent(b,-z,x,bc,bs),t=dz*x-dx*z;
  const side=(Math.max(-ha,t-hb)+Math.min(ha,t+hb))/2;
- const front=extent(a,x,z)-d/2;
+ const front=extent(a,x,z,ac,as)-d/2;
  return {x,z,d,px:a.x+x*front-z*side,pz:a.z+z*front+x*side};
 }
 export function resolve(a:Body,b:Body,aa:Box=a,bb:Box=b){

@@ -19,6 +19,7 @@ export function observeDemo(game:DemoGame,rows:Observation[]){
 export function demoLog(game:DemoGame,observations:Observation[]):ReplayLog{
  const win=game.pair?(verdict(game.pair).winner===1?1:0):-1;
  return {mode:"yard",seed:game.plan.seed,endTick:game.tick,rigs:game.state.machines.map(m=>m.rig),
+  completedDemo:game.done?true:undefined,
   observations:win<0?observations:observations.filter(o=>o.bank===win)};
 }
 

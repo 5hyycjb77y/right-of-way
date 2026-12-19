@@ -61,10 +61,10 @@ edge.on("upgrade",async(req,socket,head)=>{
 edge.listen(0,"127.0.0.1");await once(edge,"listening");
 const yard="http://127.0.0.1:"+edge.address().port;
 const parent=createServer((req,res)=>{
- const i=req.url.startsWith("/2")?2:req.url==="/3"?3:1;
+ const i=Number(req.url.match(/^\/([1-4])(?:\?|$)/)?.[1]??1);
  const suffix=req.url.endsWith("?quays")?"-quays":i===3?"-phone":"";
  res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"}).end(`<!doctype html><style>*{margin:0;border:0}body{background:#27282b}iframe{display:block}</style>
- <iframe width="469" height="353" allow="autoplay; fullscreen" src="${yard}/?frame_id=frame${i}&client_id=${app}&instance_id=${instance}${suffix}&platform=${i===3?"mobile&diag":"desktop"}&intro=0&tier=low&toys=off"></iframe>
+ <iframe width="469" height="353" allow="autoplay; fullscreen" src="${yard}/?frame_id=frame${i}&client_id=${app}&instance_id=${instance}${suffix}&platform=${i===3?(process.env.ROW_NIGHT_CAPTURE?"mobile":"mobile&diag"):"desktop"}&intro=0&tier=low&toys=off"></iframe>
  <script>
  const game=document.querySelector("iframe"),send=data=>game.contentWindow.postMessage([1,data],"${yard}");
  window.calls=[];window.count=${i===2?2:1};
@@ -90,7 +90,15 @@ const parent=createServer((req,res)=>{
  </script>`);
 });
 parent.listen(3333,"127.0.0.1");await once(parent,"listening");
-const openBrowser=()=>chromium.launch({channel:"chrome",headless:true,timeout:120000,args:["--disable-background-timer-throttling","--disable-renderer-backgrounding","--autoplay-policy=no-user-gesture-required","--disable-backgrounding-occluded-windows"]});
+const openBrowser=async()=>{
+ const options={channel:"chrome",headless:true,timeout:120000,args:["--disable-background-timer-throttling","--disable-renderer-backgrounding","--autoplay-policy=no-user-gesture-required","--disable-backgrounding-occluded-windows"]};
+ // A windowed option for Macs where headless Chrome exits after 30 seconds.
+ // Each player still gets a separate disposable context.
+ if(process.env.ROW_WINDOWED==="1"){
+  options.headless=false;options.args.push("--force-device-scale-factor=1");
+ }
+ return chromium.launch(options);
+};
 let browser=await openBrowser();
 const failures=[],pages=[];
 try{
@@ -272,8 +280,14 @@ try{
   await checkWindow(false);assert.deepEqual(failures,[]);
   console.log("Verified Demo Day replay on both clients. Run it back swaps quays in the same room.");
  }
- if(!process.env.ROW_QUAYS_CHECK)await soloCheck();
- if(!process.env.ROW_SOLO_CHECK&&!process.env.ROW_QUAYS_CHECK){
+ const rehearsal=process.env.ROW_NIGHT_CAPTURE;
+ if(rehearsal){
+  assert(["pair","night","swap"].includes(rehearsal));
+  const {rehearse}=await import("./ultra-night-capture.mjs");
+  await rehearse({launch,rig,failures,pairs:rehearsal!=="night",swap:rehearsal==="swap",fastClock});
+ }
+ if(!rehearsal&&!process.env.ROW_QUAYS_CHECK)await soloCheck();
+ if(!rehearsal&&!process.env.ROW_SOLO_CHECK&&!process.env.ROW_QUAYS_CHECK){
  browser=await openBrowser();
  const {frame:f,page,shot}=await launch(1);
  await f.waitForFunction(()=>window.row?.ready);
@@ -366,7 +380,7 @@ try{
  await checkWindow(true);assert.deepEqual(failures,[]);
  console.log("Two drivers, one shared allocation, resume, tape, two races, manual mobile host, one READY per frame, no CSP violations");
  }
- if(!process.env.ROW_SOLO_CHECK){
+ if(!rehearsal&&!process.env.ROW_SOLO_CHECK){
   if(pages.length){await browser.close();pages.length=0;browser=await openBrowser()}
   await rivals();
  }

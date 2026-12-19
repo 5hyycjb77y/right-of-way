@@ -9,9 +9,23 @@ export function demoMatrix(dir,game,esbuild,jsc){
  const bundle=esbuild.buildSync({absWorkingDir:game,entryPoints:["modes/demo-day/trace.ts"],
   bundle:true,write:false,format:"iife",globalName:"Demo",target:"es2022"}).outputFiles[0].text;
  const sites={};
+ const vectors=["Domino ×5 • Stack 02","🚧",...Array.from({length:6},(_,i)=>"x".repeat(53+i)),"異".repeat(12000),"short",""];
+ const expectedHashes=vectors.map(s=>createHash("sha256").update(s).digest("hex"));
+ // JavaScriptCore CLI has no TextEncoder. Exercise the same UTF-8 bytes
+ // as the browser's encodeInto path, including calls with • and ×.
+ const setup=`if(typeof TextEncoder==="undefined")globalThis.TextEncoder=class {
+  encode(s){
+   const raw=encodeURIComponent(s),out=[];
+   for(let i=0;i<raw.length;i++){
+    if(raw[i]==="%"){out.push(parseInt(raw.slice(i+1,i+3),16));i+=2}
+    else out.push(raw.charCodeAt(i));
+   }
+   return Uint8Array.from(out);
+  }
+ };\n`+bundle+`\nif(JSON.stringify(${JSON.stringify(vectors)}.map(Demo.snapshotHash))!==${JSON.stringify(JSON.stringify(expectedHashes))})throw Error("UTF-8 SHA-256 differs");\n`;
  for(const id of ["shed","silo","deck","portal"]){
   const entry=id==="shed"?"trace":"traceSite";
-  writeFileSync(file,'if(typeof TextEncoder==="undefined")globalThis.TextEncoder=class { encode(s){return Uint8Array.from(s,c=>c.charCodeAt(0))} };\n'+bundle+'\nDemo.'+entry+'(typeof print==="function"?print:console.log,"'+id+'");');
+  writeFileSync(file,setup+'Demo.'+entry+'(typeof print==="function"?print:console.log,"'+id+'");');
   const run=cmd=>execFileSync(cmd,[file],{encoding:"utf8",maxBuffer:64*1024*1024}).trim().split("\n");
   const a=run(process.execPath),b=run(jsc);
   const expected=id==="shed"?600:960;

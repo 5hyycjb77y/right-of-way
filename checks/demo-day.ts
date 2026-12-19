@@ -171,6 +171,16 @@ for(const [ArchiveGame,digest] of [[Archive,"a2ea39537a7de280ca010ac6ad744718d8a
 }
 console.log("Both archived 1,800-tick tapes matched pre-rival digests");
 const roster=[0,1,2,3,4,5,6,7];
+// Comma-joined per-tick fingerprints captured on be3c2e3, before the fast path.
+const rivalPins:Record<string,string>={
+ 5308:"c701aa7b449253363388f8ed14603ebe4babc83fcf45d6f639ce17a8452f1109",
+ 5310:"d15f9e3f72455a711fba375568827f9af11079f634c890dcd14b6136d9f69b15",
+ 5312:"493052b954249f9bf93379113e1bfe0dfb790f2cc7ed6e253bed0cb4c0c62034",
+ silo:"f8fff2bd7800944cebf83b0d2037436257edc114498e515cc566f8c707fc9845",
+ deck:"89441382fc71c39704cd2f67021d84cdb21d5dc2f9edef6306c193fcdddd7593",
+ portal:"94e09ebf95434cc6a14fef06ebe0a522212372c01ae38a4505ff39d45f3a0ed2",
+};
+const pinned=(id:string|number,hashes:string[])=>assert.equal(createHash("sha256").update(hashes.join(",")).digest("hex"),rivalPins[id],"rival sequence "+id);
 assert.deepEqual(roster.map(i=>bank(i,1)),[0,1,0,1,0,1,0,1]);
 for(const i of roster){assert.notEqual(bank(i,1),bank(i,2));assert(slot(i)<4)}
 assert.throws(()=>new DemoGame(rivalPlan(6,roster,0)));
@@ -245,6 +255,7 @@ for(const [seed,winner] of [[5308,0],[5310,1],[5312,0]]){
   cost=Math.min(cost,(performance.now()-then)/r.tick);
   assert.deepEqual(seen,hashes);
  }
+ pinned(seed,hashes);
  const quays=g.pair!,result=verdict(quays);
  console.log({seed,rivalMsPerTick:cost,finished:quays.map(q=>q.finished),...result});
  assert(cost<=.2);assert.equal(result.winner,winner);
@@ -270,6 +281,7 @@ for(const id of rotation){
   if(g.tick===510)copy.restore(g.snapshot());
   if(g.tick>510)assert.deepEqual(copy.play(f),h);
  }
+ pinned(id,hashes);
  const result=verdict(g.pair!),tape={plan,frames,hashes,log:[]};
  assert(result.winner>=0);
  for(const q of g.pair!){

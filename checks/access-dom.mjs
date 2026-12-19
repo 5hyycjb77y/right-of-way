@@ -43,7 +43,8 @@ async function page(query="",storage){
  w.Worker=class extends w.EventTarget {terminate(){} postMessage(){}};
  Object.defineProperty(w.performance,"now",{value:()=>now});
  w.requestAnimationFrame=fn=>{frames.push(fn);return frames.length};
- const canvasContext={};w.HTMLCanvasElement.prototype.getContext=()=>new Proxy(canvasContext,{get:(o,k)=>o[k]??(()=>{})});
+ const canvasContext={getShaderPrecisionFormat:()=>({rangeMin:127,rangeMax:127,precision:23})};
+ w.HTMLCanvasElement.prototype.getContext=function(){return new Proxy({...canvasContext,canvas:this},{get:(o,k)=>o[k]??(()=>{})})};
  w.HTMLCanvasElement.prototype.setPointerCapture=()=>{};
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
  w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event("close"))};
@@ -99,7 +100,9 @@ if(process.argv.includes("--navigation-only")){
 
 
 async function driveMap(map){
- const game=await page("?mode=solo&map="+map+"&tier=constrained",storage),g=game.w;
+ // Exercise the remappable yard match on both maps. Works defaults to the
+ // separate Grand Prix renderer and controller. The real cut runs in cine.mjs.
+ const game=await page("?mode=solo&map="+map+"&shift=capture-the-beacon&intro=0&tier=constrained",storage),g=game.w;
  await game.until(()=>g.row.stats().tick>=3,"ordinary solo start");
  const speed=()=>Number(game.d.querySelector(".driver .speed").textContent);
  report(`${map} mode loads the expected v4 map and preferences`,g.row.stats().map===map&&g.accessCamera.fov===12&&game.$("sound").textContent==="Sound off");

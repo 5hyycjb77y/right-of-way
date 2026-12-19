@@ -57,10 +57,16 @@ export function revision(old:number,s:Stack,bays:Obstacle[]){
 }
 export function sweep(a:Point,b:Point,box:Box,rx:number,rz:number){
  let lo=0,hi=1;
- for(const k of ["x","z"] as const){
-  const h=k==="x"?box.l+rx:box.w+rz,delta=b[k]-a[k],c=box[k]-a[k];
-  if(!delta){if(Math.abs(c)>h)return false;continue}
-  const t=(c-h)/delta,u=(c+h)/delta;
+ const dx=b.x-a.x,cx=box.x-a.x,hx=box.l+rx;
+ if(!dx){if(Math.abs(cx)>hx)return false}
+ else{
+  const t=(cx-hx)/dx,u=(cx+hx)/dx;
+  lo=Math.max(lo,Math.min(t,u));hi=Math.min(hi,Math.max(t,u));
+ }
+ const dz=b.z-a.z,cz=box.z-a.z,hz=box.w+rz;
+ if(!dz){if(Math.abs(cz)>hz)return false}
+ else{
+  const t=(cz-hz)/dz,u=(cz+hz)/dz;
   lo=Math.max(lo,Math.min(t,u));hi=Math.min(hi,Math.max(t,u));
  }
  return hi>=lo;

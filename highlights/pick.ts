@@ -3,7 +3,7 @@ import type {RecordRow} from "../royale/match";
 import type {LogEntry} from "../spine/contract";
 import {caption,type Cue,type XLCue,type Unit} from "./captions";
 export type Observation={tick:number;seat:number;kind:XLCue|"carnage"|"collapse"|"late-pass"|"crew-group"|"last-place";value:number;rival?:number;bank?:number};
-export type ReplayLog={mode:"gp"|"rolling"|"yard"|"xl";seed:number;endTick:number;rigs:readonly string[];
+export type ReplayLog={mode:"gp"|"rolling"|"yard"|"xl";seed:number;endTick:number;rigs:readonly string[];completedDemo?:true;
  gp?:readonly Event[];rolling?:readonly RecordRow[];observations?:readonly Observation[];
  spine?:readonly LogEntry[];crewIds?:readonly string[]};
 export type Source={stream:"gp"|"rolling"|"observations"|"spine";ordinal:number;row:unknown;field:string};
@@ -20,9 +20,13 @@ const round=(x:number)=>Math.round(x*100)/100;
 const receipt=(s:unknown)=>typeof s==="string"&&/^[a-f0-9]{64}$/.test(s);
 const src=(stream:Source["stream"],ordinal:number,row:unknown,field:string):Source=>({stream,ordinal,row,field});
 export function pick(log:ReplayLog,options:Options={}):Moment[]{
- if(!Number.isSafeInteger(log.endTick)||log.endTick<600)return [];
+ // Only a completed demolition can borrow its entire short tape. A yard
+ // drill, an interrupted shift or an unverified partial replay cannot.
+ if(!Number.isSafeInteger(log.endTick)||log.endTick<3||
+    log.endTick<600&&!(log.mode==="yard"&&log.completedDemo))return [];
  const all:Pick[]=[];
  const add=(cue:Cue,tick:number,seat:number,basis:Fact["basis"],value:number,unit:Unit,fn:string,sources:Source[],count=1,closeness=0)=>{
+  if(log.endTick<600&&cue!=="collapse")return;
   if(Number.isSafeInteger(tick)&&tick>=0&&tick<=log.endTick&&Number.isSafeInteger(seat)&&seat>=0&&seat<log.rigs.length&&nonnegative(value))
    all.push({cue,tick,seat,count,closeness,fact:{basis,value,unit,function:fn,sources}});
  };

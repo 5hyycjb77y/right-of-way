@@ -10,7 +10,7 @@ import {bindings,accessHTML} from "../items/access";
 import {alternatives,best,type Change} from "./decision";
 import {caption} from "./score";
 import {paddock,panel as panelRead,tools,routeNames,toggle,duration,verdict} from "./pit";
-import {Race,Key,points,elapsed,leg,type Config} from "./race";
+import {Race,Key,points,elapsed,leg,soloEnd,type Config} from "./race";
 import {survey,point,rigs} from "./course";
 import {orders,keys} from "./orders";
 import {createView} from "../view";
@@ -108,7 +108,7 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
  if(demo){watch=false;pick="telehandler"}
  const chiefMode=!test&&!watch&&(options?.chief??params.get("chief")==="1");
  const itemsMode=test?false:(cupMode?false:(options?.items??params.get("items")!=="0"));
- const initial={seed:watch?5323:5307+round,human:!watch,pick,round,grid,bell:fit.bell,chief:chiefMode,bots:test?options?.bots:botsPreference,...(toysPreference&&!test?{toys:toysPreference,props:toysPreference==="toybox-1"?"props-1" as const:undefined}:{})};
+ const initial={...(!test&&!watch?{soloEnd}:{}),seed:watch?5323:5307+round,human:!watch,pick,round,grid,bell:fit.bell,chief:chiefMode,bots:test?options?.bots:botsPreference,...(toysPreference&&!test?{toys:toysPreference,props:toysPreference==="toybox-1"?"props-1" as const:undefined}:{})};
  const itemTest=test&&params.has("items");
  if(itemTest){initial.seed=Number(params.get("seed"))||640;fit=survey(params.get("bell")==="1");initial.bell=fit.bell}
  let race=new Race(itemTest?{...initial,items:true}:test?initial:{...initial,items:itemsMode,cup:cupMode},fit);
@@ -215,6 +215,9 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
  }
  function finish(){
   if(finishTask)return;
+  if(race.config.soloEnd&&race.runners.some(r=>!r.finish)){
+   active=false;score?.stop();radio.quiet();result();return;
+  }
   finishTask=showFinish().catch(err=>{console.warn("Replay unavailable",String(err))}).finally(()=>{busy=false;result()});
  }
  function save(){return JSON.stringify({format:"row/works-pit-1",config:race.config,...(race.config.items?{itemRules:race.itemPolicy==="archive-items1"?1:2}:{}),course:fit.id,inputs,decision,events:race.events,final:race.fingerprint()})}
@@ -306,14 +309,16 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
   const ranked=race.standings(),totals=round===1?Array(8).fill(0):saved.totals.slice();
   if(!test)score.streamScene("results");
   if(!clip)score.fire(watch||ranked[0].i===0?"match.end.win":"match.end.lose","game-rule");
-  ranked.forEach((r,n)=>totals[r.i]+=points[n]);
+  const scored=(r:typeof ranked[number],n:number)=>r.finish?points[n]:0;
+  ranked.forEach((r,n)=>totals[r.i]+=scored(r,n));
   let msg=watch||!race.config.cup?"Casual race · no cup points stored":"Cup race "+round+" of 3";
   if(review)msg=race.fingerprint()===review.final&&digest(review.events)===digest(race.events)?"Replay matched · local simulation":"Replay differs";
   else if(!watch&&!test&&race.config.cup){
    try{localStorage.setItem(storage,JSON.stringify({round,totals,grid:(grid+3)%8}))}catch{msg+=" · local storage unavailable"}
    if(round===3)msg+=" · Champion "+names[totals.indexOf(Math.max(...totals))];
   }
-  const rows=ranked.map((r,n)=>'<tr style="color:'+palette[r.i]+'"><td>'+String(n+1).padStart(2,"0")+'　'+names[r.i]+(race.props?.clean(r)?' <strong style="color:#75ffd1;border:1px solid;padding:2px 5px;border-radius:4px">Clean line</strong>':"")+'</td><td>'+r.c.def.name+'</td><td>+'+r.penalty/60+' s</td><td>'+clock(elapsed(r))+'</td><td>'+points[n]+'</td><td>'+(watch||review||!race.config.cup?"—":totals[r.i])+'</td></tr>').join("");
+  if(!review&&!watch&&!race.runners[0].finish)msg=(race.tick>=36000?"Time limit":"Parked after the field finished")+" · DNF · "+msg;
+  const rows=ranked.map((r,n)=>'<tr style="color:'+palette[r.i]+'"><td>'+String(n+1).padStart(2,"0")+'　'+names[r.i]+(r.finish&&race.props?.clean(r)?' <strong style="color:#75ffd1;border:1px solid;padding:2px 5px;border-radius:4px">Clean line</strong>':"")+'</td><td>'+r.c.def.name+'</td><td>+'+r.penalty/60+' s</td><td>'+(r.finish?clock(elapsed(r)):"DNF")+'</td><td>'+scored(r,n)+'</td><td>'+(watch||review||!race.config.cup?"—":totals[r.i])+'</td></tr>').join("");
   const nextCup=cup(),nextRound=nextCup.round===3?1:nextCup.round+1;
   const nextButtons:[string,()=>void][]=[
    ...(clip?[["Share · WebM + JSON"+(clipSound?" · sound":" · silent"),share] as [string,()=>void],["WebM only"+(clipSound?"":" · silent"),()=>downloadBlob(clip!,"Finish.webm")] as [string,()=>void]]:[]),
@@ -322,7 +327,7 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
    ["Save JSON",download],
    ["Garage",garage],
   ];
-  panel(names[ranked[0].i]+" wins",msg,'<table><tr><th>Place / Crew</th><th>Machine</th><th>Penalty</th><th>Time</th><th>Points</th><th>Cup</th></tr>'+rows+'</table><p>Game rules · Adjusted time includes three seconds per named certified contact. Points follow adjusted time.</p>',nextButtons);
+  panel(ranked[0].finish?names[ranked[0].i]+" wins":"Time limit",msg,'<table><tr><th>Place / Crew</th><th>Machine</th><th>Penalty</th><th>Time</th><th>Points</th><th>Cup</th></tr>'+rows+'</table><p>Game rules · Adjusted time includes three seconds per named certified contact. Points follow adjusted time.</p>',nextButtons);
   if(!review)removePlay=mountHighlight($("actions"),signal=>prixHighlight(race,inputs,tier,signal));
  }
  const guide='<p style="color:#89f6d7" data-item-guide>'+controls.guide()+'</p><p>Drive over battery or canister pads to reload. P5–8 at the last gate refill. A red dot gives half a second of warning. Brush crews clear foam. Foot and chair crews carry the laser only.</p>'+accessHTML+'<p><b>W</b> drives the line. <b>S</b> brakes or backs up after a miss. Hold <b>A</b> for inside or <b>D</b> for bypass. Auto takes a clear line. <b>F</b> drills a missed gate.</p><p><b>Space</b> uses your order. Pick up cards at the start and gates 2, 5 and 7. Rank and gap favour crews behind. Stop or reverse and you get a Ping. <b>H / X / O</b> signal bridge, train or bay.</p><p><b>E</b> boards at the start. Press <b>E</b> during the Forge stop to exit, then again to board the swap. Named contact adds 3 s. An unproven line holds without penalty.</p>';
@@ -365,6 +370,7 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
  function text(x:number,y:number,what:string,size=14,color=white,align:CanvasTextAlign="left",heavy=false){
   ctx.textAlign=align;ctx.font=heavy?"italic 900 "+size+"px Helvetica":"bold "+size+"px Menlo,monospace";ctx.fillStyle=color;ctx.fillText(what,x,y);
  }
+ let lastWarning=0;
  function draw(){
   const {gates,bell}=fit,titles=bell?bellTitles:["Dock → Forge","North ring","Rail → Forge"];
   if(autocut)follow=race.tick<1000?2:(race.standings().find(r=>!r.finish)??race.standings()[0]).i;
@@ -462,6 +468,7 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
    if(race.items)itemSound(radio,e,follow,names);
    if(e.kind==="warning")radio.signal({kind:"alarm",label:e.text,source:"Game rule"});
    if(e.i!==follow)continue;
+   if(e.kind==="contact"||e.kind==="scatter")radio.introTone(156,38,.21,.19);
    if(e.kind==="gate"&&e.gate===0&&e.proof?.state==="clear")score?.play("cue.drive-out");
    // Adaptive L3 replaces the old final-leg music bed; never stack them.
    if(e.kind==="miss")radio.safety();  // ducks the score and the radio
@@ -482,6 +489,13 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
   const signal=findLast(race.events,e=>e.kind==="warning"&&t-e.tick<140);
   if(signal){tile(363,524,535,40);text(630,550,"SIGNAL   /   "+signal.text,15,gold,"center")}
   }
+  const closing=race.soloCountdown;
+  if(closing&&!review){
+   const label=(closing.hard?"TIME LIMIT":"PARKED · DRIVE TO CONTINUE")+"   /   "+closing.seconds+" s";
+   if(compact){if(closing.seconds!==lastWarning)pad!.toast(label,true)}
+   else{tile(390,201,500,52);text(640,235,label,21,gold,"center",true)}
+   lastWarning=closing.seconds;
+  }else lastWarning=0;
   radio.update(driver.speed,0,[],[],driver.c.def.type);
   if(race.done&&!test)finish();
  }

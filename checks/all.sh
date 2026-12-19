@@ -42,6 +42,8 @@ step toys-on      zsh heavy.sh node checks/toys-on.mjs
 step cine-model   zsh heavy.sh zsh checks/run.sh cine-model
 step cine         zsh heavy.sh node checks/cine.mjs
 step gp-replay    zsh heavy.sh zsh checks/run.sh queue replay
+step solo-end     zsh heavy.sh zsh checks/run.sh solo-end
+step soak-idle-gp zsh heavy.sh zsh checks/run.sh soak-3-idle prix
 step net          zsh heavy.sh zsh checks/run.sh net
 step net-guards   zsh heavy.sh zsh checks/run.sh net-guards
 step net-away     zsh heavy.sh zsh checks/run.sh net-away

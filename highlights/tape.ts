@@ -10,6 +10,8 @@ export function describe({cue,tick,seat,startTick,endTick,caption}:Moment):Play{
 }
 export function* checkedFrames(tape:Tape,game:RoomGame,onTick?:(tick:number)=>void){
  const max=tape.plan.limit,total=tape.hashes.length;
+ if(tape.plan.version==="row-demo/1"&&total<600&&(tape.reason!=="finish"||total%reportTicks))
+  throw Error("Unsealed short demolition tape");
  if(tape.plan.version===xlVersion&&(tape.reason!=="finish"||total%reportTicks))throw Error("Unsealed XL highlight tape");
  if(tape.split||tape.reason&&tape.reason!=="finish"||!Number.isSafeInteger(max)||max<600||max>36000||
     !tape.frames.length||tape.frames.length*3!==total||total>max+2)

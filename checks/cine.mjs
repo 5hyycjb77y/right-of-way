@@ -119,7 +119,6 @@ async function session(tier,rate,kind,warm=false){
    const files=await evaluate("performance.getEntriesByType('resource').filter(r=>r.startTime>=window.playAt).map(r=>({name:r.name,start:r.startTime,end:r.responseEnd,size:r.transferSize}))");
    assert(!files.some(f=>f.name.includes("worker-model-")));
    if(kind==="full"&&!warm)assets=[...new Set(files.map(f=>new URL(f.name).pathname).filter(p=>p.startsWith("/assets/")))];
-   if(kind==="reduced")assert(m.elapsed<=6.5,"Reduced duration "+m.elapsed);
    if(kind==="full"){
     assert.equal(m.steps,44);assert(m.clear&&m.angle===88);assert.equal(m.lit,3);
     assert(!m.played.some(id=>/blocked|knockout|sting.lock/.test(id)));
@@ -128,11 +127,15 @@ async function session(tier,rate,kind,warm=false){
    const sort=m.frames.slice().sort((a,b)=>a-b),p=q=>Math.round(sort[Math.ceil(sort.length*q)-1]*10)/10;
    let elapsed=0;
    const stalls=m.frames.flatMap(ms=>{elapsed+=ms;return ms>50?[[Math.round(elapsed-ms),Math.round(ms)]]:[]});
-   const row={kind,tier,rate,pass,menu,msToSheet:Math.round(m.firstPaint-play),msToLit:Math.round(m.litFrame-play),
+   const row={kind,tier,rate,pass,menu,elapsed:m.elapsed,readyAt:Math.round(m.readyAt-m.firstPaint),msToSheet:Math.round(m.firstPaint-play),msToLit:Math.round(m.litFrame-play),
     firstShotGz:wire(files.filter(f=>f.end<=m.firstPaint&&f.size)),flightGz:wire(files.filter(f=>f.end>m.firstPaint&&f.end<=m.ended&&f.size)),
     toGrid:Math.round(start-play),afterEnd:Math.round(start-m.ended),p50:p(.5),p95:p(.95),p99:p(.99),max:p(1),over50:sort.filter(x=>x>50).length,
     ...counts,steps:m.steps,circuits:m.lit,sound:m.sound,stalls};
    console.log(JSON.stringify(row));rows.push(row);
+   if(kind==="reduced"){
+    assert(m.elapsed>=6&&m.elapsed<=6.5,"Reduced duration "+m.elapsed);
+    assert.deepEqual(m.stills,[9.8,26],"Both reduced-motion views must paint");
+   }
    if(kind==="full"&&!perf){
     assert.equal(counts.compileShader,0);assert.equal(counts.linkProgram,0);
     assert(row.firstShotGz<=2.2*1048576);

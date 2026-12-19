@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import {DemoGame,planFor} from "../modes/demo-day/game";
 import {rivalPlan} from "../modes/demo-day/rivals";
+import {roundSite,markedCut,rotation} from "../modes/demo-day/sites";
+import {order} from "../modes/demo-day/order";
 import {choose,board,beginNight,points,quayRigs,rejoin,score,type Night} from "../night/room";
 import {lineup} from "../night/playlist";
 import type {Member} from "../net/protocol";
@@ -15,6 +17,27 @@ for(const bad of [[],Array(7).fill("dash"),["not-a-mode"],["dash",null],"dash",{
 
 // Rival assignment follows roster position and round parity, never a seat number.
 const seats=[3,5,0,4],drivers=seats.map((seat,i):Member=>({id:i+1,seat,engine:"V8",signature:"fixture"}));
+for(const [i,site] of rotation.entries()){
+ const round=i+1,plan=rivalPlan(5308,seats,round,roundSite(round)),game=new DemoGame(plan);
+ let waits=0,cuts=0;
+ while(!game.done){
+  for(const q of game.pair!){
+   assert.equal(q.buildingId,site);
+   if(!q.stacks||q.shed||site==="shed")continue;
+   const command=order(q),cut=markedCut(q);
+   assert.equal(command.key,cut?.key??0);
+   if(cut){assert(command.text.includes(cut.name));cuts++}
+   else{
+    assert(command.text.endsWith("settling"));
+    if(site==="deck"&&q.bays[3].start>=0&&q.bays[4].start<0)waits++;
+   }
+  }
+  game.advance(seats.map(()=>0),255);
+ }
+ if(site!=="shed")assert(cuts>0);
+ if(site==="deck")assert(waits>0,"no joint wait sampled");
+ assert(game.pair!.every(q=>q.finished&&order(q).text==="Road clear"));
+}
 assert.deepEqual(quayRigs(drivers,2,true).slice(0,4),["Tide · Reach stacker","Tide · Flatbed","Amber · Flatbed","Tide · Wheel loader"]);
 assert.equal(quayRigs(drivers,2,false)[7],"Telehandler");
 const rivals=new DemoGame(rivalPlan(6,seats,2));

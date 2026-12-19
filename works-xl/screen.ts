@@ -42,6 +42,8 @@ export function launchXL(query:URLSearchParams,test:boolean){
   --top:max(8px,var(--xl-t,env(safe-area-inset-top)));--bottom:max(6px,var(--xl-b,env(safe-area-inset-bottom)))}
  #xl.touch article{width:min(1140px,95vw,calc(100vw - var(--left) - var(--right)));max-height:calc(100dvh - var(--top) - var(--bottom));position:absolute;inset:var(--top) var(--right) var(--bottom) var(--left);height:max-content;margin:auto}
  #xl.touch>canvas{width:min(100vw,calc((100dvh - var(--top) - var(--bottom) - 110px)*1.6));inset:var(--top) 0 var(--bottom);margin:auto}
+ #xl.touch.tall>canvas{inset:0;width:100%;height:100%;margin:0}
+ #xl.touch.tall>canvas+canvas{inset:var(--top) var(--right) var(--bottom) var(--left);width:calc(100% - var(--left) - var(--right));height:calc(100% - var(--top) - var(--bottom))}
  #xl.touch #xlTools{top:var(--top);right:var(--right);bottom:auto}
  #xl.touch #xlTools button{min-height:44px}
  #xl.touch #xlPad{position:absolute;bottom:var(--bottom);left:var(--left);right:var(--right);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
@@ -137,6 +139,7 @@ export function launchXL(query:URLSearchParams,test:boolean){
  const pickupHelp=()=>chairOnly&&role==="chair"?"This Chair cannot exchange for a shuttle.":use+" boards a shuttle in the first 10 s.";
  function menu(){
   game=undefined;keys.clear();pad?.hide();view.hidden=hud.hidden=tools.hidden=true;article.hidden=false;announcements.textContent="";
+  root.classList.remove("tall");
   nav.replaceChildren(...titles.map((name,i)=>{const b=document.createElement("button");b.textContent=name;b.setAttribute("aria-pressed",String(i===index));b.onclick=()=>{index=i;menu()};return b}));
   try{preflight(state)}catch(e){choice.textContent=String(e);plan.hidden=true;return}
   open.hidden=!filled;
@@ -171,14 +174,14 @@ export function launchXL(query:URLSearchParams,test:boolean){
  }
  function box(x:number,y:number,w:number,h:number){g.fillStyle="#081c2bf2";g.fillRect(x,y,w,h)}
  function text(x:number,y:number,s:string,n=18,col=white,max=1160){g.font="bold "+n+"px Menlo,monospace";g.fillStyle=col;g.fillText(s,x,y,max)}
- function yardCues(m:FilledHeat|FilledContraction){
+ function yardCues(m:FilledHeat|FilledContraction,compact=false){
   const race=m instanceof FilledHeat,cue=race?m.yard.cue(m.drivers[0]):undefined;
   const pos=race?m.pos(m.drivers[0]):m.pos(m.crews[0]);
   const site=cue?m.yard.sites.find(s=>s.id===cue.id):nearestSite(m.yard.sites,pos);
   const phase=cue?.phase??(site&&!race?m.yard.phase(site.id):"open");
   const warn=phase!=="open",title=site?.title??cue?.id;
   if(title){
-   const x=race?25:940,y=race?150:540,w=race?440:320;
+   const x=compact?0:race?25:940,y=compact?186:race?150:540,w=compact?450:race?440:320;
    const color=phase==="closed"?red:warn?gold:site?tagInk[site.tag]:mint;
    const label=(site?.tag??"hazard").toUpperCase()+(cue?"　·　"+Math.ceil(cue.distance)+" M":"");
    const action=phase==="closed"?(cue?"HOLD":"CLOSED"):warn?"CLOSING":cue?"OPEN":site?.id;
@@ -191,16 +194,53 @@ export function launchXL(query:URLSearchParams,test:boolean){
   }
   const line=warn?"":m.tick<until?caption:"";
   if(line){
-   const x=race?25:520,y=race?596:8,w=race?850:735;
+   const x=compact?0:race?25:520,y=compact?274:race?596:8,w=compact?720:race?850:735;
    box(x,y,w,46);text(x+15,y+29,"CASTER",14,mint);text(x+91,y+30,line,18,white,w-106);
   }
   const spoken=warn?title+(phase==="closed"?(cue?" closed. Hold.":" closed."):" closing. Slow down."):line;
   if(announcements.textContent!==spoken)announcements.textContent=spoken;
  }
+ function portrait(m:Heat){
+  const c=m.drivers[0],p=m.track.path[c.index],at=m.pos(c),h=hud.height;
+  const pos=1+m.drivers.filter(d=>d.s>c.s).length;
+  box(0,0,315,84);text(17,34,"WORKS XL",22,mint);text(17,69,titles[index].toUpperCase(),28,white,278);
+  box(0,100,450,82);text(16,132,"LEG "+(p.leg+1)+" / 3   ·   "+Math.ceil(m.track.total-c.s)+" M TO GO",22,mint,418);
+  text(16,166,p.name.toUpperCase(),27,white,418);
+  g.save();g.translate(478,100);g.scale(.88,.88);g.drawImage(mini,0,0);
+  const s=Math.min(mini.width/1330,mini.height/1020);
+  g.beginPath();g.arc(mini.width/2+at.x*s,mini.height/2-at.y*s,9,0,2*Math.PI);
+  g.fillStyle=gold;g.fill();g.lineWidth=3;g.strokeStyle="#081c2b";g.stroke();g.restore();
+  if(m instanceof FilledHeat)yardCues(m,true);
+  const y=h-244;
+  box(0,y,720,126);text(20,y+55,"P"+pos+"/"+m.drivers.length,42,mint);
+  text(182,y+55,Math.round(c.v*3.6)+" KM/H",36,gold);text(482,y+55,clock(m.tick),32,white,220);
+  text(20,y+96,watch?"BOT DRIVE":!c.v?"HOLD GAS":"LIMIT "+p.limit+" KM/H",23,white);
+  text(485,y+96,"TAG  × "+c.ammo,25,mint);
+  g.fillStyle=mint;g.fillRect(0,y+118,720*c.s/m.track.total,8);
+  const cue=m.events.slice(-12).reverse().find(e=>e[1]===0&&m.tick-Number(e[0])<90&&["pad","tag","gate","flag"].includes(String(e[2])));
+  const line=paused?"PAUSED":m.done?m.dnf?"DNF · NO PROGRESS":"FLAG  "+clock(m.tick):
+   !watch&&m.tick<162?"HOLD GAS  ·  "+Math.ceil((162-m.tick)/60):cue?
+   cue[2]==="pad"?"RELOAD  × "+cue[4]:cue[2]==="tag"?"TAGGED  "+(Number(cue[3])+1):cue[2]==="gate"?"GATE  "+cue[3]:"FLAG":"";
+  if(line){
+   const y=Math.round(h*.4);box(100,y,520,paused||m.done?122:74);
+   g.textAlign="center";text(360,y+49,line,34,gold,490);
+   if(paused||m.done)text(360,y+95,paused?"Tap Resume":"Tap Plan to race again",25);
+   g.textAlign="left";
+  }
+ }
  function draw(){
-  const m=game;if(!m)return;g.clearRect(0,0,1280,800);
+  const m=game;if(!m)return;
+  const tall=touch&&m instanceof Heat&&innerWidth<innerHeight;
+  if(root.classList.contains("tall")!==tall)root.classList.toggle("tall",tall);
+  const width=tall?720:1280,height=tall?Math.round(720*hud.clientHeight/Math.max(1,hud.clientWidth)):800;
+  if(hud.width!==width||hud.height!==height){hud.width=width;hud.height=height}
+  g.clearRect(0,0,width,height);
   if(m instanceof Heat){
-   (render??=scene(view,low))(m);const c=m.drivers[0],p=m.track.path[c.index];
+   render??=scene(view,low);
+   if(touch)render.resize();
+   render(m);
+   if(tall){portrait(m);return}
+   const c=m.drivers[0],p=m.track.path[c.index];
    box(25,24,440,114);text(46,56,"WORKS XL    /    "+m.track.card.class.toUpperCase(),16,mint);
    text(45,94,titles[index].toUpperCase(),28,white,398);text(46,122,"LEG "+(p.leg+1)+" / 3   ·   "+p.name.toUpperCase(),15,gold,395);
    g.drawImage(mini,980,24);
@@ -255,6 +295,7 @@ export function launchXL(query:URLSearchParams,test:boolean){
   if(game&&!game.done&&!paused&&!guide?.dialog.open){debt+=Math.max(0,Math.min(250,now-prev))*.06;while(debt>=1&&!game.done){game.step(input());debt--}draw()}
   prev=now;requestAnimationFrame(frame);
  }
+ window.addEventListener("resize",()=>{if(paused||game?.done)draw()});
  menu();if(!test)requestAnimationFrame(frame);
  if(test)(window as any).xl={suite,get game(){return game},stats:()=>render?.stats(),
   shot:(x:number,y:number,z:number,u:number,v:number,w:number)=>render?.shot(x,y,z,u,v,w),

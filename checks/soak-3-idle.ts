@@ -6,7 +6,7 @@ import {chair} from "../chair";
 import {walker} from "../garage";
 import {idle,newMatch,type MatchOptions} from "../spine/match";
 import {modeResult,MODE_OPTIONS} from "../mode-host";
-import {Race} from "../prix/race";
+import {Race,soloEnd} from "../prix/race";
 import {survey} from "../prix/course";
 import {Match} from "../royale/match";
 import {Driven} from "../royale/driven";
@@ -71,12 +71,13 @@ function prix(){
   const human=name!=="Watch bots";
   const round=name.startsWith("Yard Cup")?Number(name.at(-1)):1;
   const seed=human?5307+round:5323;
-  const game=new Race({seed,round,pick:"flatbed",human,grid:0,bell,chief,items:!cup,cup,bots:"fast"},survey(bell));
+  const game=new Race({seed,round,pick:"flatbed",human,grid:0,bell,chief,items:!cup,cup,bots:"fast",...(human?{soloEnd}:{})},survey(bell));
   for(let i=0;!game.done&&i<raceCap;i++)game.step(0);
   const drivers=game.runners.map(r=>({seat:r.i,finish:r.finish,gate:r.gate}));
-  const permanentlyParked=!game.done&&human&&game.runners[0]?.mm===0&&game.runners[0]?.speed===0;
+  assert(game.done,"Solo race reached the guard without a result");
+  if(human)assert.equal(game.runners[0].finish,0,"A parked driver cannot finish");
   result("Works",name,seed,game.done?"native end":"failure",game.tick,{human,guard:raceCap,firstMissedGuard:game.done?null:raceCap,
-   reason:permanentlyParked?"Parked human never finishes; solo constructor has no race-ending clock/flag":!game.done?"No terminal state before soak guard":undefined,drivers});
+   reason:!game.done?"No terminal state before soak guard":human?"Parked driver DNF":undefined,drivers});
  }
 }
 function rolling(){

@@ -20,7 +20,11 @@ export const points=[8,6,5,4,3,2,1,0];
 export const enum Key { Gas=1,Brake=2,Inside=4,Wide=8,Order=16,Cab=32,H=64,X=128,O=256,Miss=512,Box=1024,One=2048,Two=4096,Three=8192,Leave=16384 }
 // flag (EXPLOIT-HUNT, proposed room rule): ticks after the first crew takes the flag when the race closes.
 // Crews still racing are classified by progress. Omitted = today: the race runs until every crew finishes.
-export type Config={seed:number;human:boolean;pick:string;round:number;off?:boolean;grid?:number;stagger?:boolean;bell?:boolean;chief?:boolean;items?:boolean;cup?:boolean;bots?:BotPace;toys?:ToyboxRule;flag?:number;props?:typeof propRule};
+// Opt in only when creating a new solo tape. A parked driver has fifteen
+// seconds to move after the field finishes. Every heat has a ten-minute cap.
+export const soloEnd="solo-end/1" as const;
+const soloLimit=36000,parkLimit=900;
+export type Config={soloEnd?:typeof soloEnd;seed:number;human:boolean;pick:string;round:number;off?:boolean;grid?:number;stagger?:boolean;bell?:boolean;chief?:boolean;items?:boolean;cup?:boolean;bots?:BotPace;toys?:ToyboxRule;flag?:number;props?:typeof propRule};
 export type Event=Receipt&{tick:number;i:number;kind:string;text:string;gate:number;order?:number;use?:string;proof?:Proof;proofs?:Proof[]};
 export type Runner={
  parts:MachineConfig;receipts:Proof[][];receipt:string;queued:boolean;service:boolean;work:number;job?:{end:number;to:MachineConfig;index:number};
@@ -66,6 +70,12 @@ export function penalty(proof:Proof){
 }
 export class Race{
  tick=0;events:Event[]=[];runners:Runner[]=[];done=false;
+ private parked=0;
+ get soloCountdown(){
+  if(!this.config.soloEnd||this.done)return;
+  const remaining=Math.min(soloLimit-this.tick,this.parked?parkLimit-this.parked:Infinity);
+  if(remaining<=parkLimit)return {seconds:Math.ceil(remaining/60),hard:soloLimit-this.tick<=parkLimit};
+ }
  items?:Items;
  toybox?:GpToybox;
  readonly props?:RaceProps;
@@ -74,6 +84,8 @@ export class Race{
  pitMatch:Match;ops:ReturnType<typeof dispatcher>;seen=0;
  readonly shop:ReturnType<typeof paddock>;
  constructor(readonly config:Config,readonly fit:Survey,readonly omit="",readonly itemPolicy:ItemPolicy="last-gate",private readonly seats:readonly number[]=[],shop?:ReturnType<typeof paddock>){
+  if(config.soloEnd!==undefined&&(config.soloEnd!==soloEnd||!config.human||config.flag!==undefined||seats.length))
+   throw Error("Incompatible solo end rule");
   if(config.bots!==undefined&&!isBotPace(config.bots))throw Error("Incompatible bot pace");
   if(config.toys!==undefined&&!isToyboxRule(config.toys))throw Error("Incompatible toys rule");
   this.shop=shop??paddock(fit);
@@ -322,10 +334,15 @@ export class Race{
   for(;this.seen<this.pitMatch.log.length;this.seen++){
    const line=this.pitMatch.log[this.seen];if(line.call)this.log(human,"cab",line.call.text);
   }
+  if(this.config.soloEnd){
+   const stopped=!human.finish&&!human.speed&&!input&&this.runners.every(r=>r===human||complete(r)&&r.finish<=t);
+   this.parked=stopped?this.parked+1:0;
+  }
   this.tick++;this.done=this.runners.every(complete)||this.flagged();
  }
- // Derived from finish ticks only, so no new state enters fingerprint().
  private flagged(){
+  if(this.config.soloEnd)return this.parked>=parkLimit||this.tick>=soloLimit;
+  // Archive and room flags depend only on recorded finishes.
   const f=this.config.flag;
   if(f===undefined)return false;
   let first=Infinity;for(const r of this.runners)if(r.finish>0&&r.finish<first)first=r.finish;
@@ -345,7 +362,7 @@ export class Race{
   for(const r of this.runners){r.c.pose=this.pose(r);r.c.v=r.speed}
  }
  fingerprint(){
-  return digest([...(this.props?[this.props.fingerprint()]:[]),...(this.items?[this.items.snapshot()]:[]),this.tick,this.signals,this.nextEntry,this.events.length,this.pit.boarding,this.pit.driver,this.runners.map(r=>[
+  return digest([...(this.config.soloEnd?[this.config.soloEnd,this.parked]:[]),...(this.props?[this.props.fingerprint()]:[]),...(this.items?[this.items.snapshot()]:[]),this.tick,this.signals,this.nextEntry,this.events.length,this.pit.boarding,this.pit.driver,this.runners.map(r=>[
    r.parts,r.receipt,r.service,r.work,r.job??null,r.queued,r.slot,r.pass,r.dust,r.bagged,r.gate,r.route,r.mm,r.speed,r.penalty,r.finish,r.item,r.reveal,r.held,r.miss,r.retry,r.verified,r.stamp,r.used,r.deposits,r.swap,r.pit,r.c.def.type,this.pose(r)])]);
  }
 }

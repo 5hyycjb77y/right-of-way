@@ -135,10 +135,14 @@ async function main(){
      const bank=outcome.winner===1?1:0,winner=scores[bank]!;
      const best=winner.calls.filter(c=>c.kind==="collapse"||c.kind==="drop").sort((a,b)=>b.points-a.points||a.tick-b.tick)[0]!;
      assert(best);
-     if(tape.hashes.length<600){
-      // The shared picker has a 600-tick floor even when a real drop exists.
-      assert.equal(kind,"fast");assert.equal(picked,undefined);assert.equal(end.play,undefined);
-     }else{
+     if(kind==="fast"){
+      assert(tape.hashes.length<600);
+      assert.equal(picked?.startTick,0);assert.equal(picked?.endTick,tape.hashes.length);
+      const changed={...tape,hashes:tape.hashes.slice()};changed.hashes[120]="altered";
+      assert.throws(()=>pickRoomHighlights(changed),/differs at tick 121/);
+      assert.throws(()=>pickRoomHighlights({...tape,frames:tape.frames.slice(0,-1),hashes:tape.hashes.slice(0,-3)}));
+     }
+     {
       assert(picked);assert.equal(picked.tick,best.tick);assert.equal(picked.seat,best.seat);
       assert.deepEqual(end.play,describe(picked));assert.deepEqual(viewer.end?.play,describe(picked));
       const observed=picked.fact.sources[0]!.row as {bank:number};
