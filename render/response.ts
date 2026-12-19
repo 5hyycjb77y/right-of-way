@@ -4,6 +4,8 @@ import {mergeGeometries} from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {loadResponseGlb} from "../web/response-assets";
 import {type Practice,type Site,type Unit,fixtures,origin,lightPoles} from "../machines/free";
 import {type ResponseType,crewPlate} from "../machines/spec";
+import {isYardRig,type FreeRig} from "../machines/free-fleet";
+import {mountYard} from "./yard-rig";
 import {toMesh} from "../machines/mesh";
 import {rad,transforms,specs,isDoor} from "../machines/rig";
 import {yardLight,worksSun} from "./yard-light";
@@ -38,7 +40,7 @@ async function model(t:ResponseType,lod:number,crew?:number){
   }
   return root;
 }
-export async function responseView(canvas:HTMLCanvasElement,world:Site,types:ResponseType[],split:boolean,press:boolean){
+export async function responseView(canvas:HTMLCanvasElement,world:Site,types:FreeRig[],split:boolean,press:boolean){
   const params=new URLSearchParams(location.search);
   const low=params.get("tier")==="low";
   const r=new T.WebGLRenderer({canvas,antialias:!low,powerPreference:"high-performance",preserveDrawingBuffer:press});
@@ -167,9 +169,10 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Res
   scenery.castShadow=scenery.receiveShadow=true;scene.add(scenery);
   const shadow=shadowMap();
   const models=await Promise.all(types.map(async(t,i)=>{
-    const group=new T.Group(),versions=await Promise.all([0,1].map(j=>model(t,j,press?undefined:i+1)));
+    const group=new T.Group();
+    const versions=isYardRig(t)?[]:await Promise.all([0,1].map(j=>model(t,j,press?undefined:i+1)));
     group.add(...versions);scene.add(group);
-    const length=t==="pumper"?9.86:t==="ambulance"?6.86:12.65;
+    const length=isYardRig(t)?5:t==="pumper"?9.86:t==="ambulance"?6.86:12.65;
     const contact=new T.Mesh(new T.PlaneGeometry(length*1.27,4.7),new T.MeshBasicMaterial({map:shadow,transparent:true,depthWrite:false}));
     contact.rotation.x=-Math.PI/2;contact.position.set(length*.225,.032,0);group.add(contact);
     return {group,versions};
@@ -206,6 +209,11 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Res
     models.forEach(({group,versions},i)=>{
       const u=game.units[i];group.position.copy(point(u,0,0,0));group.rotation.y=u.c.pose.h*rad;
       const lod=split||cams.every(c=>c.position.distanceTo(group.position)>10)&&!press?1:0;
+      if(isYardRig(u.t)){
+        if(!group.userData.yard)mountYard(group,u.c,i?0x4edacc:0xffb866);
+        group.userData.yard(u.c,tick,lod);
+        return;
+      }
       const matrices=transforms(u.t,u.q,u.c.steer,u.metres*1000);
       versions.forEach((root,j)=>{
         root.visible=j===lod;if(!root.visible)return;

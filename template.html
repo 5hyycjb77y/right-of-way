@@ -29,7 +29,7 @@ em{color:var(--amber);font-style:inherit}b.teal,.teal{color:var(--teal)}.amber{c
 .setup .link{white-space:nowrap}.setup label{display:flex;align-items:center;gap:5px}.setup #tier{width:auto;padding:8px 10px;font-size:13px}
 input{accent-color:var(--amber)}#circuit{color:#dce5ec;display:block;font-size:10px;letter-spacing:.09em;margin-top:6px;text-shadow:0 2px 6px black}
 #station{display:block}#station .stripes{vertical-align:middle;margin-right:9px}
-#dialog article{max-height:93vh;overflow:auto}#controls p{margin:9px 0}
+#dialog article{max-height:93vh;overflow:auto}#dialog .dialog-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}#dialogBack{flex:none}#controls p{margin:9px 0}
 @media(max-height:720px){#menu h1{font-size:66px;margin:12px 0}#menu p{font-size:14px;margin:5px 0 10px}#machine{margin:8px 0}main{padding:20px 5vw}}
 @media(max-width:840px){#station{display:none}}
 @media(max-width:530px){#menu .setup{flex-wrap:wrap;gap:6px}#menu .row{flex-wrap:wrap}#menu .row>*{min-width:115px}main{padding:22px 4vw;justify-content:safe center}.stamp{display:none}#info{flex-wrap:wrap}#objective{white-space:normal;width:86%}}
@@ -122,20 +122,6 @@ input{accent-color:var(--amber)}#circuit{color:#dce5ec;display:block;font-size:1
 #club small{display:block;color:#cad7de;line-height:1.45;font-size:12px}
 #club #nightOpen{margin-top:14px;border:1px solid #eda46065;background:#ffa04515;color:#ffd09d}
 #menu .setup{flex-wrap:wrap}#menu .setup .link{font-size:13px;padding:6px 0}#menu .setup #tier{max-width:113px}
-#nightPanel{width:min(750px,94vw);max-height:91vh;overflow:auto;color:#f4f1e8;background:#0c1822;border:1px solid #587080;border-radius:9px;padding:clamp(18px,3vw,34px);font-size:calc(15px * var(--access-text,1))}
-#nightPanel::backdrop{background:#030d16ca}
-#nightPanel h2{margin:8px 0 0;font-size:2.25em;letter-spacing:-.04em}
-#nightPanel p,#nightPanel small{color:#c6d1d9;font-size:.95em;line-height:1.45;max-width:none}
-.nightHead{display:flex;justify-content:space-between;gap:10px;align-items:center}
-.nightGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:12px}
-.nightGrid section{padding:17px;background:#1a2a39;border:1px solid #8294a242;border-radius:6px}
-.nightGrid h3{font-size:1.16em;margin:0 0 6px}
-.nightGrid label,.nightGrid select{font-size:1em}.nightGrid select{display:block;width:100%;margin-top:6px}
-.nightGrid output{display:block;color:#ffc081;font-weight:bold;margin:1.1em 0 .45em;font-variant-numeric:tabular-nums}
-.nightGrid output[data-ready=true]{color:#96ebda}
-.nightBar{background:#485966;height:6px;position:relative;margin:0 0 17px;border-radius:3px}.nightBar:after{content:"";position:absolute;top:-4px;bottom:-4px;left:50%;border-left:2px solid white}
-.nightBar span{background:#ffac6a;height:100%;display:block;border-radius:3px}.nightGrid output[data-ready=true]+.nightBar span{background:#66ceba}
-#nightPanel summary{padding:16px 0;cursor:pointer}#nightRows>div{display:flex;justify-content:space-between;gap:6px;padding:8px 0;border-top:1px solid #354958;font-size:.9em}#nightRows span{text-align:right}
 @media(max-width:885px){#club{position:relative;inset:auto;width:min(92vw,468px);margin-top:18px}#club #crewPhoto{height:130px;width:126px;float:right}#club h3{margin-top:14px}#club label{clear:both}#lobby{justify-content:flex-start;gap:15px}.stamp{display:none}}
 @media(max-height:730px){#club{top:28px}#club #crewPhoto{height:117px}}
 @media(max-width:885px) and (max-height:730px){#club{top:auto}}
@@ -229,7 +215,7 @@ body.web-menu #scene{background:radial-gradient(ellipse at 50% 38%,#183549 0%,#0
 #moreSheet #machine{margin:8px 0 10px;border-left:2px solid var(--amber);padding:2px 0 2px 10px}
 #moreSheet #pick{display:none}
 #gearSheet #club{position:static;inset:auto;width:100%;margin:0;padding:14px;border-radius:12px;background:#10202e;border:1px solid #d9ecff28;box-shadow:none}
-#gearSheet #club #crewPhoto{width:100%;height:150px;float:none;margin:6px 0 8px;border-radius:8px}
+#gearSheet #club #crewPhoto{width:100%;height:150px;object-fit:contain;object-position:center;float:none;margin:6px 0 8px;border-radius:8px}
 #gearSheet #club h3{font-size:20px;margin:0 0 8px}
 #gearSheet #club .crewRow button{min-height:44px}
 #gearSheet #club label{min-height:44px;margin:10px 0 4px}
@@ -310,7 +296,7 @@ body.web-menu #scene{background:radial-gradient(ellipse at 50% 38%,#183549 0%,#0
  <div class="sheet-card">
   <div class="sheet-head">
    <h2 id="moreTitle">More modes</h2>
-   <button type="button" class="sheet-close" id="closeMore">Done</button>
+   <button type="button" class="sheet-close" id="closeMore">Back</button>
   </div>
   <div class="sheet-group" id="botsGroup">
    <span class="sheet-label">Bots</span>
@@ -361,7 +347,7 @@ body.web-menu #scene{background:radial-gradient(ellipse at 50% 38%,#183549 0%,#0
  <div class="sheet-card">
   <div class="sheet-head">
    <h2 id="gearTitle">Settings</h2>
-   <button type="button" class="sheet-close" id="closeGear">Done</button>
+   <button type="button" class="sheet-close" id="closeGear">Back</button>
   </div>
   <div class="sheet-group">
    <span class="sheet-label">Graphics &amp; weather</span>
@@ -412,8 +398,8 @@ body.web-menu #scene{background:radial-gradient(ellipse at 50% 38%,#183549 0%,#0
 <div id="yard"><button id="bridge">Bridge H</button><button id="lift">Lift J</button><button id="gate">Gate K</button><button id="shield">Trench box T</button><button id="crossing" hidden>Train X</button><button id="bay" hidden>Bays O</button><button id="batch" hidden>Mixer P</button><button id="transfer" hidden>Transfer T</button><button id="towerPick" hidden>Pick B</button><button id="ladle" hidden>Ladle Y</button><button id="forgePower" hidden>Power U</button><button id="trench" hidden>Cut G</button><button id="director" hidden>Director C</button></div>
 <div id="equipment" hidden><span id="equipmentName" class="mono amber">South pad &nbsp; / &nbsp; Excavator</span><span id="earthCaption"></span><span id="toolVerdict" class="verdict" hidden></span><span id="statusExtra"></span></div>
 <div id="signals" style="position:absolute;top:21%;left:50%;transform:translateX(-50%);background:#102331ec;color:#ffdd65;font:700 15px monospace;white-space:pre;padding:6px 12px" hidden></div><div id="panels"></div><div id="yardCue"><span class="verdict" id="liveVerdict" hidden></span></div><div id="caption" aria-hidden="true" hidden></div><div id="captionLive" class="access-sr" role="status" aria-live="polite" aria-atomic="true"></div><div id="center"></div></section>
-<section id="sheet" hidden><button id="closeplan" style="float:right">Close M</button><strong>Overwatch</strong> &nbsp; <span class="small">Click the plan to ping your crew · game-rule</span><div id="paper"></div></section>
-<div id="dialog" hidden><article><div class="eyebrow"><span class="stripes"></span>Right of Way</div><h2 id="title">Controls</h2>
+<section id="sheet" hidden><button id="closeplan" style="float:right">Back</button><strong>Overwatch</strong> &nbsp; <span class="small">Click the plan to ping your crew · game-rule</span><div id="paper"></div></section>
+<div id="dialog" hidden role="dialog" aria-modal="true" aria-labelledby="title"><article><div class="dialog-head"><div><div class="eyebrow"><span class="stripes"></span>Right of Way</div><h2 id="title">Controls</h2></div><button id="dialogBack" type="button">Back</button></div>
 <div id="finishes" hidden></div><div id="controls" class="instruction">
 <p id="bindingHint" style="white-space:pre-line"></p>
 <p id="worksTips" class="small" hidden>Works operations include unloading at the west terminal, signalling the train, swinging the crane, cutting and backfilling the East Ring trench, running the Forge ladle, switching its power, folding the Crane Yard bays, and hauling and pouring mixer batches. Allow the belt to align and the ten-second charge to finish. The bridge adds 156 m to the trip when raised. Everyone can carry the Beacon. Stop and press E to leave, board at a free cab or ride beside a flatbed. Space tags. Choose a walker or chair in Crane Yard to ride the lift, or Forge to try the ramp. In Time Trial, drive through all ten gates and stop at the fifth to scan.</p>
@@ -425,7 +411,7 @@ body.web-menu #scene{background:radial-gradient(ellipse at 50% 38%,#183549 0%,#0
 <div class="row"><button id="resume" class="primary">Back</button><button id="restart">Garage</button><button id="save">Save replay</button><button id="findings">Findings</button></div><button id="pauseAccess" class="link">Accessibility</button>
 <div id="modelChecks" class="small" style="margin-top:14px" aria-live="polite">Checking the yard model…</div></article></div>
 <dialog id="accessPanel" aria-labelledby="accessTitle">
-<div class="access-head"><h2 id="accessTitle">Accessibility</h2><button id="closeAccess" autofocus>Done</button></div>
+<div class="access-head"><h2 id="accessTitle">Accessibility</h2><button id="closeAccess" autofocus>Back</button></div>
 <p class="small" id="accessPersistence">Settings stay on this device when browser storage is available. They never change match rules.</p>
 <fieldset><legend>Controls</legend><div class="access-grid">
 <label><input type="checkbox" id="toggleDrive"> Toggle driving and steering</label>

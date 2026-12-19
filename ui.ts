@@ -2,6 +2,7 @@ import type {BotPace} from "./bot-pace";
 import {toysEnabled,toyRule} from "./toybox/rules";
 import {readCinePrefs,setCineDisabled,shouldPlayIntro} from "./cine/prefs";
 import {responseTypes,responseName,responseSpec,tuning,type ResponseType} from "./machines/spec";
+import {freeChoices,isFreeRig,isResponseRig,isYardRig} from "./machines/free-fleet";
 import {cupLabel} from "./prix/cup";
 import type {BodyMode} from "./crew-state";
 import {SURF_VERSION} from "./physics/surface";
@@ -96,7 +97,7 @@ const shifts:Record<string,{choice:MatchOptions;rules:string}>={
  "toys":{choice:{mode:"yard-tag"},rules:"Run the Works signal desk. Call six machines, protect the crossing and choose the mixer’s line when the East Ring closes."},
  "driven":{choice:{mode:"capture-the-beacon"},rules:"Drive Last Crew Rolling · W/S for speed, A/D for the next post, E to board or swap. Tab opens Dispatch. Five closes, one survivor or highest score."},
  "royale":{choice:{mode:"capture-the-beacon"},rules:"Last Crew Rolling · Dispatch 1–4 local crews on the Works. Beat five closing zones, scan the ticket and get back inside."},
- "free":{choice:{},rules:"Northwest pad · Drive a response crew, try the pit tools or watch the two crews work the first-aid post."},
+ "free":{choice:{},rules:"Northwest pad · Drive a response vehicle or yard machine. Try the pit tools on response vehicles."},
  "prix":{choice:{mode:"capture-the-beacon"},rules:"Works Grand Prix and First Bell · 11 gates, 8 crews. "+cupLabel()},
  "relay":{choice:{mode:"capture-the-beacon",scriptId:"lift-run"},rules:"Watch a crew board, take two riders and deliver the Beacon on foot. Select Watch bots."},
  "capture-the-beacon":{choice:{mode:"capture-the-beacon"},rules:"Stop in the gold ring for 0.7 seconds, then bring the Beacon back to your pad. First to three wins, or lead at the buzzer."},
@@ -107,7 +108,7 @@ const shifts:Record<string,{choice:MatchOptions;rules:string}>={
  "commissioning":{choice:{mode:"commissioning"},rules:"Practice as one crew. Work a manual chain and interrupt a closing door’s photo-eye to earn stamps. The full checklist is still in development."}
 };
 const shift=select("event");
-if(isWorks&&!touchMenu)shift.add(new Option("Free drive · Response crews","free"),1);
+if(isWorks&&!touchMenu)shift.add(new Option("Free drive · Works fleet","free"),1);
 for(const option of Array.from(shift.options))if(isWorks?option.value==="commissioning":["toys","driven","royale","prix","relay","the-pour","certified-time-trial"].includes(option.value))option.remove();
 shift.value=query.get("shift")??(isWorks&&!bench?"prix":"capture-the-beacon");
 if(!shift.value)shift.selectedIndex=0;
@@ -218,7 +219,7 @@ for(const btn of botButtons){
 }
 setBotPace(botPace,false);
 function currentChoices():{type:string;name:string}[]{
- if(shift.value==="free")return responseTypes.map(type=>({type,name:responseName[type]}));
+ if(shift.value==="free")return freeChoices;
  const base=picks.map(c=>({type:c.type,name:c.name}));
  if(shift.value==="driven")base.push({type:"mixer",name:"Transit mixer"});
  return base;
@@ -244,7 +245,7 @@ function selectMachine(type:string,persist=true){
  const pickEl=select("pick");
  if(!Array.from(pickEl.options).some(o=>o.value===type))return;
  pickEl.value=type;
- if(persist&&!responseTypes.includes(type as ResponseType))writeSavedMenu({pick:type});
+ if(persist&&shift.value!=="free")writeSavedMenu({pick:type});
  stats();
 }
 
@@ -258,7 +259,7 @@ function stepMachine(dir:1|-1){
 
 function fillGarage(){
  const free=shift.value==="free";
- const choices=free?responseTypes.map(type=>({type,name:responseName[type]})):picks;
+ const choices=free?freeChoices:picks;
  for(const [i,id] of ["pick","other"].entries()){
   const el=select(id);el.replaceChildren();
   for(const c of choices)el.add(new Option((i?"Teal  ·  ":"Amber  ·  ")+c.name,c.type));
@@ -280,14 +281,15 @@ function drivePicks(){
   if(shift.value==="driven"&&!option){
    selectRig.add(new Option((j?"Teal":"Amber")+"  ·  Transit mixer","mixer"));
    if(query.get(id)==="mixer")selectRig.value="mixer";
-  }else if(shift.value!=="driven"&&option)option.remove();
+  }else if(shift.value!=="driven"&&shift.value!=="free"&&option)option.remove();
  }
  renderCardDots();
 }
+let wasFree=shift.value==="free";
 shift.onchange=()=>{
  roomsSelected=false;showShift();
- const wasFree=responseTypes.includes(select("pick").value as ResponseType);
- if(wasFree!==(shift.value==="free"))fillGarage();
+ const free=shift.value==="free";
+ if(wasFree!==free){wasFree=free;fillGarage();}
  drivePicks();stats();
  if(webMenuActive)syncMenuUrl();
 };
@@ -297,8 +299,8 @@ function stats(){
  const picked=select("pick").value;
  renderCardDots();
  menuStage?.setMachine(picked);
- if(shift.value==="free"){
-  const t=picked as ResponseType,s=responseSpecs[t];if(!s)return;
+ if(shift.value==="free"&&isResponseRig(picked)){
+  const t=picked,s=responseSpecs[t];if(!s)return;
   $("cardName").textContent=responseName[t];
   $("special").textContent=t==="hazmat"?"Walk-in equipment body · tight turn":t==="ambulance"?"Curb entry · powered cot":"Cab tilt · ladder rack · deck gun";
   $("garage").textContent=(s.wheelbase/1000).toFixed(2)+" m wheelbase　·　"+insideCut(t,s.maxSteerDeg-1,true).toFixed(1)+"° inside lock";
@@ -306,9 +308,10 @@ function stats(){
  }
  if(picked==="mixer"){
   $("cardName").textContent="Transit mixer";
-  $("special").textContent="Batch Plant road crew · haul and pour";
-  $("garage").textContent="Batch Plant · Road crew";
-  $("tune").textContent="Choose a gantry and hold W to drive.";return;
+  const free=shift.value==="free";
+  $("special").textContent=free?"Drive the mixer with the chute stowed":"Batch Plant road crew · haul and pour";
+  $("garage").textContent=free?"Northwest pad · Road crew":"Batch Plant · Road crew";
+  $("tune").textContent=free?"Drive only":"Choose a gantry and hold W to drive.";return;
  }
  const d=picks.find(x=>x.type===picked);
  if(!d)return;
@@ -319,7 +322,7 @@ function stats(){
  $("cardName").textContent=d.name;
  $("special").textContent=homes[d.type]??d.name;
  $("garage").textContent=width.toFixed(2)+" m wide  ·  "+height.toFixed(2)+" m "+(d.mast?"stowed (Muse)":"high")+(foot?"":"  ·  "+d.maxSteerDeg.toFixed(1)+"° lock");
- $("tune").textContent=(d.maxSpeed*.0036).toFixed(1)+" km/h  ·  "+(d.accel/1000).toFixed(1)+" m/s²  ·  "+(laserReachMm(d.type)/1000)+" m beam  ·  game rule";
+ $("tune").textContent=(d.maxSpeed*.0036).toFixed(1)+" km/h  ·  "+(d.accel/1000).toFixed(1)+" m/s²  ·  "+(shift.value==="free"?"drive only":(laserReachMm(d.type)/1000)+" m beam  ·  game rule");
 }
 stats();select("tier").value=quality;
 const rain=$("rain") as HTMLInputElement;
@@ -402,13 +405,47 @@ function setSheet(which:"more"|"gear"|null){
  if(which==="more")$("closeMore").focus();
  else if(which==="gear")$("closeGear").focus();
 }
-$("moreBtn").onclick=()=>setSheet("more");
-$("closeMore").onclick=()=>{setSheet(null);$("moreBtn").focus()};
-$("gearBtn").onclick=()=>setSheet("gear");
-$("closeGear").onclick=()=>{setSheet(null);$("gearBtn").focus()};
-for(const [id,btn] of [["moreSheet","moreBtn"],["gearSheet","gearBtn"]] as const){
- $(id).addEventListener("click",e=>{if(e.target===$(id)){setSheet(null);$(btn).focus()}});
+function closeMenuSheet(){
+ const sheet=activeSheet;
+ if(!sheet)return;
+ setSheet(null);
+ $(sheet==="more"?"moreBtn":"gearBtn").focus();
 }
+$("moreBtn").onclick=()=>setSheet("more");
+$("closeMore").onclick=closeMenuSheet;
+$("gearBtn").onclick=()=>setSheet("gear");
+$("closeGear").onclick=closeMenuSheet;
+for(const id of ["moreSheet","gearSheet"]){
+ $(id).addEventListener("click",e=>{if(e.target===$(id))closeMenuSheet()});
+}
+
+// The guide sits above Settings; native subdialogs leave their parent visible and inert.
+let menuGuideOpen=false;
+function setMenuGuide(show:boolean){
+ if(show)void getRadio().then(r=>{if(menuGuideOpen)r.voice?.guide(true)});
+ else radio?.voice?.guide(false);
+ menuGuideOpen=show;
+ $("dialog").hidden=!show;
+ if(show){
+  setSheet(null);
+  $("title").textContent="How to play";
+  $("finishes").hidden=true;
+  for(const id of ["resume","restart","save","findings"])$(id).hidden=true;
+  $("modelChecks").textContent="Model checks run once a shift starts.";
+  $("dialogBack").focus();
+ }else{
+  setSheet("gear");
+  $("guide").focus();
+ }
+}
+$("guide").addEventListener("click",e=>{
+ if($("lobby").hidden||activeSheet!=="gear")return;
+ e.stopImmediatePropagation();setMenuGuide(true);
+},true);
+$("dialogBack").addEventListener("click",e=>{
+ if(!menuGuideOpen)return;
+ e.stopImmediatePropagation();setMenuGuide(false);
+},true);
 
 $("moreCup").onclick=()=>{setSheet(null);navigate("solo","works",{shift:"prix",cup:"1"})};
 $("moreBell").onclick=()=>{setSheet(null);navigate("solo","works",{shift:"prix",bell:"1"})};
@@ -478,14 +515,19 @@ function startPadLoop(){
   const a=btn(0),b=btn(1),y=btn(3),start=btn(9);
   const left=btn(14)||btn(4)||ax<-.55,right=btn(15)||btn(5)||ax>.55;
   const up=btn(12)||ay<-.55,down=btn(13)||ay>.55;
-  if(b&&!prevB){
-   if(access.open)$("closeAccess").click();
-   else if(!$("dialog").hidden)$("resume").click();
-   else if(activeSheet){const back=activeSheet==="more"?"moreBtn":"gearBtn";setSheet(null);$(back).focus()}
-  }else if(start&&!prevStart){
-   setSheet(activeSheet==="gear"?null:"gear");
-  }else if(y&&!prevY){
-   setSheet(activeSheet==="more"?null:"more");
+  const modal=Array.from(document.querySelectorAll<HTMLDialogElement>("dialog[open]")).at(-1);
+  if(modal){
+   if(b&&!prevB){
+    if(access.open)$("closeAccess").click();
+    else (modal.querySelector<HTMLButtonElement>("#lockerCancel,#garageWalkClose,#nightClose"))?.click();
+   }
+  }else if(b&&!prevB){
+   if(!$("dialog").hidden)$("dialogBack").click();
+   else if(activeSheet)closeMenuSheet();
+  }else if(start&&!prevStart&&!menuGuideOpen){
+   if(activeSheet==="gear")closeMenuSheet();else setSheet("gear");
+  }else if(y&&!prevY&&!menuGuideOpen){
+   if(activeSheet==="more")closeMenuSheet();else setSheet("more");
   }else if(!activeSheet&&!access.open&&$("dialog").hidden){
    if(left&&!prevLeft)stepMachine(-1);
    if(right&&!prevRight)stepMachine(1);
@@ -521,12 +563,15 @@ function setupGarageInput(){
  if(!garageInputBound){
   garageInputBound=true;
   window.addEventListener("keydown",e=>{
-   if($("lobby").hidden||access.open||!$("dialog").hidden||document.querySelector("dialog[open]"))return;
+   if($("lobby").hidden||access.open||document.querySelector("dialog[open]"))return;
    if(e.metaKey||e.ctrlKey||e.altKey)return;
-   if(activeSheet){
-    if(e.code==="Escape"){e.preventDefault();const back=activeSheet==="more"?"moreBtn":"gearBtn";setSheet(null);$(back).focus()}
+   if(e.code==="Escape"&&(menuGuideOpen||activeSheet)){
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if(!e.repeat){if(menuGuideOpen)setMenuGuide(false);else closeMenuSheet()}
     return;
    }
+   if(activeSheet||!$("dialog").hidden)return;
    const tag=(e.target as HTMLElement|null)?.tagName;
    const inControl=tag==="SELECT"||tag==="INPUT"||tag==="TEXTAREA";
    if(e.code==="ArrowLeft"||(!inControl&&e.code==="KeyA")){e.preventDefault();stepMachine(-1);return}
@@ -547,7 +592,7 @@ function setupGarageInput(){
      if(!play.disabled&&!play.hidden){e.preventDefault();play.click()}
     }
    }
-  });
+  },true);
   window.addEventListener("pagehide",()=>{if(padRaf)cancelAnimationFrame(padRaf);disposeMenuStage()},{once:true});
  }
  startPadLoop();
@@ -719,9 +764,13 @@ export async function startRace(req:RaceRequest){
    return;
   }
   if(req.map==="works"&&req.shift==="free"){
-   setProgress("Loading Response Crews…",0.4);if(web&&!cine)await yieldToPaint();
-   const [,{launchFree}]=await Promise.all([ensureWorksSite(),import("./render/free-screen")]);
-   await launchFree(req.mode,[req.pick,req.other??select("other").value] as ResponseType[],testing);
+   setProgress("Loading Works fleet…",0.4);if(web&&!cine)await yieldToPaint();
+   const choices=[req.pick,req.other??select("other").value];
+   if(!choices.every(isFreeRig))throw new Error("Choose two Free drive rigs");
+   const yard=choices.filter(isYardRig);
+   const [,{launchFree}]=await Promise.all([ensureWorksSite(),import("./render/free-screen"),
+    yard.length?import("./web/yard-assets").then(({ensureYardRigs})=>ensureYardRigs(yard)):undefined]);
+   await launchFree(req.mode,choices,testing);
    await endIntro();
    return;
   }
@@ -832,35 +881,17 @@ async function bootWebMenu(){
  $("load").classList.toggle("quiet",!query.has("room"));
  for(const id of ["solo","split","watch","loadReplay","crewEdit","crewTour"])($(id) as HTMLButtonElement).disabled=false;
 
- // Menu-only guide dialog handler (no 3D engine needed to read controls & rules).
- const openMenuGuide=(show:boolean)=>{
-  if(show)void getRadio().then(r=>{if(!$("dialog").hidden)r.voice?.guide(true)});
-  else radio?.voice?.guide(false);
-  if(show)setSheet(null);
-  $("dialog").hidden=!show;
-  if(show){
-   $("title").textContent="How to play";
-   $("finishes").hidden=true;$("resume").hidden=false;$("resume").textContent="Back";
-   for(const id of ["restart","save","findings"])$(id).hidden=true;
-   $("modelChecks").textContent="Model checks run once a shift starts.";
-   $("pauseAccess").focus();
-  }else{setSheet("gear");$("guide").focus()}
- };
- $("guide").onclick=()=>openMenuGuide(true);
- $("resume").onclick=()=>openMenuGuide(false);
-
  // Lazy Night Readiness modal.
  if(isWorks){
   let nightReady=false;
   $("nightOpen").onclick=async()=>{
    if(nightReady)return;
    nightReady=true;
-   setSheet(null);
    showBootProgress("Loading night readiness…",0.4,false);
    const {setupNight}=await import("./night");
    hideBootProgress();
    setupNight($("nightOpen"));
-   $("nightOpen").click();
+   if(activeSheet==="gear")$("nightOpen").click();
   };
  }
 
@@ -884,8 +915,8 @@ async function bootWebMenu(){
    window.addEventListener("pagehide",()=>disposePortrait?.(),{once:true});
   })().catch(err=>{portraitReady=undefined;hideBootProgress();$("load").classList.remove("quiet");$("load").textContent=String(err);throw err});
  };
- $("crewEdit").onclick=async()=>{await ensureCrewPanel();setSheet(null);$("crewEdit").click()};
- $("crewTour").onclick=async()=>{await ensureCrewPanel();setSheet(null);$("crewTour").click()};
+ $("crewEdit").onclick=async()=>{await ensureCrewPanel();if(activeSheet==="gear")$("crewEdit").click()};
+ $("crewTour").onclick=async()=>{await ensureCrewPanel();if(activeSheet==="gear")$("crewTour").click()};
 
  // Lazy Replay Loader from menu.
  const fileInput=$("take") as HTMLInputElement;

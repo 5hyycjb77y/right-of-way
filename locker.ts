@@ -55,7 +55,7 @@ function markup(): string {
     <div class="locker-shell">
       <header class="locker-header">
         <div><div class="locker-kicker"><span class="locker-stripe"></span> MUTINYBIM <span class="locker-slash">/</span> CREW ROOM</div><h2 id="lockerTitle">The locker room</h2><p class="locker-subtitle">Make a crew member who feels like yours.</p></div>
-        <button id="lockerCancel" class="locker-icon-button" type="button" aria-label="Close the locker room">×</button>
+        <button id="lockerCancel" class="locker-button locker-secondary" type="button">Back</button>
       </header>
       <div class="locker-layout">
         <aside class="locker-preview-column" aria-label="Avatar preview">

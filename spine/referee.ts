@@ -11,7 +11,8 @@ import {portals} from "../mech/safety";
 import {NO_GROUND} from "../mech/dig";
 import {SURF_VERSION} from "../physics/surface";
 import {stepYardSurface} from "../physics/yard-surface";
-import {firstTouch} from "../avatar/wheelchair";
+import {firstTouch,type ChairMove} from "../avatar/wheelchair";
+import {moveWalkerCircle,WALK_CIRCLE_RULE} from "../avatar/walk-circle";
 import type {CrewState,Match,Input,Mechanic,Point,Shot,Call} from "./contract";
 
 const rad=Math.PI/180,clamp=(x:number,n=1)=>Math.max(-n,Math.min(x,n));
@@ -44,6 +45,35 @@ export function drive(m:Match,c:CrewState,input:Input,vehicle:Vehicle,obs:readon
  const r=foot?240:stateNumber(vehicle.wheelbase/Math.tan(Math.abs(turn)*rad));
  const seg:PathSegment=still?{kind:"straight",length:0}:Math.abs(turn)<.001?{kind:"straight",length:len}:{kind:"arc",radius:r,side:turn>0?"left":"right",deg:foot?Math.abs(turn)*(power<0?-1:1):len/r/rad};
  const reach=400+Math.max(...vehicle.layers.flatMap(l=>l.x.flatMap(x=>l.y.map(y=>Math.hypot(x,y)))));
+ if(c.def.type==="walker"&&m.state.options?.walkRule===WALK_CIRCLE_RULE&&!trial){
+  const move:ChairMove=Math.abs(len)<.01?{kind:"spin",deg:turn}:
+   seg.kind==="arc"?seg:{kind:"roll",length:len};
+  const start=stand(c),z=vehicle.layers[0]!.z;
+  const walk=moveWalkerCircle(start,move,{radius:c.def.track/2,z},obs,{margin:60,assist:true});
+  if(walk.travelled<1||walk.assisted){
+   const last=m.state.blocked[c.id];
+   m.state.blocked[c.id]=m.tick;
+   if(!walk.assisted){c.v=0;(m.state.recovery??={})[c.id]=power>0?-1:1}
+   if(last===undefined||m.tick-last>=10||m.tick%90===0){
+    const id=walk.touch?.obstacle??"geometry";
+    m.log.push({tick:m.tick,crew:c.id,call:id.startsWith("d9-trench-rim-")?NO_GROUND:{
+     basis:"game-rule",text:(walk.assisted?"Blocked ahead · ":walk.touch&&walk.touch.lower>=0?"60 mm buffer · ":"Blocked · ")+id+(walk.assisted?" · guided around":""),
+     detail:{id,walkRule:WALK_CIRCLE_RULE,assisted:walk.assisted}}});
+   }
+   if(walk.travelled<1)return;
+  }
+  const next={...p,x:stateNumber(walk.end.x),y:stateNumber(walk.end.y),h:stateNumber(walk.end.headingDeg%360)};
+  if(m.state.options?.map!=="works"&&(p.level==="dock"&&(Math.abs(next.x)>8750||next.y<2250||next.y>13750)||
+   p.level==="mezzanine"&&(next.y>6750||Math.abs(next.x)>3750))){
+   c.v=0;
+   if(m.tick%45===0)m.log.push({tick:m.tick,crew:c.id,call:{basis:"game-rule",text:"Deck edge · use stairs"}});
+   return;
+  }
+  // The legacy box conservatively covers the circular body on its actual
+  // accepted route when the separate photo-eye model needs a swept path.
+  if(portals.some(b=>Math.hypot(b.x-p.x,b.y-p.y)<reach+3200))travel[c.id]={vehicle,start:walk.start,segments:[walk.segment]};
+  c.pose=next;c.v=stateNumber(c.v);c.steer=stateNumber(c.steer);return;
+ }
  const start=stand(c),nearby=prefilterSweptObstacles(vehicle,start,[seg],obs,60);
  const result=checkSweptPath({vehicle,start,segments:[seg],obstacles:nearby});
  const reportTrial=()=>recordWorksTrialStep(m,{crew:c,tickEnd:m.tick+1,fromTick:m.tick,start,segments:[seg],vehicle,result,obstacles:nearby,receipt:m.state.mapSha+"/"+c.id+"/"+(m.tick+1)});

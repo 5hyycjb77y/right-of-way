@@ -6,7 +6,10 @@ import {drive,stand} from "../spine/referee";
 import {crewBoxes} from "../mech/bodies";
 import {digest} from "../spine/history";
 import type {CrewState,Match} from "../spine/contract";
-import {type ResponseType,tuning} from "./spec";
+import {tuning} from "./spec";
+import {isResponseRig,type FreeRig} from "./free-fleet";
+import {machine} from "../garage";
+import {MIXER} from "../works/mech/toys/pour";
 import {vehicle,type Joints,tools,labels,isDoor,bays} from "./rig";
 import {requireLink} from "./links";
 
@@ -32,12 +35,15 @@ export function testGate(def:CrewState["def"],gate:PathObstacle[]){
   return checkSweptPath({vehicle:def,start,segments:[{kind:"straight",length:23000}],obstacles:gate}).state;
 }
 export type Command={throttle?:number;steer?:number;use?:string[];set?:number};
-export type Unit={t:ResponseType;c:CrewState;q:Joints;targets:Joints;metres:number;notice:string;until:number};
+export type Unit={t:FreeRig;c:CrewState;q:Joints;targets:Joints;metres:number;notice:string;until:number};
 export type Frame=Command[];
-export function createUnit(t:ResponseType,i:number):Unit{
-  for(const k of [...tools[t],"steerL","steerR"])requireLink(t,k);
-  const c:CrewState={id:i?"Teal":"Amber",team:i,def:vehicle(t,{}),human:true,pose:{x:X(i?-1:3),y:Y(i?-4:4),h:0,z:0,level:"yard"},
-    v:0,steer:0,mast:0,holdUntil:0,pinnedSince:null,carrying:false,zones:["yard"]};
+export const practiceTools=(t:FreeRig):readonly string[]=>isResponseRig(t)?tools[t]:[];
+export function createUnit(t:FreeRig,i:number):Unit{
+  if(isResponseRig(t))for(const k of [...tools[t],"steerL","steerR"])requireLink(t,k);
+  // Use the same stowed game envelope as the Works mixer, not its visible mesh.
+  const def=isResponseRig(t)?vehicle(t,{}):t==="mixer"?{...MIXER,type:t,name:"Transit mixer",cabX:0}:machine(t);
+  const c:CrewState={id:i?"Teal":"Amber",team:i,def,human:true,pose:{x:X(i?-1:3),y:Y(i?-4:4),h:0,z:0,level:"yard"},
+    v:0,steer:0,mast:def.mast?.loweredTop??0,holdUntil:0,pinnedSince:null,carrying:false,zones:["yard"]};
   return {t,c,q:{},targets:{},metres:0,notice:"",until:0};
 }
 function range(a:readonly number[],b:readonly number[],gap:number){
@@ -49,6 +55,7 @@ function range(a:readonly number[],b:readonly number[],gap:number){
 // both ends of each telescoping ram and the nozzle. Slides and winding are
 // monotone in every component. The longer mast also has monotone extrema.
 export function sweepJoint(u:Unit,id:string,next:number,obstacles:readonly PathObstacle[]){
+  if(!isResponseRig(u.t))throw Error("This practice rig has no pit tools");
   const before=u.c.def,after=vehicle(u.t,{...u.q,[id]:next});
   const linear=/^(mast|lamp|shutter|slide)/.test(id);
   const gap=linear?0:Math.ceil(9000*Math.abs(next-(u.q[id]||0))/2)+2;
@@ -77,10 +84,10 @@ function affected(k:string,id:string){
 }
 const moving=(u:Unit,id:string)=>!!(u.q[id]||u.targets[id]);
 export function locked(u:Unit){
-  return Object.keys(u.targets).length>0||tools[u.t].some(k=>(isDoor(k)||["cot","tilt","mast","lamp"].includes(k))&&moving(u,k));
+  return Object.keys(u.targets).length>0||practiceTools(u.t).some(k=>(isDoor(k)||["cot","tilt","mast","lamp"].includes(k))&&moving(u,k));
 }
 function request(u:Unit,k:string,set:number|undefined){
-  if(!tools[u.t].includes(k))throw Error("Unknown tool");
+  if(!isResponseRig(u.t)||!tools[u.t].includes(k))throw Error("Unknown tool");
   if(u.c.v)return "Stop to operate";
   const value=u.q[k]||0;
   if(k==="cot"&&(!["doorR","doorL"].every(id=>u.q[id]>=1/3&&u.targets[id]===undefined)))return "Open both rear doors first";
@@ -124,7 +131,7 @@ export function site(){
   return {base,obstacles:[...courseObstacles(base),...fixtures,...trim]};
 }
 export type Site=ReturnType<typeof site>;
-export function practice(types:ResponseType[],world:Site){
+export function practice(types:FreeRig[],world:Site){
   const units=types.map(createUnit);
   const match:Match={state:{options:{map:"works"},blocked:{}},modeState:{mode:"free-drive"},tick:0,crews:units.map(u=>u.c),
     seed:1,model:world.base,log:[],mech:new Map(),scores:[],rng:1,seq:0,workerResults:[],replay:false,last:{},inputs:[],hashes:[]};
@@ -140,7 +147,7 @@ export function practice(types:ResponseType[],world:Site){
       }
       if(!cmd.steer&&!cmd.throttle&&!c.steer&&!c.v)continue;
       const count=match.log.length;
-      drive(match,c,{throttle:cmd.throttle??0,steer:cmd.steer??0,buttons:0},c.def,obstacles,tuning[u.t][2][0]*1000);
+      drive(match,c,{throttle:cmd.throttle??0,steer:cmd.steer??0,buttons:0},c.def,obstacles,isResponseRig(u.t)?tuning[u.t][2][0]*1000:undefined);
       if(count<match.log.length){u.notice=match.log.at(-1)?.call?.text??"Held";u.until=match.tick+75}
       u.metres+=c.v/60000;
     }
@@ -151,7 +158,8 @@ export function practice(types:ResponseType[],world:Site){
 }
 export type Practice=ReturnType<typeof practice>;
 // 20 s at 60 Hz. Bot commands enter exactly the same driver as the keyboard.
-export function bot(t:ResponseType,time:number,i:number):Command{
+export function bot(t:FreeRig,time:number,i:number):Command{
+  if(!isResponseRig(t))return time>=120&&time<600?{throttle:.55,steer:i?-.35:.35}:{};
   if(t==="ambulance"){
     if(time<109)return {throttle:-.7};
     if(time===158||time===199||time===468)return {use:["doorL","doorR"]};
@@ -171,4 +179,4 @@ export function bot(t:ResponseType,time:number,i:number):Command{
   }
   return {};
 }
-export const botFrame=(types:ResponseType[],tick:number)=>types.map((t,i)=>bot(t,tick,i));
+export const botFrame=(types:FreeRig[],tick:number)=>types.map((t,i)=>bot(t,tick,i));

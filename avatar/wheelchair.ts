@@ -179,7 +179,7 @@ export interface DoorScene {
   readonly centre: Vec; readonly through: Vec; readonly along: Vec;
   readonly obstacleIds: readonly string[];
 }
-export interface ChairScene { readonly obstacles: PathObstacle[]; readonly doors: DoorScene[]; readonly notes: string[] }
+export interface ChairScene { readonly obstacles: PathObstacle[]; readonly doors: DoorScene[]; readonly notes: string[]; readonly stairs: readonly ChairStair[] }
 
 const EPS = 1e-9;
 /** A box given in a frame (origin o, unit u along, n = u turned +90°) as a checker obstacle: axis-aligned when the frame is. */
@@ -301,7 +301,7 @@ export function chairScene(input: ModelState | ChairWorld, opts: SceneOptions & 
       push(frameBox(`${s.id} · riser ${k}${k === s.risers ? " (upper floor edge)" : ""}`, s.foot, { x: Math.abs(d.x) < EPS ? 0 : d.x, y: Math.abs(d.y) < EPS ? 0 : d.y }, s0, s1, -s.width / 2, s.width / 2, floorZ, floorZ + k * s.riserMm));
     }
   }
-  return { obstacles: out, doors, notes };
+  return { obstacles: out, doors, notes, stairs: world.stairs };
 }
 /** The checker's obstacles for a chair on one level: walls split around openings, doors as jambs + leaf + stops. */
 export function chairObstacles(input: ModelState | ChairWorld, opts: SceneOptions & { levelId?: string; stairs?: readonly ChairStair[] } = {}): PathObstacle[] {

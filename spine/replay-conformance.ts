@@ -1,4 +1,5 @@
 import {MAX_WORKER_KEY, MAX_WORKER_RECEIPTS, TRAP_RECEIPTS, WorkerReceiptNotRechecked} from "../mech/replay-worker";
+import {WALK_CIRCLE_RULE} from "../avatar/walk-rule";
 import {CLASSIC_REPLAY, SURF_REPLAY, replayPhysics} from "../physics/surface";
 
 const MAX_TICKS = 18_000, MAX_EVENTS = 36_000;
@@ -7,7 +8,7 @@ const actionKeys = ["paper", "elementId", "slot", "raise", "open", "crank", "pow
 const modes = ["capture-the-beacon", "yard-tag", "the-pour", "commissioning", "certified-time-trial"];
 const topKeys = ["format", "seed", "map", "mapSha", "options", "roster", "inputs", "worker", "workerSchema", "hashes", "events", "policy", "final"];
 const legacyTopKeys = ["format", "seed", "options", "roster", "inputs", "worker", "workerSchema", "hashes", "events", "policy", "final"];
-const v4OptionKeys = ["boarding", "map", "mode", "variant", "scriptId", "customGrid", "busyRigs", "trip", "district", "physics", "botRules", "bodyMode", "crewLooks"];
+const v4OptionKeys = ["walkRule", "boarding", "map", "mode", "variant", "scriptId", "customGrid", "busyRigs", "trip", "district", "physics", "botRules", "bodyMode", "crewLooks"];
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
 const own = (o: Record<string, unknown>, key: string) => Object.prototype.hasOwnProperty.call(o, key);
 const only = (o: Record<string, unknown>, keys: readonly string[]) => Object.keys(o).every(k => keys.includes(k));
@@ -68,6 +69,7 @@ function validOptionsV3(value: unknown): value is Record<string, unknown> {
 function validOptionsV4(value: unknown, format: string, map: string): value is Record<string, unknown> {
   if (!isObject(value) || !only(value, v4OptionKeys) || value.map !== map || !modes.includes(String(value.mode)) ||
       (value.variant !== "classic" && value.variant !== "infection") ||
+      (own(value,"walkRule") && value.walkRule !== WALK_CIRCLE_RULE) ||
       (value.boarding !== undefined && typeof value.boarding !== "boolean") ||
       (value.scriptId !== undefined && !boundedString(value.scriptId, 128)) ||
       (value.customGrid !== undefined && typeof value.customGrid !== "boolean") ||

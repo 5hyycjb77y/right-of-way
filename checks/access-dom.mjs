@@ -23,7 +23,7 @@ const result=await build({
    "export const createView=()=>({draw(){},focus(){},dispose(){},stats(){return {}},setAccessCamera(options){window.accessCamera=options}})":
    args.path==="stub-after"?"export const runAfterPaintModelChecks=async()=>{}":
    args.path==="stub-crew-assets"?"export async function loadMatchKit(){}":
-   args.path==="stub-crew"?"export function getCrewKit(){};export function setCrewKit(){};export function crewSpec(){}":
+   args.path==="stub-crew"?"export function getCrewKit(){};export function setCrewKit(){};export function getCrewViewCtor(){};export function setCrewViewCtor(){};export function crewSpec(){}":
    args.path==="stub-locker"?"export function openLocker(){}":
    "export function openGarageWalk(){}"}));
  }}]
@@ -57,9 +57,9 @@ async function page(query="",storage){
 }
 
 const lobby=await page("?map=works");const {$,d,w}=lobby;
-report("Works lobby opens Accessibility and focuses Done",$("works").getAttribute("aria-pressed")==="true");
+report("Works lobby opens Accessibility and focuses Back",$("works").getAttribute("aria-pressed")==="true");
 $("openAccess").click();
-report("Accessibility dialog opens and focus starts at Done",$("accessPanel").open&&d.activeElement.id==="closeAccess");
+report("Accessibility dialog opens and focus starts at Back",$("accessPanel").open&&d.activeElement.id==="closeAccess");
 report("All 35 keyboard actions are exposed",d.querySelectorAll("#bindings button").length===35);
 const forward=d.querySelector("#bindings button");forward.focus();forward.click();lobby.tap("KeyS",forward);
 report("A duplicate binding leaves the action unchanged and explains the conflict",$("bindingFeedback").textContent.includes("already uses S")&&forward.textContent==="Listening…");
@@ -71,8 +71,31 @@ report("Camera, motion, palette, sound and text choices apply immediately",w.acc
 report("The verdict key keeps a word and a separate shape for all three states",[...d.querySelectorAll(".cue-row [data-verdict]")].map(e=>e.dataset.verdict+":"+e.textContent).join("|")==="clear:CLEAR|blocked:BLOCKED|not-proven:NOT PROVEN");
 const savedEntry=Object.entries(w.localStorage).find(([,value])=>{try{return JSON.parse(value)?.bindings?.forward==="KeyZ"}catch{return false}});
 report("Preferences are stored under the active settings key",!!savedEntry);
-$("closeAccess").click();report("Done restores focus to its opener",d.activeElement.id==="openAccess");
+$("closeAccess").click();report("Back restores focus to its opener",d.activeElement.id==="openAccess");
+// The menu guide is a child of Settings, not a shortcut to the garage.
+$("gearBtn").click();
+report("Settings opens with top Back",!$("gearSheet").hidden&&d.activeElement.id==="closeGear"&&$("closeGear").textContent==="Back");
+$("guide").click();
+report("Settings opens its guide with Back",!$("dialog").hidden&&$("gearSheet").hidden&&d.activeElement.id==="dialogBack");
+$("dialogBack").click();
+report("Guide Back restores Settings and its opener",$("dialog").hidden&&!$("gearSheet").hidden&&d.activeElement.id==="guide");
+$("guide").click();lobby.tap("Escape",$("dialogBack"));
+report("Guide Escape follows the same single step",$("dialog").hidden&&!$("gearSheet").hidden&&d.activeElement.id==="guide");
+d.activeElement.dispatchEvent(new w.KeyboardEvent("keydown",{code:"Escape",bubbles:true,cancelable:true,repeat:true}));
+report("Held Escape doesn't dismiss the parent",!$("gearSheet").hidden);
+$("openAccess").click();lobby.tap("Escape",$("closeAccess"));
+report("Native child dialog owns Escape, not the Settings sheet",$("accessPanel").open&&!$("gearSheet").hidden);
+$("closeAccess").click();lobby.tap("Escape",$("closeGear"));
+report("Settings Escape returns focus to its garage opener",$("gearSheet").hidden&&d.activeElement.id==="gearBtn");
+$("moreBtn").click();lobby.tap("Escape",$("closeMore"));
+report("More Escape uses its own garage opener",$("moreSheet").hidden&&d.activeElement.id==="moreBtn");
 const storage=savedEntry?{key:savedEntry[0],value:savedEntry[1]}:undefined;lobby.close();
+if(process.argv.includes("--navigation-only")){
+ report("No uncaught UI exceptions in the navigation lane",errors.length===0);
+ console.log(JSON.stringify({scope:"jsdom menu navigation; browser native Escape is not emulated",checks,passed:checks.length,errors},null,2));
+ process.exit(0);
+}
+
 
 async function driveMap(map){
  const game=await page("?mode=solo&map="+map+"&tier=constrained",storage),g=game.w;

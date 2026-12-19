@@ -1,3 +1,4 @@
+import {WALK_CIRCLE_RULE} from "./avatar/walk-rule";
 import {fleet,closest,BOARD_TICKS,signs,controls as switches} from "./spine/boarding";
 import {newMatch,idle,type Game,type MatchOptions} from "./spine/match";
 import {crewPanel,personalSpec} from "./crew-panel";
@@ -124,9 +125,10 @@ export async function launchMatch(host: MatchHostContext) {
       works ? line("Bridge, lift, gate", ["bridge", "lift", "gate"]) : line("Dig, bridge, lift, gate, trench box", ["dig", "bridge", "lift", "gate", "shield"]),
       works ? "Works · " + [["Train", "KeyX"], ["Bay", "KeyO"], ["Mixer", "KeyP"], ["Transfer", "KeyT"], ["Pick", "KeyB"], ["Trench", "KeyG"], ["Ladle", "KeyY"], ["Power", "KeyU"]].map(([label, code]) => label + " " + shortcut(code)).join("  /  ") : ""
     ].join("\n").trimEnd();
-    for (const [id, label, a] of [["map", "Plan", "plan"], ["closeplan", "Close", "plan"], ["pause", "Pause", "pause"], ["bridge", "Bridge", "bridge"], ["lift", "Lift", "lift"], ["gate", "Gate", "gate"], ["shield", "Trench box", "shield"]] as const) $(id).textContent = label + " · " + key(a);
+    for (const [id, label, a] of [["map", "Plan", "plan"], ["pause", "Pause", "pause"], ["bridge", "Bridge", "bridge"], ["lift", "Lift", "lift"], ["gate", "Gate", "gate"], ["shield", "Trench box", "shield"]] as const) $(id).textContent = label + " · " + key(a);
     $("director").textContent = (access.options.reduceMotion ? "Auto cuts off" : direct ? "Auto" : "Manual") + " · " + key("director");
     ($("director") as HTMLButtonElement).disabled = access.options.reduceMotion;
+    $("closeplan").title = "Plan · " + key("plan");
     $("dig").textContent = (game?.m.state.earthwork?.open ? "Backfill" : "Dig") + " · " + key("dig");
   }
 
@@ -198,16 +200,19 @@ export async function launchMatch(host: MatchHostContext) {
       $("title").textContent = r?.verifiedTicks != null ? "Verified · " + (r.verifiedTicks / 60).toFixed(2) + " s" : (r?.gates ?? 0) + " of 10 gates";
     }
     if (review) $("title").textContent = review;
-    $("resume").hidden = ended; $("resume").textContent = started ? "Resume" : "Back";
+    $("resume").hidden = ended || !started; $("resume").textContent = "Resume";
     for (const id of ["restart", "save", "findings"]) $(id).hidden = !started;
+    if (ended) $("restart").hidden = true;
     if (started && !game.m.tick) $("save").hidden = true;
     if (playback) { $("save").hidden = true; $("findings").hidden = true; }
     const compact=!!pad?.touch && started && !ended && !playback;
     $("dialog").classList.toggle("thumb",compact);
     touchGuide.hidden=restart.hidden=!compact;
-    if(show&&compact) $("resume").focus(); else if (show) $("pauseAccess").focus(); else if (started) canvas.focus(); else $("guide").focus();
+    if(show&&compact) $("resume").focus(); else if (show) $("dialogBack").focus(); else if (started) canvas.focus(); else $("guide").focus();
   }
   $("resume").onclick = () => dialog(false); $("guide").onclick = () => dialog(true); $("pause").onclick = () => dialog(true);
+  const back = () => { if (ended) navigate(""); else dialog(false); };
+  $("dialogBack").onclick = back;
   $("restart").onclick = () => navigate("");
   const restart=document.createElement("button"),touchGuide=document.createElement("div");
   restart.hidden=touchGuide.hidden=true;restart.textContent="Restart";
@@ -387,7 +392,14 @@ export async function launchMatch(host: MatchHostContext) {
   window.addEventListener("keydown", e => {
     if (e.repeat || e.defaultPrevented || access.open || document.querySelector("dialog[open]") || e.metaKey || e.altKey || (e.ctrlKey && !e.code.startsWith("Control"))) return;
     const code = translateKey(access.options, e.code);
-    if (code === "Escape" && !ended) { e.preventDefault(); if (!$("sheet").hidden) plan(); else dialog(!paused); return; }
+    if (code === "Escape" || (e.code === "Escape" && (!$("dialog").hidden || !$("sheet").hidden))) {
+      if (!started && $("dialog").hidden) return;
+      e.preventDefault();
+      if (!$("sheet").hidden) plan();
+      else if (!$("dialog").hidden) back();
+      else if (!ended) dialog(true);
+      return;
+    }
     if (!started || paused || !code) return;
     const nativeControl = e.target instanceof HTMLElement && e.target.closest("button,select,input,[contenteditable],summary");
     if (nativeControl && ["Enter", "Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) return;
@@ -787,7 +799,7 @@ export async function launchMatch(host: MatchHostContext) {
     map:plan,pause:()=>dialog(true),soundOn:()=>radio.enabled,sound:()=>{sound();return radio.enabled}
   });
   if(pad?.touch){
-    $("hud").classList.add("thumb");$("closeplan").textContent="Close";
+    $("hud").classList.add("thumb");$("closeplan").textContent="Back";
   }
   window.addEventListener("pagehide", () => { pad?.dispose(); disposePortrait?.(); game?.close(); dispatchTrap.close(); view?.dispose(); });
 
@@ -800,7 +812,8 @@ export async function launchMatch(host: MatchHostContext) {
   if (mode) { showBootProgress("Loading crew kit…", 0.65, true); await yieldToPaint(); }
   const kitReady = loadMatchKit();
   const looks = crewLooks(crews, personalSpec(), grid.ids[0] ?? crews[0].id);
-  game = await newMatch(5308, crews, dispatchTrap, undefined, { ...host.matchChoice(), bodyMode: host.bodyModeValue, crewLooks: looks });
+  const choice=host.matchChoice();
+  game = await newMatch(5308, crews, dispatchTrap, undefined, { ...choice, ...(mode==="solo"&&host.pickValue==="walker"&&!testing&&choice.mode!=="certified-time-trial"?{walkRule:WALK_CIRCLE_RULE}:{}), bodyMode: host.bodyModeValue, crewLooks: looks });
   game.warmup();
   const kit = await kitReady;
   if (mode) { showBootProgress("Building 3D yard…", 0.9, true); await yieldToPaint(); }

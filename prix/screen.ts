@@ -245,9 +245,12 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
   if(next.items===false)q.set("items","0");
   location.search="?"+q.toString();
  }
- function panel(title:string,heading:string,content:string,buttons:[string,()=>void][]){
+ let stageBack:()=>void=garage;
+ function panel(title:string,heading:string,content:string,buttons:[string,()=>void][],back:()=>void=garage){
+  stageBack=back;
   active=false;radio.quiet();pressed=tap=0;stage.hidden=false;
-  stage.innerHTML='<div class="board"><div class="k">▰▰▰ &nbsp; '+heading+'</div><h2>'+title+'</h2>'+content+'<div class="actions" id="actions"></div></div>';
+  stage.innerHTML='<div class="board"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px"><div class="k">▰▰▰ &nbsp; '+heading+'</div><button type="button" id="prixBack">Back</button></div><h2>'+title+'</h2>'+content+'<div class="actions" id="actions"></div></div>';
+  $("prixBack").onclick=stageBack;
   controls.panel(stage);
   buttons.forEach(([text,fn],i)=>{const b=document.createElement("button");b.textContent=text;b.onclick=fn;if(!i)b.className="go";$("actions").append(b)});
  }
@@ -290,9 +293,9 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
    const help=touchHelp("Follow the arrow through each gate. Swipe left for the inside or right for the bypass. Tap the map to check your route. Use an order, signal a crossing or swap at the Forge with A. To practise a miss, brake and tap DRILL. Auto drive backs up to reset the gate.");
    panel("On hold","The Works  /  "+clock(race.tick),help,[["Resume",start],["Restart",()=>{
     score.stop();race=new Race(race.config,fit);inputs.length=seen=0;gate=-1;assist=new RaceAssist();scene();start();
-   }],["Garage",garage]]);return;
+   }],["Garage",garage]],start);return;
   }
-  panel("On hold","The Works  /  "+clock(race.tick),guide,[["Resume",start],["Save replay",download],["Garage",garage]]);
+  panel("On hold","The Works  /  "+clock(race.tick),guide,[["Resume",start],["Save replay",download],["Garage",garage]],start);
  }
  function result(){
   if(recorded)return;recorded=true;
@@ -497,7 +500,7 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
  const onKeyDown=(e:KeyboardEvent)=>{
   e.stopImmediatePropagation();
   if(busy||e.repeat||e.metaKey||e.ctrlKey)return;
-  if(!active){if(e.code==="Escape"&&race.tick&&!race.done)start();return}
+  if(!active){if(e.code==="Escape"&&!stage.hidden){e.preventDefault();stageBack()}return}
   e.preventDefault();if(e.code==="Escape"){pause();return}
   if(e.code==="KeyV"&&watch){autocut=false;follow=(follow+1)%8}
   if(!watch&&!review&&isActionKey(e.code)){act(currentAction().code);return}

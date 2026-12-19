@@ -3,8 +3,10 @@ import {CrewAvatar,type CrewKit} from "./avatar/runtime";
 import {type AvatarSpec} from "./avatar/spec";
 import measures from "./avatar/assets/crew-measures.json";
 import {walkBindingFor} from "./avatar/walk";
-import {accessibilityFindings,chairStep,chairVehicle,type ChairPose,type ChairMove} from "./avatar/wheelchair";
+import {accessibilityFindings,chairStep,chairVehicle,type ChairMove,type ChairStepResult} from "./avatar/wheelchair";
 import {buildGarageShed,garageShedScene} from "./garage-shed";
+import {moveWalkerCircle} from "./avatar/walk-circle";
+import {ownedRiser,planFlight,readGarageFlights,type GarageFlight,type GarageFootPose} from "./garage-stairs";
 import type {Vehicle,PathObstacle} from "../../moves-answer/packages/bim-lint/src/geometry/swept-path";
 
 const binding=(s:AvatarSpec)=>walkBindingFor(s,measures,{match:"free-roam"}).config;
@@ -14,11 +16,29 @@ export function garageWalker(s:AvatarSpec):Vehicle {
  const r=Math.round(binding(s).collisionRadiusM*1000);
  return {...chairVehicle(),track:2*r,layers:[{id:"walker · body",x:[-r,r],y:[-r,r],z:[0,s.body.statureMm]}]};
 }
-export function garageMove(s:AvatarSpec,p:ChairPose,m:ChairMove,objects:readonly PathObstacle[]){
- // Both bodies use the complete sweep, so objects below the eye cannot disappear between probes.
- const threshold=seated(s)?13:180;
- const obs=objects.filter(o=>!(o.kind==="box"&&o.z[0]<=0&&o.z[1]<=threshold));
- return chairStep(p,m,obs,{vehicle:garageWalker(s),margin:10,stopShort:true});
+type GarageResult = {
+ state:ChairStepResult["state"];end:GarageFootPose;travelled:number;stairCall?:string;assisted?:boolean;
+ touch?:{obstacle:string;lower:number;layer:string};nearest?:ChairStepResult["nearest"]
+};
+export function garageMove(s:AvatarSpec,p:GarageFootPose,m:ChairMove,objects:readonly PathObstacle[],flights:readonly GarageFlight[]=[]):GarageResult{
+ const chair=seated(s),threshold=chair?13:180;
+ const obs=objects.filter(o=>!(o.kind==="box"&&o.z[0]<=0&&o.z[1]<=threshold&& !(!chair&&flights.some(g=>ownedRiser(g.flight,o)))));
+ const v=garageWalker(s);
+ if(chair)return chairStep(p,m,obs,{vehicle:v,margin:10,stopShort:true});
+ const radius=v.track/2;
+ const walk=(target:readonly PathObstacle[],low:number,high:number,assistance:boolean)=>{
+  const r=moveWalkerCircle(p,m,{radius,z:[low,high]},target,{margin:10,assist:assistance,stopShort:assistance});
+  return {...r,...(r.touch?{touch:{...r.touch,layer:"walker · body"}}:{touch:undefined})};
+ };
+ const flight=planFlight(p,m,flights,radius+10);
+ if(!flight)return walk(obs,0,s.body.statureMm,true);
+ if(flight.kind==="unsupported")return {state:"blocked",end:p,travelled:0,stairCall:"Stay on the stairs · move straight up or down"};
+ const {flight:g,startHeight:a,endHeight:b,end}=flight;
+ // Keep a conservative vertical union while climbing. No unrelated collider is removed.
+ const full=walk(obs.filter(o=>!ownedRiser(g.flight,o)),g.floorMm+Math.min(a,b),g.floorMm+Math.max(a,b)+s.body.statureMm,false);
+ if(full.travelled<1)return {...full,end:p};
+ return {...full,end:{...full.end,...(end?{stair:end}:{})},
+  ...(end&&end.riser>0?{stairCall:`${b<a?"Descending":end.riser===g.flight.risers?"On landing":m.kind==="spin"?"On stair":"Climbing"} · stair · riser ${end.riser} of ${g.flight.risers}`}:{})};
 }
 
 /** A free-roam break table and low bench sit in the southwest corner.
@@ -34,11 +54,11 @@ export function breakArea():PathObstacle[]{
 }
 
 export function openGarageWalk(kit:CrewKit,initial:AvatarSpec,edit:(spec:AvatarSpec,done:(spec:AvatarSpec)=>void)=>void,onClose:()=>void){
- const room=garageShedScene(buildGarageShed()),pass=room.doors.find(d=>d.id==="shed-crew-pass");
+ const model=buildGarageShed(),room=garageShedScene(model),flights=readGarageFlights(model,room.stairs),pass=room.doors.find(d=>d.id==="shed-crew-pass");
  if(!pass)throw Error("Garage crew door missing");
  room.obstacles.push(...breakArea());
  const door=pass,openingY=door.centre.y;
- const spawn:ChairPose={x:10400,y:openingY,headingDeg:180};
+ const spawn:GarageFootPose={x:10400,y:openingY,headingDeg:180};
  const d=document.createElement("dialog");d.id="garageWalk";d.setAttribute("aria-labelledby","shedHeading");
  d.innerHTML=`<style>
  #garageWalk{width:min(1180px,96vw);max-width:97vw;height:min(730px,94dvh);max-height:95dvh;box-sizing:border-box;overflow:auto;background:#0e1c28;color:#edf3f5;padding:0;border:1px solid #688192;border-radius:12px;text-align:left;font:15px/1.42 system-ui,sans-serif;box-shadow:0 24px 70px #0008}
@@ -59,7 +79,7 @@ export function openGarageWalk(kit:CrewKit,initial:AvatarSpec,edit:(spec:AvatarS
  #garageWalk #shedLocker:enabled{color:#171f26;background:#ff9d4e;border-color:#ffb87b}
  #garageWalk footer{font-size:13px;gap:10px;flex-wrap:wrap}#garageWalk footer p{flex:1;min-width:200px}
  @media(max-width:760px){#garageWalk .shedGrid{height:auto;grid-template-columns:1fr}#garageWalk .shedView{min-height:350px}#garageWalk aside{max-height:210px}}
- </style><header><div><small>R1 &nbsp;/&nbsp; GARAGE FLOOR</small><h2 id="shedHeading">To the crew room</h2></div><button id="garageWalkClose">Back to garage</button></header>
+ </style><header><div><small>R1 &nbsp;/&nbsp; GARAGE FLOOR</small><h2 id="shedHeading">To the crew room</h2></div><button id="garageWalkClose" type="button">Back</button></header>
  <div class="shedGrid"><div class="shedView"><canvas aria-label="Explore the garage on foot or in a wheelchair"></canvas><output id="shedCall" role="status"></output></div>
  <aside id="garageAccessCard"><small>ACCESSIBILITY &nbsp;/&nbsp; R1</small><h3>Crew room</h3><div id="shedDetails"></div><p id="shedBody"></p></aside></div>
  <footer><p>↑ ↓ or W S to move · ← → or A D to turn<br>Enter the crew room, then press E to open your locker.</p><button id="shedReset">Return to door</button><button id="shedLocker">E · Locker room</button></footer>`;
@@ -67,7 +87,7 @@ export function openGarageWalk(kit:CrewKit,initial:AvatarSpec,edit:(spec:AvatarS
  const find=(id:string)=>d.querySelector<HTMLElement>("#"+id)!;
  const locker=find("shedLocker") as HTMLButtonElement,call=find("shedCall"),details=find("shedDetails");
  const keys=new Set<string>();
- let spec=initial,pose=spawn,open=true,editing=false,frame=0,previous=performance.now(),nextMove=0;
+ let spec=initial,pose=spawn,open=true,editing=false,frame=0,previous=performance.now(),nextMove=0,obstacleUntil=0;
  const label=(s:string)=>s.replace(/^shed-/,"").replace(/[-_:]+/g," ");
  const panel=(head:string,body:string)=>{
   const p=document.createElement("p"),h=document.createElement("strong");h.textContent=head;p.append(h,body);details.append(p);
@@ -104,6 +124,13 @@ export function openGarageWalk(kit:CrewKit,initial:AvatarSpec,edit:(spec:AvatarS
   const block=box(x!,y!,z!,(o.x[1]-o.x[0])/1000,(o.y[1]-o.y[0])/1000,(o.z[1]-o.z[0])/1000,c);
   block.rotation.y=(o.rotDeg??0)*Math.PI/180;if(o.z[1]>1500)walls.push(block);
  }
+ for(const g of flights){
+  const f=g.flight,b=g.slab,a=f.ascentDeg*Math.PI/180,C=Math.cos(a),S=Math.sin(a);
+  const u=(b.from+b.to)/2,v=(b.left+b.right)/2;
+  const deck=box((f.foot.x+C*u-S*v)/1000,(f.foot.y+S*u+C*v)/1000,
+   (g.floorMm+f.risers*f.riserMm-b.thickness/2)/1000,(b.to-b.from)/1000,(b.right-b.left)/1000,b.thickness/1000,0x536a74);
+  deck.rotation.y=a;
+ }
  // Floor markings and room signs are visual guides. All colliders come from the shed.
  for(const side of [-1,1])box(9.7,openingY/1000+side*.56,.003,2.6,.055,.006,0xffc25d);
  for(let i=0;i<5;i++)box(9.1+i*.45,openingY/1000,.005,.2,.05,.008,0xf8eee0);
@@ -126,7 +153,7 @@ export function openGarageWalk(kit:CrewKit,initial:AvatarSpec,edit:(spec:AvatarS
   say(inside?"Inside C–01 · E opens the locker":"Follow the amber line through the crew door.");
  };
  updateInfo();
- function reset(){keys.clear();pose=spawn;updateInfo()}
+ function reset(){keys.clear();pose=spawn;obstacleUntil=0;updateInfo()}
  function change(){
   if(!inRoom()||editing)return;
   editing=true;keys.clear();
@@ -155,14 +182,16 @@ export function openGarageWalk(kit:CrewKit,initial:AvatarSpec,edit:(spec:AvatarS
   if((speed||steer)&&t>=nextMove){
    nextMove=t+99;
    const length=speed*180,deg=steer*9;
-   const move:ChairMove=!speed?{kind:"spin",deg}:steer?{kind:"arc",radius:180*20/Math.PI,side:steer>0?"left":"right",deg:9*speed}:{kind:"roll",length};
-   const r=garageMove(spec,pose,move,room.obstacles);
+   const move:ChairMove=!speed||pose.stair&&steer?{kind:"spin",deg}:steer?{kind:"arc",radius:180*20/Math.PI,side:steer>0?"left":"right",deg:9*speed}:{kind:"roll",length};
+   const r=garageMove(spec,pose,move,room.obstacles,flights);
    pose=r.end;locker.disabled=!inRoom();
    const who=r.touch,obstacle=who?.obstacle??r.nearest?.obstacle;
-   say(shown(r)+(r.travelled<1&&obstacle?" · "+(who?who.layer+" at ":"")+label(obstacle):inRoom()?" · E opens the locker":" · garage floor"));
+   if(r.assisted&&obstacle){obstacleUntil=t+520;say("Blocked ahead · "+label(obstacle)+" · guided around")}
+   else if(t>=obstacleUntil||r.travelled<1)say(r.stairCall??(shown(r)+(r.travelled<1&&obstacle?" · "+(who?who.layer+" at ":"")+label(obstacle):inRoom()?" · E opens the locker":" · garage floor")));
   }
   const a=pose.headingDeg*Math.PI/180,x=pose.x/1000,z=-pose.y/1000;
-  player.root.position.set(x,0,z);player.root.rotation.y=Math.PI/2+a;
+  const foot=(pose.stair?.heightMm??0)/1000;
+  player.root.position.set(x,foot,z);player.root.rotation.y=Math.PI/2+a;
   const action=seated(spec)?(steer?"chair_turn":speed?"chair_push":"sit"):(speed||steer?"walk":"idle");
   if(player.actionName!==action)player.setAction(action);
   const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);
@@ -170,8 +199,8 @@ export function openGarageWalk(kit:CrewKit,initial:AvatarSpec,edit:(spec:AvatarS
    renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
   }
   const eye=binding(spec).eyeHeightM;
-  camera.position.set(x-3.05*Math.cos(a),eye+1.05,z+3.05*Math.sin(a));
-  target.set(x+.7*Math.cos(a),eye*.69,z-.7*Math.sin(a));camera.lookAt(target);
+  camera.position.set(x-3.05*Math.cos(a),foot+eye+1.05,z+3.05*Math.sin(a));
+  target.set(x+.7*Math.cos(a),foot+eye*.69,z-.7*Math.sin(a));camera.lookAt(target);
   for(const wall of walls)wall.visible=true;
   ray.set(camera.position,target.clone().sub(camera.position).normalize());ray.far=camera.position.distanceTo(target)-.55;
   for(const hit of ray.intersectObjects(walls,false))hit.object.visible=false;

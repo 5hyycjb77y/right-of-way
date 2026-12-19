@@ -1,10 +1,10 @@
-import {practice,site,botFrame,type Frame,type Command,locked,testGate,low,needle,gunBay} from "../machines/free";
-import {responseTypes,type ResponseType,responseName} from "../machines/spec";
-import {tools,labels,cut} from "../machines/rig";
+import {practice,site,botFrame,type Frame,type Command,locked,testGate,low,needle,gunBay,practiceTools} from "../machines/free";
+import {isFreeRig,isResponseRig,freeNames,type FreeRig} from "../machines/free-fleet";
+import {labels,cut} from "../machines/rig";
 import {responseView} from "./response";
 
 const get=(id:string)=>document.getElementById(id)!;
-export async function launchFree(mode:string,types:ResponseType[],test:boolean){
+export async function launchFree(mode:string,types:FreeRig[],test:boolean){
   const split=mode==="split",watch=mode==="watch",canvas=get("scene") as HTMLCanvasElement;
   const url=new URL(location.href),press=test&&url.searchParams.has("press");
   get("load").textContent="Opening the Northwest pad…";
@@ -39,27 +39,27 @@ export async function launchFree(mode:string,types:ResponseType[],test:boolean){
   get("lobby").hidden=true;get("hud").hidden=true;root.hidden=press;
   const footer=root.querySelector("footer")!,panels:HTMLElement[]=[];
   let showPit=[false,false],lastGates=["",""];
-  function queueTool(i:number,id:string){if(!watch&&!playback&&!paused){wide=false;queue[i]={use:[id]};selected[i]=tools[types[i]].indexOf(id)}}
+  function queueTool(i:number,id:string|undefined){if(id&&!watch&&!playback&&!paused){wide=false;queue[i]={use:[id]};selected[i]=practiceTools(types[i]).indexOf(id)}}
   function build(){
     footer.replaceChildren();panels.length=0;lastGates=["",""];
     for(const i of split?[0,1]:[follow]){
       const t=types[i],section=document.createElement("section"),spectator=watch||!!playback;
-      section.innerHTML=`<div class="speedrow"><strong>${responseName[t]}</strong><b class="readout mono"></b></div>
+      section.innerHTML=`<div class="speedrow"><strong>${freeNames[t]}</strong><b class="readout mono"></b></div>
         <div class="prompt" aria-live="polite"></div>
-        ${spectator?'<div class="guide">V　Follow crew　 /　 Drag to orbit　 /　 Scroll to zoom</div>':`
-        <div class="tools"><select aria-label="${responseName[t]} mechanism">${tools[t].map(k=>'<option value="'+k+'">'+labels[k]+'</option>').join("")}</select>
+        ${spectator?'<div class="guide">V　Follow crew　 /　 Drag to orbit　 /　 Scroll to zoom</div>':!isResponseRig(t)?`<div class="guide">${i&&split?"Arrows":"WASD"}　Drive　·　Drag to orbit　·　Scroll to zoom</div>`:`
+        <div class="tools"><select aria-label="${freeNames[t]} mechanism">${practiceTools(t).map(k=>'<option value="'+k+'">'+labels[k]+'</option>').join("")}</select>
         <button class="use">${i&&split?"/":"E"}　Use</button><button class="pit">Pit stop</button></div>
         <div class="gates" hidden></div>
         <div class="guide">${i&&split?"Arrows　Drive　 ·　 , .　Select":"WASD　Drive　 ·　 [ ]　Select"}　 ·　 Aim at a door or select a tool</div>`}`;
       panels[i]=section;footer.append(section);
       showPit[i]=false;
-      if(spectator)continue;
+      if(spectator||!isResponseRig(t))continue;
       const select=section.querySelector("select")!;
       select.selectedIndex=selected[i];select.onchange=()=>{selected[i]=select.selectedIndex;select.blur()};
       section.querySelector<HTMLButtonElement>(".use")!.onclick=()=>queueTool(i,select.value);
       const pit=section.querySelector<HTMLButtonElement>(".pit")!,gates=section.querySelector<HTMLElement>(".gates")!;
       pit.onclick=()=>{showPit[i]=!showPit[i];gates.hidden=!showPit[i];pit.classList.toggle("on",showPit[i])};
-      for(const k of tools[t]){
+      for(const k of practiceTools(t)){
         const b=document.createElement("button");b.textContent=labels[k];b.dataset.tool=k;
         b.onclick=()=>queueTool(i,k);gates.append(b);
       }
@@ -71,8 +71,8 @@ export async function launchFree(mode:string,types:ResponseType[],test:boolean){
     for(const i of split?[0,1]:[follow]){
       const panel=panels[i],u=game.units[i],c=u.c;
       const speed=panel.querySelector(".readout")!,status=panel.querySelector(".prompt")!;
-      const inner=Math.abs(cut(u.t,c.steer,c.steer>0));
-      const readout=Math.round(Math.abs(c.v)*.0036)+" km/h　·　"+inner.toFixed(1)+"° inside";
+      const inner=isResponseRig(u.t)?Math.abs(cut(u.t,c.steer,c.steer>0)):Math.abs(c.steer);
+      const readout=Math.round(Math.abs(c.v)*.0036)+" km/h　·　"+inner.toFixed(1)+(isResponseRig(u.t)?"° inside":"° steer");
       if(speed.textContent!==readout)speed.textContent=readout;
       const active=Object.keys(u.targets)[0],msg=active?labels[active]+"　"+Math.round(100*u.q[active])+"%":
         u.until>game.match.tick?u.notice:locked(u)?"Parked　/　Stow before driving":watch?"Living Yard　/　First aid":"Northwest pad　/　Drag to orbit　·　Scroll to zoom";
@@ -110,14 +110,14 @@ export async function launchFree(mode:string,types:ResponseType[],test:boolean){
     try{
       const f=file.files?.[0];if(!f||f.size>16000000)throw Error("Choose a run under 16 MB");
       const data=JSON.parse(await f.text());
-      if(data.format!=="free-drive/1"||!Array.isArray(data.types)||data.types.length!==2||!data.types.every((t:ResponseType)=>responseTypes.includes(t)))throw Error("Choose a Free-drive run");
-      if(data.types.join()!==types.join())throw Error("Select "+data.types.map((t:ResponseType)=>responseName[t]).join(" + ")+" in the garage");
+      if(data.format!=="free-drive/1"||!Array.isArray(data.types)||data.types.length!==2||!data.types.every(isFreeRig))throw Error("Choose a Free-drive run");
+      if(data.types.join()!==types.join())throw Error("Select "+data.types.map((t:FreeRig)=>freeNames[t]).join(" + ")+" in the garage");
       if(!Array.isArray(data.inputs)||!data.inputs.length||data.inputs.length>72000||!Array.isArray(data.hashes)||data.hashes.length!==Math.floor(data.inputs.length/30))throw Error("Invalid replay length");
       for(const frame of data.inputs){
         if(!Array.isArray(frame)||frame.length!==2)throw Error("Expected two crews");
         frame.forEach((cmd:Command,i:number)=>{
           if(!cmd||typeof cmd!=="object"||![cmd.throttle,cmd.steer,cmd.set].every(n=>n===undefined||Number.isFinite(n)&&Math.abs(n)<=1)||
-            (cmd.set??0)<0||cmd.use!==undefined&&(!Array.isArray(cmd.use)||cmd.use.length>20||!cmd.use.every(k=>tools[types[i]].includes(k))))throw Error("Invalid controls");
+            (cmd.set??0)<0||cmd.use!==undefined&&(!Array.isArray(cmd.use)||cmd.use.length>20||!cmd.use.every(k=>practiceTools(types[i]).includes(k))))throw Error("Invalid controls");
         });
       }
       reset();playback=data;pause(false);build();
@@ -131,7 +131,7 @@ export async function launchFree(mode:string,types:ResponseType[],test:boolean){
     if(drag){angle=drag.a+(e.clientX-drag.x)*.008;return}
     const i=split&&e.clientX>innerWidth/2?1:0;
     const unit=split?i:follow,id=view.pick(i,e.clientX,e.clientY,unit);
-    if(id&&tools[types[unit]].includes(id))selected[unit]=tools[types[unit]].indexOf(id);
+    if(id&&practiceTools(types[unit]).includes(id))selected[unit]=practiceTools(types[unit]).indexOf(id);
     canvas.style.cursor=id?"pointer":"grab";
   };
   canvas.onwheel=e=>{wide=false;zoom=Math.max(5.3,Math.min(24,zoom+e.deltaY*.008));cutaway=false};
@@ -145,7 +145,8 @@ export async function launchFree(mode:string,types:ResponseType[],test:boolean){
     if(["KeyW","KeyS","KeyA","KeyD"].includes(e.code))wide=false;
     keys.add(e.code);
     for(const i of split?[0,1]:[follow]){
-      const list=tools[types[i]],p2=i&&split;
+      const list=practiceTools(types[i]),p2=i&&split;
+      if(!list.length)continue;
       if(e.code===(p2?"Slash":"KeyE"))queueTool(i,list[selected[i]]);
       if(e.code===(p2?"Comma":"BracketLeft"))selected[i]=(selected[i]+list.length-1)%list.length;
       if(e.code===(p2?"Period":"BracketRight"))selected[i]=(selected[i]+1)%list.length;
@@ -193,7 +194,7 @@ export async function launchFree(mode:string,types:ResponseType[],test:boolean){
       if(paused)throw Error(get("heldFree").textContent??"Replay interrupted");
       return {tick:game.match.tick,hashes};
     },
-    at(t:number,shot=-1){if(t<game.match.tick)reset();while(game.match.tick<t)step(true);draw(press,shot);return {tick:game.match.tick,hashes,draws:view.renderer.info.render.calls}},
+    at(t:number,shot=-1){if(t<game.match.tick)reset();while(game.match.tick<t)step(true);draw(press&&filmOK,shot);return {tick:game.match.tick,hashes,draws:view.renderer.info.render.calls}},
     frame(){return canvas.toDataURL("image/jpeg",.955).split(",")[1]},
     async bench(n:number){
       reset();const times:number[]=[];let prev=0;

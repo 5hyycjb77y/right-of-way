@@ -4,6 +4,8 @@ import { DEFAULT_SPEC, fitSpec, normalizeSpec, type AvatarSpec } from "../avatar
 import MEASURES from "../avatar/assets/crew-measures.json";
 import CHAIR from "../avatar/wheelchair.json";
 import { walkBindingFor } from "../avatar/walk";
+import {readGarageFlights,type GarageFootPose} from "../garage-stairs";
+import {buildGarageShed,garageShedScene} from "../garage-shed";
 import { breakArea, garageMove, garageWalker } from "../garage-walk";
 
 const box = (id: string, x: [number, number], y: [number, number], z: [number, number]): PathObstacle => ({ id, kind: "box", x, y, z });
@@ -108,3 +110,30 @@ function run() {
 }
 
 run();
+
+// Authored R1 flight: no rise until the foot, then one height step per tread.
+{
+ const model=buildGarageShed(),scene=garageShedScene(model),fs=readGarageFlights(model,scene.stairs);
+ assert.equal(fs.length,1,"native straight flight with named arrival");
+ const f=fs[0]!.flight, walker=normalizeSpec(DEFAULT_SPEC);
+ const chair=normalizeSpec({...DEFAULT_SPEC,mobility:{mode:"manual-wheelchair",frame:"graphite"}});
+ const p0={x:f.foot.x,y:f.foot.y-1000,headingDeg:90};
+ let p:GarageFootPose=p0, previous=0;
+ const rise:number[]=[];
+ for(let i=0;i<Math.ceil((1000+(f.risers-1)*f.treadMm+700)/100);i++){
+  const r=garageMove(walker,p,{kind:"roll",length:100},scene.obstacles,fs);
+  assert.equal(r.travelled,1,JSON.stringify({i,p,obstacle:r.nearest,stairCall:r.stairCall}));
+  p=r.end;
+  const n=p.stair?.riser??0;
+  if(n!==previous){assert.equal(n,previous+1);rise.push(n);assert.equal(p.stair?.heightMm,n*f.riserMm);previous=n}
+ }
+ assert.equal(rise.length,f.risers);
+ assert(p.y>f.foot.y+(f.risers-1)*f.treadMm && p.stair?.riser===f.risers);
+ assert.equal(garageMove(chair,p0,{kind:"roll",length:1900},scene.obstacles,fs).state,"blocked");
+ assert.equal(garageMove(walker,{x:f.foot.x+900,y:f.foot.y+700,headingDeg:180},{kind:"roll",length:900},scene.obstacles,fs).state,"blocked");
+ const blockage=box("unrelated stair obstruction",[11000,12000],[f.foot.y+30,f.foot.y+90],[0,2500]);
+ assert.equal(garageMove(walker,p0,{kind:"roll",length:1200},[...scene.obstacles,blockage],fs).state,"blocked");
+ const noSlab={...model,elements:Object.fromEntries(Object.entries(model.elements).filter(([id])=>id!=="shed-mezz-slab"))};
+ assert.equal(readGarageFlights(noSlab,scene.stairs).length,0);
+ console.log("authored R1 stair ascends each tread through the native landing; wheelchair, side entry, absent landing and unrelated obstruction controls pass");
+}
