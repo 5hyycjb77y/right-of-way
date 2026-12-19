@@ -96,7 +96,9 @@ async function main(){
     const assignment=host.game!.plan.seats.map((_,i)=>[bank(i,round),slot(i)]);
     for(let i=0;i<8;i++)assert.deepEqual(assignment[i],[(i+round-1)%2,Math.floor(i/2)]);
     let elapsed=1000;
-    while(!ending(host)&&!host.game!.pair!.every(q=>q.stacks)&&elapsed<17000){
+    // Join the late viewer once both buildings are down: with DEMO-DAY-4 the silo, deck and
+    // portal signature collapses land after the container stacks settle.
+    while(!ending(host)&&!host.game!.pair!.every(q=>q.shed)&&elapsed<17000){
      await c.to(started+elapsed);elapsed+=50;
     }
     assert(!ending(host),"fixture did not leave time to add spectator");
@@ -114,7 +116,8 @@ async function main(){
     for(const [i,p] of peers.entries()){
      compare("peer "+i,p.hashes,tape,p.from);
      assert.equal(p.end?.reason,"finish");
-     assert.deepEqual(p.game?.pair,scores);
+     // Quays carry the selected building's pose function (one per game), so compare their data.
+     assert.deepEqual(JSON.parse(JSON.stringify(p.game?.pair)),JSON.parse(JSON.stringify(scores)));
      assert.deepEqual(p.end?.play,end.play);
     }
     const picked=pickRoomHighlights(tape)[0];

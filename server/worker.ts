@@ -1,3 +1,5 @@
+import {roundSite,selection} from "../modes/demo-day/sites";
+import {relay,type Bucket} from "../hype/relay";
 import {R} from "../royale/rules";
 import {garage} from "../garage";
 import {FrameClock,lifetime,expires,minute} from "./lifetime";
@@ -22,6 +24,7 @@ const socketLimit=24,spectatorLimit=16;
 const messageTypes=new Set(["ping","echo","ready","format","start","input","hash","confirm","away","radio"]);
 type Pending={ticket?:Ticket,signature:string,expires:number};
 type Peer={connected?:number,loading?:boolean,ticket?:Ticket,member:Member,since:number,count:number,probe?:number,
+ bucket?:Bucket,
  // Between SQL commits keep inputs and compact [arrival, target] late receipts.
  seq?:number,inputs?:number[][],reports?:number[],last?:number};
 type Finish=Partial<Assistance>&Pick<Tape,"reason"|"split"|"unreported"|"counters">;
@@ -479,6 +482,15 @@ export class MatchRoom{
   if(p)this.persist(ws,p);
   let msg;
   try{msg=JSON.parse(raw)}catch{this.returning.delete(ws);ws.close(1008,"Invalid message");return}
+  if(p&&msg?.type==="hype"){
+   // A separate allowance keeps a burst from consuming driving packets.
+   if(raw.length<=96&&!p.member.agent){
+    p.count--;
+    const call=relay(p,p.member.seat<0||!!this.match?.seats.watching(p.member),msg,now);
+    if(call){this.persist(ws,p);this.broadcast(call)}
+   }
+   return;
+  }
   if(p&&!messageTypes.has(msg?.type)){ws.close(1008,"Unknown message");return}
   if(!p){
    this.returning.delete(ws);
@@ -527,7 +539,7 @@ export class MatchRoom{
     const seats=drivers.map(m=>m.seat);
     const rolling=msg.format==="rolling";
     const seed=this.life.seed??crypto.getRandomValues(new Uint32Array(1))[0];
-    const plan=msg.format==="demo"?{version:"row-demo/1" as const,seed,seats,limit:10800,rivals:"quays/1",round:this.life.round??1}:
+    const plan=msg.format==="demo"?{version:"row-demo/1" as const,seed,seats,limit:10800,rivals:"quays/1",round:this.life.round??1,...selection(roundSite(this.life.round??1))}:
      roomPlan(rolling,{seed,seats,limit:rolling?rollingLimit:limit},msg.bots??"steady",msg.toys);
     this.match=new Lockstep(plan,drivers,this.log);
     this.snapshot=this.match.race.snapshot();

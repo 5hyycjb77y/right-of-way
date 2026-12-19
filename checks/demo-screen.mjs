@@ -29,7 +29,59 @@ try{
    if(name==="photo")assert(result.photo&&result.gap===1);
    await snap(name);
   }
-  if(process.env.CAPTURE){
+  const resources="performance.getEntriesByType('resource').filter(r=>/demolition-.*[.]json/.test(r.name)).map(r=>r.name)";
+  assert.deepEqual(await evaluate(resources),[]);
+  for(const [site,t,caption] of [["silo",586,"Silo domino"],["portal",526,"Gable falling outward"],["deck",522,"Deck pancake"]]){
+   await call("Page.navigate",{url:server.origin+"/demo-day.html?capture&building="+site});
+   await waitFor("window.demo && demo.stats().building==='"+site+"'");
+   const urls=await evaluate(resources);
+   assert.equal(urls.length,1);assert(urls[0].includes("demolition-"+site+"-"));
+   const result=await evaluate("demo.seek("+t+",'auto')");
+   assert(result.calls<=8);
+   assert((await evaluate("document.querySelector('#call').textContent")).includes(caption));
+   await snap(site);console.log("Verified one asset and caption",site,caption,result);
+  }
+  if(process.env.CAPTURE==="deck"){
+   mkdirSync(dir+"/deck",{recursive:true});
+   let i=0;
+   for(const [start,n,mode,step] of [[125,54,"race",3],[368,38,"race",2],[444,126,"tide",1],[570,90,"auto",2],[750,43,"race",2],[1150,85,"race",2]]){
+    for(let j=0;j<n;j++){
+     await evaluate("demo.seek("+(start+j*step)+",'"+mode+"')");
+     await snap("deck/"+String(i++).padStart(3,"0"),"jpeg");
+    }
+   }
+   console.log("Deck frames",i);
+  }
+  await call("Page.navigate",{url:pathToFileURL(resolve("dist/Demolition-Day-deck.html")).href+"?capture"});
+  await waitFor("window.demo && demo.stats().building==='deck'");
+  // Advance the local watch clock in 100 ms steps. All replay and physics ticks
+  // still run, including the photo timer and both halves of the reel.
+  await evaluate(`{
+   const next=window.requestAnimationFrame.bind(window);window.restoreClock=()=>window.requestAnimationFrame=next;
+   let t=performance.now();
+   window.requestAnimationFrame=cb=>next(()=>cb(t+=100));
+   document.querySelector('#watch').click();
+  }`);
+  await waitFor("demo.stats().tick>30");
+  assert.deepEqual(await evaluate(resources),[]);
+  console.log("Standalone deck runs offline");
+  await waitFor("!document.querySelector('#panel').hidden&&!document.querySelector('#reel').hidden",40000);
+  assert.equal(await evaluate("document.querySelector('#title').textContent"),"Tide wins");
+  await evaluate("window.restoreClock();document.querySelector('#reel').click()");
+  for(const name of ["Tide","Amber"]){
+   await waitFor("!document.querySelector('#film').hidden&&document.querySelector('#caption').textContent==='"+name+" • Deck pancake'",9000);
+   await snap("local-"+name);
+  }
+  console.log("Local two-bank reel led with Tide, then Amber");
+  await call("Page.navigate",{url:server.origin+"/demo-day.html"});
+  await waitFor("!!document.querySelector('#solo')?.onclick");
+  await evaluate("window.fetch=async()=>new Response('{}');document.querySelector('#site').value='portal';document.querySelector('#solo').click()");
+  await waitFor("document.querySelector('#status').innerText.includes('verify')");
+  assert(await evaluate("document.querySelector('#hud').hidden"));
+  console.log("Altered building refused before play");
+  if(process.env.CAPTURE==="rivals"){
+   await call("Page.navigate",{url:server.origin+"/demo-day.html?capture"});
+   await waitFor("window.demo");
    mkdirSync(dir+"/rivals",{recursive:true});
    let i=0;
    for(const [start,n,mode] of [[50,66,"race"],[182,57,"auto"],[365,40,"race"],[762,53,"auto"],[1190,90,"race"],[1365,66,"race"]]){

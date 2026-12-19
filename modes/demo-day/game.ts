@@ -1,3 +1,5 @@
+import {building} from "./buildings";
+import {markedCut,register,rebind,structure,type Site} from "./sites";
 import {sha256HexOf} from "../../../../moves-answer/packages/bim-kernel/src/authorship/canonical";
 import type {Frame,DemoPlan,Plan,Tape} from "../../net/protocol";
 import type {RoomGame} from "../../net/game";
@@ -101,6 +103,18 @@ export function step(s:Yard,keys:number[],backend:DemoPhysicsBackend=momentum){
    }
    continue;
   }
+  if(s.buildingId!=="shed"){
+   if(!(k&(16|256)))continue;
+   const cut=markedCut(s),site=structure(s)!;
+   if(!cut)continue;
+   const {box,part,i,key,name}=cut;
+   if(occupied(s,{...box,l:box.l+.5,w:box.w+.5})){
+    call(b.id,"fault","Hold • Clear the drop zone",-20,box);continue;
+   }
+   if((k&(16|256))!==key){call(b.id,"fault","Wrong latch • 3 s penalty",-80,box);continue}
+   if(site.bays.remove(i,part,b.id))call(b.id,"cut",name+" • Load redistributed",20,box);
+   continue;
+  }
   const bay=nextBay(s);
   if(!bay||!(k&(16|256)))continue;
   const box=bayBox(bay.id),unsafe=occupied(s,{...box,l:box.l+.5,w:box.w+.5});
@@ -130,21 +144,36 @@ export function step(s:Yard,keys:number[],backend:DemoPhysicsBackend=momentum){
  }
  if(!s.stacks&&s.piles.every(p=>p.phase==="settled"))s.stacks=tick;
  if(s.stacks&&!s.shed){
-  dirty=fail(s.bays,tick)||dirty;
+  const site=structure(s);
+  dirty=(site?site.bays.fail(tick):fail(s.bays,tick))||dirty;
   for(const b of s.bays)if(b.start===tick){
+   if(site){
+    const box=site.box(b.id),hero=b.id===site.hero,clean=!occupied(s,box);
+    const at=site.id==="silo"?{x:13.5,z:box.z}:box;
+    if(hero||!s.calls.some(c=>c.text===site.caption&&tick-c.tick<114))s.shot={tick,x:at.x,z:at.z};
+    call(b.owner,"collapse",!clean?"Uncontrolled drop • Check the red zone":hero?site.caption:"Bay "+(b.id+1)+" folding",
+     !clean?-30:hero?300:80,at);
+    continue;
+   }
    const box=bayBox(b.id),clean=!occupied(s,box)&&s.order;
    s.shot={tick,x:box.x,z:box.z};
    call(b.owner,"collapse",clean?"Bay "+(b.id+1)+" folding":"Uncontrolled drop • Check order and red zone",clean?80:-30,box);
   }
   if(s.bays.every(b=>b.settled))s.shed=tick;
  }
- if(dirty)s.map=publish(s.map.revision,s.piles,rubble(s.bays));
+ if(dirty)s.map=publish(s.map.revision,s.piles,structure(s)?.rubble()??rubble(s.bays));
  if(s.shed&&!s.map.blocked&&s.piles.every(p=>p.phase==="clear")){
   s.finished=tick;s.bonus=Math.floor((10800-tick)/60);
  }
 }
-function makeQuay(seed:number):Quay{
- return {...yard(seed,true),seed,penalty:0,incidents:0};
+function makeQuay(seed:number,id:Site):Quay{
+ const q:Quay={...yard(seed,true),seed,penalty:0,incidents:0};
+ if(id!=="shed"){
+  q.buildingId=id;q.bays=building(id,seed);
+  if(id!=="silo")q.machines[3]=body(3,-3,-18,Math.PI/2);
+  q.map=publish(0,q.piles,structure(q)!.rubble());
+ }
+ return q;
 }
 const valid=(n:number)=>Number.isInteger(n)&&n>=0&&n<=511&&!(n&32);
 export class DemoGame implements RoomGame{
@@ -166,9 +195,13 @@ export class DemoGame implements RoomGame{
   this.plan=plan;
   if("rivals" in plan){
    const r=plan as RivalPlan;
-   if(r.rivals!=="quays/1"||!Number.isSafeInteger(r.round)||r.round<1||r.round>1e6||Object.keys(r).length!==6)throw Error("Incompatible rival rules");
+   if(r.rivals!=="quays/1"||!Number.isSafeInteger(r.round)||r.round<1||r.round>1e6||Object.keys(r).length!==("building" in r?7:6))throw Error("Incompatible rival rules");
    this.round=r.round;
-   this.pair=[makeQuay(variant(plan.seed,0)),makeQuay(variant(plan.seed,1))];
+   const id="building" in r?register(r.building!):"shed";
+   const a=variant(plan.seed,0),b=variant(plan.seed,1);
+   // Preserve the opposite stack parity while separating the first motion variants.
+   const other=id!=="shed"&&a%3===b%3?(b+2)>>>0:b;
+   this.pair=[makeQuay(a,id),makeQuay(other,id)];
   }else{
    if(Object.keys(plan).length!==4)throw Error("Incompatible Demo Day plan");
    this.single=yard(plan.seed);
@@ -181,10 +214,11 @@ export class DemoGame implements RoomGame{
  restore(saved:{tick:number}){
   if(!("body" in saved)||typeof saved.body!=="string"||!("version" in saved)||saved.version!==this.plan.version)throw Error("Wrong Demo Day snapshot");
   const state=JSON.parse(saved.body);
-  const validYard=(q:Yard,n:number)=>q.course==="quay-2"&&q.buildingId===buildingId&&q.tick===saved.tick&&q.machines.length===n;
+  const validYard=(q:Yard,n:number)=>q.course==="quay-2"&&q.buildingId===(this.pair?.[0].buildingId??buildingId)&&q.tick===saved.tick&&q.machines.length===n;
   if(this.pair){
    if(state.round!==this.round||JSON.stringify(state.seats)!==JSON.stringify(this.plan.seats)||state.quays?.length!==2||
-    !state.quays.every((q:Quay,i:number)=>validYard(q,4)&&q.seed===variant(this.plan.seed,i)))throw Error("Bad rival snapshot");
+    !state.quays.every((q:Quay,i:number)=>validYard(q,4)&&q.seed===this.pair![i].seed))throw Error("Bad rival snapshot");
+   state.quays.forEach(rebind);
    this.pair=state.quays;
   }else{
    if(!validYard(state,8))throw Error("Bad Demo Day snapshot");

@@ -1,3 +1,4 @@
+import {structure} from "./sites";
 import * as T from "three";
 import {sin,cos} from "../../spine/deterministic-math";
 import {hitch,type Body} from "./physics";
@@ -10,6 +11,8 @@ import {shotFor,shore,type Lens} from "./camera";
 import type {Pair} from "./rivals";
 
 const steel=0x243847,rubber=0x172531,glass=0x28576a,ivory=0xfff0c9,amber=0xffb21c,red=0xe45333;
+const memberColor:Record<string,number>={column:red,beam:amber,brace:0xff7430,transfer:0x168c91,anchor:steel,
+ ring:0x017c83,hopper:0x506d72,hatch:red,cap:amber,roof:0x338589,wall:0x709197,parapet:amber,floor:0xe2dac8};
 const paint=[amber,0x009894,0xf25f36,0xd8dcce,0x4274a5,0xe66536,0xeeba34,0x72c1be];
 const half=Math.PI/2;
 export function createView(canvas:HTMLCanvasElement,low:boolean){
@@ -66,10 +69,6 @@ export function createView(canvas:HTMLCanvasElement,low:boolean){
  for(let x=-42;x<43;x+=2){
   block(x,.24,-26,1.95,.44,.45,x%4?amber:steel);
   block(x,.24,26,1.95,.44,.45,x%4?amber:steel);
- }
- for(let i=0;i<bayCount;i++){
-  const x=bayX(i);block(x,.05,bayZ(i),4.95,.08,6.35,0x707475);
-  for(let k=0;k<8;k++)block(x-2.22+k*.62,.105,bayZ(i)+3.32,.32,.02,.56,k%2?steel:amber,-.32);
  }
  for(const x of [-38,-30,31,39])for(const z of [-22,12,22])for(let i=0;i<(Math.abs(x+z)%3)+1;i++){
   const y=1.3+2.6*i,c=paint[Math.abs(x+z+i)%8];
@@ -158,6 +157,7 @@ export function createView(canvas:HTMLCanvasElement,low:boolean){
    }
   }
  }
+ let visibleBank=-1;
  let cx=-3,cz=-2,span=42,lastCut="";
  function draw(pair:Pair,side:number,id:number,lens:Lens,snap=false){
   boxes.count=wheels.count=smoke.count=glow.count=0;
@@ -169,7 +169,9 @@ export function createView(canvas:HTMLCanvasElement,low:boolean){
   const wide=Math.max(span,span*.61*aspect);
   camera.left=-wide/2;camera.right=wide/2;camera.top=wide/2/aspect;camera.bottom=-camera.top;
   const close=view.cut||lens==="amber"||lens==="tide";
-  camera.position.set(cx+(close?20:13),close?41:43,cz+(close?48:95));camera.lookAt(cx,1.8,cz);camera.updateProjectionMatrix();
+  visibleBank=close?view.focus:-1;
+  const high=close&&pair[view.focus].buildingId!=="shed"&&pair[view.focus].stacks;
+  camera.position.set(cx+(close?20:13),close?41:43,cz+(close?48:95));camera.lookAt(cx,high?4:1.8,cz);camera.updateProjectionMatrix();
   for(bank=0;bank<2;bank++){
    if(close&&view.focus!==bank)continue;
    quay(pair[bank],side===bank?id:-1,wide,close);
@@ -206,21 +208,43 @@ export function createView(canvas:HTMLCanvasElement,low:boolean){
    }
    if(pile.start>=0)clouds(pad.x,pad.z,tick-pile.start-52,pile.id);
   }
-  for(const p of pieces){
-   const bay=s.bays[p.bay];if(!p.part||bay.removed&(1<<p.part))continue;
-   const f=pose(bay.variant,bay.start<0?0:tick-bay.start,p.part);
-   const x=bayX(p.bay)+f.x,z=f.z+bayZ(p.bay);
-   const color=p.kind==="column"?red:p.kind==="beam"?amber:p.kind==="wall"?0x709197:0xd1d4c3;
-   block(x,f.y,z,p.w,p.h,p.d,color,0,0,boxes,f.q);
-   if(p.kind==="slab"&&bay.start<0){
-    for(let k=-2.2;k<=2.3;k+=.45)block(x+k,f.y+.16,z,.06,.06,5.95,0x9caeb0);
-    block(x,6.57,z,2,.12,4,0x51737b);
+  const site=structure(s);
+  if(site){
+   const {bays,dz}=site;
+   for(const p of bays.pieces){
+    const b=bays[p.bay];
+    if(!p.part){
+     block(p.x,.05,p.z+dz,p.w-.05,.08,p.d,0x707475);
+     for(let k=-2;k<=2;k++)block(p.x+k,.105,p.z+dz+p.d/2+.2,.55,.02,.39,k%2?steel:amber,-.32);
+     if(b.start>=0)clouds(p.x,p.z+dz,tick-b.start-34,2+p.bay);
+     continue;
+    }
+    if(b.removed&(1<<p.part))continue;
+    const pose=bays.pose(b.variant,b.start<0?0:tick-b.start,p.part);
+    const color=memberColor[p.kind]??0xc5cbbf;
+    block(bays.bayX(p.bay)+pose.x,pose.y,-7+pose.z+dz,p.w,p.h,p.d,color,0,0,boxes,pose.q);
    }
-   if(p.kind==="wall"&&bay.start<0){
-    for(let k=-1.8;k<2;k+=.8)block(x+k,4.4,z+.14,.73,1.3,.12,glass);
+  }else{
+   for(let i=0;i<bayCount;i++){
+    const x=bayX(i);block(x,.05,bayZ(i),4.95,.08,6.35,0x707475);
+    for(let k=0;k<8;k++)block(x-2.22+k*.62,.105,bayZ(i)+3.32,.32,.02,.56,k%2?steel:amber,-.32);
    }
+   for(const p of pieces){
+    const bay=s.bays[p.bay];if(!p.part||bay.removed&(1<<p.part))continue;
+    const f=pose(bay.variant,bay.start<0?0:tick-bay.start,p.part);
+    const x=bayX(p.bay)+f.x,z=f.z+bayZ(p.bay);
+    const color=p.kind==="column"?red:p.kind==="beam"?amber:p.kind==="wall"?0x709197:0xd1d4c3;
+    block(x,f.y,z,p.w,p.h,p.d,color,0,0,boxes,f.q);
+    if(p.kind==="slab"&&bay.start<0){
+     for(let k=-2.2;k<=2.3;k+=.45)block(x+k,f.y+.16,z,.06,.06,5.95,0x9caeb0);
+     block(x,6.57,z,2,.12,4,0x51737b);
+    }
+    if(p.kind==="wall"&&bay.start<0){
+     for(let k=-1.8;k<2;k+=.8)block(x+k,4.4,z+.14,.73,1.3,.12,glass);
+    }
+   }
+   for(const bay of s.bays)if(bay.start>=0)clouds(bayX(bay.id),bayZ(bay.id)+1,tick-bay.start-34,2+bay.id);
   }
-  for(const bay of s.bays)if(bay.start>=0)clouds(bayX(bay.id),bayZ(bay.id)+1,tick-bay.start-34,2+bay.id);
   for(const m of s.machines){
    if(low&&Math.abs(m.x-cx)>wide*.5+22)continue;
    vehicle(m,m.id===seat,tick);
@@ -238,5 +262,10 @@ export function createView(canvas:HTMLCanvasElement,low:boolean){
  }
  function resize(){renderer.setSize(canvas.clientWidth,canvas.clientHeight,false)}
  resize();window.addEventListener("resize",resize);
- return draw;
+ function anchor(side:number,x:number,z:number){
+  if(visibleBank!==-1&&visibleBank!==side)return;
+  const p=new T.Vector3(x,3.8,z).project(camera);
+  return {x:(1+p.x)/2,y:(1-p.y)/2};
+ }
+ return Object.assign(draw,{anchor});
 }

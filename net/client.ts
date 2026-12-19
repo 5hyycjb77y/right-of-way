@@ -16,7 +16,7 @@ export function roomStart(format:"prix"|"sprint"|"dash"|"rolling"|"demo",bots:Bo
  return {type:"start",format,bots,...(toys?{toys}:{})};
 }
 export function connectRoom(code:string,ticket:string,input:()=>number,
- events:{prepare?:()=>Promise<void>,promoted?:(ticket:string,invite?:string)=>void,radio?:(msg:NowPlaying)=>void,lobby:(info:Lobby)=>void,start:(me:Member,game:ReturnType<typeof createLiveGame>)=>void,frame:(seat:number,idle:boolean)=>void,end:(r:Result)=>void}){
+ events:{calls?:import("../hype/room").RoomCalls,prepare?:()=>Promise<void>,promoted?:(ticket:string,invite?:string)=>void,radio?:(msg:NowPlaying)=>void,lobby:(info:Lobby)=>void,start:(me:Member,game:ReturnType<typeof createLiveGame>)=>void,frame:(seat:number,idle:boolean)=>void,end:(r:Result)=>void}){
  let runtime:typeof import("./simulation");
  let race:ReturnType<typeof createLiveGame>;
  const url=new URL("/room/"+code,location.href);
@@ -33,12 +33,14 @@ export function connectRoom(code:string,ticket:string,input:()=>number,
  }
  if(!(globalThis.ROW_HOSTED&&window.rowActivity)&&!url.searchParams.has("watch"))try{grant=JSON.parse(sessionStorage.getItem(storage)??"null")}catch{}
  const send=(msg:unknown)=>ws.send(JSON.stringify(msg));
+ const calls=events.calls;
+ calls?.bind(id=>{if(!ended&&ws?.readyState===WebSocket.OPEN)send({type:"hype",id})});
  const hashes:string[]=[],latency:number[]=[],sent=new Map<number,number>();
  let round=1,finished=false,seat=-1,ended=false,idles=0,rtt=0;
  let timing=new InputWindow(),next=0;
  function stop(result:Result){
   if(ended)return;
-  ended=true;remember();events.end(result);ws.close();
+  ended=true;remember();calls?.dispose();events.end(result);ws.close();
  }
  function sample(seq:number){
   if(seat<0||seq<first||seq*3>=race.plan.limit)return;
@@ -66,6 +68,7 @@ export function connectRoom(code:string,ticket:string,input:()=>number,
   runtime.voice?.room(race,seat,true);
   if(document.hidden&&grant)return leave();
   for(next=first;next<msg.seq+lead;next++)sample(next);
+  calls?.start(msg.self);
  }
  function correct(msg:CatchUp & {rule:Resync}){
   const {suffix}=runtime.catchUp(race,msg);
@@ -109,6 +112,11 @@ export function connectRoom(code:string,ticket:string,input:()=>number,
    if(ended||ws.readyState!==WebSocket.OPEN)return;
    try{
     const msg=JSON.parse(e.data);
+    // Expired speech must never queue up behind asset loading or stop a race.
+    if(msg.type==="hype"){
+     if(!pending.length)try{calls?.hear(msg)}catch{/* Cosmetic only. */}
+     return;
+    }
     // Late spectators can receive a snapshot while their scene is loading.
     if(!runtime&&(pending.length||msg.type==="start")){pending.push(e);return}
     switch(msg.type){
@@ -125,18 +133,18 @@ export function connectRoom(code:string,ticket:string,input:()=>number,
      case "promoted":ticket=msg.ticket;events.promoted?.(ticket,msg.invite);break;
      case "lobby":
       if(globalThis.ROW_HOSTED&&window.rowActivity?.session)Object.assign(window.rowActivity.session.names,msg.names);
-      round=msg.round;events.lobby(msg);break;
+      round=msg.round;events.lobby(msg);calls?.lobby(msg);break;
      case "radio":queueMicrotask(()=>events.radio?.(msg));break;
      case "start":me=msg.self;begin(msg);break;
      case "resync":correct(msg);break;
-     case "watch":remember();seat=-1;events.start({...me,seat},race);runtime.voice?.room(race,seat,true);break;
+     case "watch":remember();seat=-1;events.start({...me,seat},race);calls?.start({...me,seat});runtime.voice?.room(race,seat,true);break;
      case "frame":
       play(msg.frame);
       if(seat>=0&&msg.frame.seq%10===0)ping();
       break;
      case "end":
       if(msg.reason!=="finish"||msg.split){stop(msg);break}
-      finished=true;remember();sent.clear();events.end(msg);break;
+      finished=true;remember();sent.clear();calls?.end();events.end(msg);break;
     }
    }catch(e){stop({reason:String(e)})}
   };
@@ -167,7 +175,7 @@ export function connectRoom(code:string,ticket:string,input:()=>number,
  }
  if(globalThis.ROW_HOSTED&&window.rowActivity?.session){
   const {signal}=window.rowActivity.session;
-  signal.addEventListener("abort",()=>{ended=true;remember();ws?.close()},{once:true});
+  signal.addEventListener("abort",()=>{ended=true;remember();calls?.dispose();ws?.close()},{once:true});
   document.addEventListener("visibilitychange",()=>document.hidden?leave():rejoin(),{signal});
   window.addEventListener("pagehide",leave,{signal});
   window.addEventListener("pageshow",rejoin,{signal});
@@ -180,7 +188,7 @@ export function connectRoom(code:string,ticket:string,input:()=>number,
   const [simulation]=await Promise.all([import("./simulation"),events.prepare?.()]);
   runtime=simulation;
  }
- if(grant||!events.prepare)void prepare().then(open).catch(()=>events.end({reason:"assets"}));
+ if(grant||!events.prepare)void prepare().then(open).catch(()=>{calls?.dispose();events.end({reason:"assets"})});
  else open();
  return {format:(format:string)=>send({type:"format",format}),start:(format:"prix"|"sprint"|"dash"|"rolling"|"demo",bots:BotPace,toysOn=true)=>send({...roomStart(format,bots,toysOn),round}),
   radio:(song:NowPlaying)=>{if(!ended&&ws.readyState===WebSocket.OPEN)send({type:"radio",...song})},

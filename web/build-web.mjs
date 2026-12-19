@@ -587,11 +587,21 @@ async function main() {
   filesMap['_headers'] = { bytes: headersBuf.length, sha256: sha256(headersBuf), cache: 'short' };
 
   // An independent entry keeps the garage and single-file legacy page byte-identical.
+  const buildings={}, bakes={};
+  for(const id of ['silo','deck','portal']){
+    const raw=readFileSync(join(ROOT,'modes/demo-day/buildings',id+'.json'));
+    const url=emitHashedAsset(null,'demolition-'+id,'.json',raw,assetMap,filesMap);
+    buildings[id]={url,hash:sha256(raw),physics:sha256(JSON.stringify({...JSON.parse(raw),clips:[]}))};
+    bakes[id]=raw.toString();
+  }
   const demo = await esbuild.build({
     entryPoints:['modes/demo-day/screen.ts'], bundle:true, minify:true, write:false, format:'iife',metafile:true,
     define:{'globalThis.ROW_HOSTED':'false'},
     target:'es2022',nodePaths:[resolve(ROOT,'../../moves-answer/node_modules')],
     plugins:[{name:'demo-runtime',setup(build){
+      build.onLoad({filter:/demo-day\/buildings\/data\.ts$/},()=>({
+        contents:'export const catalogue={};export const files='+JSON.stringify(buildings),loader:'js'
+      }));
       build.onResolve({filter:/^\.\/simulation$/},args=>args.importer===join(ROOT,'net/client.ts')?
         {path:join(ROOT,'modes/demo-day/runtime.ts')}:undefined);
     }}]
@@ -604,7 +614,13 @@ async function main() {
   const page=Buffer.from(demoPage.replace('<script>/*DEMO*/</script>',`<script src="${src}"></script>`));
   writeFileSync(join(OUT,'demo-day.html'),page);
   filesMap['demo-day.html']={bytes:page.length,sha256:sha256(page),cache:'short'};
-  writeFileSync(join(ROOT,'dist','Demolition-Day.html'),demoPage.replace('/*DEMO*/',()=>demo.outputFiles[0].text));
+  const standalone=demoPage.replace('/*DEMO*/',()=>demo.outputFiles[0].text);
+  writeFileSync(join(ROOT,'dist','Demolition-Day.html'),standalone);
+  for(const [id,raw] of Object.entries(bakes)){
+    if(/<\/script/i.test(raw))throw Error('Unexpected markup in '+id);
+    const data='<script type="application/json" id="bake" data-site="'+id+'">'+raw+'</script>';
+    writeFileSync(join(ROOT,'dist','Demolition-Day-'+id+'.html'),standalone.replace('<script>',()=>data+'<script>'));
+  }
   console.log('Demolition Day',js.length,'bytes,',compressed,'gzip including clips');
 
   // 8. Validate every file strictly < 25 MiB and write dist/web/manifest.json.

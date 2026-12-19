@@ -1,8 +1,14 @@
+import {demoHighlight} from "../../highlights/demo";
+import {mountHighlight} from "../../highlights/player";
+import {resultTape} from "../../highlights/download";
+import {loadSite} from "./load-site";
+import {markedCut,rebind,rotation,roundSite,siteOf,structure,title,type Site} from "./sites";
 import {DemoGame,nextBay,total} from "./game";
 import {rivalPlan,crewName,verdict,bank,slot,progress,completed,elapsed,cutKey,type Pair,type Quay} from "./rivals";
 import {shotFor,type Lens} from "./camera";
 import {createView} from "./view";
-import {connectRoom} from "../../net/client";
+import {demoCalls} from "../../hype/demo";
+import {connectRoom,type Result} from "../../net/client";
 import {authorize,credentials,rememberTicket} from "../../net/invite";
 import type {Frame} from "../../net/protocol";
 import {clamp} from "./numeric";
@@ -11,7 +17,12 @@ const $=(id:string)=>document.getElementById(id)!;
 const query=new URLSearchParams(location.search),room=query.get("room");
 const low=innerWidth<820||query.get("tier")==="low";
 let results=false;
-const draw=createView(document.querySelector("canvas")!,low);
+const screen=document.querySelector("canvas")!,draw=createView(screen,low);
+let removePlay:(()=>void)|undefined,epoch=0;
+const picker=$("site") as HTMLSelectElement;
+const embedded=$("bake")?.dataset.site??"shed";
+const initial=location.protocol==="file:"?embedded:query.get("building");
+picker.value=rotation.find(id=>id===initial)??"shed";
 const seed=query.has("capture")?5312:crypto.getRandomValues(new Uint32Array(1))[0];
 let game=new DemoGame(rivalPlan(seed)),seat=0,held=0,tapped=0,live=false,watch=false;
 let side=0,id=-1,lens:Lens="race";
@@ -44,14 +55,14 @@ let lastPhoto=0;
 const history:string[]=[],clips:string[][]=[[],[]],best=[-1,-1];
 function sample(){
  if(!game.pair||game.tick%3)return;
- // Store only the last two seconds plus each bank's leading moment.
+ // Keep enough lead-in for the full domino, then follow every span to rest.
  if(game.pair.every(q=>q.shed))return;
  history.push(JSON.stringify(game.pair));if(history.length>44)history.shift();
  game.pair.forEach((q,i)=>{
   const lead=q.calls.find(c=>c.kind==="collapse");
   if(lead&&lead.tick!==best[i]){
    best[i]=lead.tick;clips[i]=history.slice();
-  }else if(lead&&q.tick<=lead.tick+36)clips[i].push(history[history.length-1]);
+  }else if(lead&&q.tick<=lead.tick+(q.buildingId==="shed"?36:117))clips[i].push(history[history.length-1]);
  });
 }
 function render(snap=false){
@@ -63,29 +74,32 @@ function render(snap=false){
  lastHud=q.tick;
  pair.forEach((p,i)=>{
   $("bar"+i).style.width=(progress(p)*100/3)+"%";
-  $("stage"+i).textContent=p.finished?seconds(elapsed(p)):["1 / Stacks","2 / Shed","3 / Road"][completed(p)];
+  $("stage"+i).textContent=p.finished?seconds(elapsed(p)):["1 / Stacks","2 / "+title[siteOf(p)],"3 / Road"][completed(p)];
  });
  $("crew").textContent=crewName(focus)+"  /  "+(seat<0?view.cut?"Collapse cam":lensLabel[lens]:rig[id]);
  $("crew").classList.toggle("tide",focus===1);
  const falling=q.piles.some(p=>p.phase==="tip"),left=q.piles.filter(p=>p.phase!=="clear").length,bay=nextBay(q);
+ const site=siteOf(q),cut=markedCut(q);
  $("job").textContent=!q.stacks?falling?"Stand clear":"W • Drive or E • Pull":
+  !q.shed&&site!=="shed"?cut?(cut.key===16?"E":"X")+" • "+cut.name+" 0"+(cut.i+1):title[site]+" settling":
   !q.shed?bay?(cutKey(q)===16?"E":"X")+" • "+(bay.removed&256?"Cut supports":"Strip roof")+" 0"+(bay.id+1):"Shed settling":
   left?"R • Recover ×"+left:"Road clear";
  $("road").textContent=q.map.blocked?"BLOCKED":falling?"DROPPING":q.shed&&left?"LOADING":"OPEN";
  $("road").style.color=q.map.blocked?"#ff815e":"#88efc8";
  $("score").textContent=total(q)+" pts"+(q.penalty?" +"+q.penalty/60+"s":"");
  $("clock").textContent=Math.floor(game.tick/3600)+":"+String(Math.floor(game.tick/60)%60).padStart(2,"0")+"."+Math.floor(game.tick%60/6);
+ const hero=q.calls.find(c=>c.kind==="collapse"&&c.points===300&&q.tick-c.tick<114);
  const rival=other.stacks>0&&q.tick-other.stacks<110&&!(last&&last.points<0&&q.tick-last.tick<60);
- $("call").hidden=!rival&&(!last||q.tick-last.tick>110);
+ $("call").hidden=!hero&&!rival&&(!last||q.tick-last.tick>110);
  if(last&&last.tick!==lastCall){
   lastCall=last.tick;
   if(last.kind==="collapse"||last.kind==="drop"||last.kind==="brake")cue(last.kind==="brake");
  }
- $("call").textContent=rival?crewName(1-focus)+" • They're on the shed!":last?last.text+(last.points?"  "+(last.points>0?"+":"")+last.points:""):"";
+ $("call").textContent=hero?crewName(focus)+" • "+hero.text:rival?crewName(1-focus)+" • They're on the "+title[site].toLowerCase()+"!":last?last.text+(last.points?"  "+(last.points>0?"+":"")+last.points:""):"";
  $("cam").textContent=lensLabel[lens]+"  /  Switch";
 }
 function show(...ids:string[]){
- for(const btn of document.querySelectorAll("nav button"))(btn as HTMLElement).hidden=!ids.includes(btn.id);
+ for(const btn of document.querySelectorAll("nav button:not(.watch-play)"))(btn as HTMLElement).hidden=!ids.includes(btn.id);
 }
 function film(tag:string,text:string,replay=false){
  $("film").hidden=false;$("film").classList.toggle("replay",replay);
@@ -97,7 +111,8 @@ function photos(pair:Pair){
  film("Photo finish  /  "+(result.gap===1?"1 tick":seconds(result.gap)),
   (result.winner<0?"Dead heat":crewName(result.winner)+" wins")+"\nAmber  "+seconds(elapsed(pair[0]))+"  /  Tide  "+seconds(elapsed(pair[1])));
 }
-function finish(reason:string){
+function finish(reason:string,checked?:Result,ticket?:string){
+ ++epoch;
  live=false;cancelAnimationFrame(frame);render(true);$("hud").hidden=true;
  const pair=game.pair!,result=verdict(pair),lead=result.winner;
  results=true;
@@ -108,10 +123,29 @@ function finish(reason:string){
  const row=(name:string,get:(q:Quay)=>string)=>"<tr><td>"+name+"</td>"+pair.map(q=>"<td>"+get(q)+"</td>").join("")+"</tr>";
  $("card").hidden=false;
  $("card").innerHTML="<thead><tr><th>Job</th><th>Amber</th><th>Tide</th></tr></thead><tbody>"+
-  row("Stacks",q=>q.stacks?seconds(q.stacks):"—")+row("Shed",q=>q.shed?seconds(q.shed):"—")+
+  row("Stacks",q=>q.stacks?seconds(q.stacks):"—")+row(title[siteOf(pair[0])],q=>q.shed?seconds(q.shed):"—")+
   row("Road",q=>q.finished?seconds(q.finished):"DNF")+row("Points",q=>String(total(q)))+
   row("Faults",q=>q.incidents+"  (+"+q.penalty/60+" s)")+row("Adjusted",q=>q.finished?seconds(elapsed(q)):"DNF")+"</tbody>";
- show("again","save",clips[lead<0?0:lead].length?"reel":"");
+ show("again","save",!room&&clips[lead<0?0:lead].length?"reel":"");
+ if(room&&ticket&&checked?.round&&checked.play&&reason==="finish"&&!checked.split){
+  const winner=lead===1?1:0,host=checked.play,round=checked.round;
+  const cue=pair[winner].calls.find(c=>c.kind==="collapse"&&c.tick===host.tick);
+  const again=$("start") as HTMLButtonElement;
+  removePlay=mountHighlight(again.parentElement!,async signal=>{
+   const data=await resultTape(room,ticket,round,signal);
+   const clip=await demoHighlight(data,signal,screen,(replay,_seat,snap)=>{
+    const banks=replay.pair!;
+    if(!cue||Math.abs(replay.tick-cue.tick)>140)return void draw(banks,winner,-1,"race",snap);
+    // Point a separate view at the verified cue without mutating replay hashes.
+    const view:Pair=[...banks];
+    view[winner]={...banks[winner],shot:{tick:cue.tick,x:cue.x,z:cue.z}};
+    draw(view,winner,-1,"reel",snap);
+   },()=>draw(pair,side,-1,"photo",true),host);
+   if(!clip)return;
+   const name=crewName(winner)+(cue?" • "+cue.text:"");
+   return {...clip,moment:{...clip.moment,caption:name+"  /  "+clip.moment.caption}};
+  },again);
+ }
  if(result.photo){
   photos(pair);$("panel").hidden=true;
   lastPhoto=window.setTimeout(()=>{$("film").hidden=true;$("panel").hidden=false},2300);
@@ -132,6 +166,7 @@ $("reel").onclick=()=>{
    start=t;
   }else{
    const pair=JSON.parse(clips[i][Math.max(0,n)]) as Pair;
+   pair.forEach(rebind);
    // Keep the lens on the winning collapse for its entire lead-in.
    const at=game.pair![i].calls.find(c=>c.kind==="collapse");
    if(at)pair[i].shot={tick:at.tick,x:at.x,z:at.z};
@@ -158,6 +193,7 @@ function loop(t:number){
  render();frame=requestAnimationFrame(loop);
 }
 function begin(){
+ $("choice").hidden=true;
  clearTimeout(lastPhoto);$("film").hidden=true;$("status").textContent="";
  history.length=clips[0].length=clips[1].length=0;best.fill(-1);
  results=false;held=tapped=carry=0;lastCall=-1;lastHud=-10;
@@ -171,8 +207,26 @@ $("cam").onclick=()=>{
  lens=modes[(modes.indexOf(lens)+1)%modes.length];render(true);
 };
 $("again").onclick=$("exit").onclick=()=>location.assign(location.pathname);
-$("solo").onclick=()=>{unlock();begin()};
-$("watch").onclick=()=>{unlock();watch=true;seat=-1;begin()};
+function unavailable(){
+ $("panel").hidden=false;$("hud").hidden=true;
+ $("status").textContent="Couldn’t verify this building. Reload to try again.";
+ if(room)show("again");
+}
+async function local(bots:boolean){
+ unlock();
+ const version=++epoch,site=picker.value as Site;
+ if(location.protocol==="file:"&&site!==embedded){
+  location.assign("Demolition-Day"+(site==="shed"?"":"-"+site)+".html?play="+(bots?"bots":"solo"));return;
+ }
+ $("status").textContent="Preparing "+title[site].toLowerCase()+"…";
+ try{
+  await loadSite(site);
+  if(version!==epoch)return;
+  game=new DemoGame(rivalPlan(seed,[0],1,site));watch=bots;seat=bots?-1:0;begin();
+ }catch{if(version===epoch)unavailable()}
+}
+$("solo").onclick=()=>void local(false);
+$("watch").onclick=()=>void local(true);
 function download(blob:Blob){
  const a=document.createElement("a");a.download="demolition-day.json";a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 }
@@ -186,20 +240,22 @@ $("host").onclick=async()=>{
  }catch{$("brief").textContent="Rooms are unavailable. Drive solo or watch the crews."}
 };
 async function online(code:string){
- show("again");$("brief").textContent="Connecting to the yard…";
+ $("choice").hidden=true;show("again");$("brief").textContent="Connecting to the yard…";
  const auth=await credentials(code);let ticket=auth.get("ticket")!;
  if(!ticket)throw Error("Expired invite");
  const client=connectRoom(code,ticket,input,{
+  calls:demoCalls(()=>game,()=>seat,rig,draw.anchor,()=>sound,unlock),
   promoted:(value,invite)=>{ticket=value;if(invite)auth.set("invite",invite);auth.set("ticket",ticket);rememberTicket(code,auth)},
   lobby({members,host,self,loading,rematch,round}){
    const mine=self.id===host;
    ($("start") as HTMLButtonElement).disabled=!!loading.length;
    $("start").textContent=rematch?"Run it back":"Start shift";
+   const next=title[roundSite(round+Number(rematch))];
    if(rematch&&results){
-    $("status").textContent=mine?"Next shift • Your crews swap sides":"Waiting for the host to run it back";
-    show(...mine?["start","save","again","reel"]:["save","again","reel"]);
-    $("reel").hidden=!clips.some(c=>c.length);return;
+    $("status").textContent=mine?"Next up • "+next+" • Crews swap sides":"Next up • "+next+" • Waiting for host";
+    show(...mine?["start","save","again"]:["save","again"]);return;
    }
+   $("status").textContent=next+" first • Shed → Silos → Deck → Portal";
    $("brief").textContent=mine?"Invite your crew or start with bots.":self.seat<0?"Room full • Watching":"Waiting for the host";
    const roster=members.filter(m=>m.seat>=0).sort((a,b)=>Number(b.id===host)-Number(a.id===host)||a.id-b.id);
    $("roster").textContent=members.map(m=>{
@@ -208,8 +264,19 @@ async function online(code:string){
    }).join("\n");
    show(...mine?["copy","start"]:["again"]);
   },
-  start(me,race){if(!(race instanceof DemoGame))throw Error("Wrong mode");game=race as DemoGame;seat=me.seat;begin()},
-  frame(){sample()},end(r){finish(r.reason)}
+  start(me,race){
+   if(!(race instanceof DemoGame))throw Error("Wrong mode");
+   removePlay?.();removePlay=undefined;clearTimeout(lastPhoto);
+   live=false;cancelAnimationFrame(frame);$("film").hidden=true;
+   game=race as DemoGame;seat=me.seat;
+   const version=++epoch;
+   $("status").textContent="Preparing "+title[siteOf(game.state)].toLowerCase()+"…";
+   void loadSite(siteOf(game.state)).then(()=>{if(version===epoch)begin()}).catch(()=>{if(version===epoch)unavailable()});
+  },
+  frame(){},end(r){
+   if(!live){++epoch;unavailable();return}
+   finish(r.reason,r,ticket);
+  }
  });
  $("copy").onclick=async()=>{
   const link=location.origin+location.pathname+"?room="+code+"#ticket="+auth.get("invite")+"&crew=1";
@@ -222,15 +289,17 @@ async function online(code:string){
 }
 render(true);
 if(room)void online(room).catch(()=>{$("brief").textContent="Room unavailable. Ask for a fresh link."});
-if(query.has("capture")&&!room){
+else if(query.has("play"))void local(query.get("play")==="bots");
+if(query.has("capture")&&!room)void loadSite(picker.value as Site).then(()=>{
+ game=new DemoGame(rivalPlan(seed,[0],1,picker.value as Site));
  Object.assign(window,{demo:{
   seek(t:number,mode:Lens="race"){
-   if(game.tick>t)game=new DemoGame(rivalPlan(seed));
+   if(game.tick>t)game=new DemoGame(game.plan);
    seat=id=-1;lens=mode;$("panel").hidden=true;$("hud").hidden=false;$("film").hidden=true;
    while(game.tick<t&&!game.done)game.advance([0],1);
    render(true);
    if(game.done){$("hud").hidden=true;photos(game.pair!)}
    return {tick:game.tick,calls,chain:game.pair!.map(q=>q.piles[4].chain),...verdict(game.pair!)};
-  },stats:()=>({tick:game.tick,calls,low})
+  },stats:()=>({tick:game.tick,calls,low,building:game.state.buildingId})
  }});
-}
+}).catch(unavailable);

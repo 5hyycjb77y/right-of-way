@@ -1,9 +1,10 @@
+import {markedCut,selection,type Selection,type Site} from "./sites";
 import type {DemoPlan} from "../../net/protocol";
 import type {Yard} from "./game";
 
-export type RivalPlan=DemoPlan & {rivals:"quays/1",round:number};
-export const rivalPlan=(seed=5308,seats=[0],round=1):RivalPlan=>
- ({version:"row-demo/1",seed,seats,limit:10800,rivals:"quays/1",round});
+export type RivalPlan=DemoPlan & {rivals:"quays/1",round:number,building?:Selection};
+export const rivalPlan=(seed=5308,seats=[0],round=1,site:Site="shed"):RivalPlan=>
+ ({version:"row-demo/1",seed,seats,limit:10800,rivals:"quays/1",round,...selection(site)});
 
 // Roster indices follow the host, then admission order, even if a seat was vacated.
 export const bank=(index:number,round:number)=>(index+round-1)%2;
@@ -25,6 +26,7 @@ export function verdict([a,b]:Pair){
 // Each crew strips two port and two starboard catches. The opposite
 // latches are marked on the rival quay, so copying their cuts is unsafe.
 export function cutKey(q:Quay){
+ if(q.buildingId!=="shed")return markedCut(q)?.key??0;
  const roof=q.bays.find(b=>b.start<0&&!(b.removed&256));
  return roof&&((roof.id+q.seed)%2)?256:16;
 }

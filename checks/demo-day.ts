@@ -197,37 +197,55 @@ assert.equal(verdict(pair).winner,1);assert(verdict(pair).photo);
 pair[1].finished=680;assert.equal(verdict(pair).winner,-1);
 pair[1].finished=861;assert(!verdict(pair).photo);
 console.log("Isolation, alternating teams, time penalties, tie and photo cutoff passed");
-let swept=0,tiers=0;
-for(let run=0;run<20;run++){
- const race=new DemoGame(rivalPlan(8000+run,roster));
- for(let t=0;t<500;t++){
-  const before=race.pair!.map(q=>({fleet:q.machines.map(m=>({...m})),loads:q.piles.map(p=>p.tiers.map(a=>({...a})))}));
-  race.advance(roster.map(i=>t===0&&i<2?(run%2===i?256:16):[0,1,5,9,6,10][Math.floor(roll()*6)]));
-  race.pair!.forEach((q,side)=>{
-   for(const m of q.machines){
-    const old=before[side].fleet[m.id];
-    for(const p of q.people){
-     assert(!crosses(old,m,clearance(m),p));
-     if(m.rig==="flatbed")assert(!crosses(hitch(old),hitch(m),clearance(hitch(m)),p));
+import {rotation,roundSite,topology,markedCut} from "../modes/demo-day/sites";
+assert.deepEqual([1,2,3,4,5].map(roundSite),[...rotation,"shed"]);
+for(const site of rotation){
+ let swept=0,tiers=0,settled=0;
+ for(let run=0;run<(site==="shed"?20:10);run++){
+  const race=new DemoGame(rivalPlan(8000+run,roster,1,site));
+  for(let t=0;t<(site==="shed"?500:1000);t++){
+   const before=race.pair!.map(q=>({fleet:q.machines.map(m=>({...m})),loads:q.piles.map(p=>p.tiers.map(a=>({...a})))}));
+   race.advance(roster.map(i=>{
+    if(t===0&&i<2)return run%2===i?256:16;
+    if(site!=="shed"&&i<2&&t%12===0)return markedCut(race.pair![i])?.key??16;
+    return [0,1,5,9,6,10][Math.floor(roll()*6)];
+   }));
+   race.pair!.forEach((q,side)=>{
+    if(q.shed===q.tick)settled++;
+    for(const m of q.machines){
+     const old=before[side].fleet[m.id];
+     for(const p of q.people){
+      assert(!crosses(old,m,clearance(m),p));
+      if(m.rig==="flatbed")assert(!crosses(hitch(old),hitch(m),clearance(hitch(m)),p));
+     }
+     swept++;
     }
-    swept++;
-   }
-   for(const pile of q.piles)for(const a of pile.tiers){
-    for(const p of q.people)assert(!crosses(before[side].loads[pile.id][a.id],a,clearance(a),p));
-    tiers++;
-   }
-  });
+    for(const pile of q.piles)for(const a of pile.tiers){
+     for(const p of q.people)assert(!crosses(before[side].loads[pile.id][a.id],a,clearance(a),p));
+     tiers++;
+    }
+   });
+  }
  }
+ if(site!=="shed")assert(settled>0);
+ console.log({site,rivalFuzzTicks:10000,swept,tiers,settled,breaches:0});
 }
-console.log({rivalFuzzTicks:10000,swept,tiers,breaches:0});
 for(const [seed,winner] of [[5308,0],[5310,1],[5312,0]]){
  const g=new DemoGame(rivalPlan(seed,roster)),frames:Frame[]=[],hashes:string[]=[];
- const then=performance.now();
  while(!g.done){
   const f:Frame={seq:frames.length,idle:0,keys:roster.map(()=>[0,0,0])};
   frames.push(f);hashes.push(...g.record(f,255));
  }
- const cost=(performance.now()-then)/g.tick,quays=g.pair!,result=verdict(quays);
+ // Budget unchanged (0.2 ms a tick). Time warm replays of the same frames, best of three,
+ // so a cold JIT or a busy machine doesn't decide it; each replay must match the hashes.
+ let cost=Infinity;
+ for(let run=0;run<3;run++){
+  const r=new DemoGame(rivalPlan(seed,roster)),seen:string[]=[],then=performance.now();
+  for(const f of frames)seen.push(...r.record(f,255));
+  cost=Math.min(cost,(performance.now()-then)/r.tick);
+  assert.deepEqual(seen,hashes);
+ }
+ const quays=g.pair!,result=verdict(quays);
  console.log({seed,rivalMsPerTick:cost,finished:quays.map(q=>q.finished),...result});
  assert(cost<=.2);assert.equal(result.winner,winner);
  assert.notDeepEqual(quays[0].piles.map(p=>p.tiers.length),quays[1].piles.map(p=>p.tiers.length));
@@ -240,3 +258,27 @@ for(const [seed,winner] of [[5308,0],[5310,1],[5312,0]]){
  hashes[0]="";assert.throws(()=>replayDemo(recording));
 }
 console.log("Rival winners and winning collapse first passed");
+for(const id of rotation){
+ if(id==="shed")continue;
+ const plan=rivalPlan(5312,roster,1,id),g=new DemoGame(plan),copy=new DemoGame(plan);
+ assert.throws(()=>new DemoGame({...plan,building:{id,physics:plan.building!.physics+" "}} as typeof plan));
+ assert.notEqual(g.pair![0].bays[0].variant,g.pair![1].bays[0].variant);
+ const frames:Frame[]=[],hashes:string[]=[];
+ while(!g.done){
+  const f:Frame={seq:frames.length,idle:0,keys:roster.map(()=>[0,0,0])};
+  frames.push(f);const h=g.record(f,255);hashes.push(...h);
+  if(g.tick===510)copy.restore(g.snapshot());
+  if(g.tick>510)assert.deepEqual(copy.play(f),h);
+ }
+ const result=verdict(g.pair!),tape={plan,frames,hashes,log:[]};
+ assert(result.winner>=0);
+ for(const q of g.pair!){
+  assert.equal(q.buildingId,id);assert(q.finished&&!q.incidents&&!q.map.blocked);
+  assert.equal(q.calls.find(c=>c.kind==="collapse")!.text,topology[id].caption);
+  if(id==="silo")assert.deepEqual(q.bays.map(b=>b.start-q.bays[0].start),[0,28,56,84]);
+  if(id==="portal")assert([3,4,5].includes(q.bays[0].variant));
+ }
+ assert.equal(pickRoomHighlights(tape)[0].tick,g.pair![result.winner].bays[topology[id].hero].start);
+ assert.equal(replayDemo(tape).fingerprint(),g.fingerprint());
+ console.log(id,topology[id].caption,"verified",g.tick,result);
+}

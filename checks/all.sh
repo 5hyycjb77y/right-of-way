@@ -43,6 +43,7 @@ step net          zsh heavy.sh zsh checks/run.sh net
 step net-guards   zsh heavy.sh zsh checks/run.sh net-guards
 step net-away     zsh heavy.sh zsh checks/run.sh net-away
 step net-rolling  zsh heavy.sh zsh checks/run.sh net-rolling
+step hype         zsh heavy.sh zsh checks/run.sh hype
 step crew-night   zsh heavy.sh zsh checks/run.sh crew-night --only=quick
 step highlights   zsh heavy.sh zsh checks/run.sh highlights
 step reel         zsh heavy.sh zsh checks/run.sh reel

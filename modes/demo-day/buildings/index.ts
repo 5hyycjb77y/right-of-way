@@ -1,15 +1,11 @@
-import silo from "./silo.json";
-import deck from "./deck.json";
-import portal from "./portal.json";
+import {catalogue} from "./data";
 import {clamp} from "../numeric";
 import type {Bay} from "../shed";
 import type {Obstacle} from "../stack";
 import {readPose} from "./codec";
-import type {Baked} from "./generate";
 import type {BuildingId} from "./layouts";
 
 export type {BuildingId} from "./layouts";
-const catalogue:Record<BuildingId,Baked>={silo,deck,portal};
 const absent=(b:Bay,part:number)=>!!(b.removed&(1<<part));
 const bayX=(i:number)=>6+i*5;
 
@@ -18,7 +14,7 @@ const bayX=(i:number)=>6+i*5;
 export function building(id:BuildingId,seed:number){
  if(!Object.hasOwn(catalogue,id)||!Number.isInteger(seed)||seed<0||seed>0xffffffff)
   throw RangeError("Unknown building or invalid seed");
- const {pieces,frames,count,clips,spans,boxesAtRest}=catalogue[id];
+ const {pieces,frames,count,clips,spans,boxesAtRest}=catalogue[id]!;
  const views:DataView[]=[];
  function pose(variant:number,age:number,part:number){
   const view=views[variant]??=new DataView(Uint8Array.from(atob(clips[variant]),c=>c.charCodeAt(0)).buffer);

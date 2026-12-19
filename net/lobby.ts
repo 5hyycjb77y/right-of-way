@@ -1,3 +1,4 @@
+import {mountCalls,type Anchor} from "../hype/room";
 import {mountHighlight} from "../highlights/player";
 import {resultTape} from "../highlights/download";
 import {assetUrl} from "../web/assets";
@@ -159,9 +160,10 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
 
  let race:Grid|Rolling,follow=0,paint=false,live=false,watching=false,map=false,tap=0,held=0;
  let render:(seat:number,map:boolean,watching:boolean)=>void=()=>{};
+ let project:Anchor|undefined;
  let disposeView:(()=>void)|undefined;
  function closeView(){
-  disposeView?.();disposeView=undefined;
+  project=undefined;disposeView?.();disposeView=undefined;
   pad?.dispose();pad=undefined;clear();
  }
  const canvas=$("net-plan") as HTMLCanvasElement;
@@ -185,8 +187,9 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
  async function mount(game:Grid|Rolling){
   if(game instanceof track.Rolling){
    await track.launchDriven(tier,"watch","","",false,radio,{
-    match:game.match,ready:(fn,dispose)=>{
+    match:game.match,ready:(fn,dispose,anchor)=>{
      if(!live||game!==race){dispose();return}
+     project=anchor;
      disposeView=()=>{render=()=>{};dispose()};render=fn;draw();
     }
    });
@@ -196,6 +199,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
    if(!live||disposeView)return;
    const m=track.prixScene(game);
    const view=track.createView($("scene") as HTMLCanvasElement,tier,m);
+   project=view.crewAnchor;
    render=i=>{m.tick=game.tick;view.draw(m,[game.runners[i].c.id],false,false)};
    disposeView=()=>{render=()=>{};view.dispose()};
    draw();
@@ -219,6 +223,20 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
   }
  }
  let bindings=keys,heard=0;
+ const calls=mountCalls({
+  before:$("net-help"),reduceMotion,listener:()=>follow,
+  anchor:i=>map?undefined:project?.(i),
+  machine:i=>{
+   if(race instanceof track.Rolling){
+    const m=race.match,c=m.crews[i],p=track.position(c,m.frame/60);
+    return {rig:track.R.roles[c.rig],x:p.x,y:p.y};
+   }
+   const {def,pose}=race.runners[i].c;
+   return {rig:def.name,x:pose.x/1000,y:pose.y/1000,z:pose.z/1000};
+  },
+  wake:()=>{if(radio&&!radio.unlocked)radio.wake()},
+  tone:(...args)=>radio?.introTone(...args)
+ });
  window.addEventListener("blur",clear);
  document.addEventListener("visibilitychange",clear);
  window.addEventListener("keydown",e=>{
@@ -261,7 +279,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
   }
   tap=0;return key;
  },{
-  prepare,
+  prepare,calls,
   promoted:(value,crew)=>{
    ticket=value;auth.set("ticket",value);
    if(globalThis.ROW_HOSTED&&window.rowActivity){$("net-handoff").hidden=false;return}

@@ -13,6 +13,8 @@ export const toyboxRolling=toyboxRollingVersion;
 export const engines=["V8","JavaScriptCore","SpiderMonkey","unknown"] as const;
 export type Engine=typeof engines[number];
 export type Member={agent?:boolean,id:number,seat:number,engine:Engine,signature:string};
+// Ephemeral room messages have no frame, tape or simulation fields.
+export type CrewCall={type:"hype",id:import("../hype/model").Cue,from:number,seat:number};
 type RacePlan={seed:number,seats:number[],limit:number};
 type BotRules={bots:BotPace};
 type ToyRules={toys:ToyboxRule};

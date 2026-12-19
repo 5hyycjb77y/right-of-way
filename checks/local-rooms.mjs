@@ -6,8 +6,8 @@ const local=createRequire(import.meta.url);
 const {Miniflare,convertV4MiniflareOptions}=local(process.env.MF??"miniflare");
 export const esbuild=local("../../../moves-answer/node_modules/esbuild");
 const config=JSON.parse(readFileSync("server/wrangler.template.jsonc","utf8"));
-export function localRooms(lab=false){
-const script=esbuild.buildSync({entryPoints:[lab?"checks/room-lab.ts":"server/worker.ts"],bundle:true,target:"es2022",format:"esm",
+export function localRooms(lab=false,entry=lab?"checks/room-lab.ts":"server/worker.ts"){
+const script=esbuild.buildSync({entryPoints:[entry],bundle:true,target:"es2022",format:"esm",
  write:false,nodePaths:[resolve("../../moves-answer/node_modules")]}).outputFiles[0].text;
 return new Miniflare(convertV4MiniflareOptions({host:"127.0.0.1",port:0,workers:[{
  name:"local-room",script,modules:true,compatibilityDate:config.compatibility_date,
