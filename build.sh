@@ -13,9 +13,12 @@ mkdir -p checks/out
 for target in mech/trap-entry boot/model-worker earthworker toys/worker ui; do
  "$NODE_PATH/.bin/esbuild" "$target.ts" --bundle --loader:.glb=binary --target=es2022 --format=iife --minify --log-level=error --metafile="checks/out/${target:t}.meta.json" --outfile="checks/out/${target:t}.js"
 done
+# Gzip the embedded workers with the pinned Node, not the host Python: deflate bytes follow the
+# zlib build Python links against, so the page hash would change from machine to machine.
+node -e 'const z=require("zlib"),fs=require("fs");for(const f of process.argv.slice(1))fs.writeFileSync(f+".gz",z.gzipSync(fs.readFileSync(f),{level:9}))' checks/out/model-worker.js checks/out/earthworker.js checks/out/worker.js
 python3 -I - <<'PY'
 from pathlib import Path
-import base64, json, re, gzip
+import base64, json, re
 # file:// playback cannot route cross-origin media elements through a Web Audio graph.
 # Load the small replay subset as data URLs only when exporting.
 assets={f.name:base64.b64encode(f.read_bytes()).decode() for f in sorted(Path("audio").iterdir())
@@ -26,11 +29,11 @@ a=(d/"ui.js").read_text().replace('"__TRAP_BUNDLE__"',json.dumps((d/"trap-entry.
 assert "__TRAP_BUNDLE__" not in a and len(a)>1000000
 template=Path("template.html").read_text().replace("/*LOCKER_CSS*/",Path("locker.css").read_text())
 assert template.count("/*APP*/")==1
-worker=base64.b64encode(gzip.compress((d/"model-worker.js").read_bytes(),mtime=0)).decode()
+worker=base64.b64encode((d/"model-worker.js.gz").read_bytes()).decode()
 tag=f'<script type="text/plain" id="row-boot-worker">{worker}</script>'
-earth=base64.b64encode(gzip.compress((d/"earthworker.js").read_bytes(),mtime=0)).decode()
+earth=base64.b64encode((d/"earthworker.js.gz").read_bytes()).decode()
 tag+=f'<script type="text/plain" id="row-earth-worker">{earth}</script>'
-toys=base64.b64encode(gzip.compress((d/"worker.js").read_bytes(),mtime=0)).decode()
+toys=base64.b64encode((d/"worker.js.gz").read_bytes()).decode()
 tag+=f'<script type="text/plain" id="row-toys">{toys}</script>'
 # Preserve the existing synchronous worker constructors and injected test fixtures.
 # Inflate in parallel before launching the offline page, without network access.

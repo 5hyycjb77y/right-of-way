@@ -51,7 +51,8 @@ async function session(tier,rate,kind,warm=false){
    console.log("Room and disabled intro bypass passed",Math.round(await evaluate("performance.now()")),"ms to grid with intro off");
    return;
   }
-  if(kind==="reduced")await call("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
+  // Pin the motion preference both ways: a host with Reduce Motion on would otherwise shorten every intro.
+  await call("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:kind==="reduced"?"reduce":"no-preference"}]});
   if(kind==="crossdock"){
    await nav("?mode=solo&map=crossdock&shift=capture-the-beacon&tier=low&cine=1");
    await check("window.__cine?.ended");
