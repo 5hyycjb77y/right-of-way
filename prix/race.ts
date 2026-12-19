@@ -17,7 +17,9 @@ import type {CrewState,Match,Pose} from "../spine/contract";
 
 export const points=[8,6,5,4,3,2,1,0];
 export const enum Key { Gas=1,Brake=2,Inside=4,Wide=8,Order=16,Cab=32,H=64,X=128,O=256,Miss=512,Box=1024,One=2048,Two=4096,Three=8192,Leave=16384 }
-export type Config={seed:number;human:boolean;pick:string;round:number;off?:boolean;grid?:number;stagger?:boolean;bell?:boolean;chief?:boolean;items?:boolean;cup?:boolean;bots?:BotPace;toys?:ToyboxRule};
+// flag (EXPLOIT-HUNT, proposed room rule): ticks after the first crew takes the flag when the race closes.
+// Crews still racing are classified by progress. Omitted = today: the race runs until every crew finishes.
+export type Config={seed:number;human:boolean;pick:string;round:number;off?:boolean;grid?:number;stagger?:boolean;bell?:boolean;chief?:boolean;items?:boolean;cup?:boolean;bots?:BotPace;toys?:ToyboxRule;flag?:number};
 export type Event=Receipt&{tick:number;i:number;kind:string;text:string;gate:number;order?:number;use?:string;proof?:Proof;proofs?:Proof[]};
 export type Runner={
  parts:MachineConfig;receipts:Proof[][];receipt:string;queued:boolean;service:boolean;work:number;job?:{end:number;to:MachineConfig;index:number};
@@ -310,7 +312,14 @@ export class Race{
   for(;this.seen<this.pitMatch.log.length;this.seen++){
    const line=this.pitMatch.log[this.seen];if(line.call)this.log(human,"cab",line.call.text);
   }
-  this.tick++;this.done=this.runners.every(complete);
+  this.tick++;this.done=this.runners.every(complete)||this.flagged();
+ }
+ // Derived from finish ticks only, so no new state enters fingerprint().
+ private flagged(){
+  const f=this.config.flag;
+  if(f===undefined)return false;
+  let first=Infinity;for(const r of this.runners)if(r.finish>0&&r.finish<first)first=r.finish;
+  return this.tick>=first+f;
  }
  pose(r:Runner):Pose{
   const gates=this.fit.gates;
