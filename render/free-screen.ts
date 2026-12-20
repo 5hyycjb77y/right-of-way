@@ -1,6 +1,14 @@
 import {practice,site,botFrame,type Frame,type Command,locked,testGate,low,needle,gunBay,practiceTools} from "../machines/free";
 import {isFreeRig,isResponseRig,freeNames,type FreeRig} from "../machines/free-fleet";
 import {labels,cut} from "../machines/rig";
+import {
+  FreeCameraInput,
+  createFreeCameraState,
+  focusFreeCamera,
+  resetFreeCamera,
+  type CameraViewportBounds,
+  type FreeCameraState,
+} from "./free-camera";
 import {responseView} from "./response";
 
 const get=(id:string)=>document.getElementById(id)!;
@@ -9,14 +17,19 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
   const url=new URL(location.href),press=test&&url.searchParams.has("press");
   get("load").textContent="Opening the Northwest pad…";
   const world=site(),view=await responseView(canvas,world,types,split,press);
-  let game=practice(types,world),follow=0,paused=false,cutaway=watch,angle=-.72,zoom=split?13:9.1,wide=!split&&!watch;
+  const defaultZoom=split?13:9.1;
+  const cameras:[FreeCameraState,FreeCameraState]=[
+    createFreeCameraState({zoom:defaultZoom,wide:!split&&!watch}),
+    createFreeCameraState({zoom:defaultZoom,wide:!split&&!watch}),
+  ];
+  let game=practice(types,world),follow=0,paused=false,cutaway=watch;
   let inputs:Frame[]=[],hashes:string[]=[],playback:{inputs:Frame[],hashes:string[]}|undefined;
   const selected=[0,0],keys=new Set<string>(),queue:Command[]=[{},{}];
+  const camInput=new FreeCameraInput(vp=>cameras[split?vp:follow]);
   const root=document.createElement("div");root.id="free";document.body.append(root);
   root.innerHTML=`<style>
   #free{position:fixed;inset:0;pointer-events:none;background:linear-gradient(#0b172435,transparent 15%,transparent 75%,#08121a65);font-size:13px}
-  #free header,#free nav,#free footer{position:absolute;display:flex;gap:6px;align-items:center}
-  #free header{top:18px;left:20px;border-left:4px solid var(--amber);background:#0b1824ed;padding:12px 17px;font-weight:800}
+  #free nav,#free footer{position:absolute;display:flex;gap:6px;align-items:center}
   #free nav{right:18px;top:18px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end;max-width:67%}
   #free button,#free select{pointer-events:auto;font-size:12px;padding:10px 12px;background:#0a1723ec}
   #free button:hover,#free button.on{background:#ffae65;color:#10171d}
@@ -25,34 +38,67 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
   #free section+section,#free section:has(+ section){width:min(445px,47%)}
   #free .speedrow{display:flex;align-items:baseline;justify-content:space-between;gap:9px}
   #free .speedrow strong{font-size:22px;letter-spacing:-.02em;font-weight:800}
-  #free .tools{display:flex;gap:6px;padding-top:11px}#free .tools select{flex:1;min-width:70px}
+  #free .tools,#free .cam-bar{display:flex;gap:6px;padding-top:11px}#free .tools select{flex:1;min-width:70px}
+  #free .cam-bar{padding-top:8px}#free .cam-bar button{padding:7px 10px}
   #free .prompt,#free .gates{color:#72eddc;font-weight:600;margin-top:7px}
   #free .guide{font-size:12px;color:#d2dee6;margin-top:8px}
   #free .gates{display:flex;flex-wrap:wrap;gap:5px}#free .gates button{padding:7px 9px}
   #free .gates span{width:100%;margin-top:4px}#free .divider{position:absolute;inset:0 auto 0 50%;width:3px;background:#101720}
   #free .paused{position:absolute;top:40%;left:50%;transform:translate(-50%,-50%);font-size:28px;font-weight:bold;padding:12px 20px;background:#091621e8}
-  @media(max-width:760px){#free header{display:none}#free nav{max-width:96%}#free .speedrow strong{font-size:16px}#free section{padding:10px}#free button{padding:8px}}
+  @media(max-width:760px){#free nav{max-width:96%}#free .speedrow strong{font-size:16px}#free section{padding:10px}#free button{padding:8px}}
   </style>
-  <header class="mono">The Works　/　${watch?"Watch bots":"Free drive"}</header>
   <nav><button id="directorFree">${watch?"Follow":"Swap cab"}　V</button><button id="saveFree">Save run</button><button id="openFree">Open run</button><input hidden type="file" accept=".json" id="replayFree"><button id="pauseFree">Pause</button><button id="exitFree">Garage ↗</button></nav>
   ${split?'<div class="divider"></div>':""}<div id="heldFree" class="paused" hidden>Paused</div><footer></footer>`;
   get("lobby").hidden=true;get("hud").hidden=true;root.hidden=press;
   const footer=root.querySelector("footer")!,panels:HTMLElement[]=[];
   let showPit=[false,false],lastGates=["",""];
-  function queueTool(i:number,id:string|undefined){if(id&&!watch&&!playback&&!paused){wide=false;queue[i]={use:[id]};selected[i]=practiceTools(types[i]).indexOf(id)}}
+  function bounds():CameraViewportBounds{
+    const rect=canvas.getBoundingClientRect();
+    return {left:rect.left,top:rect.top,width:rect.width||innerWidth,height:rect.height||innerHeight,split};
+  }
+  function queueTool(i:number,id:string|undefined){
+    if(id&&!watch&&!playback&&!paused){
+      cameras[i].wide=false;
+      queue[i]={use:[id]};
+      const idx=practiceTools(types[i]).indexOf(id);
+      if(idx>=0)selected[i]=idx;
+    }
+  }
+  function resetCamera(i:number){
+    resetFreeCamera(cameras[i],{zoom:defaultZoom});
+    cutaway=false;
+    if(paused)draw(false);
+  }
+  function focusCamera(i:number){
+    const list=practiceTools(types[i]);
+    const toolId=list[selected[i]];
+    const partOffset=toolId?view.partTarget(i,toolId):undefined;
+    if(toolId&&partOffset){
+      focusFreeCamera(cameras[i],{id:toolId,target:partOffset,zoom:toolId==="mast"?11.5:6.8});
+    }else{
+      focusFreeCamera(cameras[i],{id:"rig",target:[0,0,.6],zoom:7.5});
+    }
+    cutaway=false;
+    if(paused)draw(false);
+  }
   function build(){
     footer.replaceChildren();panels.length=0;lastGates=["",""];
     for(const i of split?[0,1]:[follow]){
       const t=types[i],section=document.createElement("section"),spectator=watch||!!playback;
+      const resetKey=i&&split?"\\":"R";
       section.innerHTML=`<div class="speedrow"><strong>${freeNames[t]}</strong><b class="readout mono"></b></div>
         <div class="prompt" aria-live="polite"></div>
-        ${spectator?'<div class="guide">V　Follow crew　 /　 Drag to orbit　 /　 Scroll to zoom</div>':!isResponseRig(t)?`<div class="guide">${i&&split?"Arrows":"WASD"}　Drive　·　Drag to orbit　·　Scroll to zoom</div>`:`
+        ${spectator?'':!isResponseRig(t)?'':`
         <div class="tools"><select aria-label="${freeNames[t]} mechanism">${practiceTools(t).map(k=>'<option value="'+k+'">'+labels[k]+'</option>').join("")}</select>
         <button class="use">${i&&split?"/":"E"}　Use</button><button class="pit">Pit stop</button></div>
-        <div class="gates" hidden></div>
-        <div class="guide">${i&&split?"Arrows　Drive　 ·　 , .　Select":"WASD　Drive　 ·　 [ ]　Select"}　 ·　 Aim at a door or select a tool</div>`}`;
+        <div class="gates" hidden></div>`}
+        <div class="cam-bar"><button type="button" class="cam-focus">Focus</button><button type="button" class="cam-reset">Follow　${resetKey}</button></div>
+        ${spectator?'<div class="guide">V　Follow crew　·　Drag orbit · Right/Shift pan · Scroll/pinch zoom</div>':!isResponseRig(t)?`<div class="guide">${i&&split?"Arrows":"WASD"}　Drive　·　Drag orbit · Right/Shift pan · Scroll/pinch zoom</div>`:`
+        <div class="guide">${i&&split?"Arrows　Drive　 ·　 , .　Select":"WASD　Drive　 ·　 [ ]　Select"}　 ·　 Tap a part or select a tool · Drag orbit · Right/Shift pan</div>`}`;
       panels[i]=section;footer.append(section);
       showPit[i]=false;
+      section.querySelector<HTMLButtonElement>(".cam-reset")!.onclick=()=>resetCamera(i);
+      section.querySelector<HTMLButtonElement>(".cam-focus")!.onclick=()=>focusCamera(i);
       if(spectator||!isResponseRig(t))continue;
       const select=section.querySelector("select")!;
       select.selectedIndex=selected[i];select.onchange=()=>{selected[i]=select.selectedIndex;select.blur()};
@@ -75,8 +121,10 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
       const readout=Math.round(Math.abs(c.v)*.0036)+" km/h　·　"+inner.toFixed(1)+(isResponseRig(u.t)?"° inside":"° steer");
       if(speed.textContent!==readout)speed.textContent=readout;
       const active=Object.keys(u.targets)[0],msg=active?labels[active]+"　"+Math.round(100*u.q[active])+"%":
-        u.until>game.match.tick?u.notice:locked(u)?"Parked　/　Stow before driving":watch?"Living Yard　/　First aid":"Northwest pad　/　Drag to orbit　·　Scroll to zoom";
+        u.until>game.match.tick?u.notice:locked(u)?"Parked　/　Stow before driving":watch?"Living Yard　/　First aid":"Northwest pad　/　Tap part · Drag orbit · Right/Shift pan · Zoom";
       if(status.textContent!==msg)status.textContent=msg;
+      panel.querySelector<HTMLButtonElement>(".cam-reset")?.classList.toggle("on",cameras[i].mode==="manual");
+      panel.querySelector<HTMLButtonElement>(".cam-focus")?.classList.toggle("on",cameras[i].focus!==null);
       const select=panel.querySelector("select");if(!select)continue;
       select.selectedIndex=selected[i];
       if(!showPit[i])continue;
@@ -88,12 +136,15 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     }
   }
   function pause(on:boolean,message="Paused"){
-    paused=on;keys.clear();get("heldFree").hidden=!on;get("heldFree").textContent=message;get("pauseFree").textContent=on?"Resume":"Pause";
+    paused=on;keys.clear();camInput.clearAll();get("heldFree").hidden=!on;get("heldFree").textContent=message;get("pauseFree").textContent=on?"Resume":"Pause";
   }
   function switchView(){
     if(split)return;
-    wide=false;if(cutaway)cutaway=false;else follow=1-follow;
+    cameras[follow].wide=false;
+    if(cutaway)cutaway=false;else follow=1-follow;
+    cameras[follow].wide=false;
     get("directorFree").textContent=watch?"Next crew　V":"Swap cab　V";build();
+    if(paused)draw(false);
   }
   get("directorFree").hidden=split;get("directorFree").onclick=switchView;
   get("exitFree").onclick=()=>{url.searchParams.delete("mode");url.searchParams.delete("bench");location.href=url.href};
@@ -124,25 +175,54 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     }catch(e){pause(true,(e as Error).message)}
     file.value="";
   };
-  let drag:{x:number;a:number}|undefined;
-  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,a:angle};wide=false;cutaway=false};
-  canvas.onpointerup=()=>{drag=undefined};
-  canvas.onpointermove=e=>{
-    if(drag){angle=drag.a+(e.clientX-drag.x)*.008;return}
-    const i=split&&e.clientX>innerWidth/2?1:0;
-    const unit=split?i:follow,id=view.pick(i,e.clientX,e.clientY,unit);
-    if(id&&practiceTools(types[unit]).includes(id))selected[unit]=practiceTools(types[unit]).indexOf(id);
-    canvas.style.cursor=id?"pointer":"grab";
+  canvas.style.touchAction="none";
+  canvas.oncontextmenu=e=>e.preventDefault();
+  canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();pause(true,"WebGL context lost")});
+  canvas.onpointerdown=e=>{
+    try{canvas.setPointerCapture(e.pointerId)}catch{}
+    const act=camInput.pointerDown(e,bounds());
+    if(act.type==="camera"){cutaway=false;if(paused)draw(false)}
   };
-  canvas.onwheel=e=>{wide=false;zoom=Math.max(5.3,Math.min(24,zoom+e.deltaY*.008));cutaway=false};
+  canvas.onpointerup=e=>{
+    try{if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId)}catch{}
+    const act=camInput.pointerUp(e,bounds());
+    if(act.type==="tap"){
+      const unit=split?act.viewport:follow;
+      const id=view.pick(act.viewport,act.x,act.y,unit);
+      if(id&&practiceTools(types[unit]).includes(id))queueTool(unit,id);
+    }
+    canvas.style.cursor="grab";
+  };
+  canvas.onpointercancel=e=>{camInput.pointerCancel(e.pointerId);canvas.style.cursor="grab"};
+  canvas.onlostpointercapture=e=>{camInput.lostPointerCapture(e.pointerId);canvas.style.cursor="grab"};
+  canvas.onpointermove=e=>{
+    const b=bounds();
+    if(camInput.activePointerCount>0){
+      const act=camInput.pointerMove(e,b);
+      if(act.type==="camera"){cutaway=false;canvas.style.cursor="grabbing";if(paused)draw(false)}
+      return;
+    }
+    const vp=split&&e.clientX-b.left>=b.width/2?1:0;
+    const unit=split?vp:follow,id=view.pick(vp,e.clientX-b.left,e.clientY-b.top,unit);
+    if(id&&practiceTools(types[unit]).includes(id))selected[unit]=practiceTools(types[unit]).indexOf(id);
+    canvas.style.cursor=id&&!watch&&!playback&&!paused?"pointer":"grab";
+  };
+  canvas.onwheel=e=>{
+    e.preventDefault();
+    const act=camInput.wheel(e,bounds());
+    if(act.type==="camera"){cutaway=false;if(paused)draw(false)}
+  };
   window.addEventListener("keydown",e=>{
     if(e.metaKey||e.altKey||e.ctrlKey)return;
     e.stopImmediatePropagation();
     if(e.repeat||e.target instanceof HTMLSelectElement)return;
     if(e.code==="Escape"){pause(!paused);return}
     if(e.code==="KeyV"){switchView();return}
+    if(e.code==="KeyR"){resetCamera(split?0:follow);return}
+    if(split&&e.code==="Backslash"){resetCamera(1);return}
     if(watch||playback||paused)return;
-    if(["KeyW","KeyS","KeyA","KeyD"].includes(e.code))wide=false;
+    if(["KeyW","KeyS","KeyA","KeyD"].includes(e.code))cameras[split?0:follow].wide=false;
+    if(split&&e.code.startsWith("Arrow"))cameras[1].wide=false;
     keys.add(e.code);
     for(const i of split?[0,1]:[follow]){
       const list=practiceTools(types[i]),p2=i&&split;
@@ -154,7 +234,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     if(e.code.startsWith("Arrow"))e.preventDefault();
   },true);
   window.addEventListener("keyup",e=>keys.delete(e.code));
-  window.addEventListener("blur",()=>{keys.clear();if(!test)pause(true)});
+  window.addEventListener("blur",()=>{keys.clear();camInput.clearAll();if(!test)pause(true)});
   function reset(){game=practice(types,world);inputs=[];hashes=[];queue[0]={};queue[1]={}}
   function controls(i:number):Command{
     if(!split&&i!==follow)return {};
@@ -178,10 +258,15 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
       const crew=game.match.tick>=404&&game.match.tick<828?1:0;
       if(crew!==follow){follow=crew;build()}
     }
-    view.draw(game,follow,angle,zoom,film,shot,wide);hud();
+    view.draw(game,follow,cameras,film,shot);hud();
   };
   const filmOK=types[0]==="ambulance"&&types[1]==="pumper";
-  build();draw(cutaway&&filmOK);canvas.focus();
+  try{
+    build();draw(cutaway&&filmOK);await view.ready();draw(cutaway&&filmOK);canvas.focus();
+  }catch(err){
+    root.remove();
+    throw err;
+  }
   let previous=0,debt=0;
   function loop(now:number){
     if(!paused){debt+=Math.min(6,(now-(previous||now))*.06);while(debt>=1&&!paused){step();debt--}draw(cutaway&&filmOK)}
@@ -196,6 +281,33 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     },
     at(t:number,shot=-1){if(t<game.match.tick)reset();while(game.match.tick<t)step(true);draw(press&&filmOK,shot);return {tick:game.match.tick,hashes,draws:view.renderer.info.render.calls}},
     frame(){return canvas.toDataURL("image/jpeg",.955).split(",")[1]},
+    state(){
+      return {
+        tick:game.match.tick,paused,follow,split,watch,cutaway,
+        cameras:cameras.map(c=>({...c,pan:[...c.pan]})),
+        units:game.units.map(u=>({t:u.t,pose:{...u.c.pose},v:u.c.v,steer:u.c.steer,q:{...u.q},targets:{...u.targets},notice:u.notice,locked:locked(u)})),
+      };
+    },
+    stepTicks(n:number,bot=false){
+      for(let k=0;k<n&&!paused;k++)step(bot);
+      draw(false);
+      return (window as any).hero.state();
+    },
+    project(vp:number,unit:number,toolId:string){return view.projectPart(vp,unit,toolId)},
+    setCamera(unit:number,patch:Partial<FreeCameraState>){
+      const c=cameras[unit];
+      if(patch.mode!==undefined)c.mode=patch.mode;
+      if(patch.yaw!==undefined)c.yaw=patch.yaw;
+      if(patch.pitch!==undefined)c.pitch=patch.pitch;
+      if(patch.zoom!==undefined)c.zoom=patch.zoom;
+      if(patch.pan!==undefined)c.pan=[patch.pan[0],patch.pan[1],patch.pan[2]];
+      if(patch.focus!==undefined)c.focus=patch.focus;
+      if(patch.wide!==undefined)c.wide=patch.wide;
+      draw(false);
+    },
+    resetCamera(unit:number){resetCamera(unit);draw(false)},
+    focus(unit:number){focusCamera(unit);draw(false)},
+    pause(on:boolean){pause(on);draw(false)},
     async bench(n:number){
       reset();const times:number[]=[];let prev=0;
       for(let j=0;j<n+60;j++){const now=await new Promise<number>(resolve=>requestAnimationFrame(resolve));if(j>=60)times.push(now-prev);prev=now;step(true);draw()}

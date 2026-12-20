@@ -101,13 +101,24 @@ function config(parts:MachineConfig){
  return {wide:Number(parts.brush==="wide"||parts.bucket==="wide"||parts.spreader==="40ft"),
    lift:Number(parts.mast==="raised"||parts.boom==="high")};
 }
-export function mountYard(g:T.Group,c:CrewState,team:number,initial?:MachineConfig){
+function crewNumberFor(c:CrewState,seatNumber?:number|null){
+ if(seatNumber===null)return undefined;
+ if(seatNumber!==undefined)return seatNumber;
+ const trailing=/(\d+)$/.exec(c.id);
+ if(trailing)return Number(trailing[1]);
+ return Number.isInteger(c.team)&&c.team>=0&&c.team<99?c.team+1:undefined;
+}
+export function mountYard(g:T.Group,c:CrewState,team:number,initial?:MachineConfig,seatNumber?:number|null){
  const t=c.def.type as Kind,spec=MACHINE_SPECS[t],rig=makeRig(t);
  g.add(rig.root);
  if(spec){
-   const parts=resolveParts(spec,initial).filter(p=>/^(crew |beacon bar|ladder rack|cab guard)/.test(p.id));
-   const extras=toMesh({...spec,parts,attachments:[]},{},{paint:team,trim:team,crewNumber:Number(c.id.slice(-1))});
-   g.add(extras);
+   const baseParts=resolveParts(spec,initial).filter(p=>/^(crew |beacon bar|ladder rack|cab guard)/.test(p.id));
+   const parts=seatNumber===null?baseParts.filter(p=>!p.stencil&&!p.id.startsWith("crew ")):baseParts;
+   if(parts.length){
+     const crewNumber=parts.some(p=>p.stencil)?crewNumberFor(c,seatNumber):undefined;
+     const extras=toMesh({...spec,parts,attachments:[]},{},{paint:team,trim:team,...(crewNumber!==undefined?{crewNumber}:{})});
+     g.add(extras);
+   }
  }
  // Read only already resolved state. Service work can contract inside the old
  // clearance. Larger attachments appear only when the drive config changes.
@@ -131,6 +142,7 @@ export function mountYard(g:T.Group,c:CrewState,team:number,initial?:MachineConf
    rig.update(q,lod);
  }
  g.userData.yard=sync;
+ g.userData.yardReady=rig.ready;
  sync(c,0,0,initial);
 }
 export function worksMixer(group:T.Group){

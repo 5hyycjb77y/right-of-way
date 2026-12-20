@@ -128,6 +128,32 @@ run();
   if(n!==previous){assert.equal(n,previous+1);rise.push(n);assert.equal(p.stair?.heightMm,n*f.riserMm);previous=n}
  }
  assert.equal(rise.length,f.risers);
+ for(const stride of [100,180])for(const reverse of [false,true]){
+  const steps=Math.ceil((1000+(f.risers-1)*f.treadMm+675)/stride);
+  let at:GarageFootPose=p0;
+  const roll=(length:number)=>{
+   const result=garageMove(walker,at,{kind:"roll",length},scene.obstacles,fs);
+   assert.equal(result.travelled,1,JSON.stringify({at,length,touch:result.touch}));
+   at=result.end;
+  };
+  for(let i=0;i<steps;i++)roll(stride);
+  assert.equal(at.stair?.riser,f.risers);
+  if(!reverse)for(let i=0;i<20;i++){
+   const turn=garageMove(walker,at,{kind:"spin",deg:9},scene.obstacles,fs);
+   assert.equal(turn.travelled,1);at=turn.end;
+  }
+  let toe=false;
+  for(let i=0;i<steps;i++){
+   roll(reverse?-stride:stride);
+   if(at.y<f.foot.y&&at.stair){
+    toe=true;assert.equal(at.stair.heightMm,0);
+    assert.equal(garageMove(walker,at,{kind:"spin",deg:9},scene.obstacles,fs).travelled,1);
+   }
+  }
+  assert(toe);assert.equal(at.stair,undefined);
+  assert(Math.hypot(at.x-p0.x,at.y-p0.y)<.001);
+  assert.equal(garageMove(walker,at,{kind:"spin",deg:9},scene.obstacles,fs).travelled,1);
+ }
  assert(p.y>f.foot.y+(f.risers-1)*f.treadMm && p.stair?.riser===f.risers);
  assert.equal(garageMove(chair,p0,{kind:"roll",length:1900},scene.obstacles,fs).state,"blocked");
  assert.equal(garageMove(walker,{x:f.foot.x+900,y:f.foot.y+700,headingDeg:180},{kind:"roll",length:900},scene.obstacles,fs).state,"blocked");

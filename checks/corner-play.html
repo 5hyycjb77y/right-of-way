@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Right of Way • Turn Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101719;color:#f5f3e9;font:15px Arial,sans-serif;--lime:#d3fc61;--blue:#74daff;--edge:#374347;--dim:#aec0c2}
+main{max-width:1160px;margin:auto;padding:0 24px 22px}
+header,.row,.toolbar,.stats,.tabs{display:flex;align-items:center;gap:10px}
+header{height:76px}header b{font-size:18px;font-weight:900;letter-spacing:-.7px;font-style:italic}
+header i{width:32px;height:22px;transform:skew(-23deg);background:repeating-linear-gradient(90deg,var(--lime) 0 7px,transparent 7px 11px)}
+header span{margin-left:auto}small,header span,label,.tag{font: bold 11px monospace;text-transform:uppercase;letter-spacing:1.4px;color:var(--dim)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 365px;gap:18px}
+section,aside{background:#1b2427;border:1px solid var(--edge);border-radius:16px;overflow:hidden}
+section{display:flex;flex-direction:column}.scene{position:relative;flex:1;min-height:480px;background:#283637}
+canvas{position:absolute;width:100%;height:100%}
+.legend{display:flex;gap:16px;position:absolute;top:16px;left:16px;padding:10px 14px;background:#101719df;border-radius:8px;font-size:13px}
+.legend b:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#ffad43;margin-right:6px}
+.legend b+b:before{background:#68dfff}
+#clock{position:absolute;right:16px;top:16px;background:#101719df;padding:10px 14px;border-radius:8px;font:bold 13px monospace}
+.toolbar{padding:14px}#play{flex:1;background:var(--lime);color:#142019;border-color:transparent}
+button,select{cursor:pointer;border-radius:8px;background:#283337;border:1px solid #425053;color:inherit;font:600 14px Arial;padding:11px 13px;touch-action:manipulation}
+button:hover,select:hover{border-color:#adbbbe}button:active,button.down{background:#506254}button:disabled{opacity:.45;cursor:default}
+aside{padding:20px}h1{font-size:34px;letter-spacing:-1.7px;margin:0 0 15px}
+.tabs{gap:4px;padding:4px;background:#101719;border-radius:10px;margin-bottom:12px}
+.tabs button{flex:1;border:0;background:none;color:var(--dim)}.tabs [aria-pressed=true]{background:#354247;color:white}
+select{width:100%}p{font-size:13px;line-height:1.45;color:var(--dim);margin:8px 0 0}
+hr{border:0;border-top:1px solid var(--edge);margin:17px 0}
+.stats{justify-content:space-between}.stats div{flex:1}.stats strong{display:block;margin-top:5px;font:700 21px monospace}
+.stats small{letter-spacing:.6px}#gate{color:var(--lime)}.row{justify-content:space-between;margin-top:10px}
+#path{font:13px monospace;color:var(--blue)}.tag{color:var(--lime)}#next{padding:8px 11px}
+table{width:100%;border-collapse:collapse;text-align:right;font:14px monospace;margin-top:8px}td,th{padding:5px 0}th{font:12px Arial;color:var(--dim)}td:first-child,th:first-child{text-align:left}
+td:first-child{color:var(--lime)}tr:last-child td:first-child{color:var(--blue)}#strength{vertical-align:middle;accent-color:var(--lime)}#compare{accent-color:var(--lime)}
+#human{gap:5px}#human button{touch-action:none;user-select:none;flex:1;padding:12px 6px}
+[hidden]{display:none!important}#status{color:#f7d6a7;font:13px monospace}
+#mini{display:none}@media(max-width:850px){#mini{display:block;position:absolute;bottom:6px;left:7px;font:12px monospace;background:#101719df;border-radius:6px;padding:6px}.grid{grid-template-columns:1fr}main{max-width:650px;padding:0 10px 15px}header{height:53px}.scene{min-height:0;height:clamp(360px,56vh,580px);flex:none}.toolbar{padding:8px;gap:5px}.toolbar button{padding:11px 8px}aside{padding:14px}h1{font-size:26px}.legend,#clock{font-size:11px;top:7px;padding:7px}.legend{left:7px}#clock{right:7px}header span{font-size:9px}.grid{gap:10px}}
+</style>
+<main>
+<header><i></i><b>RIGHT OF WAY</b><span>Practice &nbsp; / &nbsp; 60 Hz</span></header>
+<div class="grid">
+<section>
+<div class="scene"><canvas aria-label="Flatbed practice corner, north up"></canvas><div class="legend"><b>Flatbed</b><b>Rival</b></div><div id="mini"></div><div id="clock">READY</div></div>
+<div class="toolbar"><button id="play">Play tape</button><button id="reset">↺ Reset</button><button id="step">+1 tick</button><button id="rate">1×</button></div>
+<div id="human" class="toolbar" hidden><button data-key="a">Left</button><button data-key="d">Right</button><button data-key="s">Reverse</button><button data-key="w">Gas</button></div>
+</section>
+<aside>
+<h1>Turn Lab</h1>
+<div class="tabs"><button aria-pressed="true" id="tape">Tape replay</button><button aria-pressed="false" id="drive">Drive it</button></div>
+<select id="choice" aria-label="Input tape"></select>
+<label hidden id="limit">Steer input <input type="range" min="0" max="100" value="100" id="strength"> <output id="percent">100%</output></label>
+<p id="help"></p>
+<hr>
+<div class="stats"><div><small>Speed · m/s</small><strong id="speed"></strong></div><div><small>Wheel cut</small><strong id="angle"></strong></div><div><small>Min gap · m</small><strong id="gap"></strong></div></div>
+<div class="row"><small>Inner gate</small><b id="gate"></b></div>
+<div class="row"><small>Exit</small><b id="exit"></b></div>
+<p id="status"></p>
+<hr>
+<small>Rolling destination</small>
+<div class="row"><b id="target"></b><button id="next">Change →</button></div>
+<p id="path"></p>
+<hr>
+<div class="row"><small>Line comparison</small><label><input type="checkbox" id="compare" checked> Paths</label></div>
+<table><thead><tr><th>Line</th><th>Exit tick</th><th>Min gap</th><th>Exit m/s</th></tr></thead>
+<tbody id="lines"></tbody></table>
+<p id="difference"></p>
+</aside></div>
+</main>
+<!--bundle-->
+</html>

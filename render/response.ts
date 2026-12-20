@@ -2,12 +2,13 @@ import * as T from "three";
 import {GLTFLoader} from "three/examples/jsm/loaders/GLTFLoader.js";
 import {mergeGeometries} from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {loadResponseGlb} from "../web/response-assets";
-import {type Practice,type Site,type Unit,fixtures,origin,lightPoles} from "../machines/free";
+import {type Practice,type Site,type Unit,fixtures,origin,lightPoles,practiceTools} from "../machines/free";
 import {type ResponseType,crewPlate} from "../machines/spec";
 import {isYardRig,type FreeRig} from "../machines/free-fleet";
 import {mountYard} from "./yard-rig";
+import {computeFreeCameraPose,toolForPart,type FreeCameraState} from "./free-camera";
 import {toMesh} from "../machines/mesh";
-import {rad,transforms,specs,isDoor} from "../machines/rig";
+import {rad,transforms,specs} from "../machines/rig";
 import {yardLight,worksSun} from "./yard-light";
 import {buildYardMeshes} from "./yard";
 import {buildModelScene} from "./model-scene";
@@ -23,27 +24,45 @@ function paint(w:number,h:number,draw:(c:CanvasRenderingContext2D)=>void){
 const shadowMap=()=>paint(256,128,c=>{
   c.filter="blur(10px)";c.fillStyle="rgba(5,11,26,.84)";c.fillRect(28,28,200,72);
 });
+function launchError(kind:"webgl"|"content",label:string,cause:unknown){
+  const detail=cause instanceof Error?cause.message:String(cause);
+  const err=new Error(`${kind==="webgl"?"WebGL":"Content"} failure (${label}): ${detail}`) as Error&{failureKind:"webgl"|"content";cause?:unknown};
+  err.name=kind==="webgl"?"WebGLFailure":"ContentFailure";
+  err.failureKind=kind;
+  err.cause=cause;
+  return err;
+}
 async function model(t:ResponseType,lod:number,crew?:number){
-  const raw=await loadResponseGlb(t,lod);
-  const gltf=await new GLTFLoader().parseAsync(raw.slice().buffer,"");
-  const root=gltf.scene;
-  for(const o of root.children){
-    o.matrixAutoUpdate=false;o.castShadow=o.receiveShadow=true;
-    if(o instanceof T.Mesh){o.material.roughness=.38;o.material.metalness=.08;o.material.map.anisotropy=4}
+  try{
+    const raw=await loadResponseGlb(t,lod);
+    const gltf=await new GLTFLoader().parseAsync(raw.slice().buffer,"");
+    const root=gltf.scene;
+    for(const o of root.children){
+      o.matrixAutoUpdate=false;o.castShadow=o.receiveShadow=true;
+      if(o instanceof T.Mesh){o.material.roughness=.38;o.material.metalness=.08;o.material.map.anisotropy=4}
+    }
+    if(crew!==undefined){
+      // Only the existing livery stencil carries a number. The press camera
+      // disables it. The plate lies within the body band on all three rigs.
+      const [x,y,z]=t==="ambulance"?[460,1124,1770]:t==="pumper"?[2160,1280,1290]:[3600,1281,3210];
+      const plate=toMesh({...specs[t],parts:crewPlate(x,y,z)}, {}, {crewNumber:crew,trim:0xffde7b});
+      plate.name="livery";root.add(plate);
+    }
+    return root;
+  }catch(err){
+    throw launchError("content",`${t} LOD${lod}`,err);
   }
-  if(crew!==undefined){
-    // Only the existing livery stencil carries a number. The press camera
-    // disables it. The plate lies within the body band on all three rigs.
-    const [x,y,z]=t==="ambulance"?[460,1124,1770]:t==="pumper"?[2160,1280,1290]:[3600,1281,3210];
-    const plate=toMesh({...specs[t],parts:crewPlate(x,y,z)}, {}, {crewNumber:crew,trim:0xffde7b});
-    plate.name="livery";root.add(plate);
-  }
-  return root;
 }
 export async function responseView(canvas:HTMLCanvasElement,world:Site,types:FreeRig[],split:boolean,press:boolean){
   const params=new URLSearchParams(location.search);
   const low=params.get("tier")==="low";
-  const r=new T.WebGLRenderer({canvas,antialias:!low,powerPreference:"high-performance",preserveDrawingBuffer:press});
+  let r:T.WebGLRenderer;
+  try{
+    r=new T.WebGLRenderer({canvas,antialias:!low,powerPreference:"high-performance",preserveDrawingBuffer:press});
+    if(!r.getContext())throw Error("Canvas did not return a WebGL context");
+  }catch(err){
+    throw launchError("webgl","renderer init",err);
+  }
   r.shadowMap.enabled=!low&&(!split||press);r.shadowMap.type=T.PCFShadowMap;r.shadowMap.autoUpdate=false;
   if(low)r.setPixelRatio(Math.min(devicePixelRatio,split?.75:.85));
   const scene=new T.Scene(),count=split?2:1;
@@ -87,7 +106,7 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Fre
   await baked.ready;
   // Use the original map frame, before the Northwest pad's parent offset.
   baked.sync(yard,extras);
-  window.addEventListener("pagehide",()=>baked.dispose(),{once:true});
+  window.addEventListener("pagehide",()=>{baked.dispose();r.dispose()},{once:true});
   const parts:T.BufferGeometry[]=[];
   function box(x:number,y:number,z:number,w:number,d:number,h:number,color:number){
     const g=new T.BoxGeometry(w,h,d),col=new T.Color(color),a=new Float32Array(g.attributes.position.count*3);
@@ -171,7 +190,7 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Fre
   const models=await Promise.all(types.map(async(t,i)=>{
     const group=new T.Group();
     const versions=isYardRig(t)?[]:await Promise.all([0,1].map(j=>model(t,j,press?undefined:i+1)));
-    group.add(...versions);scene.add(group);
+    if(versions.length)group.add(...versions);scene.add(group);
     const length=isYardRig(t)?5:t==="pumper"?9.86:t==="ambulance"?6.86:12.65;
     const contact=new T.Mesh(new T.PlaneGeometry(length*1.27,4.7),new T.MeshBasicMaterial({map:shadow,transparent:true,depthWrite:false}));
     contact.rotation.x=-Math.PI/2;contact.position.set(length*.225,.032,0);group.add(contact);
@@ -179,17 +198,20 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Fre
   }));
   const cams=Array.from({length:count},()=>new T.PerspectiveCamera(43,1,.07,570));
   let w=0,h=0;
-  function draw(game:Practice,follow:number,angle:number,zoom:number,film=false,shot=-1,wide=false){
+  function draw(game:Practice,follow:number,cameras:readonly FreeCameraState[],film=false,shot=-1){
     const tick=game.match.tick;
     if(w!==canvas.clientWidth||h!==canvas.clientHeight){
       w=canvas.clientWidth;h=canvas.clientHeight;r.setSize(w,h,false);
     }
     for(const [i,cam] of cams.entries()){
-      const u=game.units[split?i:follow];
+      const unitIndex=split?i:follow;
+      const u=game.units[unitIndex];
+      const camState=cameras[unitIndex]??cameras[0];
       cam.aspect=w/count/h;cam.fov=split?50:39;
-      let eye=point(u,1.55-Math.cos(angle)*zoom,Math.sin(angle)*zoom,zoom*.414+1.15),target=point(u,1.55,0,split?1.15:.63);
-      if(!film&&u.t==="hazmat"&&u.q.mast){const f=u.q.mast;eye.lerp(point(u,-16,21,10),f);target.lerp(point(u,0,0,6.7),f)}
-      if(wide){eye=v(14,-13.2,6.5);target=v(1.1,0,.5);cam.fov=40}
+      const pose=computeFreeCameraPose(camState,{split,mastLift:!film&&u.t==="hazmat"?u.q.mast||0:0});
+      let eye=point(u,pose.eye[0],pose.eye[1],pose.eye[2]);
+      let target=point(u,pose.target[0],pose.target[1],pose.target[2]);
+      if(camState.wide&&!film){eye=v(14,-13.2,6.5);target=v(1.1,0,.5);cam.fov=40}
       if(film){
         const a=game.units[0],p=game.units[1],k=shot>=0?shot:tick<157?0:tick<404?1:tick<566?2:tick<828?3:4;
         const set=(unit:Unit,x:number,y:number,z:number,tx:number,ty:number,tz:number,fov:number)=>{
@@ -210,7 +232,10 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Fre
       const u=game.units[i];group.position.copy(point(u,0,0,0));group.rotation.y=u.c.pose.h*rad;
       const lod=split||cams.every(c=>c.position.distanceTo(group.position)>10)&&!press?1:0;
       if(isYardRig(u.t)){
-        if(!group.userData.yard)mountYard(group,u.c,i?0x4edacc:0xffb866);
+        if(!group.userData.yard){
+          try{mountYard(group,u.c,i?0x4edacc:0xffb866,undefined,press?null:i+1)}
+          catch(err){throw launchError("content",u.t,err)}
+        }
         group.userData.yard(u.c,tick,lod);
         return;
       }
@@ -231,9 +256,49 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Fre
     });
   }
   function pick(index:number,x:number,y:number,unit=index){
-    const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2((x*count/w-index)*2-1,1-y/h*2),cams[index]);
-    const o=ray.intersectObjects(models[unit].versions.filter(o=>o.visible),true)[0]?.object;
-    return o&&(isDoor(o.name)||o.name.startsWith("shutter"))?o.name:undefined;
+    if(w<=0||h<=0)return undefined;
+    const cam=cams[index];
+    if(!cam)return undefined;
+    const ray=new T.Raycaster();
+    ray.setFromCamera(new T.Vector2((x*count/w-index)*2-1,1-y/h*2),cam);
+    const hits=ray.intersectObjects(models[unit].versions.filter(o=>o.visible),true);
+    const hit=hits[0]?.object;
+    return hit?toolForPart(practiceTools(types[unit]),hit.name):undefined;
   }
-  return {draw,pick,renderer:r};
+  function partBox(unit:number,toolId:string){
+    const visible=models[unit]?.versions.find(o=>o.visible);
+    if(!visible)return undefined;
+    const allowed=practiceTools(types[unit]);
+    const box=new T.Box3();
+    let found=false;
+    for(const o of visible.children){
+      if(toolForPart(allowed,o.name)===toolId){
+        box.expandByObject(o);found=true;
+      }
+    }
+    return found?box:undefined;
+  }
+  function partTarget(unit:number,toolId:string):[number,number,number]|undefined{
+    const box=partBox(unit,toolId);
+    if(!box)return undefined;
+    const worldCenter=box.getCenter(new T.Vector3());
+    const local=models[unit].group.worldToLocal(worldCenter.clone());
+    // Convert Three local (x, y_up, z_right) to Free Drive rig frame (x=forward, y=-z=left, z=y=up)
+    // relative to the default follow target (1.55, 0, split ? 1.15 : 0.63).
+    const baseZ=split?1.15:.63;
+    return [local.x-1.55,-local.z,local.y-baseZ];
+  }
+  function projectPart(index:number,unit:number,toolId:string){
+    const cam=cams[index];
+    const box=partBox(unit,toolId);
+    if(!cam||!box||w<=0||h<=0)return undefined;
+    const center=box.getCenter(new T.Vector3());
+    const ndc=center.project(cam);
+    const x=((ndc.x+1)/2+index)*(w/count);
+    const y=(1-ndc.y)/2*h;
+    const inView=ndc.z>=-1&&ndc.z<=1&&x>=index*(w/count)&&x<=(index+1)*(w/count)&&y>=0&&y<=h;
+    return {x,y,inView,picked:inView?pick(index,x,y,unit):undefined};
+  }
+  const ready=()=>Promise.all(models.map(m=>m.group.userData.yardReady)).then(()=>{});
+  return {draw,pick,partTarget,projectPart,ready,renderer:r};
 }

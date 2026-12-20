@@ -63,7 +63,9 @@ export function planFlight(p:GarageFootPose,m:ChairMove,flights:readonly GarageF
    b.along+reach>g.slab.to||Math.abs(b.across-a.across)>Math.abs(b.along-a.along)*Math.tan(15*RAD))return {kind:"unsupported"};
   const r0=index(f,a.along),r1=index(f,b.along);
   return {kind:"supported",flight:g,startHeight:r0*f.riserMm,endHeight:r1*f.riserMm,
-   end:b.along < 0?undefined:{id:f.id,riser:r1,heightMm:r1*f.riserMm},changed:r0!==r1};
+   // The centre reaches floor level before the back of the walking circle
+   // clears riser one. Keep the flight at height zero until the full exit.
+   end:b.along < -reach?undefined:{id:f.id,riser:r1,heightMm:r1*f.riserMm},changed:r0!==r1};
  }
  return owner?{kind:"unsupported"}:undefined;
 }
