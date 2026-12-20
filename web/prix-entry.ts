@@ -32,11 +32,11 @@ export async function bootPrixWeb(args:BootPrixArgs):Promise<void>{
  const rigsTask=ensureYardRigs(GP_YARD_KINDS,(done,total)=>{
   args.onProgress?.(`Loading Grand Prix fleet (${done}/${total})…`,0.2+0.5*(done/Math.max(1,total)));
  },{lod1Only:args.lod1Only});
- await Promise.all([ensureWorksSite({priority:"high"}),rigsTask]);
- if(args.options?.enterGrid&&document.getElementById("cineHud")){
-  const {loadMatchKit}=await import("../crew-assets");
-  await loadMatchKit();
- }
+ // The kit is independent of the site and rig bank. Start its fetch and
+ // decode alongside them, keeping all three prerequisites before launch.
+ const crewTask=args.options?.enterGrid&&document.getElementById("cineHud")
+  ?import("../crew-assets").then(({loadMatchKit})=>loadMatchKit()):undefined;
+ await Promise.all([ensureWorksSite({priority:"high"}),rigsTask,crewTask]);
  args.onProgress?.("Building grid…",0.82);
  await launchPrix(args.tier,args.watch,args.pick,args.test,args.radio,args.options);
 }

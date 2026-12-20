@@ -12,7 +12,14 @@ const W = new Uint32Array(64);
 const encoder=new TextEncoder();
 let bytes=new Uint8Array(32768),view=new DataView(bytes.buffer);
 const hex=(n:number)=>n.toString(16).padStart(8,"0");
+// Node replay and room hosts can hash the same UTF-8 snapshot synchronously
+// with the built-in implementation. Browser and JavaScriptCore use the
+// portable implementation below, with the same pinned replay fingerprints.
+const nativeHash=typeof process==="undefined"?undefined:process.getBuiltinModule?.("node:crypto")?.hash;
 export function snapshotHash(text:string):string{
+  return nativeHash?nativeHash("sha256",text,"hex"):portableSnapshotHash(text);
+}
+export function portableSnapshotHash(text:string):string{
   // Three bytes per UTF-16 code unit also covers unpaired surrogates.
   const needed=text.length*3+72;
   if(bytes.length<needed){

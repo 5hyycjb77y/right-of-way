@@ -1,4 +1,10 @@
 import assert from "node:assert/strict";
+import {snapshotHash,portableSnapshotHash} from "../modes/demo-day/snapshot-hash";
+import {createHash} from "node:crypto";
+for(const sample of ["","A".repeat(55),"B".repeat(56),"C".repeat(64),"Quay • 🚚","bad\ud800pair","橋".repeat(12500)]){
+ const expected=createHash("sha256").update(sample,"utf8").digest("hex");
+ assert.equal(portableSnapshotHash(sample),expected);assert.equal(snapshotHash(sample),expected);
+}
 import {clamp} from "../modes/demo-day/numeric";
 assert.throws(()=>clamp(NaN,0,1));
 assert.throws(()=>clamp(Infinity,0,1));
@@ -157,7 +163,6 @@ assert.equal(lead.cue,"collapse");
 const best=client.state.calls.filter(c=>c.kind==="drop"||c.kind==="collapse").sort((a,b)=>b.points-a.points)[0];
 assert.equal(lead.tick,best.tick);assert(best.text.includes("×5"));
 console.log("Eight-seat lockstep, replay and collapse highlight passed",client.tick);
-import {createHash} from "node:crypto";
 import {rivalPlan,verdict,bank,slot,elapsed,cutKey} from "../modes/demo-day/rivals";
 // Digests captured on the unmodified 5b2c327 checkout, before rival support.
 for(const [ArchiveGame,digest] of [[Archive,"a2ea39537a7de280ca010ac6ad744718d8ab9b19fbb65d9b0b25a5aeb7901c4b"],
@@ -245,6 +250,7 @@ for(const [seed,winner] of [[5308,0],[5310,1],[5312,0]]){
  while(!g.done){
   const f:Frame={seq:frames.length,idle:0,keys:roster.map(()=>[0,0,0])};
   frames.push(f);hashes.push(...g.record(f,255));
+  assert.equal(portableSnapshotHash(g.snapshot().body),hashes.at(-1));
  }
  // Budget unchanged (0.2 ms a tick). Time warm replays of the same frames, best of three,
  // so a cold JIT or a busy machine doesn't decide it; each replay must match the hashes.

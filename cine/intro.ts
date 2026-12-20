@@ -96,7 +96,12 @@ export function intro(o:Options){
   warming=true;
   try{
    flight=createFlight(overlay.canvas,boot,o.tier);
-   await flight.warm();
+   // The reduced cut only renders two stills. Wait for the actual lightmaps
+   // and let paint() render each requested view directly. The flight warmup
+   // renders extra viewpoints and compiles unused spray and laser materials.
+   // The separate playable grid still gets its complete warmup in enterGrid.
+   if(works&&o.reduced)await flight.ready;
+   else await flight.warm();
   }finally{warming=false;if(closed)flight?.dispose()}
  }
  void play().catch(failed);
