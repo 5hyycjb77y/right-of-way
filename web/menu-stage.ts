@@ -135,9 +135,33 @@ function buildChairPreview():{group:T.Group;ready:Promise<void>;dispose:()=>void
  return {group,ready:Promise.resolve(),dispose(){for(const g of geos)g.dispose();for(const m of new Set(mats))m.dispose()}};
 }
 
+async function crewModels(){
+ const [{CrewAvatar,loadCrewKit},{DEFAULT_SPEC},{loadAvatarFiles}]=await Promise.all([
+  import("../avatar/runtime"),import("../avatar/spec"),import("../web/crew-assets-src")
+ ]);
+ return {CrewAvatar,DEFAULT_SPEC,kit:await loadCrewKit(await loadAvatarFiles())};
+}
+let models:ReturnType<typeof crewModels>|undefined;
+
+async function crewPreview(seated:boolean){
+ try{
+  const {CrewAvatar,DEFAULT_SPEC,kit}=await (models??=crewModels());
+  const avatar=new CrewAvatar(kit,{...DEFAULT_SPEC,nameTag:"09",
+   ppe:{...DEFAULT_SPEC.ppe,hiVis:"orange",hat:"yellow"},
+   mobility:seated?{mode:"manual-wheelchair",frame:"blue"}:{mode:"walking"}});
+  avatar.update(.12);
+  const group=new T.Group();
+  group.add(avatar.root);
+  return {group,ready:Promise.resolve(),dispose:()=>avatar.dispose()};
+ }catch(error){
+  models=undefined;
+  console.warn("Crew preview fallback",error);
+  return seated?buildChairPreview():buildWalkerPreview();
+ }
+}
+
 async function loadMachineGroup(kind:string):Promise<{group:T.Group;ready:Promise<void>;dispose:()=>void}>{
- if(kind==="walker")return buildWalkerPreview();
- if(kind==="chair")return buildChairPreview();
+ if(kind==="walker"||kind==="chair")return crewPreview(kind==="chair");
  if(RESPONSE_KINDS.has(kind)){
   const [raw,{GLTFLoader}]=await Promise.all([
    isWebBuild()?fetchAssetBytes(`art/${kind}-lod1.glb`):import("../web/response-assets").then(m=>m.loadResponseGlb(kind as ResponseType,1)),
@@ -275,7 +299,8 @@ export function createMenuStage(
   const minFov=Math.min(vFov,hFov);
   const dist=Math.max(r*1.85,(r*(w>h*1.45&&h>370?.96:1.18))/Math.sin(minFov/2));
   camera.position.set(0,cy+dist*.31,dist*.95);
-  camera.lookAt(0,cy-r*offsetY,0);
+  const portrait=currentKind==="walker"||currentKind==="chair";
+  camera.lookAt(0,cy-r*(offsetY-(portrait&&h>w ? .17 : 0)),0);
   camera.updateProjectionMatrix();
   plinth.scale.setScalar(Math.max(2.6,r*2.65));
  }
@@ -300,11 +325,12 @@ export function createMenuStage(
    if(disposed){built.dispose();return}
    const wrapper=new T.Group();
    wrapper.add(built.group);
-   const box=new T.Box3().setFromObject(built.group);
+   const crew=kind==="walker"||kind==="chair";
+   const box=new T.Box3().setFromObject(built.group,crew);
    const center=box.getCenter(new T.Vector3());
    const size=box.getSize(new T.Vector3());
    built.group.position.set(-center.x,-box.min.y+.01,-center.z);
-   const radius=Math.max(.85,Math.hypot(size.x,size.y,size.z)*.5);
+   const radius=Math.max(.85,Math.hypot(size.x,size.y,size.z)*(crew ? .61 : .5));
    const centerY=Math.max(.45,size.y*.48);
    cache.set(kind,{group:wrapper,radius,centerY,dispose:built.dispose});
    if(currentKind===kind)showEntry(kind);

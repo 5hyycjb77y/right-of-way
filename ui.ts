@@ -56,10 +56,10 @@ if(globalThis.ROW_HOSTED&&window.name!=="row-solo"&&(query.has("frame_id")||loca
  for(const key of ["room","watch","map","shift","mode","fleet"])query.delete(key);
 }
 const touchMenu=isTouchViewport();
-// Free drive still needs a keyboard. Old phone bookmarks return to the garage.
+// Only solo XL has touch pedals. Keep older fleet bookmarks in the garage.
 if(touchMenu){
  document.querySelector('[data-mode-tile="free"]')?.remove();
- if(query.get("shift")==="free"&&!query.has("room")){
+ if(query.get("shift")==="free"&&!query.has("room")&&query.get("map")!=="works-xl"){
   for(const key of ["mode","shift","pick","other"])query.delete(key);
   history.replaceState(null,"",location.pathname+"?"+query+location.hash);
  }

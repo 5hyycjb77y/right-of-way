@@ -468,6 +468,29 @@ async function main() {
   const art = name => '/' + emitHashedAsset(null, name.split('.')[0], extname(name),
     readFileSync(join(ROOT, 'web', name)), assetMap, filesMap);
   const image = art('crew-grid.jpg');
+  // A stable social link. Leave the normal garage and room URLs alone.
+  const drive = '/?intro=0&map=works-xl&mode=solo&shift=free&pick=flatbed';
+  const frontDoor=process.env.ROW_XL_FRONT_DOOR==='1';
+  // Resolve an unqualified web visit before the game reads the query. Preserve
+  // invites, Discord SDK frames, replay links and the explicit garage exit.
+  if(frontDoor) html=html.replace('</head>',`<script>if(location.pathname==='/'&&!location.search&&!location.hash&&window===top&&!location.hostname.endsWith('.discordsays.com'))history.replaceState(null,'',${JSON.stringify(drive)})</script></head>`);
+  const card = Buffer.from(`<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Right of Way · XL Free Drive</title>
+<meta property="og:title" content="Right of Way · XL Free Drive">
+<meta property="og:description" content="Grab the flatbed outside Station 9. Explore on foot, swap rigs or take the ramp at East Salvage.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="${origin}/drive">
+<meta property="og:image" content="${origin}${art('free-drive.jpg')}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A flatbed and a fire engine outside Station 9.">
+<meta name="twitter:card" content="summary_large_image">
+<body style="background:#091925;color:white;font:20px system-ui;padding:2rem">
+<a style="color:#8af3d8" href="${drive.replaceAll('&','&amp;')}">Start XL Free Drive at Station 9</a>
+<script>location.replace(${JSON.stringify(drive)})</script></body></html>`);
+  writeFileSync(join(OUT,'drive.html'),card);
+  filesMap['drive.html']={bytes:card.length,sha256:sha256(card),cache:'short'};
   // Silent excerpt of the game's Works camera path, seconds 6–15.
   emitHashedAsset('yard-flight.mp4', 'yard-flight', '.mp4', readFileSync(join(ROOT, 'web/yard-flight.mp4')), assetMap, filesMap);
   const description = 'Race heavy machines through The Works. Share one link with up to eight drivers, or watch from the sidelines.';

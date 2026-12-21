@@ -125,6 +125,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
   get("lobby").hidden=true;get("hud").hidden=true;root.hidden=press;
   if(!split&&!watch){
     const launch=document.createElement("button");
+    if(xl)launch.className="shortcut";
     launch.textContent=xl?"Northwest pad":"Station 9 · XL";
     launch.onclick=()=>{
       const partner=xl?types[1]:types.find(t=>t!=="flatbed")??"pumper";
@@ -145,6 +146,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     const ramp=document.createElement("button");
     ramp.textContent=atRamp?"Restart jump":"Roof run";
     ramp.onclick=()=>{url.searchParams.set("start","ramp");url.searchParams.set("pick","flatbed");url.searchParams.set("other","pumper");location.href=url.href};
+    for(const b of [ramp,route,freight,wheel,get("exitFree")])b.className="shortcut";
     root.querySelector("nav")!.prepend(ramp,route,freight,wheel);
     root.insertAdjacentHTML("beforeend",'<button id="rerack" hidden>Y · Reset yard</button><div role="status" id="yardNote" hidden></div>');
     get("rerack").onclick=()=>{if(!paused&&!jump?.active)yard?.request()};
@@ -157,6 +159,11 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
       b.onlostpointercapture=()=>walkingKeys.delete(b.dataset.walk!);
     });
   }
+  const visit=xl?(await import("../station9/visits")).visits(root,keys,
+    ()=>!paused&&!walk?.active&&!lab?.active&&!playback,()=>{cameras[follow].wide=false},()=>{
+     Object.assign(cameras[follow],createFreeCameraState({zoom:17,yaw:.09,pitch:-.055}));
+     cameras[follow].pan[2]=4;
+    }):undefined;
   const map=xl?(await import("../station9/map")).freeMap(root,u=>cleanup&&u===cleanup.loader?"Bucket loader":freeNames[u.t]):undefined;
   const walk=xl?await (await import("../station9/walk")).walkMode(view.renderer,walkingKeys,()=>{
     keys.clear();walkingKeys.clear();camInput.clearAll();map?.close();
@@ -303,7 +310,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     if(paused)draw(false);
   }
   get("directorFree").hidden=split;get("directorFree").onclick=switchView;
-  get("exitFree").onclick=()=>{if(xl){location.search="";return}url.searchParams.delete("mode");url.searchParams.delete("bench");location.href=url.href};
+  get("exitFree").onclick=()=>{if(xl){location.search=window.name==="row-solo"?"":"?garage=1";return}url.searchParams.delete("mode");url.searchParams.delete("bench");location.href=url.href};
   get("pauseFree").onclick=()=>pause(!paused);
   get("saveFree").onclick=()=>{
     const link=document.createElement("a");link.download="Free-drive.json";
@@ -466,6 +473,8 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     if(jump)get("directorFree").toggleAttribute("disabled",jump.active);
     if((fair||yard)&&xl){
       const p=walk?.active?walk.draw(false):xl.pose(game.units[follow]);
+      visit?.(p.x,p.y,labReady(),!!walk?.active);
+      if(lab)lab.launch.hidden=lab.foot.hidden=!paused&&Math.hypot(p.x-73,p.y-35)>45;
       fair?.(fairTick,p.x,p.y);
       if(yard){
         yard.draw(p.x,p.y);

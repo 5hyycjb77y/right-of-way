@@ -106,7 +106,10 @@ export function bootActivity(launch:URLSearchParams,garage:Garage){
  const extra=document.createElement("div");extra.className="sheet-grid";
  for(const tile of document.querySelectorAll<HTMLButtonElement>('[data-mode-tile="free"],[data-mode-tile="driven"]')){
   tile.removeAttribute("aria-pressed");
-  tile.onclick=()=>void solo("/?mode=solo&map=works&shift="+tile.dataset.modeTile,tile.textContent!.trim());
+  if(tile.dataset.modeTile==="free"){
+   tile.textContent="XL Free Drive";
+   tile.onclick=()=>void solo("/?mode=solo&map=works-xl&shift=free&pick=flatbed","XL Free Drive");
+  }else tile.onclick=()=>void solo("/?mode=solo&map=works&shift=driven",tile.textContent!.trim());
   extra.append(tile);
  }
  const demo=$("demo-tile");demo.textContent="Demolition Day";
