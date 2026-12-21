@@ -3,7 +3,7 @@ import {vehicle} from "../machines/rig";
 import {writeFileSync} from "node:fs";
 import assert from "node:assert/strict";
 const world=site(),types=["ambulance","pumper"] as const;
-const game=practice([...types],world),hashes=[],inputs=[];
+const game=practice([...types],world,"legacy"),hashes=[],inputs=[];
 for(let tick=0;tick<1200;tick++){
  const input=botFrame([...types],tick);inputs.push(input);game.step(input);
  const [a,p]=game.units;

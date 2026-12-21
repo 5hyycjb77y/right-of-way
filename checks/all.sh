@@ -72,6 +72,7 @@ step tapes        zsh heavy.sh zsh checks/run.sh tapes
 step items        zsh heavy.sh zsh checks/run.sh items 160 640
 step items-verify zsh heavy.sh zsh checks/run.sh items-verify replay
 step hero-fit     zsh heavy.sh zsh checks/run.sh hero-fit
+step free-fleet   zsh heavy.sh zsh checks/run.sh free-fleet
 step hero-drive   zsh heavy.sh zsh checks/run.sh hero-drive
 step yard-fit     zsh heavy.sh zsh checks/run.sh yard-fit
 step royale       zsh heavy.sh zsh checks/run.sh royale

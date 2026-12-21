@@ -15,7 +15,7 @@ import {Rolling} from "../net/rolling";
 import {isRolling,type Frame,type Plan,type Tape as RoomTape} from "../net/protocol";
 import {signature} from "../net/signature";
 import {Match} from "../royale/match";
-import {Driven,Input,replayInput} from "../royale/driven";
+import {Driven,replayInput} from "../royale/driven";
 import {R,final} from "../royale/rules";
 import {Heat,Key as XlKey} from "../works-xl/track";
 import {Contraction} from "../works-xl/contraction";
@@ -160,18 +160,11 @@ function gridSim(plan:Plan,frames:Frame[]):Sim{
   hash:()=>g.fingerprint(),view:()=>raceView(g),
   snapshot:()=>clone(g.snapshot()),restore:s=>g.restore(clone(s) as any),race:g} as Sim;
 }
-// One tick of Rolling.play(frame) (mask 0), unrolled the same way.
+// The room owns order caps, steering and snapshot decisions.
 function rollingSim(plan:Plan,frames:Frame[]):Sim{
- const r=new Rolling(plan),order:number[]=(r as any).order,decisions:Map<number,unknown>=(r as any).decisions;
- const bits=[Input.Left,Input.Right,Input.Cab,Input.Safe];
- // Keep tick-wise diagnostics, but use the same order cap as the native room replay.
- const allowed=(r as unknown as {allowed(i:number):boolean}).allowed.bind(r);
+ const r=new Rolling(plan);
  return {get tick(){return r.tick},get done(){return r.tick>=frames.length*3},
-  step(){
-   const f=frames[Math.floor(r.tick/3)],n=r.tick%3;
-   for(const j of order){const i=r.plan.seats[j];decisions.delete(i);for(const b of bits)if(f.keys[j][n]&b&&allowed(i))r.match.order(i,b)}
-   r.match.tick(f.keys.map(k=>k[n]&r.heldMask));
-  },
+  step(){r.playTick(frames[Math.floor(r.tick/3)],r.tick%3)},
   hash:()=>r.fingerprint(),view:()=>plain(r.match),
   snapshot:()=>clone(r.snapshot()),restore:s=>r.restore(clone(s) as any)} as Sim;
 }

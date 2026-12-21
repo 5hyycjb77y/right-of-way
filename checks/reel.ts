@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {Lockstep} from "../server/lockstep";
 import {signature} from "../net/signature";
-import {roomPlan,type Member,type Tape} from "../net/protocol";
+import {type Member,type Tape} from "../net/protocol";
 import {createLiveGame} from "../net/live";
 import {Key} from "../prix/race";
 import {DemoGame,planFor} from "../modes/demo-day/game";
@@ -15,8 +15,7 @@ const copy=<T>(x:T):T=>JSON.parse(JSON.stringify(x));
 function finish(seed:number,inside:boolean,props:boolean){
  const base={seed,seats:[0,1],limit:36000};
  // These two archived cuts must keep their original room rules forever.
- const plan=props?roomPlan(false,base,"fast","toybox-1"):
-  {...base,version:"row-gp/4",rules:{items:"last-gate",bots:"fast",toys:"toybox-1",flag:3600}} as const;
+ const plan={...base,version:props?"row-gp/5":"row-gp/4",rules:{items:"last-gate",bots:"fast",toys:"toybox-1",flag:3600}} as const;
  assert.equal(plan.version,props?"row-gp/5":"row-gp/4");
  let room=new Lockstep(plan,drivers,drivers);
  room.away(drivers[1],"hidden");

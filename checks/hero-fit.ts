@@ -114,7 +114,8 @@ for(const t of responseTypes){
   }
   if(t==="ambulance"){
     assert(Math.abs(outside-16611.6)<.001);
-    const sim=practice(["ambulance","pumper"],world),a=sim.units[0].c,start={...a.pose};
+    for(const pace of ["legacy","quick"] as const){
+    const sim=practice(["ambulance","pumper"],world,pace),a=sim.units[0].c,start={...a.pose};
     for(let i=0;i<45;i++)sim.step([{steer:1},{}]);
     let error=0,total=0;
     for(let i=0;i<445;i++){
@@ -125,7 +126,9 @@ for(const t of responseTypes){
       error=Math.max(error,Math.abs(2*Math.hypot(x,y)+tyre-outside));
     }
     assert(error<.1);assert(!sim.match.log.length);assert(total>=360);
-    result.turn.measuredHeading=total;result.turn.driveDiameterErrorMm=error;
+    if(pace==="legacy"){result.turn.measuredHeading=total;result.turn.driveDiameterErrorMm=error}
+    else console.log("Quick turn",total,error);
+    }
   }
 }
 for(const [id,g,q] of [["Low Bay",low,{mast:1}],["Needle",needle,{slideA:1}]] as const){

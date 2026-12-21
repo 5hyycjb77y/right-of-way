@@ -86,8 +86,11 @@ export class Rolling implements RoomGame{
  record(frame:Frame,mask:number){
   if(frame.seq*3!==this.tick||frame.keys.length!==this.plan.seats.length||
     !frame.keys.every(k=>k.length===3&&k.every(this.validKey)))throw Error("Invalid Rolling frame");
-  const hashes:string[]=[];
-  for(let n=0;n<3;n++){
+  return [0,1,2].map(n=>this.playTick(frame,n,mask));
+ }
+ // Diagnostic replay and live rooms must consume identical steering and order bits.
+ playTick(frame:Frame,n:number,mask=0){
+   if(frame.seq*3+n!==this.tick||n<0||n>2||!Number.isInteger(n))throw Error("Invalid Rolling tick");
    for(const j of this.order){
     const i=this.plan.seats[j];
     if(mask&(1<<i))frame.keys[j][n]=this.bot(i);
@@ -95,8 +98,6 @@ export class Rolling implements RoomGame{
     for(const bit of orders)if(frame.keys[j][n]&(this.match.physical&&bit<16?bit<<4:bit)&&this.allowed(i))this.match.order(i,bit);
    }
    this.match.tick(frame.keys.map(keys=>keys[n]&this.heldMask));
-   hashes.push(this.fingerprint());
-  }
-  return hashes;
+   return this.fingerprint();
  }
 }

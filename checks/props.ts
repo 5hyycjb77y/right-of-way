@@ -10,13 +10,24 @@ import {observePrix} from "../highlights/observe";
 import {pick,type Observation} from "../highlights/pick";
 
 const base={seed:5312,seats:[0,1],limit:36000};
-const plan=roomPlan(false,base,"fast","toybox-1");
-assert.equal(plan.version,"row-gp/5");
+const live=roomPlan(false,base,"fast","toybox-1");
+assert.equal(live.version,"row-gp/6");
+const wheel=createLiveGame(live);
+assert(wheel instanceof Grid&&wheel.props);
+const liveTower=wheel.props.spots.find(s=>s.kind==="scaffold")!;
+assert(scatter(liveTower,1,4500)?.hard);
+const restored=createLiveGame(live);
+assert(restored instanceof Grid&&restored.props);
+restored.restore(wheel.snapshot());
+assert(restored.props.closed(liveTower.gate));
+assert.equal(restored.fingerprint(),wheel.fingerprint());
+// The pinned lane diversions below are the archived v5 race.
+const plan={...base,version:"row-gp/5",rules:{items:"last-gate",bots:"fast",toys:"toybox-1",flag:3600}} as const;
 const fresh=()=>{const g=createLiveGame(plan);assert(g instanceof Grid&&g.props);return g};
 const game=fresh(),yard=game.props!;
-const old=createLiveGame({...plan,version:"row-gp/4"} as typeof plan);
+const old=createLiveGame({...plan,version:"row-gp/4"} as Parameters<typeof validatePlan>[0]);
 assert(old instanceof Grid&&old.toybox&&!old.props);
-assert.throws(()=>validatePlan({...plan,rules:{items:"last-gate",toys:"toybox-2"}} as typeof plan));
+assert.throws(()=>validatePlan({...plan,rules:{items:"last-gate",toys:"toybox-2"}} as Parameters<typeof validatePlan>[0]));
 const off=createLiveGame(roomPlan(false,base,"fast"));
 assert(off instanceof Grid&&!off.toybox&&!off.props);
 assert.throws(()=>off.restore(game.snapshot()));

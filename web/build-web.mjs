@@ -491,9 +491,9 @@ async function main() {
   const entryTag = `${preloads}${assetsTag}${prixDepsTag}<script type="module" src="${entryRelPath}"></script>`;
   html = html.replace('<script>/*APP*/</script>', entryTag);
   html = html.replace(/^ +(?=<)/gm, '');
-  // Drop authoring comments and indentation in hosted styles only.
+  // Keep the menu inside the cold-start budget without touching the inline script.
   html = html.replace(/<style>([\s\S]*?)<\/style>/g, (_, css) =>
-    '<style>' + css.replace(/\/\*[^!][\s\S]*?\*\//g, '').replace(/^\s+/gm, '').replace(/}\s*\n/g, '}') + '</style>');
+    '<style>' + esbuild.transformSync(css,{loader:'css',minify:true,target:'es2022'}).code + '</style>');
   if (html.includes('/*APP*/')) throw new Error('Failed to inject web entry into template.html');
   const htmlBuf = Buffer.from(html);
   writeFileSync(join(OUT, 'index.html'), htmlBuf);

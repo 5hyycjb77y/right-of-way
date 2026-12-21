@@ -179,9 +179,10 @@ function gaps(t:Tape,seat:number){
 const jitter=[75,75,75,75,85,100,130,175,200,155,110,80,75,75,75,75,90,110,150,180,125,80,75,75];
 // The same test on 2ce9579 (--only=delay --baseline), full local tapes
 // including counters, and missed deadlines with the throttled guest.
+// Full room tapes include the v6 steering plan. Check all 720 frame hashes separately.
 const samples=[
- {seed:7501,phase:0,idle:171,local:"44a41fed2ab3f86fdb33b554670fc32fc0d599c909707863a0ac5b6200ae4a17"},
- {seed:7508,phase:7,idle:150,local:"53ed0b1f0db4ccfd5c3f808faccfdb6aad519215864570cbd3ea135b060da49b"}
+ {seed:7501,phase:0,idle:171,local:"fa16f24158913bc34f4517406a7c15c81438506e6a1ff1bd10c2e1f347382a84"},
+ {seed:7508,phase:7,idle:150,local:"4b16ee6c33842ce937400495d72ae77a36a06da1c5b5c585183eb5f2f147671c"}
 ];
 const baseline=process.argv.includes("--baseline");
 if(baseline)assert.equal(roomVersion,"row-room/1");
