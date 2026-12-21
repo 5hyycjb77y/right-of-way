@@ -51,6 +51,10 @@ function getRadio(){
 }
 const $=(id:string)=>document.getElementById(id)!;
 const select=(id:string)=>$(id) as HTMLSelectElement;
+const frontDrive=document.documentElement.dataset.drive;
+if(globalThis.ROW_HOSTED&&frontDrive&&location.pathname==="/"&&!location.search&&!location.hash&&window===top&&!location.hostname.endsWith(".discordsays.com")){
+ history.replaceState(null,"",frontDrive);
+}
 const query=new URLSearchParams(location.search),bench=query.get("bench");
 if(globalThis.ROW_HOSTED&&window.name!=="row-solo"&&(query.has("frame_id")||location.hostname.endsWith(".discordsays.com"))){
  for(const key of ["room","watch","map","shift","mode","fleet"])query.delete(key);
@@ -58,7 +62,7 @@ if(globalThis.ROW_HOSTED&&window.name!=="row-solo"&&(query.has("frame_id")||loca
 const touchMenu=isTouchViewport();
 // Only solo XL has touch pedals. Keep older fleet bookmarks in the garage.
 if(touchMenu){
- document.querySelector('[data-mode-tile="free"]')?.remove();
+ if(!query.has("frame_id")&&!location.hostname.endsWith(".discordsays.com"))document.querySelector('[data-mode-tile="free"]')?.remove();
  if(query.get("shift")==="free"&&!query.has("room")&&query.get("map")!=="works-xl"){
   for(const key of ["mode","shift","pick","other"])query.delete(key);
   history.replaceState(null,"",location.pathname+"?"+query+location.hash);

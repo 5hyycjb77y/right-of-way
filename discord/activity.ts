@@ -141,5 +141,11 @@ export function bootActivity(launch:URLSearchParams,garage:Garage){
    .catch(()=>notice("Choose Host to join your crew."));
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)void refresh().catch(()=>{})});
   await refresh();
+  // Keep the outer SDK and the normal crew join flow. Launch solo once,
+  // only after Discord confirms that nobody else has joined this instance.
+  const drive=document.documentElement.dataset.drive;
+  if(drive&&activity.connected===1&&!launch.has("diag")&&!activity.exitSolo&&!activity.session){
+   await solo(drive,"XL Free Drive");
+  }
  }).catch(()=>notice("Discord didn’t connect. Solo is ready."));
 }
