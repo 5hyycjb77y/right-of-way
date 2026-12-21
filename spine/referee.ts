@@ -21,20 +21,25 @@ export {replayWitness} from "./witness";
 const stateNumber=(x:number)=>Math.round(x*1e6)/1e6;
 const storedPoint=(p:Point):Point=>({x:stateNumber(p.x),y:stateNumber(p.y),z:stateNumber(p.z)});
 export const stand=(c:CrewState)=>({x:c.pose.x,y:c.pose.y,headingDeg:c.pose.h});
-export function drive(m:Match,c:CrewState,input:Input,vehicle:Vehicle,obs:readonly PathObstacle[],yardBrake?:number){
+import {handling,originalHandling} from "../shared-driving/pace";
+export function nextRack(current:number,input:number,lockDeg:number,fraction:number,pace=handling){
+ const lock=(lockDeg-pace.lockMargin)*(1-pace.speedFalloff*Math.abs(fraction));
+ return current+clamp(clamp(input)*lock-current,pace.rackStep);
+}
+export function drive(m:Match,c:CrewState,input:Input,vehicle:Vehicle,obs:readonly PathObstacle[],yardBrake?:number,freePace=m.modeState?.mode==="free-drive"?handling:originalHandling){
  const trial=m.state.options?.map==="works"&&m.modeState?.mode==="certified-time-trial"&&!!m.modeState.state.runs[c.id];
  const travel=m.state.travel??={};delete travel[c.id];
  const p=c.pose,foot=c.def.type==="walker"||c.def.type==="chair",power=clamp(input.throttle);
- const v=power*c.def.maxSpeed*(power<0?.45:1);
+ const maxSpeed=c.def.maxSpeed*(foot?1:freePace.speedScale),accel=c.def.accel*(foot?1:freePace.accelScale),brake=foot?1:freePace.brakeScale;
+ const v=power*maxSpeed*(power<0?freePace.reverse:1);
  if(!foot&&m.state.options?.physics===SURF_VERSION)c.v=stepYardSurface(m.model,c,power);
  else if(yardBrake!==undefined){
   const braking=c.v*power<=0&&c.v!==0;
   const target=braking?0:v;
-  c.v+=clamp(target-c.v,(braking?yardBrake:c.def.accel)/60);
- }else c.v+=clamp(v-c.v,c.def.accel*(c.v*power<=0?1.8:1)/60);
+  c.v+=clamp(target-c.v,(braking?yardBrake*brake:accel)/60);
+ }else c.v+=clamp(v-c.v,(c.v*power<=0?c.def.accel*freePace.brake*brake:accel)/60);
  if(m.tick<c.holdUntil){c.v=0;if(!trial)return}
- const lock=foot?0:(vehicle.maxSteerDeg-1)*(yardBrake!==undefined?1:1-.45*Math.abs(c.v/c.def.maxSpeed));
- c.steer+=clamp(clamp(input.steer)*lock-c.steer,2.1);
+ c.steer=nextRack(c.steer,input.steer,foot?freePace.lockMargin:vehicle.maxSteerDeg,yardBrake!==undefined?0:c.v/maxSpeed,freePace);
  const len=c.v/60;
  const still=m.tick<c.holdUntil||Math.abs(len)<.01&&(!foot||!input.steer);
  if(still&&!trial)return;

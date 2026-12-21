@@ -44,7 +44,7 @@ let radio:YardRadio|undefined;
 let radioReady:Promise<YardRadio>|undefined;
 function getRadio(){
  return radioReady??=import("./sound").then(({YardRadio})=>{
-  radio=new YardRadio();radio.setEnabled(access.options.soundEnabled);
+  radio=new YardRadio();radio.setEnabled(access.options.soundEnabled);radio.voice?.captions(access.options.captions);
   radio.voice?.menu(readSavedMenu(),writeSavedMenu);
   return radio;
  }).catch(err=>{radioReady=undefined;throw err});
@@ -129,7 +129,7 @@ function shortcut(code:string){
 function showRules(){
  $("rules").textContent=shifts[shift.value].rules.replace(/\bP\b/g,()=>shortcut("KeyP"));
 }
-function syncSound(){radio?.setEnabled(access.options.soundEnabled);$("sound").textContent=access.options.soundEnabled?"Sound on":"Sound off"}
+function syncSound(){radio?.setEnabled(access.options.soundEnabled);radio?.voice?.captions(access.options.captions);$("sound").textContent=access.options.soundEnabled?"Sound on":"Sound off"}
 function refreshMenuShortcuts(){
  showRules();
  const controls=$("bindingHint"),works=isWorks;
@@ -453,6 +453,14 @@ $("dialogBack").addEventListener("click",e=>{
 $("moreCup").onclick=()=>{setSheet(null);navigate("solo","works",{shift:"prix",cup:"1"})};
 $("moreBell").onclick=()=>{setSheet(null);navigate("solo","works",{shift:"prix",bell:"1"})};
 $("moreChief").onclick=()=>{setSheet(null);navigate("solo","works",{shift:"prix",chief:"1"})};
+$("xlDriveGroup").hidden=!isWorks;
+const xlPartner=select("xlPartner");
+for(const rig of freeChoices)if(rig.type!=="flatbed")xlPartner.add(new Option(rig.name,rig.type));
+xlPartner.value="pumper";
+$("moreStation").onclick=()=>{
+ const params=new URLSearchParams({intro:"0",map:"works-xl",shift:"free",mode:"solo",pick:"flatbed",other:xlPartner.value,tier:select("tier").value});
+ location.search=params.toString();
+};
 $("moreXL").onclick=()=>{
  setSheet(null);
  if(webMenuActive){
@@ -987,6 +995,11 @@ async function boot(){
   return;
  }
  if(query.get("map")==="works-xl"){
+  if(query.get("shift")==="free"){
+   const partner=query.get("other");
+   await startRace({mode:"solo",shift:"free",map:"works",pick:"flatbed",other:isFreeRig(partner)&&partner!=="flatbed"?partner:"pumper"});
+   return;
+  }
   await startRace({mode:"solo",shift:"works-xl",map:"works-xl",pick:select("pick").value});
   return;
  }

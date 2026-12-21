@@ -4,10 +4,26 @@ import {pressRollingToy,rollingToyAnchored,rollingToyBlockedEdge,rollingToyEdgeS
 import {Match,type Crew} from "./match";
 import {R,final} from "./rules";
 import {depots,tree,kiosk,options,inward,refuge,nodes,links,edge,path,duration,type Offer} from "./roads";
+import {RoadWheel} from "./wheel";
 const D=R.driven;
 export const enum Input{Gas=1,Brake=2,Left=4,Right=8,Cab=16,Safe=32}
 export class Driven extends Match{
  frame=0;
+ #wheels=new Map<number,RoadWheel>();
+ #physical=false;
+ get physical(){return this.#physical}
+ get wheel(){return this.wheelFor(this.seats[0])}
+ wheelFor(i:number){return this.#wheels.get(i)}
+ enableWheel(){
+  this.#physical=true;this.#wheels.clear();
+  for(const c of this.crews)if(c.rig>=2)this.#wheels.set(c.i,new RoadWheel(this,c.i));
+ }
+ private boardWheel(c:Crew){
+  if(this.#physical&&c.rig>=2)this.#wheels.set(c.i,new RoadWheel(this,c.i));
+ }
+ reserveRoad(c:Crew,a:number,b:number){
+  const group=this.occupants(a,b);if(!group.includes(c))group.push(c);
+ }
  // Transient index. Insertion order is admission order, independent of seat order.
  #lanes=new Map<number,Crew[]>();
  // Network continuation only. Preserve admission order, including queued
@@ -100,6 +116,7 @@ export class Driven extends Match{
   return c.offers[c.pick].id;
  }
  override move(c:Crew,to:number){
+  if(c.axle)return;
   const human=this.seats.includes(c.i);
   if(this.toybox&&rollingToyAnchored(this,c))return;
   if(human&&(!(this.controls[c.i]&Input.Gas)||this.controls[c.i]&Input.Brake))return;
@@ -122,12 +139,14 @@ export class Driven extends Match{
   const job=c.job,now=job&&job.end<=this.t;
   if(now&&job.kind==="board"&&this.reserved[c.i]!==-1){
    c.rig=this.reserved[c.i];this.reserved[c.i]=-1;c.job=null;c.arrive=job.end;
-   this.mark(c,"board",R.roles[c.rig],0,job.end);return;
+   this.boardWheel(c);this.mark(c,"board",R.roles[c.rig],0,job.end);return;
   }
   super.settle(c);
+  if(now&&job.kind==="board")this.boardWheel(c);
   if(now&&job.kind==="scan"&&this.seats.includes(c.i))this.coast[c.i]=true;
  }
  override act(c:Crew){
+  if(c.axle&&Math.abs(this.wheelFor(c.i)!.c.v)>=350)return;
   if(!this.seats.includes(c.i)){
    const stock=this.stock[depots.indexOf(c.at)];
    super.act(c);
@@ -153,16 +172,24 @@ export class Driven extends Match{
  // Distance is integrated on the reserved edge, including any time spent braking.
  tick(keys:number[]){
   if(this.finished)return;
-  for(const [j,i] of this.seats.entries()){
-   const c=this.crews[i],key=this.controls[i]=keys[j]??0;
+  const active=this.#physical?this.crews.map(c=>c.i):this.seats;
+  for(const i of active){
+   const c=this.crews[i],j=this.seats.indexOf(i),w=this.wheelFor(i);
+   if(j<0&&!w)continue;
+   const key=this.controls[i]=j<0?w!.pilot(c):keys[j]??0;
    if(c.ko||c.job){this.throttle[i]=0;continue}
+   if(w){
+    if(this.toybox&&rollingToyAnchored(this,c)){w.c.v=0;c.axle!.v=0}
+    else w.move(c,key);
+    continue;
+   }
    if(!c.trip&&key&Input.Gas&&!c.queued)this.act(c);
    const gas=!!(key&Input.Gas)&&!(key&Input.Brake);
    this.throttle[i]=c.trip||gas?Math.min(1,Math.max(0,this.throttle[i]+(gas?D.accel:-D.brake)/D.hz)):0;
   }
   for(const c of this.crews){
    const p=c.trip,i=c.i;
-   if(c.ko||!p||p.progress===undefined)continue;
+   if(c.axle||c.ko||!p||p.progress===undefined)continue;
    const {limit,eta}=this.fence(c);
    const span=duration(p.a,p.b,c.rig,c.skill)*(this.toybox?rollingToyEdgeScale(this,c,p.a,p.b):1);
    const left=1-p.progress,speed=this.seats.includes(i)?this.throttle[i]:1,delta=speed/(D.hz*span);

@@ -67,14 +67,23 @@ export function spineEvents(entries:readonly LogEntry[],tick:number){
  return events;
 }
 
-export function prixEvents(entries:readonly Event[],name:(i:number)=>string){
+export function prixEvents(entries:readonly Event[],name:(i:number)=>string,sources?:Map<string,Event>,flipRoute?:(e:Event)=>string|undefined){
  const events:VoiceEvent[]=[];
  for(const e of entries){
   const call=caption(e);
   if(!call)continue;
+  // A handle on the race event, so a HUD can read the take a voice chose for it (never spoken).
+  const key=sources?"call"+sources.size:undefined;
+  if(key)sources!.set(key,e);
   const vars={crew:name(e.i),gate:e.gate+1};
   const basis=call.basis==="certified"?"certified":"game rule";
-  events.push({event:call.event,tick:e.tick,crew:String(e.i),vars,basis});
+  // Route identity only where the race event itself names it (prix/race.ts): a fork choice logs
+  // its gate and lane by kind; a gate receipt or turntable logs the gate it closes, lane unknown.
+  // A flip logs the runner's gate, not the route's, and names the route only in text: never read
+  // from the text. The caller may resolve it from the flip's own proof (flipRoute), else none.
+  const route=e.kind==="shortcut"?e.gate+"/0":e.kind==="outside"?e.gate+"/1":
+   e.kind==="gate"||e.kind==="pad"?e.gate+"/*":e.kind==="flip"?flipRoute?.(e):undefined;
+  events.push({event:call.event,tick:e.tick,crew:String(e.i),vars,basis,...(route===undefined?{}:{route}),...(key?{key}:{})});
   if(call.event==="path-verified")events.push({event:"gate",tick:e.tick,crew:String(e.i),vars,basis});
  }
  return events;

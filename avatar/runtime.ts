@@ -377,6 +377,20 @@ export class CrewAvatar {
     const d = this.restPos.get("pelvis")!.clone().sub(rest0);
     for (const t of c.tracks) if (t.name === "pelvis.position") for (let i = 0; i < t.values.length; i += 3) { t.values[i] += d.x; t.values[i + 1] += d.y; t.values[i + 2] += d.z; }
     void pel; void n0; void neutral;
+    // Retargeted locomotion exaggerates finger spread. Blend only the finger
+    // rotations toward the rig's relaxed bind pose, once per cached clip.
+    // Preserve wrist motion, explicit gestures and seated wheel contacts.
+    if (name === ACTION_M2M.idle || name === ACTION_M2M.walk) {
+      const q = new THREE.Quaternion();
+      for (const track of c.tracks) {
+        const finger = /^(index|middle|ring|pinky|thumb)_0[123]_[lr]\.quaternion$/.test(track.name);
+        if (!finger) continue;
+        const rest = this.kit.lods[0].scene.getObjectByName(track.name.split(".")[0])!.quaternion;
+        for (let i = 0; i < track.values.length; i += 4) {
+          q.fromArray(track.values, i).slerp(rest, 0.58).normalize().toArray(track.values, i);
+        }
+      }
+    }
     this.clipCache.set(name, c);
     return c;
   }

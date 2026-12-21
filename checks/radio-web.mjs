@@ -4,7 +4,13 @@ import {startServer,withChrome} from "./web.mjs";
 
 const read = rel => JSON.parse(readFileSync("dist/web/"+rel,"utf8"));
 const data = read(read("manifest.json").assets["radio/tracks.json"]);
-const first = data.tracks[0], second = data.tracks[1];
+const at = (station,index) => {
+  const ids=data.stations[station].tracks;
+  const track=data.tracks.find(t=>t.id===ids[index%ids.length]);
+  assert(track,"Missing track in "+station);
+  return track;
+};
+const first=at("site-radio",0), chump=at("chump-fm",0), second=at("chump-fm",1);
 const srv = await startServer();
 try {
   for (const fallback of [false,true]) await withChrome(async ({call,evaluate,waitFor,product,errors}) => {
@@ -46,12 +52,13 @@ try {
     assert.equal(await evaluate("navigator.mediaSession.metadata.title"),first.title);
     const after = await heap();
     await click("chump-fm");
+    await waitFor("navigator.mediaSession.metadata?.title === "+JSON.stringify(chump.title)+" && !("+radio+").paused");
     await click("fmNext");
     await waitFor("navigator.mediaSession.metadata?.title === "+JSON.stringify(second.title));
     await click("site-radio");
     await waitFor("navigator.mediaSession.metadata?.title === "+JSON.stringify(first.title));
     await click("fmNext");
-    await waitFor("navigator.mediaSession.metadata?.title === "+JSON.stringify(data.tracks.find(t=>t.id===data.stations["site-radio"].tracks[1])?.title ?? first.title)+" && !("+radio+").paused");
+    await waitFor("navigator.mediaSession.metadata?.title === "+JSON.stringify(at("site-radio",1).title)+" && !("+radio+").paused");
     await click("fmPlay");
     assert.equal(await evaluate("window.fmStreams.filter(m=>/radio-/.test(m.currentSrc||m.src)).length === 1 && ("+radio+").paused"),true);
     // Radio off: the menu's garage loop comes back.

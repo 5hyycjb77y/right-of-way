@@ -15,7 +15,7 @@ import {buildModelScene} from "./model-scene";
 import {yardMaterials} from "./materials";
 
 const v=(x:number,y:number,z:number)=>new T.Vector3(x,z,-y);
-const point=(u:Unit,x:number,y:number,z:number)=>v(x,y,z).applyAxisAngle(new T.Vector3(0,1,0),u.c.pose.h*rad)
+const localPoint=(u:Unit,x:number,y:number,z:number)=>v(x,y,z).applyAxisAngle(new T.Vector3(0,1,0),u.c.pose.h*rad)
   .add(v((u.c.pose.x-origin[0])/1000,(u.c.pose.y-origin[1])/1000,u.c.pose.z/1000));
 function paint(w:number,h:number,draw:(c:CanvasRenderingContext2D)=>void){
   const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;draw(canvas.getContext("2d")!);
@@ -53,7 +53,8 @@ async function model(t:ResponseType,lod:number,crew?:number){
     throw launchError("content",`${t} LOD${lod}`,err);
   }
 }
-export async function responseView(canvas:HTMLCanvasElement,world:Site,types:FreeRig[],split:boolean,press:boolean){
+export async function responseView(canvas:HTMLCanvasElement,world:Site,types:FreeRig[],split:boolean,press:boolean,xl?:typeof import("../station9/site")){
+  const point=xl?(u:Unit,x:number,y:number,z:number)=>localPoint(u,x,y,z).add(v(origin[0]/1000,origin[1]/1000,0)):localPoint;
   const params=new URLSearchParams(location.search);
   const low=params.get("tier")==="low";
   let r:T.WebGLRenderer;
@@ -80,6 +81,10 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Fre
   Object.assign(sun.shadow.camera,{left:-15,right:15,bottom:-15,top:15,near:.1,far:95});
   sun.shadow.normalBias=.017;sun.shadow.bias=-.00014;sun.shadow.radius=2;
   scene.add(sun,sun.target);
+  if(xl){
+    await (await import("../station9/world")).mount(scene);
+    window.addEventListener("pagehide",()=>r.dispose(),{once:true});
+  }else{
   const material=yardMaterials();
   const yard=buildYardMeshes(world.base,material),extras=buildModelScene(world.base).group;
   const all=new T.Group();all.add(yard,extras);all.position.set(-origin[0]/1000,0,origin[1]/1000);
@@ -186,6 +191,7 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Fre
   }
   const scenery=new T.Mesh(mergeGeometries(parts),new T.MeshStandardMaterial({vertexColors:true,roughness:.84}));
   scenery.castShadow=scenery.receiveShadow=true;scene.add(scenery);
+  }
   const shadow=shadowMap();
   const models=await Promise.all(types.map(async(t,i)=>{
     const group=new T.Group();
@@ -194,7 +200,7 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Fre
     const length=isYardRig(t)?5:t==="pumper"?9.86:t==="ambulance"?6.86:12.65;
     const contact=new T.Mesh(new T.PlaneGeometry(length*1.27,4.7),new T.MeshBasicMaterial({map:shadow,transparent:true,depthWrite:false}));
     contact.rotation.x=-Math.PI/2;contact.position.set(length*.225,.032,0);group.add(contact);
-    return {group,versions};
+    return {group,versions,contact};
   }));
   const cams=Array.from({length:count},()=>new T.PerspectiveCamera(43,1,.07,570));
   let w=0,h=0;
@@ -226,10 +232,19 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Fre
         if(k===6)set(p,13.1,5.9,2.27,2.87,0,1.4,31);
         if(k===7){eye=v(14,-12.8,4.65);target=v(1.6,0,1.45);cam.fov=35}
       }
+      if(xl){
+        const p=xl.pose(u);
+        cam.fov=50;eye.y+=p.z;target.y+=p.z;
+        if(camState.mode==="follow"&&p.x>60&&p.x<86&&p.y>36&&p.y<64){
+          eye.y=Math.min(eye.y,3.65);eye.z=Math.max(eye.z,-63.35);
+          eye.x=T.MathUtils.lerp(eye.x,p.x,T.MathUtils.smoothstep(p.y,35,45)*.93);
+        }
+      }
       cam.position.copy(eye);cam.lookAt(target);cam.updateProjectionMatrix();
     }
-    models.forEach(({group,versions},i)=>{
+    models.forEach(({group,versions,contact},i)=>{
       const u=game.units[i];group.position.copy(point(u,0,0,0));group.rotation.y=u.c.pose.h*rad;
+      if(xl){const p=xl.pose(u);contact.visible=p.supported;group.position.y=p.z;group.rotation.set(-p.roll,p.h,p.pitch,"YZX")}
       const lod=split||cams.every(c=>c.position.distanceTo(group.position)>10)&&!press?1:0;
       if(isYardRig(u.t)){
         if(!group.userData.yard){
@@ -300,5 +315,9 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Fre
     return {x,y,inView,picked:inView?pick(index,x,y,unit):undefined};
   }
   const ready=()=>Promise.all(models.map(m=>m.group.userData.yardReady)).then(()=>{});
-  return {draw,pick,partTarget,projectPart,ready,renderer:r};
+  function customYard(index:number,install:(parent:T.Group)=>()=>void){
+    const group=models[index].group;
+    group.userData.yard=install(group);
+  }
+  return {draw,pick,partTarget,projectPart,ready,renderer:r,scene,customYard};
 }

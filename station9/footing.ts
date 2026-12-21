@@ -1,0 +1,55 @@
+import stairs from "./stairs.json";
+import doors from "./doors.json";
+import {blocksFoot} from "./machine-contacts";
+import {extraContacts,ground,yard} from "./site";
+import {eastHeight} from "./east-grade";
+
+export type Foot={x:number;y:number;z:number};
+const r=.24;
+import {winterSolids} from "./winter";
+const fixed=[...winterSolids,...yard.machines.flatMap(m=>m.solids??[])];
+const flights=stairs.map((s,i)=>{
+ const steps=s.steps.map(([x0,x1,z0,z1,h])=>({lo:x0+49.43,hi:x1+49.43,south:43-z1,north:43-z0,h}));
+ return {steps,door:i?84.57:61.431,top:s.top};
+});
+function stationHeight(x:number,y:number,level:number):number|null{
+ if(y<45.45-r&&x>60.72+r&&x<85.19-r)return ground.heightM(x,y)??0;
+ if(y<46.43+r){
+  if(!doors.some(d=>Math.abs(d.x-x)<d.width/2-r))return null;
+  return ground.heightM(x,y)??0;
+ }
+ if(y<63.91-r)return x>60.72+r&&x<85.19-r?0:null;
+ for(const {steps,door,top} of flights){
+  const first=steps[0],turn=steps[11],last=steps[21];
+  if(x<door-.41||x>turn.hi-r)continue;
+  if(y<turn.south+r){
+   if(Math.abs(x-door)<=.481-r)return 0;
+   continue;
+  }
+  if(y>turn.north-r)continue;
+  // The landing joins both flights. Keep the central rail solid between them.
+  if(x>=turn.lo)return turn.h;
+  if(x<first.lo){
+   if(level>3.6)return x>first.lo-1.34&&y>=last.south+r&&y<=last.north-r?top:null;
+   return 0;
+  }
+  if(x<last.lo&&y>=last.south+r&&y<=last.north-r)return top;
+  for(const step of steps)if(x>=step.lo&&x<step.hi&&y>=step.south+r&&y<=step.north-r)return step.h;
+ }
+ return null;
+}
+function height(x:number,y:number,level:number){
+ if(Math.abs(x)>650-r||Math.abs(y)>470-r)return null;
+ if(x>49.43-r&&x<91.01+r&&y>43-r&&y<72+r)return stationHeight(x,y,level);
+ if(blocksFoot(extraContacts,x,y,r))return null;
+ for(const [a,b,c,d] of fixed)if(x>a-r&&x<c+r&&y>b-r&&y<d+r)return null;
+ return eastHeight(x,y)??ground.heightM(x,y)??0;
+}
+export function floorAt(x:number,y:number){
+ const z=height(x,y,0);
+ return z!==null&&(z<=.05||x>=236)?z:null;
+}
+export function footing(p:{x:number;y:number},previous:Foot){
+ const z=height(p.x,p.y,previous.z);
+ return z!==null&&Math.abs(z-previous.z)<=.205?z:null;
+}

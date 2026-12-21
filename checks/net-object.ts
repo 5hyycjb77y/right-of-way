@@ -40,12 +40,12 @@ export async function toyRooms(){
    assert("rules" in plans[0]&&Reflect.get(plans[0].rules,rule)===(rolling?8:3600));
    if(!on){
     assert.equal(JSON.stringify(start),JSON.stringify({type:"start",format,bots:"fast"}));
-    const expected=rolling?{...base,seed,version:"row-rolling/2",rules:{bots:"fast",orders:8}}:
-     {...base,seed,version:"row-gp/3",rules:{items:"last-gate",bots:"fast",flag:3600}};
+    const expected=rolling?{...base,seed,version:"row-rolling/4",rules:{bots:"fast",orders:8}}:
+     {...base,seed,version:"row-gp/6",rules:{items:"last-gate",bots:"fast",flag:3600}};
     assert.deepEqual(plans[0],expected);
     continue;
    }
-   assert.equal(plans[0].version,rolling?"row-rolling/3":"row-gp/5");
+   assert.equal(plans[0].version,rolling?"row-rolling/4":"row-gp/6");
    assert("rules" in plans[0]&&"toys" in plans[0].rules&&plans[0].rules.toys===toys);
    const [a,b]=plans.map(p=>createGame(p));
    for(let seq=0;seq<40;seq++){

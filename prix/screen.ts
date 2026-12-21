@@ -1,3 +1,5 @@
+import {Grid} from "../net/race";
+import {roomPlan} from "../net/protocol";
 import {mountHighlight} from "../highlights/player";
 import {prixHighlight} from "../highlights/prix";
 import {gpPressure} from "./score-timeline";
@@ -93,7 +95,7 @@ export function preparePrixSurvey(bell:boolean){
  paddock(fit);
  prepared=fit;
 }
-export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:string,test:boolean,radio:YardRadio,options?:PrixLaunchOptions){
+export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:string,test:boolean,radio:YardRadio,options?:PrixLaunchOptions,loadStandard?:()=>{fit:ReturnType<typeof survey>,shop:ReturnType<typeof paddock>}){
  const controls=bindings(),params=new URLSearchParams(location.search);
  const botsPreference:BotPace=options?.bots??(params.get("bots")==="steady"?"steady":"fast");
  const toysParam=params.get("toys");
@@ -101,17 +103,26 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
  const saved=cup(),round=watch||saved.round===3?1:saved.round+1;
  const cupMode=!test&&!watch&&(options?.cup??params.get("cup")==="1");
  const bellMode=test?round===2:(cupMode?round===2:(options?.bell??params.get("bell")==="1"));
- let fit=options?.enterGrid&&!test&&prepared?.bell===bellMode?prepared:survey(bellMode);
+ // Reuse the checked Works tables for a cold web intro. Keep First Bell,
+ // tests and replay on their separate live survey paths.
+ const ready=options?.enterGrid&&!test&&prepared?.bell===bellMode?prepared:undefined;
+ const baked=!ready&&options?.enterGrid&&!test&&!bellMode?loadStandard?.():undefined;
+ let fit=ready??baked?.fit??survey(bellMode);
  prepared=undefined;
  const grid=watch?0:saved.grid??0;
  const demo=test&&new URLSearchParams(location.search).has("pitclip");
  if(demo){watch=false;pick="telehandler"}
  const chiefMode=!test&&!watch&&(options?.chief??params.get("chief")==="1");
  const itemsMode=test?false:(cupMode?false:(options?.items??params.get("items")!=="0"));
- const initial={...(!test&&!watch?{soloEnd}:{}),seed:watch?5323:5307+round,human:!watch,pick,round,grid,bell:fit.bell,chief:chiefMode,bots:test?options?.bots:botsPreference,...(toysPreference&&!test?{toys:toysPreference,props:toysPreference==="toybox-1"?"props-1" as const:undefined}:{})};
+ const manual=!test;
+ const initial={...(manual?{wheel:true,stagger:true}:{}),...(!test&&!watch?{soloEnd}:{}),seed:watch?5323:5307+round,human:!watch,pick,round,grid:manual&&!cupMode?0:grid,bell:fit.bell,chief:chiefMode,bots:test?options?.bots:botsPreference,...(toysPreference&&!test?{toys:toysPreference,props:toysPreference==="toybox-1"?"props-1" as const:undefined}:{})};
  const itemTest=test&&params.has("items");
  if(itemTest){initial.seed=Number(params.get("seed"))||640;fit=survey(params.get("bell")==="1");initial.bell=fit.bell}
- let race=new Race(itemTest?{...initial,items:true}:test?initial:{...initial,items:itemsMode,cup:cupMode},fit);
+ const duo=manual&&!watch&&!cupMode&&params.get("mode")==="split"?
+  new Grid(roomPlan(false,{seed:405,seats:[0,1],limit:36000},"fast"),fit,baked?.shop):undefined;
+ let p2=0;
+ const arrows:Record<string,number>={ArrowUp:1,ArrowDown:2,ArrowLeft:4,ArrowRight:8};
+ let race:Race=duo??new Race(itemTest?{...initial,items:true}:test?initial:{...initial,items:itemsMode,cup:cupMode},fit,"","last-gate",[],baked?.shop);
  let m:ReturnType<typeof prixScene>;
  let view:ReturnType<typeof createView>;
  function scene(current=race){
@@ -161,15 +172,16 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
   if(code==="KeyF"){assist.drill=race.runners[follow].gate;pad?.toast("Miss drill armed");return}
   tap|=code==="KeyQ"?rules.keys.laser:keymap[code];
  }
- const pad=test||watch?undefined:mountTouchControls({
+ const pad=test||watch||duo?undefined:mountTouchControls({
   blocked:()=>!active||!!review||race.done,action:currentAction,press:act,
-  swipe:side=>{assist.swipe(side);pad?.toast(side<0?"Next fork · Inside":"Next fork · Bypass")},
+  swipe:race.wheel?undefined:side=>{assist.swipe(side);pad?.toast(side<0?"Next fork · Inside":"Next fork · Bypass")},
   map:()=>{mobilePlan.hidden=!mobilePlan.hidden},pause,
   soundOn:()=>radio.enabled,sound:()=>{radio.setEnabled(!radio.enabled);return radio.enabled}
  });
  const compact=!!pad?.touch;
  if(compact)root.classList.add("thumb");
  function driverInput(){
+  if(race.wheel)return (pad?.drive(pressed)??pressed)|tap;
   return assist.sample(race,follow,pad?.drive(pressed)??pressed,tap,compact);
  }
  const downloadBlob=(blob:Blob,name:string)=>{
@@ -214,6 +226,11 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
   }
  }
  function finish(){
+  if(duo){
+   active=false;score.stop();radio.quiet();
+   const rows=duo.standings().map((r,i)=>"<p>"+(i+1)+"　"+(r.i<2?"P"+(r.i+1):names[r.i])+"　"+r.c.def.name+"　"+(r.finish?clock(elapsed(r)):"DNF")+"</p>").join("");
+   panel("Finish","Two drivers",rows,[["Race again",()=>location.reload()],["Garage",garage]]);return;
+  }
   if(finishTask)return;
   if(race.config.soloEnd&&race.runners.some(r=>!r.finish)){
    active=false;score?.stop();radio.quiet();result();return;
@@ -254,7 +271,7 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
  let stageBack:()=>void=garage;
  function panel(title:string,heading:string,content:string,buttons:[string,()=>void][],back:()=>void=garage){
   stageBack=back;
-  active=false;radio.quiet();pressed=tap=0;stage.hidden=false;
+  active=false;radio.quiet();radio.voice?.hush();pressed=tap=0;stage.hidden=false;
   stage.innerHTML='<div class="board"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px"><div class="k">▰▰▰ &nbsp; '+heading+'</div><button type="button" id="prixBack">Back</button></div><h2>'+title+'</h2>'+content+'<div class="actions" id="actions"></div></div>';
   $("prixBack").onclick=stageBack;
   controls.panel(stage);
@@ -295,14 +312,15 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
  }
  function pause(){
   if(!active||race.done)return;
-  score.pause();mobilePlan.hidden=true;
+  pressed=tap=p2=0;score.pause();mobilePlan.hidden=true;
+  if(duo){panel("On hold","Grand Prix","<p>P1 drives with WASD. P2 drives with the arrow keys.</p>",[["Resume",start],["Restart",()=>location.reload()],["Garage",garage]],start);return}
   if(compact&&!review){
    const help=touchHelp("Follow the arrow through each gate. Swipe left for the inside or right for the bypass. Tap the map to check your route. Use an order, signal a crossing or swap at the Forge with A. To practise a miss, brake and tap DRILL. Auto drive backs up to reset the gate.");
    panel("On hold","The Works  /  "+clock(race.tick),help,[["Resume",start],["Restart",()=>{
     score.stop();race=new Race(race.config,fit);inputs.length=seen=0;gate=-1;assist=new RaceAssist();scene();start();
    }],["Garage",garage]],start);return;
   }
-  panel("On hold","The Works  /  "+clock(race.tick),guide,[["Resume",start],["Save replay",download],["Garage",garage]],start);
+  panel("On hold","The Works  /  "+clock(race.tick),race.wheel?"<p>W accelerates. S brakes and reverses. Steer with A and D. Follow the mint line or drive the bypass. Press R to recover.</p>":guide,[["Resume",start],["Save replay",download],["Garage",garage]],start);
  }
  function result(){
   if(recorded)return;recorded=true;
@@ -378,7 +396,19 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
   const driver=race.runners[follow],t=race.tick,ranking=race.standings(),rank=ranking.indexOf(driver);
   if(driver.service){const q=race.pose(driver),x=q.x/1000,y=q.y/1000,dir=q.h===180?-1:1;view.focus([x+9*dir,y-11*dir,6],[x+1*dir,y,2])}
   else if(autocut&&race.held(0)&&t>=race.signals[0].due-55&&t<race.signals[0].due+145)view.focus([23,-24,19],[-6,10,5]);else view.focus();
-  view.draw(m,[driver.c.id],false,false);ctx.clearRect(0,0,1280,800);
+  view.draw(m,duo?race.runners.slice(0,2).map(r=>r.c.id):[driver.c.id],false,false);ctx.clearRect(0,0,1280,800);
+  if(duo){
+   ctx.fillStyle="#071722";ctx.fillRect(638,0,4,800);
+   for(const r of duo.runners.slice(0,2)){
+    const left=r.i*640+22;
+    tile(left,24,370,68);text(left+16,51,"P"+(r.i+1)+"   "+r.c.def.name.toUpperCase()+"    #"+(ranking.indexOf(r)+1),17,r.i?gold:mint,"left",true);
+    text(left+16,76,r.finish?"FLAG   "+clock(elapsed(r)):"GATE "+(r.gate+1)+"/"+gates.length+"    "+(r.i?"ARROWS":"WASD"),15);
+    tile(left,710,596,54);
+    text(left+18,744,r.finish?"Finished":t<r.start?"Grid release   "+((r.start-t)/60).toFixed(1)+" s":duo.wheels.get(r.i)?.cue||"Drive through the gates",17,white);
+   }
+   if(duo.done)finish();
+   return;
+  }
   if(compact&&!review&&!busy){
    const next=gates[driver.gate],route=next?.routes[driver.route>=0?driver.route:driver.gate?0:driver.startLane];
    const pose=race.pose(driver);
@@ -430,8 +460,8 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
   const news=findLast(race.events,e=>e.i===follow&&t-e.tick<160&&(e.kind==="scatter"||e.kind==="contact"||e.kind==="hold"),20)??findLast(race.events,e=>t-e.tick<170&&((e.i===follow&&["reroute","return","contact","hold","shortcut","cab","pour","dust","ping"].includes(e.kind))||e.kind==="warning"||e.kind==="finish"),30);
   const next=gates[driver.gate],path=next?.routes[driver.route>=0?driver.route:driver.gate?0:driver.startLane];
   const msg=driver.service?(driver.job?"Service in progress · drive interlocked":race.config.chief?"CHIEF   /   1–3 tools · Enter releases":"SPOTTER   /   "+(findLast(race.events,e=>e.i===follow&&e.kind==="flip")?.text??"Machine seated")):driver.miss?"Go back: gate "+(driver.gate+1)+"  ·  Hold S":driver.pit?(held?"Boarding · platform lift":"E  /  Board the waiting cab"):driver.held>t&&driver.gate===3?"Forge swap   ·   E to leave":news?names[news.i]+"   /   "+news.text:driver.finish?"Across the line · "+clock(elapsed(driver)):path?Math.ceil((path.length-driver.mm)/1000)+" m   /   "+next.name+"   ·   "+(driver.gate&&driver.route===1?"Bypass":"Racing line"):"";
-  tile(363,698,634,51);text(680,731,msg,19,news||driver.miss?gold:white,"center",true);
-  text(680,771,watch?"EXHIBITION   /   NON-CONTACT CREWS":"W RUN   S BRAKE   A INSIDE   D BYPASS   SPACE ORDER",12,paper,"center");
+  tile(363,698,634,51);text(680,731,race.wheel&&!driver.service&&!driver.pit&&!driver.finish&&driver.held<=t&&race.wheel.cue||msg,19,news||driver.miss?gold:white,"center",true);
+  text(680,771,watch?"EXHIBITION   /   NON-CONTACT CREWS":race.wheel?"W / S  DRIVE + REVERSE     A / D  STEER     R  RECOVER     SPACE  ACTION":"W RUN   S BRAKE   A INSIDE   D BYPASS   SPACE ORDER",12,paper,"center");
   if(race.held(0)){
    tile(917,216,341,39);text(934,242,race.reserved(0)?"ENTRY HOLD · CREW ON DECK":race.shut(0)?"ENTRY HOLD · DECK LIFT":"ENTRY HOLD · WAITING TO LIFT",14,gold);
   }
@@ -500,6 +530,7 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
   if(race.done&&!test)finish();
  }
  function step(key:number){
+  if(duo){duo.driveLocal([key&15,p2]);return}
   inputs.push(key);race.step(key);race.sync();
   radio.voice?.prix(race,watch||review?-1:0,names);
  }
@@ -521,11 +552,13 @@ export async function launchPrix(tier:QualityPreset|"auto",watch:boolean,pick:st
   if(busy||e.repeat||e.metaKey||e.ctrlKey)return;
   if(!active){if(e.code==="Escape"&&!stage.hidden){e.preventDefault();stageBack()}return}
   e.preventDefault();if(e.code==="Escape"){pause();return}
+  if(duo&&arrows[e.code]){p2|=arrows[e.code];return}
   if(e.code==="KeyV"&&watch){autocut=false;follow=(follow+1)%8}
   if(!watch&&!review&&isActionKey(e.code)){act(currentAction().code);return}
+  if(race.wheel&&e.code==="KeyR"){tap|=Key.Miss;return}
   const k=keymap[e.code]??(race.items?controls.lookup(e.code):0);if(k<=8)pressed|=k;else if(k)tap|=k;
  };
- const onKeyUp=(e:KeyboardEvent)=>{e.stopImmediatePropagation();pressed&=~(keymap[e.code]??0)};
+ const onKeyUp=(e:KeyboardEvent)=>{e.stopImmediatePropagation();if(duo&&arrows[e.code])p2&=~arrows[e.code];else pressed&=~(keymap[e.code]??0)};
  const onBlur=()=>{if(!test&&active)pause()};
  if(options?.enterGrid)await options.enterGrid(async()=>{draw();await view.warmGrid()});
  window.addEventListener("keydown",onKeyDown,true);

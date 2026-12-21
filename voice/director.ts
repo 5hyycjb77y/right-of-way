@@ -10,6 +10,11 @@ export interface VoiceEvent {
   readonly tick: number;
   readonly crew?: string; // Actor for routing; never assumed to be a spoken variable.
   readonly vars?: Vars;
+  /** Authoritative route ("gate/lane", lane "*" when only the gate is known) when the source
+   * event names one. Never parsed from text. */
+  readonly route?: string;
+  /** Opaque handle on the source event, for presentation only (HUD captions); never spoken. */
+  readonly key?: string;
 }
 export interface VoiceContext {
   readonly pack: Pack;
@@ -39,6 +44,8 @@ export interface Cue {
   readonly event: string;
   readonly basis: Basis;
   readonly crew?: string;
+  readonly route?: string;
+  readonly key?: string;
   readonly lineId: string;
   readonly voice: string;
   readonly priority: Priority;
@@ -92,7 +99,17 @@ const WINDOW=60*VOICE_HZ, BUDGET=12*VOICE_HZ; // 20% rolling admission; reserve 
 const WORDS=/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu;
 const SLOT=/\{([a-z][a-z0-9_]*)\}/g;
 const DECIDE=new Set(["travel.clear","travel.blocked","travel.not-proven","call.drive-blocked","call.drive-not-proven"]);
+/** Clearances: when two crews clear on the same tick at the same priority, a voice names the
+ * listener's own crew, so the caster, the spotter and the listener's HUD verdict agree. */
+const CLEARANCE=new Set(["travel.clear","path-verified"]);
 const cmp=(a:string,b:string)=>a<b?-1:a>b?1:0;
+/** Whether a clearance's route may be the one a warning holds. A missing route or scope is
+ * treated as a match, so an unknown identity always stays on the conservative side. */
+export function onRoute(route?:string,scope?:string){
+  if(route===undefined||scope===undefined)return true;
+  const [g,l]=route.split("/"),[sg,sl]=scope.split("/");
+  return g===sg&&(l==="*"||sl==="*"||l===sl);
+}
 export const clipKey=(id:string,variant:Variant)=>id+":"+variant;
 const estimate=(text:string)=>Math.ceil(VOICE_HZ*(0.35+(text.match(WORDS)?.length??0)/2.7));
 export function modeledDurations(lines:readonly VoiceLine[]):DurationTable {
@@ -154,14 +171,27 @@ export function liveDirector(lines:readonly VoiceLine[],context:VoiceContext,mea
     const bin=choices.get(l.event)??[];bin.push(l);choices.set(l.event,bin);
   }
   for(const bin of choices.values())bin.sort((a,b)=>cmp(a.id,b.id));
-  const voices=new Map<string,State>(), verdict=new Map<string,{clear:boolean;epoch:number}>();
+  const voices=new Map<string,State>(), verdict=new Map<string,Verdict>();
   const defaults=modeledDurations(lines);
-  return function directVoice(stream:readonly VoiceEvent[]):readonly Cue[] {
+  return Object.assign(function directVoice(stream:readonly VoiceEvent[]):readonly Cue[] {
     return plan(stream,choices,voices,verdict,defaults,context,measured,paced);
-  };
+  },{
+    /** A signal warning supersedes a standing Clear: the next certified Clear for that crew
+     * is a new verdict, not a reminder. With no route, or for a Clear whose route is unknown,
+     * every standing Clear is retired. With a route, only Clears on that route are. Budget and
+     * cooldowns are unchanged. Returns the retired actors. */
+    retire(route?:string){
+      const out:string[]=[];
+      for(const [key,v] of verdict)if(v.clear&&onRoute(v.route,route)){
+        verdict.set(key,{clear:false,epoch:v.epoch+1});out.push(key);
+      }
+      return out;
+    },
+  });
 }
+type Verdict={clear:boolean;epoch:number;route?:string};
 function plan(stream:readonly VoiceEvent[],choices:Map<string,VoiceLine[]>,voices:Map<string,State>,
-  verdict:Map<string,{clear:boolean;epoch:number}>,defaults:DurationTable,context:VoiceContext,measured:DurationTable,paced:boolean) {
+  verdict:Map<string,Verdict>,defaults:DurationTable,context:VoiceContext,measured:DurationTable,paced:boolean) {
   const records=stream.map((e,i)=>({e,i}));
   for(const {e} of records)if(!Number.isSafeInteger(e.tick)||e.tick<0||e.tick>Number.MAX_SAFE_INTEGER-WINDOW*5||
     (e.basis!=="certified"&&e.basis!=="game rule"))throw Error("Invalid voice event tick or basis");
@@ -175,7 +205,10 @@ function plan(stream:readonly VoiceEvent[],choices:Map<string,VoiceLine[]>,voice
     if(paced)for(const {e} of batch) {
       if(!DECIDE.has(e.event)||(e.event==="travel.clear"&&e.basis!=="certified"))continue;
       const key=actor(e),prior=verdict.get(key),clear=e.event==="travel.clear"&&!denies.has(key);
-      verdict.set(key,{clear,epoch:(prior?.epoch??0)+Number(prior?.clear!==clear)});
+      // A Clear keeps its route only when every Clear for this crew on this tick names the same one.
+      const routes=new Set(batch.filter(({e:x})=>x.event==="travel.clear"&&x.basis==="certified"&&actor(x)===key).map(({e:x})=>x.route));
+      const route=clear&&routes.size===1?[...routes][0]:undefined;
+      verdict.set(key,{clear,epoch:(prior?.epoch??0)+Number(prior?.clear!==clear),...(route===undefined?{}:{route})});
     }
     const bins=new Map<string,Candidate[]>();
     for(const {e} of batch) {
@@ -221,14 +254,16 @@ function plan(stream:readonly VoiceEvent[],choices:Map<string,VoiceLine[]>,voice
       if(!ready.length)continue;
       const high=ready.reduce((n,c)=>Math.max(n,rank[c.l.priority]),0);
       const fav=ready.filter(c=>rank[c.l.priority]===high);
-      const first=fav[0]!;
+      const lead=fav[0]!;
+      const first=CLEARANCE.has(lead.e.event)&&context.listenerCrew!==undefined&&
+        fav.find(c=>CLEARANCE.has(c.e.event)&&c.e.crew===context.listenerCrew)||lead;
       // Stable stream order between competing events; vary clips within the selected event.
       const siblings=fav.filter(c=>c.e===first.e), different=siblings.filter(c=>c.l.id!==v.lastId);
       const eligible=different.length?different:siblings, previous=v.rotate.get(first.e.event)??"";
       const {l,e,variant,caption,duration,clips}=(eligible.find(c=>cmp(c.l.id,previous)>0)??eligible[0])!;
       if(busy)v.active!.endTick=tick;
       const cue:MutableCue={tick,endTick:tick+duration,event:e.event,basis:e.basis,
-        ...(e.crew===undefined?{}:{crew:e.crew}),lineId:l.id,voice,priority:l.priority,variant,caption,clips};
+        ...(e.crew===undefined?{}:{crew:e.crew}),...(e.route===undefined?{}:{route:e.route}),...(e.key===undefined?{}:{key:e.key}),lineId:l.id,voice,priority:l.priority,variant,caption,clips};
       v.active=cue;v.lastId=l.id;v.eventReady.set(e.event,tick+Math.max(Math.ceil(l.cooldownS*VOICE_HZ),paced?policy(e).seconds*VOICE_HZ:0));v.lastLine.set(l.id,tick);
       v.rotate.set(e.event,l.id);v.recent.push(cue);
       if(paced&&l.priority!=="safety")v.restUntil=tick+5*duration;

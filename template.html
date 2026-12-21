@@ -184,6 +184,7 @@ body.web-menu #scene{background:radial-gradient(ellipse at 50% 38%,#183549 0%,#0
 .sheet-head h2{font:900 italic 24px/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.04em;text-transform:uppercase;margin:0}
 .sheet-close{min-width:44px;min-height:44px;padding:8px 14px;border-radius:10px;background:#152736;border:1px solid #d9ecff38;font-size:13px}
 .sheet-group{margin:14px 0 0;padding-top:14px;border-top:1px solid #d9ecff22}
+#moreMenuAnchor #menu{width:100%;max-width:100%}
 .sheet-group:first-of-type{margin-top:0;padding-top:0;border-top:none}
 .sheet-label{display:block;font:700 11px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.11em;text-transform:uppercase;color:#8fb7ca;margin:0 0 9px}
 .sheet-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -318,7 +319,15 @@ body.web-menu #scene{background:radial-gradient(ellipse at 50% 38%,#183549 0%,#0
     <button type="button" id="moreCup">Yard Cup<small id="moreCupSub">3-race cup · items off</small></button>
     <button type="button" id="moreBell">First Bell<small>Batch → Forge → Dock 8</small></button>
     <button type="button" id="moreChief">Driver + chief<small>2-player local pit desk</small></button>
-    <button type="button" id="moreXL">Works XL<small>Expanded loop</small></button>
+   </div>
+  </div>
+  <div class="sheet-group" id="xlDriveGroup">
+   <label class="sheet-label" for="xlPartner">Works XL · Flatbed + second rig</label>
+   <select id="xlPartner" style="width:100%;margin:0 0 8px"></select>
+   <div class="sheet-grid">
+    <!-- Station 9 by MutinyBIM contributors, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ . City of Winnipeg tender 543-2022B. Source https://github.com/5hyycjb77y/mutinybim/tree/2b4b21b94df56fccb876ae29353712f6add1e1a6/benchmarks/station-9 . Baked and translated for Works XL with game materials, revised grading, open bays, movable stair doors, shifted services and threshold inserts. -->
+    <button type="button" id="moreStation">Drive to Station 9<small>Free drive · E to get out</small></button>
+    <button type="button" id="moreXL">Seven Yards<small>Works XL · Race</small></button>
    </div>
   </div>
   <div class="sheet-group" id="moreMenuAnchor">

@@ -42,7 +42,9 @@ const style=`
  #xl.xlRoom .order .focus{background:#fff7df;color:#081c2b}
  #xl.xlRoom .order .focus *{color:inherit}
 }
-#xl.xlRoom .alert:empty{display:none}
+#xl.xlRoom .alert:empty,#xl.xlRoom .nearby:empty{display:none}
+#xl.xlRoom .nearby{font-size:12px;color:#b6e9e0}
+#xl.xlRoom .readout{flex-wrap:wrap;max-width:calc(100% - var(--l) - var(--r));row-gap:4px}
 #xl.xlRoom #xlPad{position:absolute;bottom:var(--b);left:var(--l);right:var(--r);display:grid;gap:6px;grid-template-columns:repeat(5,minmax(0,1fr))}
 #xl.xlRoom #xlPad button{min-height:56px;padding:0;user-select:none;-webkit-user-select:none;touch-action:none}
 #xl.xlRoom #xlPad button:last-child{background:#ffb54d;color:#081b29;border-color:#ffb54d}
@@ -83,7 +85,7 @@ export function mountRoom(game:XLRoom,seat:number,tier:QualityPreset|"auto"){
  <button id="xlFollow" aria-label="Watch next crew">Next<span class="extra"> crew · V</span></button>
  <button id="xlMap" aria-label="Open yard map and guide">Map<span class="extra"> · M</span></button></div>
  <div class="order" aria-label="Running order"></div>
- <div class="alert" role="status"></div><div class="readout"><strong></strong><span></span></div>`;
+ <div class="alert" role="status"></div><div class="readout"><strong></strong><span></span><small class="nearby"></small></div>`;
  const $=(q:string)=>root.querySelector<HTMLElement>(q)!;
  const render=scene(root.querySelector("canvas")!,low);
  const sites=chartSites(heat.yard.sites),guide=yardGuide(root,sites,plot);
@@ -164,6 +166,10 @@ export function mountRoom(game:XLRoom,seat:number,tier:QualityPreset|"auto"){
    lateUntil>game.tick?"Late packet":cue?(name??cue.id)+" · "+cue.phase.toUpperCase()+" · "+Math.ceil(cue.distance)+" m":
    !watch&&game.tick<heat.slot(follow)*54+180&&!c.v?(touch?"Hold Gas to drive":"Hold W to drive"):"";
   render.resize();render(heat,follow);
+  const nearby=render.nearbyRivals();
+  const message=nearby.length?(nearby.length===1?"Crew ":"Crews ")+nearby.map(i=>i+1).join(", ")+" nearby":"";
+  const cueLabel=$(".nearby");
+  if(cueLabel.textContent!==message)cueLabel.textContent=message;
  }
  return {draw,late(idle:boolean){if(idle)lateUntil=game.tick+30},
   input(){if(watch||guide.dialog.open)return 0;const bits=held|tap|(pad?.sample()??0);tap=0;return bits},

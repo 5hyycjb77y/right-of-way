@@ -17,6 +17,7 @@ import {digest} from "../spine/history";
 import type {CrewState,Match,Pose} from "../spine/contract";
 
 export const points=[8,6,5,4,3,2,1,0];
+import {RaceWheel} from "./wheel";
 export const enum Key { Gas=1,Brake=2,Inside=4,Wide=8,Order=16,Cab=32,H=64,X=128,O=256,Miss=512,Box=1024,One=2048,Two=4096,Three=8192,Leave=16384 }
 // flag (EXPLOIT-HUNT, proposed room rule): ticks after the first crew takes the flag when the race closes.
 // Crews still racing are classified by progress. Omitted = today: the race runs until every crew finishes.
@@ -24,7 +25,7 @@ export const enum Key { Gas=1,Brake=2,Inside=4,Wide=8,Order=16,Cab=32,H=64,X=128
 // seconds to move after the field finishes. Every heat has a ten-minute cap.
 export const soloEnd="solo-end/1" as const;
 const soloLimit=36000,parkLimit=900;
-export type Config={soloEnd?:typeof soloEnd;seed:number;human:boolean;pick:string;round:number;off?:boolean;grid?:number;stagger?:boolean;bell?:boolean;chief?:boolean;items?:boolean;cup?:boolean;bots?:BotPace;toys?:ToyboxRule;flag?:number;props?:typeof propRule};
+export type Config={wheel?:boolean;soloEnd?:typeof soloEnd;seed:number;human:boolean;pick:string;round:number;off?:boolean;grid?:number;stagger?:boolean;bell?:boolean;chief?:boolean;items?:boolean;cup?:boolean;bots?:BotPace;toys?:ToyboxRule;flag?:number;props?:typeof propRule};
 export type Event=Receipt&{tick:number;i:number;kind:string;text:string;gate:number;order?:number;use?:string;proof?:Proof;proofs?:Proof[]};
 export type Runner={
  parts:MachineConfig;receipts:Proof[][];receipt:string;queued:boolean;service:boolean;work:number;job?:{end:number;to:MachineConfig;index:number};
@@ -69,6 +70,8 @@ export function penalty(proof:Proof){
  return proof.state==="blocked"&&proof.contact&&proof.witness?180:0;
 }
 export class Race{
+ readonly wheels=new Map<number,RaceWheel>();
+ get wheel(){return this.wheels.get(0)}
  tick=0;events:Event[]=[];runners:Runner[]=[];done=false;
  private parked=0;
  get soloCountdown(){
@@ -105,7 +108,7 @@ export class Race{
    const fast=config.bots==="fast";
    const pace=c.human||fast&&seats.includes(i)?1:
     fast ? .99+roll/1650*.04 : .835+roll/10000;
-   this.runners.push({parts,receipts:base?.table??fit.table[entry],receipt:base?.id??"",queued:false,service:false,work:0,track:fit,startLane,start:config.stagger?slot*77:0,priority:(slot+Math.floor(seed/40)+seed%8+config.round)%8,c,i,entry,gate:0,route:-1,mm:0,speed:0,pace,slot,pass:false,dust:0,bagged:false,penalty:0,finish:0,
+   this.runners.push({parts,receipts:base?.table??fit.table[entry],receipt:base?.id??"",queued:false,service:false,work:0,track:fit,startLane,start:config.stagger?slot*(config.wheel?4:77):0,priority:(slot+Math.floor(seed/40)+seed%8+config.round)%8,c,i,entry,gate:0,route:-1,mm:0,speed:0,pace,slot,pass:false,dust:0,bagged:false,penalty:0,finish:0,
     held:0,item:-1,reveal:0,miss:0,retry:false,input:0,verified:0,stamp:"",swap:false,pit:false,deposits:0,used:0});
   }
   const state={options:{map:"works",district:"exchange"}};
@@ -117,6 +120,7 @@ export class Race{
    const rig={...r.c,id:"start-cab-0",def:garage[0],human:false};
    fleet(this.pitMatch)!.parked.push(rig);r.c.pose=cab(rig);r.pit=true;
   }
+  if(config.wheel)for(const p of this.runners)if(!foot(p.c))this.wheels.set(p.i,new RaceWheel(p.c,fit.obstacles));
   if(config.items&&!config.cup)this.items=new Items(this,itemPolicy);
   if(config.toys==="toybox-1")this.toybox=new GpToybox(this);
   if(config.props!==undefined){
@@ -197,6 +201,10 @@ export class Race{
   return saving>duration/60+.85+(this.held(2)?1.6:0);
  }
  bot(r:Runner){
+  const key=this.strategy(r);
+  return this.wheels.get(r.i)?.pilot(this,r,key)??key;
+ }
+ private strategy(r:Runner){
   if(r.service)return r.work?Key.Leave|Key.Gas:Key.One;
   if(this.toybox){
    if(this.toybox.botOrder(r))return Key.Gas|Key.Order;
@@ -256,7 +264,7 @@ export class Race{
   const human=this.runners[0];
   if(human.pit){
    this.ops.advance();
-   if(!foot(human.c)){human.pit=false;human.route=-1;human.speed=0;human.parts=initial(human.c.def.type);human.c.def=rig(human.c.def.type,human.parts);const fresh=inspect(this.fit,human.c.def.type,human.parts,human.gate);human.receipts=fresh.table;human.receipt=fresh.id}
+   if(!foot(human.c)){if(this.config.wheel&&!this.wheels.has(human.i))this.wheels.set(human.i,new RaceWheel(human.c,this.fit.obstacles));human.pit=false;human.route=-1;human.speed=0;human.parts=initial(human.c.def.type);human.c.def=rig(human.c.def.type,human.parts);const fresh=inspect(this.fit,human.c.def.type,human.parts,human.gate);human.receipts=fresh.table;human.receipt=fresh.id}
   }
   this.items?.begin(input);
   this.toybox?.begin();
@@ -272,7 +280,8 @@ export class Race{
    if(r.pit||r.held>t)continue;
    if(r.service&&this.service(r,key))continue;
 
-   if(r.route<0)this.route(r,key);
+   const manual=!foot(r.c)?this.wheels.get(r.i):undefined;
+   if(r.route<0)this.route(r,manual?0:key);
    if(r.route<0)continue;
    const path=gates[r.gate].routes[r.route],def=r.c.def;
    const gas=key&Key.Gas?1:0;
@@ -292,8 +301,12 @@ export class Race{
    if(mod)target=mod.target;
    const stopCap=Math.min(hold?stop[j!]:path.length,mod?.stopMm??Infinity);
    const accel=def.accel*(target<r.speed?rules.laser.braking:(mod?.accelMul??1))/60,old=r.mm;
+   if(manual&&r.mm>=path.length)r.speed=r.c.v=0;
+   else if(manual)manual.move(this,r,key,Math.min(hold?stop[j!]:Infinity,mod?.stopMm??Infinity),target,cruise);
+   else {
    r.speed=lo(r.speed+Math.max(-accel,Math.min(accel,target-r.speed)));
    r.mm=Math.max(0,Math.min(stopCap,r.mm+r.speed/60));
+   }
    this.items?.collect(r,old);
    this.props?.contact(r);
    if(((hold&&r.mm>=stop[j!])||(mod&&mod.stopMm<Infinity&&r.mm>=mod.stopMm))&&!this.items?.kits[r.i].tagged)r.speed=0;
@@ -304,10 +317,10 @@ export class Race{
    }
    if(r.mm<path.length)continue;
    if(!r.gate&&!this.config.stagger){
-    if(t<this.nextEntry||this.runners.some(p=>!p.gate&&p.priority<r.priority&&p.route>=0&&p.mm>=gates[0].routes[p.route].length&&!p.miss))continue;
+    if(t<this.nextEntry||this.runners.some(p=>!p.gate&&p.priority<r.priority&&p.route>=0&&p.mm>=gates[0].routes[p.route].length&&!p.miss)){if(manual)r.speed=r.c.v=0;continue;}
     this.nextEntry=t+54;
    }
-   const miss=(r.c.human?!!(key&Key.Miss):rand(this.config.seed,r.i,r.gate,86)%37===0);
+   const miss=!manual&&(r.c.human?!!(key&Key.Miss):rand(this.config.seed,r.i,r.gate,86)%37===0);
    if(miss&&!r.retry){r.miss=1;r.bagged=true;r.retry=true;r.speed=0;this.log(r,"miss","Go back: gate "+(r.gate+1));continue}
    const proof=r.receipts[r.gate][r.route];
    if(proof.state!=="clear"||proof.id!==r.stamp||r.verified!==r.gate){
@@ -318,7 +331,8 @@ export class Race{
     if(pad.state!=="clear"){r.speed=0;this.log(r,"hold","Turn pad · hold",{proof:pad});continue}
     r.speed=0;r.held=t+105;this.log(r,"pad","Dispatch turntable",{proof:pad});
    }
-   this.log(r,"gate","Gate "+(1+r.gate)+" · verified",{proof});
+   if(manual)this.log(r,"gate","Gate "+(1+r.gate)+" · crossed");
+   else this.log(r,"gate","Gate "+(1+r.gate)+" · verified",{proof});
    this.items?.crossGate(r);
    r.pass=false;r.verified++;r.gate++;r.mm=0;r.route=-1;r.retry=false;
    if(r.gate===gates.length){
@@ -356,6 +370,7 @@ export class Race{
   if(this.fit.bell&&(r.gate===3||r.gate===5)&&r.held>this.tick&&!r.swap){
    return {...path.start,h:(path.start.h+360-(r.held-this.tick)*180/105)%360};
   }
+  if(this.wheels.has(r.i)&&!foot(r.c))return r.c.pose;
   return this.toybox?.pose(r)??this.items?.pose(r)??point(path,r.mm);
  }
  sync(){
@@ -363,6 +378,6 @@ export class Race{
  }
  fingerprint(){
   return digest([...(this.config.soloEnd?[this.config.soloEnd,this.parked]:[]),...(this.props?[this.props.fingerprint()]:[]),...(this.items?[this.items.snapshot()]:[]),this.tick,this.signals,this.nextEntry,this.events.length,this.pit.boarding,this.pit.driver,this.runners.map(r=>[
-   r.parts,r.receipt,r.service,r.work,r.job??null,r.queued,r.slot,r.pass,r.dust,r.bagged,r.gate,r.route,r.mm,r.speed,r.penalty,r.finish,r.item,r.reveal,r.held,r.miss,r.retry,r.verified,r.stamp,r.used,r.deposits,r.swap,r.pit,r.c.def.type,this.pose(r)])]);
+   r.parts,r.receipt,r.service,r.work,r.job??null,r.queued,r.slot,r.pass,r.dust,r.bagged,r.gate,r.route,r.mm,r.speed,r.penalty,r.finish,r.item,r.reveal,r.held,r.miss,r.retry,r.verified,r.stamp,r.used,r.deposits,r.swap,r.pit,r.c.def.type,this.pose(r),...(this.wheels.has(r.i)?[r.c.steer,this.wheels.get(r.i)!.lastGate]:[])])]);
  }
 }

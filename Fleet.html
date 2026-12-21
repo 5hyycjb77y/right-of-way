@@ -1,0 +1,29 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Right of Way · Quick Fleet</title>
+<style>
+*{box-sizing:border-box}body{background:#071820;color:#fff7e8;font:16px/1.45 system-ui;margin:0;min-height:100vh;display:grid;place-items:center}main{width:min(960px,92vw);padding:4vh 0}
+header,small,footer{display:flex;align-items:center;justify-content:space-between;gap:16px;font:700 13px/1.6 monospace;letter-spacing:.09em}header{border-bottom:1px solid #36525b;padding:0 0 16px;color:#77efcd}
+h1{font:italic 950 clamp(56px,8vw,92px)/.94 system-ui;letter-spacing:-.065em;text-transform:uppercase;margin:32px 0 10px}p{color:#b3c9d0;margin:12px 0 26px}
+section{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}a{display:block;text-decoration:none;color:inherit;padding:21px 24px;background:#102b37;border:1px solid #284550;border-radius:8px;transition:.15s}a:first-child{background:#ffbf50;color:#10232b;border-color:transparent}a:hover,a:focus-visible{transform:translateY(-2px);outline:2px solid #8ff5d5;outline-offset:1px}b{display:block;font:italic 850 clamp(21px,3.1vw,32px)/1.18 system-ui;letter-spacing:-.035em;margin:12px 0 5px}small{color:#7be9cb}a:first-child small{color:inherit}span{opacity:.85;font-size:15px}footer{font-size:12px;color:#abbdc4;letter-spacing:0;margin-top:18px;flex-wrap:wrap}i{font-size:18px;line-height:1}@media(max-width:650px){section{grid-template-columns:1fr}a{padding:16px}b{margin-top:5px}header{font-size:11px}}
+</style>
+<main><header>▰▰▰　RIGHT OF WAY　 /　 THE WORKS <div>LOCAL PLAYTEST</div></header>
+<h1>Quick Fleet</h1><p>WASD to drive. Release A or D to straighten the wheels. Hold S to brake, then reverse.</p>
+<form action="ROW-Quick.html" style="display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px">
+<input type="hidden" name="map" value="works-xl"><input type="hidden" name="shift" value="free"><input type="hidden" name="mode" value="solo"><input type="hidden" name="intro" value="0">
+<label for="partner">Station 9　/　Flatbed +</label>
+<select id="partner" name="other" style="font:inherit;padding:10px;background:#102b37;color:white;border:1px solid #51707a;border-radius:6px">
+<option value="pumper">Pumper</option><option value="ambulance">Ambulance</option><option value="hazmat">Hazmat</option><option value="tender">Crash tender</option><option value="reach">Reach stacker</option><option value="broom">Runway broom</option><option value="telehandler">Telehandler</option><option value="mixer">Transit mixer</option>
+</select>
+<button style="padding:11px 17px;font:700 16px system-ui;border:none;border-radius:6px;background:#86eed0;color:#0a1c23;cursor:pointer">Drive XL ↗</button><span>Stop and press E to get out. Walk up to either cab and press E to board.</span></form>
+<section>
+<a href="ROW-Quick.html?intro=0&map=works-xl&shift=free&mode=solo&pick=flatbed"><small>FREE DRIVE　 /　 WORKS XL<i>↗</i></small><b>Station 9</b><span>Walk through the truck bays and take either staircase upstairs.</span></a>
+<a href="ROW-Quick.html?intro=0&map=works&pick=flatbed&bots=fast&shift=prix&mode=solo&cup=1"><small>CUP　 /　 3 RACES<i>↗</i></small><b>Works Cup</b><span>Race the full field across both layouts.</span></a>
+<a href="ROW-Quick.html?intro=0&map=works&pick=flatbed&bots=fast&shift=prix&mode=solo&bell=1"><small>SOLO　 /　 FIRST BELL<i>↗</i></small><b>Grand Prix</b><span>Take the opening right. R recovers the truck.</span></a>
+<a href="ROW-Quick.html?intro=0&map=works&pick=flatbed&bots=fast&shift=prix&mode=split&bell=1"><small>TWO PLAYERS　 /　 SPLIT<i>↗</i></small><b>Grand Prix</b><span>P1 flatbed on WASD. P2 tender on arrows.</span></a>
+<a href="ROW-Quick.html?intro=0&map=works&pick=flatbed&bots=fast&shift=driven&mode=split&seed=404&other=tender"><small>TWO PLAYERS　 /　 SPLIT<i>↗</i></small><b>Last Crew Rolling</b><span>WASD and arrows. Pick posts with Q/R and [ / ].</span></a>
+<a href="ROW-Quick.html?intro=0&map=works&pick=flatbed&bots=fast&shift=driven&mode=solo&seed=404"><small>SOLO　 /　 SEED 404<i>↗</i></small><b>Last Crew Rolling</b><span>Turn left at the depot. ← / → selects the post.</span></a>
+<a href="ROW-Quick.html?intro=0&map=works&pick=flatbed&bots=fast&shift=free&mode=solo&other=broom"><small>SANDBOX　 /　 PIT STOP<i>↗</i></small><b>Free Drive</b><span>Check the handling in the original yard.</span></a>
+<a href="ROW-Quick.html?intro=0&map=works&pick=flatbed&bots=fast&shift=prix&mode=watch&bell=1"><small>WATCH　 /　 FIRST BELL<i>↗</i></small><b>Grand Prix bots</b><span>Follow the field. V changes the camera.</span></a>
+<a href="ROW-Quick.html?intro=0&map=works&pick=flatbed&bots=fast&shift=driven&mode=watch&seed=401"><small>WATCH　 /　 SEED 401<i>↗</i></small><b>Rolling bots</b><span>Watch all five closes. Tab opens the map.</span></a>
+<a href="ROW-Quick.html?intro=0&map=works&shift=free&mode=solo&pick=pumper&other=flatbed"><small>FREE DRIVE　 /　 PUMPER<i>↗</i></small><b>Pit stop</b><span>Stop to work the rig. Drag to orbit and scroll to zoom.</span></a>
+</section>
+<footer>ESC　Pause　 /　 Browser Back　Return here <div>Local keyboard · No server required</div></footer></main></html>

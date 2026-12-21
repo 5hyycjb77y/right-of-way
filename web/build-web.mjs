@@ -148,23 +148,13 @@ function bakeWorksSiteAndConstants() {
 }
 
 function makePrixRuntimePlugin(haulRampJson) {
-  const bimKernelSrc = resolve(ROOT, '../../moves-answer/packages/bim-kernel/src');
-  const chairLayersPath = resolve(ROOT, 'avatar/chair-layers.ts');
-  const wheelchairJsonPath = resolve(ROOT, 'avatar/wheelchair.json');
+  // Prix now reaches the shared simulation. Use its real kernel and chair collision exports.
   const worksDrivePath = resolve(ROOT, 'works-drive.ts');
   return {
     name: 'row-prix-runtime',
     setup(build) {
-      build.onResolve({ filter: /^(?:@permitzip\/bim-kernel|.*bim-kernel\/src(?:\/index(?:\.ts)?)?)$/ }, () => ({
-        path: 'prix-bim-kernel-slim',
-        namespace: 'prix-slim',
-      }));
       build.onResolve({ filter: /(?:^|\/)works-patches\/haul-ramp(\.ts)?$/ }, () => ({
         path: 'prix-haul-ramp',
-        namespace: 'prix-slim',
-      }));
-      build.onResolve({ filter: /(?:^|\/)avatar\/wheelchair(\.ts)?$/ }, () => ({
-        path: 'prix-wheelchair-slim',
         namespace: 'prix-slim',
       }));
       build.onResolve({ filter: /^\.\.\/spine\/referee(\.ts)?$/ }, args => {
@@ -207,89 +197,11 @@ export function roster() {
 }
 `,
       }));
-      build.onLoad({ filter: /^prix-bim-kernel-slim$/, namespace: 'prix-slim' }, () => ({
-        resolveDir: bimKernelSrc,
-        contents: `
-export * from "./types.ts";
-export * from "./store.ts";
-export * from "./geometry.ts";
-export * from "./model.ts";
-export * from "./parts.ts";
-export * from "./part-model";
-export * from "./part-mount.ts";
-export * from "./part-placed.ts";
-export * from "./part-model/intake-hood.ts";
-export * from "./part-model/sections.ts";
-export * from "./part-model/schema-2.ts";
-export * from "./part-model/schema-3.ts";
-export * from "./canonical.ts";
-export * from "./authorship/canonical.ts";
-export * from "./levels.ts";
-export * from "./materials";
-export * from "./spatial-occlusion.ts";
-export * from "./spatial.ts";
-export * from "./site.ts";
-export * from "./view-atmosphere.ts";
-export * from "./camera-path.ts";
-export * from "./routing/types.ts";
-export * from "./routing/geometry.ts";
-export * from "./routing/flex.ts";
-export * from "./routing/fittings/geometry.ts";
-export * from "./routing/orientation.ts";
-export * from "./routing/run-insulation.ts";
-export * from "./routing/system-graphics.ts";
-export * from "./organization/typicals.ts";
-export * from "./organization/typical-copies.ts";
-export * from "./elements/types.ts";
-export * from "./elements/starter-types.ts";
-export * from "./registry/element-kinds.ts";
-export * from "./registry/kind-row-faces.ts";
-export * from "./kinds/class-solids-point.ts";
-export * from "./kinds/rows.ts";
-export * from "./kinds/hosted.ts";
-export * from "./qto/hosted.ts";
-export * from "./ceilings/types.ts";
-export * from "./ceilings/index.ts";
-export * from "./surfaces";
-export * from "./placement/slab-top.ts";
-export * from "./placement/top-tie.ts";
-export * from "./placement/surface-bind.ts";
-export * from "./placement/area-pieces.ts";
-export * from "./placement/area-holes.ts";
-export * from "./joins/solve.ts";
-export * from "./hosting/voids.ts";
-export * from "./hosting/rows.ts";
-export * from "./fields/providers/level-room.ts";
-export * from "./categories/index.ts";
-export * from "./rendering-photometrics.ts";
-export * from "./registry/index.ts";
-export * from "./routing/levels-across.ts";
-export * from "./drawing/insulation.ts";
-export * from "./elements/read.ts";
-export * from "./routing/rules.ts";
-export * from "./routing/validate.ts";
-export * from "./routing/run-label.ts";
-export * from "./routing/pipe/geometry.ts";
-export function executeCommand() { throw new Error("executeCommand unavailable in Grand Prix runtime"); }
-export function withUpgradePolicy(_p, fn) { return fn(); }
-`,
-      }));
       build.onLoad({ filter: /^prix-haul-ramp$/, namespace: 'prix-slim' }, () => ({
         contents: `export const HAUL_RAMP = ${haulRampJson};`,
       }));
-      build.onLoad({ filter: /^prix-wheelchair-slim$/, namespace: 'prix-slim' }, () => ({
-        resolveDir: ROOT,
-        contents: `
-import CHAIR from ${JSON.stringify(wheelchairJsonPath)};
-export { CHAIR_LAYERS } from ${JSON.stringify(chairLayersPath)};
-export function casterSwingLayer() {
-  const c = CHAIR.chair, reach = c.casterTrail + c.casterDiameter / 2;
-  return { id: "chair \\u00b7 caster swing (conservative)", x: [c.casterX - reach, c.casterX + reach], y: [-(c.casterY + reach), c.casterY + reach], z: [0, c.casterDiameter] };
-}
-`,
-      }));
       build.onLoad({ filter: /^prix-referee-slim$/, namespace: 'prix-slim' }, () => ({
-        resolveDir: bimKernelSrc,
+        resolveDir: resolve(ROOT, '../../moves-answer/packages/bim-kernel/src'),
         contents: `
 import { rayIntersectsAabb } from "./spatial-occlusion.ts";
 import { worksSight } from ${JSON.stringify(worksDrivePath)};
@@ -534,6 +446,20 @@ async function main() {
   const lockerCss = readFileSync(join(ROOT, 'locker.css'), 'utf8');
   let html = readFileSync(join(ROOT, 'template.html'), 'utf8').replace('/*LOCKER_CSS*/', lockerCss);
   // A normal link, outside the GP mode selector and its arrow-key cycle.
+  if (!html.includes('id="moreStation"')) throw Error('Station 9 entry missing');
+  html = html.replace('<button type="button" id="moreStation"', '<a href="/access" style="padding:12px;color:var(--amber);font-weight:700">Station 9 · Access lab ↗</a>$&')
+    .replace('</title>', ' · v2</title>');
+  for (const [name, source] of [['access','bay'], ['reach','reach']]) {
+    let page = readFileSync(join(ROOT,'web',source+'.html'),'utf8');
+    if (name === 'access') {
+      const rows = JSON.parse(readFileSync(join(ROOT,'web/bay.json'),'utf8'));
+      if (rows.length!==5 || rows.some(row=>row.cases.length!==7)) throw Error('Missing bay checks');
+      page = page.replace('__ROWS__',()=>JSON.stringify(rows).replaceAll('<','\\u003c'));
+    } else page = page.replace('<main>', '<main><a href="/access">← Station 9 · Access lab</a>');
+    const file = name+'.html', bytes = Buffer.from(page);
+    writeFileSync(join(OUT,file),bytes);
+    filesMap[file] = {bytes:bytes.length,sha256:sha256(bytes),cache:'short'};
+  }
   html = html.replaceAll('.mode-tile{', '.mode-tile,#demo-tile{')
     .replace('#modeGrid{grid-template-columns:repeat(4,', '#modeGrid{grid-template-columns:repeat(5,')
     .replace(/<button [^>]*id="net-create"/, '<a id="demo-tile" style="text-decoration:none;color:var(--amber)" href="demo-day.html">Demolition Day ↗</a>$&');

@@ -18,8 +18,9 @@ function crew(i:number,seed:number,tiers=R.tiers){
   target:-1,depot:-1,detour:false,checked:false,renew:false,voucher:false,spent:false,extra:0,expires:0,
   estimate:0,entry:0,escape:false,queued:false};
 }
-export type Crew=ReturnType<typeof crew>;
+export type Crew=ReturnType<typeof crew>&{axle?:{x:number;y:number;r:number;h:number;v:number;steer:number;backOut?:number}};
 export function position(c:Crew,t:number){
+ if(c.axle){const {x,y,r}=c.axle;return {x,y,r}}
  if(!c.trip)return {...nodes[c.at],r:radius[c.at]};
  const {a,b,start,end}=c.trip,f=c.trip.progress??Math.max(0,Math.min(1,(t-start)/(end-start))),len=links[edge(a,b)].len;
  return {x:nodes[a].x+(nodes[b].x-nodes[a].x)*f,y:nodes[a].y+(nodes[b].y-nodes[a].y)*f,r:Math.min(radius[a]+f*len,radius[b]+(1-f)*len)};

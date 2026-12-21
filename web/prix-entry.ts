@@ -1,3 +1,5 @@
+import {standardGrid} from "../prix/grid-tables";
+import {worksSite} from "../works-site";
 import {ensureWorksSite} from "./works-site-init.web";
 import {ensureYardRigs,GP_YARD_KINDS} from "./yard-assets.web";
 import {launchPrix,preparePrixSurvey,type PrixLaunchOptions} from "../prix/screen";
@@ -38,5 +40,5 @@ export async function bootPrixWeb(args:BootPrixArgs):Promise<void>{
   ?import("../crew-assets").then(({loadMatchKit})=>loadMatchKit()):undefined;
  await Promise.all([ensureWorksSite({priority:"high"}),rigsTask,crewTask]);
  args.onProgress?.("Building grid…",0.82);
- await launchPrix(args.tier,args.watch,args.pick,args.test,args.radio,args.options);
+ await launchPrix(args.tier,args.watch,args.pick,args.test,args.radio,args.options,()=>standardGrid(worksSite().base));
 }

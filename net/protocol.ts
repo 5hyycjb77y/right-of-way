@@ -2,7 +2,9 @@ import {isBotPace,type BotPace} from "../bot-pace";
 import {isToyboxRule,toyboxGpVersion,toyboxRollingVersion,type ToyboxRule} from "../toybox/rules";
 
 // The lobby uses one transport. The host chooses a game at start.
-export const roomVersion="row-room/2";
+export const roomVersion="row-room/3";
+export const wheelGP="row-gp/6";
+export const wheelRolling="row-rolling/4";
 export const rollingVersion="row-rolling/1";
 export const version="row-gp/2";
 export const rules={items:"last-gate"} as const;
@@ -22,7 +24,7 @@ export type NightLobby={night?:import("../night/playlist").Board};
 type RacePlan={seed:number,seats:number[],limit:number};
 type BotRules={bots:BotPace};
 type ToyRules={toys:ToyboxRule};
-export type RollingPlan=RacePlan & ({version:typeof rollingVersion}|{version:typeof pacedRollingVersion,rules:BotRules & {orders?:8}}|{version:typeof toyboxRolling,rules:Partial<BotRules> & ToyRules & {orders?:8}});
+export type RollingPlan=RacePlan & ({version:typeof wheelRolling,rules:BotRules & {toys?:ToyboxRule;orders:8}}|{version:typeof rollingVersion}|{version:typeof pacedRollingVersion,rules:BotRules & {orders?:8}}|{version:typeof toyboxRolling,rules:Partial<BotRules> & ToyRules & {orders?:8}});
 export type DemoPlan=RacePlan & {version:"row-demo/1"};
 // Only the room plan selects the online R2 rule. Solo recordings keep their own header.
 export const xlVersion="row-xl/2";
@@ -34,21 +36,19 @@ export function xlPlan(seed:number,seats:number[]):XLPlan{
  return plan;
 }
 export type Plan=DemoPlan|RollingPlan|RacePlan & (
+ {version:typeof wheelGP,rules:typeof rules & BotRules & {toys?:ToyboxRule;flag:3600}}|
  {version:typeof xlVersion}|
  {version:"row-gp/1"}|{version:typeof version,rules:typeof rules}|{version:typeof pacedVersion,rules:typeof rules & BotRules & {flag?:3600}}|
  {version:typeof toyboxVersion|typeof propsVersion,rules:typeof rules & Partial<BotRules> & ToyRules & {flag?:3600}});
 export function isRolling(plan:Plan):plan is RollingPlan{
- return plan.version===rollingVersion||plan.version===pacedRollingVersion||plan.version===toyboxRolling;
+ return plan.version===wheelRolling||plan.version===rollingVersion||plan.version===pacedRollingVersion||plan.version===toyboxRolling;
 }
 // Old starts and recordings retain their original plan shape. Only the host
 // chooses a rule. Clients, spectators and replays always take it from the plan.
 export function roomPlan(rolling:boolean,base:RacePlan,bots?:BotPace,toys?:ToyboxRule):Plan{
- if(rolling){
-  if(toys!==undefined)return {...base,version:toyboxRolling,rules:bots===undefined?{toys,orders:8}:{bots,toys,orders:8}};
-  return bots===undefined?{...base,version:rollingVersion}:{...base,version:pacedRollingVersion,rules:{bots,orders:8}};
- }
- if(toys!==undefined)return {...base,version:propsVersion,rules:bots===undefined?{...rules,toys,flag:3600}:{...rules,bots,toys,flag:3600}};
- return bots===undefined?{...base,version,rules}:{...base,version:pacedVersion,rules:{...rules,bots,flag:3600}};
+ const common={bots:bots??"steady",...(toys?{toys}:{})};
+ if(rolling)return {...base,version:wheelRolling,rules:{...common,orders:8}};
+ return {...base,version:wheelGP,rules:{...rules,...common,flag:3600}};
 }
 // Archive plans omit the bound. No other values or extra rule keys are valid.
 function bounded(r:object,key:"orders"|"flag",size:number){
@@ -57,6 +57,17 @@ function bounded(r:object,key:"orders"|"flag",size:number){
   (value===undefined||value===(key==="orders"?8:3600));
 }
 export function validatePlan(plan:Plan):asserts plan is Exclude<Plan,DemoPlan>{
+ if(plan.version===wheelGP||plan.version===wheelRolling){
+  const r=plan.rules;
+  if(!r||!isBotPace(r.bots)||!Number.isSafeInteger(plan.seed)||!Number.isSafeInteger(plan.limit)||plan.limit<=0||
+    !Array.isArray(plan.seats)||!plan.seats.length||plan.seats.length>8||new Set(plan.seats).size!==plan.seats.length||
+    Array.from(plan.seats).some(s=>!Number.isInteger(s)||s<0||s>=8)||
+    Object.keys(r).length!==(plan.version===wheelGP?3:2)+Number(r.toys!==undefined)||
+    r.toys!==undefined&&r.toys!==(plan.version===wheelGP?"toybox-1":"toybox-2")||
+    (plan.version===wheelGP?plan.rules.items!==rules.items||plan.rules.flag!==3600:plan.rules.orders!==8))
+   throw Error("Incompatible steering plan");
+  return;
+ }
  if(plan.version===xlVersion){
   if(!Number.isSafeInteger(plan.seed)||plan.seed<0||plan.seed>0xffffffff||plan.limit!==xlLimit||
      !Array.isArray(plan.seats)||plan.seats.length<2||plan.seats.length>8||new Set(plan.seats).size!==plan.seats.length||

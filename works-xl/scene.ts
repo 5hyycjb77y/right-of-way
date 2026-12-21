@@ -40,6 +40,78 @@ function batch(world:T.Scene,material:T.Material,geometry:T.BufferGeometry){
  }
  return {put,flush};
 }
+ function stripe(box:Box,p:Segment,at:number,side:number,len:number,w:number,c:number,z=.055){
+  box(p.x+p.dx*at-p.dy*side,p.y+p.dy*at+p.dx*side,z,len,w,.022,c,Math.atan2(p.dy,p.dx));
+ }
+export function xlGround(b:Box,low:boolean,yard:import("./filled").Yard|undefined,station=false){
+  const filled=!!yard;
+  if(station){
+   // Leave the Station 9 earthwork open all the way down to the trench.
+   const turf=(x:number,y:number,r:number,t:number)=>b((x+r)/2,(y+t)/2,-.26,r-x,t-y,.5,0x96a982);
+   turf(-800,-620,800,5);turf(-800,88,800,620);turf(-800,5,21,88);turf(128,5,800,88);
+  }else b(0,0,-.36,1600,1240,.5,0x9aa88e);
+  // A distant port skyline. Only outside the playable fence.
+  for(const s of [-1,1])for(let i=0;i<38;i++){
+   const h=7+(i*37%23);
+   b(-740+i*40,s*532,h/2,31,38,h,i%3?0x889ba4:0x72868e);
+   b(-740+i*40,s*532,h+.2,32,39,.62,0xe6e3d2);
+  }
+  for(const {boundsM:{x:[l,r],y:[bot,top]},zoneId} of xl.districts){
+   const x=(r+l)/2,y=(top+bot)/2;
+   if(!filled){
+    for(let j=0;j<3;j++)b(x+6*j-6,y,3+j,5,13,6+j*2,0xbfc8ca);
+   }else{
+    b(x,y,-.078,r-l,top-bot,.05,zoneId==="zone-dig"?0xbe9668:0xb8b8a8);
+    for(let i=l+8;i<r;i+=8)b(i,y,-.049,.06,top-bot,.01,0x828a86);
+    for(let j=bot+8;j<top;j+=8)b(x,j,-.049,r-l,.06,.01,0x828a86);
+   }
+  }
+  if(filled){
+   b(-6,0,-.024,20,222,.02,0x34858d);
+   for(const x of [-16.6,4.6])b(x,0,-.03,1.15,220,.05,0x728287);
+   for(let j=0;j<52;j++)b(-14+j*11%16,j*4-103,-.011,1.9,.15,.005,0x70b2af);
+   // Keep the gallery approach visible along the original step-free route.
+   b(243,19.25,-.016,1.5,25.5,.02,white);
+   for(let j=8;j<32;j+=2)b(243,j,.004,1.38,.24,.018,0x328984);
+  }
+  for(const id in edges){
+   const p=segment(id,edges[id].a),r=p.width/2;
+   if(station&&p.lane==="lane-north-bridge"){
+    // The TIN supplies the road surface across the approach.
+    for(const [from,to] of [[Math.min(p.x,p.x+p.dx*p.len),15],[140,Math.max(p.x,p.x+p.dx*p.len)]])
+     if(to>from)b((from+to)/2,10,-.01,to-from,10,.02,0x47545b);
+    continue;
+   }
+   stripe(b,p,p.len/2,0,p.len+p.width+.55,p.width+1.25,0x858a85,-.009);
+   stripe(b,p,p.len/2,0,p.len+p.width,p.width,0x47545b,.015);
+   for(const sign of [-1,1]){
+    stripe(b,p,p.len/2,sign*(r-.24),Math.max(1,p.len-7),.13,white);
+    for(let i=9;i<p.len-6;i+=low?44:22){
+     const x=p.x+p.dx*i-p.dy*sign*(r+.45),y=p.y+p.dy*i+p.dx*sign*(r+.45);
+     b(x,y,.52,.16,.16,1,white);b(x,y,.9,.18,.18,.25,0xff8433);
+    }
+   }
+   for(let i=5;i<p.len-3;i+=8)stripe(b,p,i,0,3,.13,0xd6cdae);
+  }
+  for(const pad of xl.reloadPads){
+   const p=segment(pad.edgeId,edges[pad.edgeId].a);
+   for(let i=-2;i<=2;i++)stripe(b,p,pad.progressFromA*p.len+i,pad.offsetM,.6,2.4,0x48e2b8,.095);
+  }
+  if(yard)for(const m of yard.machines){
+   // Ground contacts and short, directional shadows. No shadow-map pass.
+   for(const [x,y,u,v] of m.solids??[]){
+    b((x+u)/2+.7,(y+v)/2+.6,-.018,u-x+1.7,v-y+1.4,.01,0x6c786f);
+   }
+   m.build?.(b);
+  }
+}
+export function staticXL(world:T.Scene,yard:import("./filled").Yard){
+ const mat=new T.MeshLambertMaterial(),blocks=batch(world,mat,new T.BoxGeometry()),poles=batch(world,mat,new T.CylinderGeometry(.5,.5,1,10));
+ const box:Box=(x,y,z,w,d,h,c,yaw,pitch,shape)=>(shape==="cylinder"?poles:blocks).put(x,y,z,w,d,h,c,yaw,pitch);
+ xlGround(box,false,yard,true);
+ for(const m of yard.machines)m.move?.(box,0);
+ blocks.flush();poles.flush();
+}
 export function scene(canvas:HTMLCanvasElement,low=false){
  const renderer=new T.WebGLRenderer({canvas,antialias:!low,preserveDrawingBuffer:!low});
  renderer.setSize(low?640:1280,low?400:800,false);
@@ -96,60 +168,9 @@ export function scene(canvas:HTMLCanvasElement,low=false){
   base.flush();
  }
  let current:Game|undefined,built=false,groundCount=0;
- function stripe(box:Box,p:Segment,at:number,side:number,len:number,w:number,c:number,z=.055){
-  box(p.x+p.dx*at-p.dy*side,p.y+p.dy*at+p.dx*side,z,len,w,.022,c,Math.atan2(p.dy,p.dx));
- }
  function ground(game:Game){
   const b=low?retain:base.box,filled=game instanceof FilledHeat||game instanceof FilledContraction;
-  b(0,0,-.36,1600,1240,.5,0x9aa88e);
-  // A distant port skyline. Only outside the playable fence.
-  for(const s of [-1,1])for(let i=0;i<38;i++){
-   const h=7+(i*37%23);
-   b(-740+i*40,s*532,h/2,31,38,h,i%3?0x889ba4:0x72868e);
-   b(-740+i*40,s*532,h+.2,32,39,.62,0xe6e3d2);
-  }
-  for(const {boundsM:{x:[l,r],y:[bot,top]},zoneId} of xl.districts){
-   const x=(r+l)/2,y=(top+bot)/2;
-   if(!filled){
-    for(let j=0;j<3;j++)b(x+6*j-6,y,3+j,5,13,6+j*2,0xbfc8ca);
-   }else{
-    b(x,y,-.078,r-l,top-bot,.05,zoneId==="zone-dig"?0xbe9668:0xb8b8a8);
-    for(let i=l+8;i<r;i+=8)b(i,y,-.049,.06,top-bot,.01,0x828a86);
-    for(let j=bot+8;j<top;j+=8)b(x,j,-.049,r-l,.06,.01,0x828a86);
-   }
-  }
-  if(filled){
-   b(-6,0,-.024,20,222,.02,0x34858d);
-   for(const x of [-16.6,4.6])b(x,0,-.03,1.15,220,.05,0x728287);
-   for(let j=0;j<52;j++)b(-14+j*11%16,j*4-103,-.011,1.9,.15,.005,0x70b2af);
-   // Keep the gallery approach visible along the original step-free route.
-   b(243,19.25,-.016,1.5,25.5,.02,white);
-   for(let j=8;j<32;j+=2)b(243,j,.004,1.38,.24,.018,0x328984);
-  }
-  for(const id in edges){
-   const p=segment(id,edges[id].a),r=p.width/2;
-   stripe(b,p,p.len/2,0,p.len+p.width+.55,p.width+1.25,0x858a85,-.009);
-   stripe(b,p,p.len/2,0,p.len+p.width,p.width,0x47545b,.015);
-   for(const sign of [-1,1]){
-    stripe(b,p,p.len/2,sign*(r-.24),Math.max(1,p.len-7),.13,white);
-    for(let i=9;i<p.len-6;i+=low?44:22){
-     const x=p.x+p.dx*i-p.dy*sign*(r+.45),y=p.y+p.dy*i+p.dx*sign*(r+.45);
-     b(x,y,.52,.16,.16,1,white);b(x,y,.9,.18,.18,.25,0xff8433);
-    }
-   }
-   for(let i=5;i<p.len-3;i+=8)stripe(b,p,i,0,3,.13,0xd6cdae);
-  }
-  for(const pad of xl.reloadPads){
-   const p=segment(pad.edgeId,edges[pad.edgeId].a);
-   for(let i=-2;i<=2;i++)stripe(b,p,pad.progressFromA*p.len+i,pad.offsetM,.6,2.4,0x48e2b8,.095);
-  }
-  if(filled)for(const m of game.yard.machines){
-   // Ground contacts and short, directional shadows. No shadow-map pass.
-   for(const [x,y,u,v] of m.solids??[]){
-    b((x+u)/2+.7,(y+v)/2+.6,-.018,u-x+1.7,v-y+1.4,.01,0x6c786f);
-   }
-   m.build?.(b);
-  }
+  xlGround(b,low,filled?game.yard:undefined);
   if(!low)base.flush();
  }
  function route(game:Game){
@@ -191,7 +212,9 @@ export function scene(canvas:HTMLCanvasElement,low=false){
   }
   b(-2.25,0,1.4,.13,2.16,.59,paint);b(-2.33,0,1.4,.04,1.66,.1,white);
  }
+ const nearby:number[]=[];
  function paint(game:Game,focus?:{x:number;y:number;dx:number;dy:number},overview=false,seat?:number){
+  nearby.length=0;
   if(low)refresh(overview);
   else{
    sun.target.position.set(camera.position.x,0,camera.position.z);
@@ -209,17 +232,18 @@ export function scene(canvas:HTMLCanvasElement,low=false){
   }
   if(focus)truck(0,focus.x,focus.y,focus.dx,focus.dy);
   else if(game instanceof Heat){
-   // Guided cabs can occupy the very same space at a closed crossing.
-   // In the room chase camera, keep the followed cab visible. Omit meshes
-   // overlapping it or each other, without displacing any driver.
-   const seen:{x:number;y:number}[]=[];
+   // Always submit released trucks at their authoritative poses. The cue is
+   // a visibility aid, independent of contact or right of way.
+   const followed=seat===undefined?undefined:game.pos(game.drivers[seat]);
    const drivers=seat===undefined?game.drivers:[game.drivers[seat],...game.drivers.filter(c=>c.i!==seat)];
    for(const c of drivers){
     if((seat===undefined?!!c.i:c.i!==seat)&&game.tick<game.slot(c.i)*54)continue;
     const p=game.pos(c),dir=game.index===4?tourHeading(game.track.path,c)??p:p;
-    if(seat!==undefined){
-     if(seen.some(q=>Math.abs((p.x-q.x)*p.dx+(p.y-q.y)*p.dy)<5&&Math.abs((p.x-q.x)*p.dy-(p.y-q.y)*p.dx)<2.45))continue;
-     seen.push(p);
+    if(followed&&c.i!==seat){
+     const x=p.x-followed.x,y=p.y-followed.y;
+     // Check both headings so the same pair gets a cue in both chase views.
+     const close=(a:{dx:number;dy:number})=>Math.abs(x*a.dx+y*a.dy)<5&&Math.abs(x*a.dy-y*a.dx)<2.45;
+     if(close(p)||close(followed))nearby.push(c.i);
     }
     truck(c.i,p.x,p.y,dir.dx,dir.dy);
    }
@@ -279,5 +303,5 @@ export function scene(canvas:HTMLCanvasElement,low=false){
   });
   sun.shadow.dispose();cube.dispose();cylinder.dispose();material.dispose();renderer.dispose();
  }
- return Object.assign(render,{chase,shot,resize,dispose,stats:()=>({...renderer.info.render})});
+ return Object.assign(render,{chase,shot,resize,dispose,nearbyRivals:()=>nearby.slice(),stats:()=>({...renderer.info.render})});
 }

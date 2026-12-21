@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {readFileSync,writeFileSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {freeChoices,isFreeRig,isYardRig} from "../machines/free-fleet";
-import {practice,practiceTools,site,botFrame,type Frame} from "../machines/free";
+import {practice,practiceTools,site,botFrame,displayNotice,locked,stowPrompt,type Frame} from "../machines/free";
 import {roster} from "../machines/yard/motion";
 
 const world=site(),seen=new Set(freeChoices.map(row=>row.type));
@@ -22,12 +22,35 @@ for(const t of roster){
   }
 }
 const types:["ambulance","pumper"]=["ambulance","pumper"];
-const game=practice(types,world),inputs:Frame[]=[],hashes:string[]=[];
+const gate=practice(types,world),ambulance=gate.units[0];
+ambulance.q.doorR=1;
+gate.step([{throttle:1},{}]);
+assert.equal(ambulance.c.v,0);
+assert.equal(ambulance.notice,"Rear right door · Stow all to drive");
+ambulance.q.doorR=0;
+assert(!locked(ambulance));
+assert.equal(stowPrompt(ambulance),"");
+assert.equal(displayNotice("Held · Bay leg -1"),"Held · Low Bay post (south)");
+assert.equal(displayNotice("Mast held · Gun leg 1"),"Mast held · Gun Bay post (north)");
+assert.equal(displayNotice("Needle -10"),"Needle -10");
+const game=practice(types,world,"legacy"),live=practice(types,world),inputs:Frame[]=[],hashes:string[]=[],current:string[]=[];
 for(let t=0;t<1200;t++){
-  const frame=botFrame(types,t);inputs.push(frame);game.step(frame);
-  if((t+1)%30===0)hashes.push(game.hash());
+  const frame=botFrame(types,t);inputs.push(frame);game.step(frame);live.step(frame);
+  if((t+1)%30===0){hashes.push(game.hash());current.push(live.hash())}
 }
 const expected=readFileSync("checks/expected.sha256","utf8").split("\n").find(s=>s.endsWith("  proof/Free-drive.json"))?.split(/\s+/)[0];
 const bytes=JSON.stringify({format:"free-drive/1",types,inputs,hashes});
 assert.equal(createHash("sha256").update(bytes).digest("hex"),expected);
+if(process.env.ROW_FREE_TAPES){
+  const dir=process.env.ROW_FREE_TAPES;
+  writeFileSync(dir+"/original.json",bytes);
+  writeFileSync(dir+"/untagged.json",JSON.stringify({format:"free-drive/1",types,inputs,hashes:current}));
+  writeFileSync(dir+"/quick.json",JSON.stringify({format:"free-drive/1",pace:"quick",types,inputs,hashes:current}));
+  writeFileSync(dir+"/bad.json",JSON.stringify({format:"free-drive/1",types,inputs,hashes:["bad",...current.slice(1)]}));
+}
+const replay=practice(types,world);
+for(const frame of inputs){
+  replay.step(frame);
+  if(replay.match.tick%30===0)assert.equal(replay.hash(),current[replay.match.tick/30-1]);
+}
 console.log("All six yard rigs drove and steered in both seats; fixed response tape matches the committed pin ("+hashes.length+" checkpoints).");

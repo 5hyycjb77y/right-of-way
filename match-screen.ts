@@ -110,7 +110,7 @@ export async function launchMatch(host: MatchHostContext) {
     return a ? key(a) : keyLabel(code);
   }
   function syncCamera() { view?.setAccessCamera({ fov: access.options.fov, reduceMotion: access.options.reduceMotion, yaw: lookYaw, pitch: lookPitch }); }
-  function syncSound() { radio.setEnabled(access.options.soundEnabled); $("sound").textContent = radio.enabled ? "Sound on" : "Sound off"; }
+  function syncSound() { radio.setEnabled(access.options.soundEnabled); radio.voice?.captions(access.options.captions); $("sound").textContent = radio.enabled ? "Sound on" : "Sound off"; }
   function sound() { access.setSound(!radio.enabled); syncSound(); }
   function refreshShortcuts() {
     showRules();
@@ -180,7 +180,7 @@ export async function launchMatch(host: MatchHostContext) {
   fileInput.onchange = () => { const f = fileInput.files?.[0]; if (f) void loadReplayFile(f); };
 
   function dialog(show: boolean) {
-    paused = show; releaseControls(); $("dialog").hidden = !show; if (show) {radio.quiet();if(!ended)radio.score.pause()} else radio.score.resume();
+    paused = show; releaseControls(); $("dialog").hidden = !show; if (show) {radio.quiet();if(!ended){radio.voice?.hush();radio.score.pause()}} else radio.score.resume();
     $("title").textContent = ended ? (game.m.scores[0] === game.m.scores[1] ? "Draw" : game.m.scores[0] > game.m.scores[1] ? "Amber wins" : "Teal wins") + "   " + game.m.scores.join(" – ") : started ? "Shift paused" : "How to play";
     if (ended && game.m.modeState.mode === "commissioning") $("title").textContent = game.m.scores[0] + " stamps earned";
     if (ended) {

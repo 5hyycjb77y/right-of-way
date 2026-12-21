@@ -193,11 +193,18 @@ try {
     // Drag across doorL (>8px) -> orbits, suppresses activation
     hero.setCamera(0, { mode: "follow", wide: false, yaw: 0.45, pitch: 0.28, zoom: 7.5, pan: [0, 0, 0] });
     const pt = hero.project(0, 0, "doorL");
+    const selectedTool = document.querySelector("#free .tools select");
+    selectedTool.value = "cot";
+    selectedTool.dispatchEvent(new Event("change", {bubbles:true}));
+    fire("pointermove", {pointerId:1, buttons:0, clientX:pt.x, clientY:pt.y});
+    const hoverCursor = canvas.style.cursor;
     fire("pointerdown", { pointerId: 1, button: 0, clientX: pt.x, clientY: pt.y });
     fire("pointermove", { pointerId: 1, button: 0, clientX: pt.x + 40, clientY: pt.y + 15 });
     fire("pointerup", { pointerId: 1, button: 0, clientX: pt.x + 40, clientY: pt.y + 15 });
     hero.stepTicks(3);
     const afterDrag = hero.state();
+    if (hoverCursor !== "pointer") throw Error("Fixture missed doorL: "+hoverCursor);
+    if (selectedTool.value !== "cot") throw Error("Hover before orbit changed cot to "+selectedTool.value);
 
     // Cancel suppresses activation
     hero.setCamera(0, { mode: "manual", wide: false, yaw: 0.45, pitch: 0.28, zoom: 7.5, pan: [0, 0, 0] });

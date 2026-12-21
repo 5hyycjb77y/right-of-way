@@ -27,4 +27,15 @@ export const R={
  aim:.34,spread:.18,bank:5,jitter:4,travelWeight:.39,variance:17,risk:14,premium:8,
  kioskChance:.48,spawnLimit:255
 };
+// Offline experiment only. Compress inactive gaps while preserving scan, boarding,
+// warning and grace durations, the five zone radii and the 44 s final return window.
+declare const ROW_SHORT: number;
+export const shorten=typeof ROW_SHORT==="number"?ROW_SHORT:0;
+if(shorten){
+ const shift=(t:number)=>Math.round(t-Math.min(t/286,1)*shorten);
+ for(const phase of R.phases){phase[0]=shift(phase[0]);phase[1]=shift(phase[1]);}
+ for(const post of R.posts)post.open=shift(post.open);
+ for(const k of ["end","horn","renewUntil","lastStanding","depotUntil","depotLimit"] as const)R[k]=shift(R[k]);
+ R.driven.stockWindow=shift(R.driven.stockWindow);
+}
 export const final=R.phases.length-1;

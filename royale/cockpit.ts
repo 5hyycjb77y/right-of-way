@@ -38,7 +38,8 @@ export async function launchDriven(tier:QualityPreset|"auto",mode:string,pick:st
  const kit=loadMatchKit(),game=await newMatch(seed,undefined,undefined,undefined,{map:"works",mode:"yard-tag"});await kit;
  const world=game.m,actors=roster(),scene=document.getElementById("scene") as HTMLCanvasElement;
  const m=room?.match??new Driven(seed,occupied,true,bots,toysMode),track=course(m);
- const tape=room||test?undefined:recordRolling(m,bots,toysMode);
+ if(!room&&!test)m.enableWheel();
+ const tape=room||test||m.physical?undefined:recordRolling(m,bots,toysMode);
  const driver=tape??m;
  world.crews.splice(0,world.crews.length,...actors);world.state.rolling=track;
  actors.forEach((actor,i)=>{
@@ -64,7 +65,7 @@ export async function launchDriven(tier:QualityPreset|"auto",mode:string,pick:st
  const order=(code:string)=>driver.order(occupied[0],rollingKeys[code]);
  const pad=!count||test?undefined:mountTouchControls({
   blocked:()=>!running||!dialog.hidden||m.finished,
-  action:currentAction,press:order,swipe:side=>order(side<0?"KeyA":"KeyD"),
+  action:currentAction,press:order,swipe:m.physical?undefined:side=>order(side<0?"KeyA":"KeyD"),
   map:()=>{showMap=!showMap},pause:()=>menu(),
   soundOn:()=>radio.enabled,sound:()=>{radio.setEnabled(!radio.enabled);return radio.enabled}
  });
@@ -109,7 +110,7 @@ export async function launchDriven(tier:QualityPreset|"auto",mode:string,pick:st
   box(x,0,w,900,"#091621",0);const h=w/1.6;ctx.drawImage(board,x,(900-h)/2,w,h);
  }
  function hudPane(i:number,j:number,w:number){
-  const c=m.crews[i],x=j*w,split=w<1000,a=c.trip?.b??c.at,goal=m.destination(c);
+  const wheel=m.wheelFor(i),c=m.crews[i],x=j*w,split=w<1000,a=c.trip?.b??c.at,goal=m.destination(c);
   const last=m.wave===final,closing=m.active!==final,until=(closing?R.phases[m.wave][1]:R.horn)-m.t;
   const now=m.frame/60,step=c.trip?.b??nextHop(a,goal);
   const dist=tree(a).dist[goal]+(c.trip?Math.hypot(position(c,now).x-nodes[a].x,position(c,now).y-nodes[a].y):0);
@@ -128,7 +129,7 @@ export async function launchDriven(tier:QualityPreset|"auto",mode:string,pick:st
   const wide=Math.min(w-40,660),left=(w-wide)/2;
   box(left,662,wide,52,urgent?"#a23322f5":ink);
   text(left+17,697,state,24,urgent?paper:mint,wide-200,true);
-  text(left+wide-171,695,Math.ceil(dist)+" m   "+(step===undefined?"•":Math.abs(nodes[step].x-nodes[c.at].x)>.001?nodes[step].x>nodes[c.at].x?"EAST":"WEST":nodes[step].y>nodes[c.at].y?"NORTH":"SOUTH"),16,paper,155);
+  text(left+wide-171,695,wheel?wheel.direction(c):Math.ceil(dist)+" m   "+(step===undefined?"•":Math.abs(nodes[step].x-nodes[c.at].x)>.001?nodes[step].x>nodes[c.at].x?"EAST":"WEST":nodes[step].y>nodes[c.at].y?"NORTH":"SOUTH"),16,paper,155);
   box(20,725,w-40,154);
   const panel=(w-72)/3;
   for(let b=0;b<3;b++){
@@ -141,8 +142,8 @@ export async function launchDriven(tier:QualityPreset|"auto",mode:string,pick:st
   const back=eta(posts[2].id,inward,c.rig,c.skill,0).toFixed(1);
   const service=c.renew||c.detour?"Cancel stop":m.eligible(c)?"Kiosk +9s":m.t<R.driven.stockWindow&&!c.checked?"Board / swap":"—";
   const hint=last?"BOUNDARY   ↶   EAST IN "+back+" s    /    "+(c.spent?"RENEWAL USED":c.voucher?"RENEWAL READY":"KIOSK AT EAST"):c.done?"BANKED   /   NEXT IN "+clock(m.deadline-m.t)+"   ·   CHOOSE A POST TO REPOSITION":"TICKET   "+clock(m.deadline-m.t)+"   /   SCAN "+(p?.hold??0)+" s   /   "+(c.credit?"EARNED HELP":"GAME RULE");
-  text(38,818,hint,16,gold,w-75);
-  text(38,853,room?(count?"W/S Drive   A/D Post   E Service   F Refuge   Tab Dispatch":"V Follow next   ·   Tab Dispatch"):!count?"V  Follow next   ·   Tab  Dispatch   ·   Esc  Pause":(j?"↑↓ Drive   ←→ Post   Enter ":"W/S Drive   A/D Post   E ")+service+(split?"":"    F Refuge    Tab Dispatch    Esc Pause"),16,muted,w-75);
+  text(38,818,wheel?.notice|| (wheel?Math.round(Math.abs(wheel.c.v)*.0036)+" KM/H     ":"")+hint,16,gold,w-75);
+  text(38,853,m.physical&&split?(j?"Arrows steer + drive    [ / ] post    Enter service":"WASD steer + drive    Q / R post    E service"):m.physical?"W/S  Drive + reverse    A/D  Steer    ←/→  Post    E  Service    F  Refuge    Tab  Map    Esc  Pause":room?(count?"W/S Drive   A/D Post   E Service   F Refuge   Tab Dispatch":"V Follow next   ·   Tab Dispatch"):!count?"V  Follow next   ·   Tab  Dispatch   ·   Esc  Pause":(j?"↑↓ Drive   ←→ Post   Enter ":"W/S Drive   A/D Post   E ")+service+(split?"":"    F Refuge    Tab Dispatch    Esc Pause"),16,muted,w-75);
   ctx.restore();
  }
  function draw(){
@@ -151,6 +152,12 @@ export async function launchDriven(tier:QualityPreset|"auto",mode:string,pick:st
   for(const c of m.crews){
    const p=position(c,time),actor=actors[c.i],def=definitions[c.rig];
    actor.def=def;actor.mast=def.mast?.loweredTop??0;
+   if(c.axle){
+    const car=m.wheelFor(c.i)!.c;
+    actor.pose={...car.pose};actor.v=car.v;actor.steer=car.steer;
+    yaw[c.i]=car.pose.h*Math.PI/180;
+    continue;
+   }
    const next=c.trip?.b??nextHop(c.at,m.destination(c));
    const aim=next===undefined?yaw[c.i]:Math.atan2(nodes[next].y-nodes[c.at].y,nodes[next].x-nodes[c.at].x);
    const h=isFinite(aim)?aim:0;
@@ -164,7 +171,7 @@ export async function launchDriven(tier:QualityPreset|"auto",mode:string,pick:st
   track.update(time);
   eyes.forEach((i,j)=>{
    const a=actors[i],x=a.pose.x/1000,y=a.pose.y/1000,C=Math.cos(yaw[i]),S=Math.sin(yaw[i]),foot=m.crews[i].rig<2;
-   if(m.wave===final&&x>-32&&Math.abs(y+68)<1){
+   if(!m.crews[i].axle&&m.wave===final&&x>-32&&Math.abs(y+68)<1){
     // Look across the spine here so East's gantry cannot obscure Boundary or its return.
     view.focus([x-3.5,y-18,13.8],[x,y,1.4],j);return;
    }
@@ -187,10 +194,13 @@ export async function launchDriven(tier:QualityPreset|"auto",mode:string,pick:st
   }
  }
  function menu(end=false){
-  running=false;held.fill(0);radio.quiet();dialog.hidden=false;
+  running=false;held.fill(0);radio.quiet();if(!end)radio.voice?.hush();dialog.hidden=false;
   const heading=end?m.winner<0?"Draw":crewName(m.crews[m.winner])+" wins":m.frame?"On hold":"Last Crew Rolling";
   dialog.innerHTML='<small>▰▰▰   THE WORKS   /   DRIVEN   /   '+seed+'</small><h2>'+heading+'</h2>'+
    (end?'<p>'+m.crews.slice().sort((a,b)=>Number(!!a.ko)-Number(!!b.ko)||rank(a,b)).map(c=>crewName(c)+"   ·   "+(c.ko?c.ko+" out":c.score+" pts")).join("<br>")+'</p>':
+   m.physical&&!count?'<p>V changes the camera. Tab opens the map. Esc pauses.</p>':
+   m.physical&&count===2?'<p>Stop under your gold arch to bank a scan.</p><p>P1　WASD drive　Q / R post　E service　F refuge</p><p>P2　Arrow keys drive　[ / ] post　Enter service　/ refuge</p>':
+   m.physical&&count?'<p>Follow the mint markers. Brake to a stop under the gold arch to score. Stay inside the closing zone.</p><p><b>W / S</b> Drive and reverse　 <b>A / D</b> Steer<br><b>← / →</b> Pick a post　 <b>Tab</b> Map　 <b>E</b> Service　 <b>F</b> Refuge</p>':
    compact?touchHelp("Swipe to choose a post. Follow the arrow, scan and return inside the zone. A requests a depot, kiosk or refuge. The map shows the next close. Survive five closes and lead on points."):
    '<p>'+(count?occupied.map((i,j)=>"P"+(j+1)+" · "+R.roles[m.crews[i].rig]+"   /   "+(j?"Arrows to drive and choose · Enter to swap · / for refuge":"W/S to drive and brake · A/D to choose · E to swap · F for refuge")).join("<br>"):"Watch eight crews. V changes your camera.")+'</p><p>Follow the mint line. Choose your next post before the scan starts. After banking, choose another post to reposition. The five closes run continuously. Tab opens the live Dispatch map. Esc pauses and N toggles sound.</p><p>Use a depot early to board or swap. In the final, choose Boundary and add a kiosk stop at East for nine extra seconds if you have a receipt. Keep driving back after the scan.</p><p>Game rules · Tender and broom scan a second faster before the final and earn +1 in wave four. Trailers get +1 in wave four and hand carries +1 in the final. Survive the zone and lead on points.</p>')+
    '<div class="actions"><button class="go">'+(end?"Run again":m.frame?"Resume":"Start shift ↗")+'</button><button id="yard">Garage</button></div>';
@@ -238,12 +248,16 @@ export async function launchDriven(tier:QualityPreset|"auto",mode:string,pick:st
   if(e.code==="Tab"){showMap=!showMap;return}
   if(e.code==="KeyV"){follow();return}
   if(e.code==="KeyN"){radio.setEnabled(!radio.enabled);radio.wake();return}
+  if(m.physical&&count===2&&["KeyQ","KeyR","BracketLeft","BracketRight"].includes(e.code)){
+   driver.order(occupied[Number(e.code.startsWith("Bracket"))],e.code==="KeyQ"||e.code==="BracketLeft"?4:8);return;
+  }
+  if(m.physical&&count===1&&(e.code==="ArrowLeft"||e.code==="ArrowRight")){driver.order(occupied[0],e.code==="ArrowLeft"?4:8);return}
   occupied.forEach((i,j)=>{const b=keys[j].indexOf(e.code);if(b<0)return;
-   if(b<2)held[j]|=1<<b;else driver.order(i,1<<b);
+   if(b<(m.physical?4:2))held[j]|=1<<b;else driver.order(i,1<<b);
   });
  },true);
  window.addEventListener("keyup",e=>{
-  e.stopImmediatePropagation();occupied.forEach((i,j)=>{const b=keys[j].indexOf(e.code);if(b>=0&&b<2)held[j]&=~(1<<b)});
+  e.stopImmediatePropagation();occupied.forEach((i,j)=>{const b=keys[j].indexOf(e.code);if(b>=0&&b<(m.physical?4:2))held[j]&=~(1<<b)});
  },true);
  window.addEventListener("blur",()=>{if(running&&!test)menu()});
  draw();

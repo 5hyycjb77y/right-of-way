@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {inflateSync} from "node:zlib";
+import {standardGrid} from "../prix/grid-tables";
 import {site,tables} from "../dist/room-grid";
 import {createLiveGame} from "../net/live";
 import {roomPlan,type Frame} from "../net/protocol";
@@ -19,6 +20,9 @@ assert(tables===wire({course,shop}),"stale room survey or paddock");
 const manifest=JSON.parse(readFileSync("dist/web/manifest.json","utf8"));
 const web=JSON.parse(inflateSync(readFileSync("dist/web/"+manifest.assets["works/site.bin"])).toString());
 assert(wire(web.base)===site,"web Works base differs from the referee");
+
+const solo=standardGrid(web.base);
+assert(wire(solo.fit)===wire(fit)&&wire(solo.shop)===wire(shop),"solo grid hydration differs");
 
 for(const toys of ["toybox-1",undefined] as const){
  const plan=roomPlan(false,{seed:5308,seats:[0,1],limit:1800},"fast",toys);

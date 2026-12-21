@@ -220,7 +220,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
  function press(k:number){held|=k;tap|=k}
  function clear(){line=tap=held=0}
  const currentAction=()=>race instanceof track.Rolling?track.rollingAction(race.match,follow,track.R.driven.stockWindow):track.raceAction(race,follow,true);
- function act(code:string){tap|=bindings[code]}
+ function act(code:string){tap|=race instanceof track.Rolling&&race.match.physical&&code==="KeyD"?128:bindings[code]}
  function toggleMap(){
   map=!map;
   if(race instanceof track.Grid){
@@ -269,7 +269,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
   $("net-next").hidden=!watching;$("net-next").onclick=next;
   if(watching)return;
   pad=track.mountTouchControls({blocked:()=>!live,action:currentAction,press:act,map:toggleMap,
-   swipe:side=>{
+   swipe:(race instanceof track.Rolling?race.match.physical:race instanceof track.Grid&&race.config.wheel)?undefined:side=>{
     const k=side<0?4:8;
     if(rolling)tap|=k;else line=k;
    }
@@ -310,7 +310,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
   }
   $("net-help").textContent=isTouchViewport()?"Auto drive · Hold left to brake · Swipe to steer · Tap A for the action":
    pad?"Gamepad A for the shown action · Drive with W/S and steer with A/D":
-   "W drive · S brake · A/D "+(mode.value==="rolling"?"pick a post · Tab map":"choose a line")+" · Space for the action";
+   "W/S drive · A/D steer"+(mode.value==="rolling"?" · ←/→ post · Tab map":"")+" · Space for the action";
  }
  window.addEventListener("gamepadconnected",help);window.addEventListener("gamepaddisconnected",help);
  const client=connectRoom(code,ticket,()=>{
@@ -431,7 +431,7 @@ export async function online(query:URLSearchParams,tier:QualityPreset|"auto",get
    race=game;live=true;watching=me.seat<0;follow=watching?race.plan.seats[0]:me.seat;
    heard=rolling?game.match.log.length:game.events.length;
    fm?.join(()=>race.tick,me.seat===game.plan.seats[0]?client.radio:undefined);
-   bindings=rolling?track.rollingKeys:keys;clear();mountPad(rolling);
+   bindings=rolling?game.match.physical?{...track.rollingKeys,ArrowLeft:64,ArrowRight:128}:track.rollingKeys:keys;clear();mountPad(rolling);
    root.classList.toggle("rolling",rolling);
    $("net-card").hidden=true;$("net-status").hidden=rolling||!!pad?.touch;
    $("net-status").textContent=label(me)+"　 /　 Get ready";

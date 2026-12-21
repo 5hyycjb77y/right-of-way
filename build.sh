@@ -10,8 +10,11 @@ if [[ "${1:-}" == "--web" ]]; then
  exec node web/build-web.mjs
 fi
 mkdir -p checks/out
+export ROW_VOICE_DIR="${ROW_VOICE_DIR:-$PWD/voice-clips}"
+inline_voice=false
+if [[ -f "$ROW_VOICE_DIR/voice.json" ]]; then inline_voice=true; fi
 for target in mech/trap-entry boot/model-worker earthworker toys/worker ui; do
- "$NODE_PATH/.bin/esbuild" "$target.ts" --define:globalThis.ROW_HOSTED=false --bundle --loader:.glb=binary --target=es2022 --format=iife --minify --log-level=error --metafile="checks/out/${target:t}.meta.json" --outfile="checks/out/${target:t}.js"
+ "$NODE_PATH/.bin/esbuild" "$target.ts" --define:globalThis.ROW_HOSTED=false --define:ROW_INLINE_VOICE="$inline_voice" '--define:ROW_PACE="quick"' --define:ROW_SHORT=50 --bundle --loader:.glb=binary --target=es2022 --format=iife --minify --log-level=error --metafile="checks/out/${target:t}.meta.json" --outfile="checks/out/${target:t}.js"
 done
 # Gzip the embedded workers with the pinned Node, not the host Python: deflate bytes follow the
 # zlib build Python links against, so the page hash would change from machine to machine.
@@ -35,6 +38,19 @@ earth=base64.b64encode((d/"earthworker.js.gz").read_bytes()).decode()
 tag+=f'<script type="text/plain" id="row-earth-worker">{earth}</script>'
 toys=base64.b64encode((d/"worker.js.gz").read_bytes()).decode()
 tag+=f'<script type="text/plain" id="row-toys">{toys}</script>'
+# Ship the checked local takes only with the offline artifact. Hosted assets stay separate.
+import os
+bank=Path(os.environ["ROW_VOICE_DIR"])
+if (bank/"voice.json").is_file():
+    rows=json.loads((bank/"voice.json").read_text())["clips"]
+    for clip in rows:
+        for ext,mime in (("ogg","audio/ogg"),("m4a","audio/mp4")):
+            file=clip[ext]
+            if Path(file).name!=file or file!=clip["id"]+"."+ext: raise ValueError(file)
+            clip[ext]="data:"+mime+";base64,"+base64.b64encode((bank/file).read_bytes()).decode()
+    data=json.dumps({"clips":rows},separators=(",",":")).replace("<","\\u003c")
+    tag+='<script type="application/json" id="row-voice-bank">'+data+'</script>'
+    print("Bundled",len(rows),"recorded voice clips")
 # Preserve the existing synchronous worker constructors and injected test fixtures.
 # Inflate in parallel before launching the offline page, without network access.
 a="""(async()=>{
@@ -51,6 +67,6 @@ await Promise.all(["row-boot-worker","row-earth-worker"].map(async id=>{
 })().catch(error=>{console.error(error);document.body.append("Could not start the Works. "+error.message)});"""
 html=template.replace("<script>/*APP*/",tag+"<script>"+re.sub("</script",lambda m:"<\\/"+m[0][2:],a,flags=re.I))
 assert tag in html and "/*APP*/" not in html
-Path("Right-of-Way.html").write_text(html)
+Path("ROW-Quick.html").write_text(html.replace("<title>Right of Way · The Works &amp; Crossdock 8</title>","<title>Right of Way · Quick playtest</title>"))
 print("Offline build",len(html.encode()),"bytes")
 PY

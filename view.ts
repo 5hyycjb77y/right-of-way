@@ -369,7 +369,7 @@ function wheelchair(color:number){
    const label=labels.get(c.id)!;label.position.set(c.pose.x/1000,(c.pose.z+Math.max(c.mast, c.def.cab)+1150)/1000,-c.pose.y/1000);
    label.visible=!ids.includes(c.id)&&!showroom;
    if(prix){
-    g.visible=c===focusCrew||(!running.finish&&((m.tick<110&&focused.size>0)||Math.hypot(focusCrew.pose.x-c.pose.x,focusCrew.pose.y-c.pose.y)>17500));
+    g.visible=ids.includes(c.id)||(!running.finish&&((m.tick<110&&focused.size>0)||Math.hypot(focusCrew.pose.x-c.pose.x,focusCrew.pose.y-c.pose.y)>17500));
     label.visible=label.visible&&g.visible;
    }
    if(g.userData.yard&&g.visible){
@@ -451,6 +451,14 @@ function wheelchair(color:number){
   crewView?.update(m.crews,avatarDelta,renderCameras);
   for(let i=0;i<renderCameras.length;i++){
    const k=renderCameras[i]!;
+   if(prix&&ids.length>1){
+    const own=crewById.get(ids[i])!;
+    for(const r of m.state.prix.runners){
+     const c=r.c,group=actors.get(c.id)!;
+     group.visible=c===own||(!r.finish&&Math.hypot(own.pose.x-c.pose.x,own.pose.y-c.pose.y)>17500);
+     labels.get(c.id)!.visible=group.visible&&c!==own;
+    }
+   }
    if(rolling){
     const focus=m.crews.findIndex(c=>c.id===ids[i]);
     rolling.pane(focus);

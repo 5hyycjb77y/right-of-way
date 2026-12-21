@@ -8,13 +8,11 @@ import {digest} from "../spine/history";
 import type {CrewState,Match} from "../spine/contract";
 import {tuning} from "./spec";
 import {isResponseRig,type FreeRig} from "./free-fleet";
-import {machine} from "../garage";
-import {MIXER} from "../works/mech/toys/pour";
+import {X,Y,stowedRig,chassis} from "./chassis";
 import {vehicle,type Joints,tools,labels,isDoor,bays} from "./rig";
 import {requireLink} from "./links";
 
-export const origin=[-347000,246000];
-export const X=(m:number)=>origin[0]+m*1000,Y=(m:number)=>origin[1]+m*1000;
+export {origin,X,Y} from "./chassis";
 export function solid(id:string,x:number,y:number,w:number,d:number,h:number,bottom=0):PathObstacle{
   return {kind:"box",id,x:[X(x-w/2),X(x+w/2)],y:[Y(y-d/2),Y(y+d/2)],z:[bottom*1000,h*1000]};
 }
@@ -40,10 +38,7 @@ export type Frame=Command[];
 export const practiceTools=(t:FreeRig):readonly string[]=>isResponseRig(t)?tools[t]:[];
 export function createUnit(t:FreeRig,i:number):Unit{
   if(isResponseRig(t))for(const k of [...tools[t],"steerL","steerR"])requireLink(t,k);
-  // Use the same stowed game envelope as the Works mixer, not its visible mesh.
-  const def=isResponseRig(t)?vehicle(t,{}):t==="mixer"?{...MIXER,type:t,name:"Transit mixer",cabX:0}:machine(t);
-  const c:CrewState={id:i?"Teal":"Amber",team:i,def,human:true,pose:{x:X(i?-1:3),y:Y(i?-4:4),h:0,z:0,level:"yard"},
-    v:0,steer:0,mast:def.mast?.loweredTop??0,holdUntil:0,pinnedSince:null,carrying:false,zones:["yard"]};
+  const c=chassis(isResponseRig(t)?vehicle(t,{}):stowedRig(t),i);
   return {t,c,q:{},targets:{},metres:0,notice:"",until:0};
 }
 function range(a:readonly number[],b:readonly number[],gap:number){
@@ -83,8 +78,20 @@ function affected(k:string,id:string){
   return k==="mast"&&(id==="camera"||id.startsWith("mast"))||k==="lamp"&&id==="post";
 }
 const moving=(u:Unit,id:string)=>!!(u.q[id]||u.targets[id]);
-export function locked(u:Unit){
-  return Object.keys(u.targets).length>0||practiceTools(u.t).some(k=>(isDoor(k)||["cot","tilt","mast","lamp"].includes(k))&&moving(u,k));
+function driveBlocker(u:Unit){
+  return Object.keys(u.targets)[0]??practiceTools(u.t).find(k=>(isDoor(k)||["cot","tilt","mast","lamp"].includes(k))&&moving(u,k));
+}
+export function locked(u:Unit){return driveBlocker(u)!==undefined}
+export function stowPrompt(u:Unit){
+  const part=driveBlocker(u);
+  if(!part)return "";
+  const name=labels[part]+(isDoor(part)&&part!=="entry"?" door":"");
+  return name+" · Stow all to drive";
+}
+// Preserve obstacle IDs in simulation and replay logs.
+export function displayNotice(notice:string){
+  return notice.replace(/\b(Bay leg|Gun leg|Needle|Bollard) (-?1)\b/g,(_,id,side)=>
+    ({"Bay leg":"Low Bay post","Gun leg":"Gun Bay post","Needle":"Needle barrier","Bollard":"Bollard"} as Record<string,string>)[id]+(side==="1"?" (north)":" (south)"));
 }
 function request(u:Unit,k:string,set:number|undefined){
   if(!isResponseRig(u.t)||!tools[u.t].includes(k))throw Error("Unknown tool");
@@ -131,7 +138,11 @@ export function site(){
   return {base,obstacles:[...courseObstacles(base),...fixtures,...trim]};
 }
 export type Site=ReturnType<typeof site>;
-export function practice(types:FreeRig[],world:Site){
+import {handling,originalHandling,profile} from "../shared-driving/pace";
+export function practice(types:FreeRig[],world:Site,pace:typeof profile=profile){
+  // Only legacy replays can opt out of the active build's handling.
+  if(pace!=="legacy"&&pace!==profile)throw Error("Run requires a different handling profile");
+  const calibration=pace==="legacy"?originalHandling:handling;
   const units=types.map(createUnit);
   const match:Match={state:{options:{map:"works"},blocked:{}},modeState:{mode:"free-drive"},tick:0,crews:units.map(u=>u.c),
     seed:1,model:world.base,log:[],mech:new Map(),scores:[],rng:1,seq:0,workerResults:[],replay:false,last:{},inputs:[],hashes:[]};
@@ -142,12 +153,12 @@ export function practice(types:FreeRig[],world:Site){
       advance(u,cmd,obstacles,match.tick);
       if(locked(u)){
         c.v=0;
-        if(cmd.throttle){u.notice="Parked · stow equipment and doors";u.until=match.tick+60}
+        if(cmd.throttle){u.notice=stowPrompt(u);u.until=match.tick+60}
         continue;
       }
       if(!cmd.steer&&!cmd.throttle&&!c.steer&&!c.v)continue;
       const count=match.log.length;
-      drive(match,c,{throttle:cmd.throttle??0,steer:cmd.steer??0,buttons:0},c.def,obstacles,isResponseRig(u.t)?tuning[u.t][2][0]*1000:undefined);
+      drive(match,c,{throttle:cmd.throttle??0,steer:cmd.steer??0,buttons:0},c.def,obstacles,isResponseRig(u.t)?tuning[u.t][2][0]*1000:undefined,calibration);
       if(count<match.log.length){u.notice=match.log.at(-1)?.call?.text??"Held";u.until=match.tick+75}
       u.metres+=c.v/60000;
     }
