@@ -1,5 +1,6 @@
 # Build outputs and check outputs (rebuild with build.sh; checks/all.sh refills proof/)
 /Right-of-Way.html
+/ROW-Quick.html
 /audio/export.js
 /checks/out/
 /dist/

@@ -67,6 +67,7 @@ await Promise.all(["row-boot-worker","row-earth-worker"].map(async id=>{
 })().catch(error=>{console.error(error);document.body.append("Could not start the Works. "+error.message)});"""
 html=template.replace("<script>/*APP*/",tag+"<script>"+re.sub("</script",lambda m:"<\\/"+m[0][2:],a,flags=re.I))
 assert tag in html and "/*APP*/" not in html
+Path("Right-of-Way.html").write_text(html)
 Path("ROW-Quick.html").write_text(html.replace("<title>Right of Way · The Works &amp; Crossdock 8</title>","<title>Right of Way · Quick playtest</title>"))
 print("Offline build",len(html.encode()),"bytes")
 PY

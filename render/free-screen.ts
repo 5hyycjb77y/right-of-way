@@ -40,6 +40,8 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
   ];
   let game=xl?xl.spawn(practice(types,world)):practice(types,world),follow=0,paused=false,cutaway=watch;
   const jump=types[0]==="flatbed"&&salvage?(await import("../station9/roof-drive")).roofDrive(game,world,salvage):undefined;
+  const atAccess=!!xl&&types[0]==="flatbed"&&url.searchParams.get("start")==="access";
+  if(atAccess)Object.assign(game.units[0].c.pose,{x:73000,y:46900,h:90});
   if(atRamp)Object.assign(game.units[0].c.pose,{x:url.searchParams.get("start")==="short"?270000:332000,y:96000,h:180});
   if(atYard)Object.assign(game.units[0].c.pose,{x:187000,y:58000,h:0});
   else if(run)game.units[0].c.pose.h=0;
@@ -161,6 +163,11 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
   },view.scene,game.units,()=>follow,i=>{
     follow=i;build();cameras[follow].wide=false;
   },()=>game.match.tick,(x,y)=>!!(row?.blocked(x,y)||salvage?.blocked(x,y)),rigName):undefined;
+  const lab=xl? (await import("../station9/access")).accessLab(view.scene,view.renderer,root,()=>game.units,world.obstacles,()=>{
+    keys.clear();walkingKeys.clear();camInput.clearAll();map?.close();
+  }):undefined;
+  function labReady(){return !paused&&!playback&&!jump?.active&&game.units.every(u=>Math.abs(u.c.v)<.01)}
+  if(lab)lab.launch.onclick=lab.foot.onclick=()=>{if(labReady())lab.open()};
   if(walk)get("walkMap").onclick=()=>map?.toggle();
   const footer=root.querySelector("footer")!,panels:HTMLElement[]=[];
   let showPit=[false,false],lastGates=["",""];
@@ -367,7 +374,9 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     if(act.type==="camera"){cutaway=false;if(paused)draw(false)}
   };
   window.addEventListener("keydown",e=>{
+    if(lab?.active)return;
     if(e.metaKey||e.altKey||e.ctrlKey)return;
+    if(lab&&e.code==="KeyL"&&!e.repeat&&labReady()){e.preventDefault();lab.open();return}
     e.stopImmediatePropagation();
     if(e.repeat||e.target instanceof HTMLSelectElement)return;
     if(e.code==="Escape"){root.classList.remove("clean");pause(!paused);return}
@@ -412,6 +421,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     const cmd={...queue[i],throttle:on(p2?"ArrowUp":"KeyW")-on(p2?"ArrowDown":"KeyS"),steer:on(p2?"ArrowLeft":"KeyA")-on(p2?"ArrowRight":"KeyD")};queue[i]={};return cmd;
   }
   function step(bot=watch){
+    if(lab?.active)return;
     if(fair)fairTick++;
     yard?.advance(game.units,walk?.active?walk.draw(false):undefined);
     if(cleanup)cleanup.use=follow===1&&!walk?.active&&keys.has("Space");
@@ -442,6 +452,11 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     }
   }
   const draw=(film=false,shot=-1)=>{
+    if(lab?.active){lab.draw();return}
+    if(lab){
+      lab.launch.disabled=lab.foot.disabled=!labReady();
+      lab.launch.title=labReady()?"Check Station 9 Bay C":"Stop both rigs to open the lab";
+    }
     if(film&&!press){
       const crew=game.match.tick>=404&&game.match.tick<828?1:0;
       if(crew!==follow){follow=crew;build()}
@@ -487,7 +502,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
   };
   const filmOK=types[0]==="ambulance"&&types[1]==="pumper";
   try{
-    build();draw(cutaway&&filmOK);await view.ready();draw(cutaway&&filmOK);canvas.focus();
+    build();draw(cutaway&&filmOK);await view.ready();draw(cutaway&&filmOK);canvas.focus();if(atAccess){lab?.open();draw()}
   }catch(err){
     root.remove();
     throw err;
@@ -504,11 +519,11 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
       if(paused)throw Error(get("heldFree").textContent??"Replay interrupted");
       return {tick:game.match.tick,hashes};
     },
-    at(t:number,shot=-1){if(t<game.match.tick)reset();while(game.match.tick<t)step(true);draw(press&&filmOK,shot);return {tick:game.match.tick,hashes,draws:view.renderer.info.render.calls}},
+    at(t:number,shot=-1){if(t<game.match.tick)reset();while(game.match.tick<t&&!lab?.active)step(true);draw(press&&filmOK,shot);return {tick:game.match.tick,hashes,draws:view.renderer.info.render.calls}},
     frame(){return canvas.toDataURL("image/jpeg",.955).split(",")[1]},
     state(){
       return {
-        tick:game.match.tick,paused,follow,split,watch,cutaway,fairTick,jump:jump?.pose,wrecked:jump?.wrecked,impact:contacts?.last,yard:yard?.snapshot(),cleanup:cleanup&&{carry:cleanup.carry,delivered:cleanup.delivered,ready:cleanup.ready,progress:cleanup.progress},salvage:salvage&&{down:salvage.down,tick:salvage.sim.tick,bays:salvage.bays},freight:row&&{hits:row.hits,falling:row.falling,elapsed:row.elapsed},station:xl&&{parked:!!xl.parked(game.units[follow]),pose:xl.pose(game.units[follow]),walk:walk?.active?walk.draw(false):null},
+        tick:game.match.tick,paused:paused||!!lab?.active,follow,split,watch,cutaway,fairTick,jump:jump?.pose,wrecked:jump?.wrecked,impact:contacts?.last,yard:yard?.snapshot(),cleanup:cleanup&&{carry:cleanup.carry,delivered:cleanup.delivered,ready:cleanup.ready,progress:cleanup.progress},salvage:salvage&&{down:salvage.down,tick:salvage.sim.tick,bays:salvage.bays},freight:row&&{hits:row.hits,falling:row.falling,elapsed:row.elapsed},station:xl&&{parked:!!xl.parked(game.units[follow]),pose:xl.pose(game.units[follow]),walk:walk?.active?walk.draw(false):null},
         cameras:cameras.map(c=>({...c,pan:[...c.pan]})),
         units:game.units.map(u=>({t:u.t,pose:{...u.c.pose},v:u.c.v,steer:u.c.steer,q:{...u.q},targets:{...u.targets},notice:u.notice,locked:locked(u)})),
       };
