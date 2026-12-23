@@ -18,7 +18,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
   const url=new URL(location.href),press=test&&url.searchParams.has("press");
   const xl=mode==="solo"&&url.searchParams.get("map")==="works-xl"?await import("../station9/site"):undefined;
   get("load").textContent=xl?"Opening North Road…":"Opening the Northwest pad…";
-  const world=xl?xl.site():site(),view=await responseView(canvas,world,types,split,press,xl);
+  const world=xl?xl.site(types[0]==="flatbed"&&url.searchParams.get("berth")!=="off"):site(),view=await responseView(canvas,world,types,split,press,xl);
   const range=xl?await import("../station9/impact"):undefined;
   const row=range?new range.ImpactRow(world):undefined;
   const freightDraw=row?(await import("../station9/freight")).freightView(view.scene,row):undefined;
@@ -41,6 +41,9 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
   let game=xl?xl.spawn(practice(types,world)):practice(types,world),follow=0,paused=false,cutaway=watch;
   const jump=types[0]==="flatbed"&&salvage?(await import("../station9/roof-drive")).roofDrive(game,world,salvage):undefined;
   const atAccess=!!xl&&types[0]==="flatbed"&&url.searchParams.get("start")==="access";
+  if(xl&&url.searchParams.get("start")==="chester")game.units[0].c.pose.h=0;
+  if(xl&&types[0]==="flatbed"&&url.searchParams.get("start")==="klitsa")
+    Object.assign(game.units[0].c.pose,{x:500000,y:-536000,h:-90});
   if(atAccess)Object.assign(game.units[0].c.pose,{x:73000,y:46900,h:90});
   if(atRamp)Object.assign(game.units[0].c.pose,{x:url.searchParams.get("start")==="short"?270000:332000,y:96000,h:180});
   if(atYard)Object.assign(game.units[0].c.pose,{x:187000,y:58000,h:0});
@@ -277,8 +280,8 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
       }
       const showGoal=cleanup&&i===1||u.until<=game.match.tick||salvage&&salvage.age<180||row?.falling||row?.hits&&u.notice.includes("Freight 0");
       const approach=atYard&&i===0&&c.pose.x>=180000&&c.pose.x<202000&&Math.abs(c.pose.y-58000)<6000;
-      const hint=jump&&(atRamp||jump.nearby)&&i===0&&!active&&!locked(u)&&showGoal?jump.hint:xl&&!active&&!locked(u)&&showGoal?(approach?"Straight through the cones · Y resets the yard":salvage?.prompt(u,run)??row?.prompt(u)??xl.prompt(u)):msg;
-      if(xl)(get("goWalk") as HTMLButtonElement).disabled=c.v!==0||paused||!!jump?.active;
+      const hint=jump&&(atRamp||jump.nearby)&&i===0&&!active&&!locked(u)&&showGoal?jump.hint:xl&&!active&&!locked(u)&&showGoal?(approach?"Straight through the cones · Y resets the yard":salvage?.prompt(u,run)??row?.prompt(u)??xl.prompt(u,url.searchParams.get("start")==="chester")):msg;
+      if(xl)(get("goWalk") as HTMLButtonElement).disabled=c.pose.y< -542000||c.v!==0||paused||!!jump?.active;
       if(status.textContent!==hint)status.textContent=hint;
       panel.querySelector<HTMLButtonElement>(".cam-reset")?.classList.toggle("on",cameras[i].mode==="manual");
       panel.querySelector<HTMLButtonElement>(".cam-focus")?.classList.toggle("on",cameras[i].focus!==null);
@@ -381,7 +384,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     if(act.type==="camera"){cutaway=false;if(paused)draw(false)}
   };
   window.addEventListener("keydown",e=>{
-    if(lab?.active)return;
+    if(lab?.active||walk?.choosing)return;
     if(e.metaKey||e.altKey||e.ctrlKey)return;
     if(lab&&e.code==="KeyL"&&!e.repeat&&labReady()){e.preventDefault();lab.open();return}
     e.stopImmediatePropagation();
@@ -390,7 +393,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     if(e.code==="KeyH"&&!paused){root.classList.toggle("clean");return}
     if(jump?.active&&["KeyY","KeyE","KeyV","Space"].includes(e.code))return;
     if(yard&&!paused&&e.code==="KeyY"){yard.request();return}
-    if(walk&&!paused&&e.code==="KeyE"){root.classList.remove("clean");walk.toggle();return}
+    if(walk&&!paused&&e.code==="KeyE"){if(!walk.active&&game.units[follow].c.pose.y< -542000)return;root.classList.remove("clean");walk.toggle();return}
     if(map&&e.code==="KeyM"){map.toggle();draw(false);return}
     if(walk?.active){if(!paused)walk.key(e.key.toLowerCase());return}
     if(xl&&e.code==="Space")e.preventDefault();
@@ -411,7 +414,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     if(e.code.startsWith("Arrow"))e.preventDefault();
   },true);
   window.addEventListener("keyup",e=>{keys.delete(e.code);walkingKeys.delete(e.key.toLowerCase())});
-  window.addEventListener("blur",()=>{keys.clear();camInput.clearAll();if(!test)pause(true)});
+  window.addEventListener("blur",()=>{keys.clear();camInput.clearAll();if(!test&&!walk?.choosing)pause(true)});
   function reset(pace:typeof profile=profile){runPace=pace;legacyCandidate=undefined;stow[0]=[];stow[1]=[];game=practice(types,world,pace);inputs=[];hashes=[];queue[0]={};queue[1]={}}
   function controls(i:number):Command{
     const u=game.units[i],next=stow[i][0];
@@ -425,10 +428,12 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     }
     if(!split&&i!==follow)return {};
     const on=(k:string)=>Number(keys.has(k)),p2=split&&i;
-    const cmd={...queue[i],throttle:on(p2?"ArrowUp":"KeyW")-on(p2?"ArrowDown":"KeyS"),steer:on(p2?"ArrowLeft":"KeyA")-on(p2?"ArrowRight":"KeyD")};queue[i]={};return cmd;
+    const cmd={...queue[i],throttle:on(p2?"ArrowUp":"KeyW")-on(p2?"ArrowDown":"KeyS"),steer:on(p2?"ArrowLeft":"KeyA")-on(p2?"ArrowRight":"KeyD")};queue[i]={};
+    if(xl&&i===0&&u.t==="flatbed"&&u.c.pose.y< -505000&&(on("ShiftLeft")||on("ShiftRight")))cmd.throttle*=cmd.throttle<0?.4:.18;
+    return cmd;
   }
   function step(bot=watch){
-    if(lab?.active)return;
+    if(lab?.active||walk?.choosing)return;
     if(fair)fairTick++;
     yard?.advance(game.units,walk?.active?walk.draw(false):undefined);
     if(cleanup)cleanup.use=follow===1&&!walk?.active&&keys.has("Space");
@@ -459,6 +464,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     }
   }
   const draw=(film=false,shot=-1)=>{
+    if(walk?.choosing)return;
     if(lab?.active){lab.draw();return}
     if(lab){
       lab.launch.disabled=lab.foot.disabled=!labReady();
@@ -468,6 +474,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
       const crew=game.match.tick>=404&&game.match.tick<828?1:0;
       if(crew!==follow){follow=crew;build()}
     }
+    view.scene.userData.klitsaDraw?.();
     freightDraw?.();drawShed?.(contacts?.last,game.match.tick);
     if(jump)view.scene.userData.eastRamp.draw(jump.active?jump.pose:null);
     if(jump)get("directorFree").toggleAttribute("disabled",jump.active);
@@ -486,7 +493,13 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     }
     if(walk?.active){const p=walk.draw();map?.draw(game.units[follow],game.units[1-follow],p);return}
     const cam=cameras[follow],t=row?.elapsed??0;
-    if(jump?.nearby&&follow===0&&cam.mode==="follow"&&game.units[0].c.pose.x<285000&&game.units[0].c.pose.x>190000){
+    const ferry=xl&&world.surface&&"shift" in world.surface?Number(world.surface.shift):0;
+    if(ferry>0&&follow===0&&cam.mode==="follow"){
+      const k=Math.min(1,ferry/16),s=k*k*(3-2*k);
+      const pair:[FreeCameraState,FreeCameraState]=[...cameras];
+      pair[0]={...cam,zoom:cam.zoom+(55-cam.zoom)*s,yaw:cam.yaw+(-1.1-cam.yaw)*s,pitch:cam.pitch+(.48-cam.pitch)*s};
+      view.draw(game,follow,pair,film,shot);
+    }else if(jump?.nearby&&follow===0&&cam.mode==="follow"&&game.units[0].c.pose.x<285000&&game.units[0].c.pose.x>190000){
       const e=game.units[0].c.pose.x/1000;
       const k=Math.min(1,(285-e)/32,(e-190)/22),s=k*k*(3-2*k);
       const pair:[FreeCameraState,FreeCameraState]=[...cameras];
@@ -511,7 +524,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
   };
   const filmOK=types[0]==="ambulance"&&types[1]==="pumper";
   try{
-    build();draw(cutaway&&filmOK);await view.ready();draw(cutaway&&filmOK);canvas.focus();if(atAccess){lab?.open();draw()}
+    build();draw(cutaway&&filmOK);await view.ready();draw(cutaway&&filmOK);canvas.focus();if(walk&&!test&&!url.searchParams.has("start"))walk.open();if(atAccess){lab?.open();draw()}
   }catch(err){
     root.remove();
     throw err;
@@ -536,6 +549,13 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
         cameras:cameras.map(c=>({...c,pan:[...c.pan]})),
         units:game.units.map(u=>({t:u.t,pose:{...u.c.pose},v:u.c.v,steer:u.c.steer,q:{...u.q},targets:{...u.targets},notice:u.notice,locked:locked(u)})),
       };
+    },
+    driveKeys(sequence:[number,number,number][]){
+      for(const [ticks,gas,turn] of sequence){
+        keys.clear();if(gas)keys.add(gas>0?"KeyW":"KeyS");if(turn)keys.add(turn>0?"KeyA":"KeyD");
+        for(let i=0;i<ticks&&!paused;i++)step(false);
+      }
+      keys.clear();draw(false);return (window as any).hero.state();
     },
     stepTicks(n:number,bot=false){
       for(let k=0;k<n&&!paused;k++)step(bot);

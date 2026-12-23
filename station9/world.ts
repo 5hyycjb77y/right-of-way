@@ -1,4 +1,5 @@
 import * as T from "three";
+import {mountInlet} from "./inlet-view";
 import {salvagePad} from "./salvage-yard";
 import {mountEast} from "./east-view";
 import {freightPad} from "./freight";
@@ -8,7 +9,7 @@ import {ground,bays,yard} from "./site";
 import {staticXL} from "../works-xl/scene";
 import {roadMaterial,addRoad} from "./pavement";
 import {floorLight,projectFloor} from "./floor-light";
-export async function mount(scene:T.Scene){
+export async function mount(scene:T.Scene,berth?:unknown){
 const [visibility,asphalt]=await Promise.all([floorLight(),roadMaterial()]);
 staticXL(scene,yard);
 scene.fog=new T.FogExp2(0xc9d6da,.0031);
@@ -59,5 +60,6 @@ for(const x of bays.slice(1,4))for(const side of [-1,1])box(x+side*1.62,53,.012,
 scene.add(new T.AmbientLight(0xfff8e9,.42));
 frontage(scene,bays);
 for(const x of [-650,650])box(x,0,.4,.4,940,.8,0x899794);
-for(const y of [-470,470])box(0,y,.4,1300,.4,.8,0x899794);
+box(0,470,.4,1300,.4,.8,0x899794);
+mountInlet(scene,berth);
 }

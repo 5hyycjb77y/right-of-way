@@ -137,7 +137,7 @@ export function site(){
   const {base}=worksSite();
   return {base,obstacles:[...courseObstacles(base),...fixtures,...trim]};
 }
-export type Site=ReturnType<typeof site>;
+export type Site=ReturnType<typeof site> & { surface?: {reason?:string;secured?(u:Unit):boolean;begin(units:Unit[]):void; accept(u:Unit,from:Unit["c"]["pose"]):boolean} };
 import {handling,originalHandling,profile} from "../shared-driving/pace";
 export function practice(types:FreeRig[],world:Site,pace:typeof profile=profile){
   // Only legacy replays can opt out of the active build's handling.
@@ -147,8 +147,10 @@ export function practice(types:FreeRig[],world:Site,pace:typeof profile=profile)
   const match:Match={state:{options:{map:"works"},blocked:{}},modeState:{mode:"free-drive"},tick:0,crews:units.map(u=>u.c),
     seed:1,model:world.base,log:[],mech:new Map(),scores:[],rng:1,seq:0,workerResults:[],replay:false,last:{},inputs:[],hashes:[]};
   function step(frame:Frame){
+    world.surface?.begin(units);
     for(const i of match.tick%2?[1,0]:[0,1]){
       const u=units[i],cmd=frame[i]??{},c=u.c;
+      if(world.surface?.secured?.(u)){c.v=0;c.steer=0;continue}
       const obstacles=[...world.obstacles,...crewBoxes(units[1-i].c)];
       advance(u,cmd,obstacles,match.tick);
       if(locked(u)){
@@ -157,8 +159,13 @@ export function practice(types:FreeRig[],world:Site,pace:typeof profile=profile)
         continue;
       }
       if(!cmd.steer&&!cmd.throttle&&!c.steer&&!c.v)continue;
-      const count=match.log.length;
+      const count=match.log.length,from=world.surface?{...c.pose}:null;
       drive(match,c,{throttle:cmd.throttle??0,steer:cmd.steer??0,buttons:0},c.def,obstacles,isResponseRig(u.t)?tuning[u.t][2][0]*1000:undefined,calibration);
+      if(from&&!world.surface!.accept(u,from)){
+        c.pose=from;c.v=0;
+        if(match.state.travel)delete match.state.travel[c.id];
+        u.notice=world.surface?.reason||"No support · back up or realign";u.until=match.tick+45;
+      }
       if(count<match.log.length){u.notice=match.log.at(-1)?.call?.text??"Held";u.until=match.tick+75}
       u.metres+=c.v/60000;
     }

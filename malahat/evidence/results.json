@@ -1,0 +1,915 @@
+{
+ "passed": 42,
+ "of": 42,
+ "site": {
+  "id": "malahat-05",
+  "rev": 1,
+  "shift": 171000,
+  "level": -320,
+  "hinge": 229549,
+  "gateX": 45219,
+  "apron": {
+   "s1": 240300,
+   "l0": -8000,
+   "l1": 14300,
+   "s0": 229549
+  },
+  "front": 227500,
+  "back": 240500,
+  "rail": 910,
+  "stop": 46649,
+  "bay": {
+   "s": 235900,
+   "half": 1500,
+   "nose": [
+    11000,
+    14250
+   ],
+   "turn": 14
+  },
+  "align": {
+   "yaw": 1,
+   "side": 300,
+   "keep": {
+    "yaw": 1.5,
+    "side": 400
+   }
+  },
+  "time": {
+   "gate": 90,
+   "fold": 210,
+   "ramp": 60,
+   "settle": 75,
+   "raise": 420
+  }
+ },
+ "rows": [
+  {
+   "group": "given",
+   "claim": "the trial opens on the supplied deck frame",
+   "pass": true,
+   "found": {
+    "worst": 0
+   }
+  },
+  {
+   "group": "given",
+   "claim": "far end where replay.cjs prints it",
+   "pass": true,
+   "found": [
+    224053.097,
+    22.404,
+    -331.246
+   ]
+  },
+  {
+   "group": "given",
+   "claim": "truck on the supplied pose, all four tyres on the deck",
+   "pass": true,
+   "found": [
+    195218.16795,
+    9.491095,
+    0.000601
+   ]
+  },
+  {
+   "group": "frames",
+   "claim": "terminal frame is a turn, not a mirror",
+   "pass": true,
+   "found": {
+    "det": 1
+   }
+  },
+  {
+   "group": "frames",
+   "claim": "there and back changes nothing",
+   "pass": true,
+   "found": ""
+  },
+  {
+   "group": "frames",
+   "claim": "ramp plates lie on the ramp frame and face up",
+   "pass": true,
+   "found": {
+    "offPlaneMm": 1.0658141036401503e-14
+   }
+  },
+  {
+   "group": "gate",
+   "claim": "the old fixed box stops the truck",
+   "pass": true,
+   "found": {
+    "s": 215402.7,
+    "by": [
+     "deck.fargate/nose"
+    ]
+   }
+  },
+  {
+   "group": "gate",
+   "claim": "the new leaves, shut, stop it in the same place",
+   "pass": true,
+   "found": {
+    "apartMm": 0,
+    "by": [
+     "deck.fargate.W2/nose"
+    ]
+   }
+  },
+  {
+   "group": "gate",
+   "claim": "leaves wait for a truck standing in their path",
+   "pass": true,
+   "found": {
+    "q": 0.5,
+    "nose": 220953.8
+   }
+  },
+  {
+   "group": "gate",
+   "claim": "and open once it has backed out",
+   "pass": true,
+   "found": {
+    "tick": 1407
+   }
+  },
+  {
+   "group": "ramp",
+   "claim": "open gate, raised ramp: red holds the wheels at the stop line",
+   "pass": true,
+   "found": {
+    "rules": [
+     "release"
+    ],
+    "frontAxle": 46647,
+    "line": 46649
+   }
+  },
+  {
+   "group": "ramp",
+   "claim": "a false green does not put a wheel over the water",
+   "pass": true,
+   "found": {
+    "rules": [
+     "support"
+    ],
+    "by": []
+   }
+  },
+  {
+   "group": "ramp",
+   "claim": "nor through a shut gate",
+   "pass": true,
+   "found": [
+    "deck.fargate.W2/nose"
+   ]
+  },
+  {
+   "group": "toe",
+   "claim": "no landing: ramp hangs, never green, wheels held",
+   "pass": true,
+   "found": {
+    "phase": "hanging",
+    "landing": "lost",
+    "heldBy": [
+     "support"
+    ]
+   }
+  },
+  {
+   "group": "toe",
+   "claim": "ferry eases away: green goes before the toe does",
+   "pass": true,
+   "found": {
+    "green": 1582,
+    "toe": 1632,
+    "why": "short"
+   }
+  },
+  {
+   "group": "toe",
+   "claim": "toe lost under a straddling truck: reported, not smoothed over",
+   "pass": true,
+   "found": {
+    "from": "span span deck deck",
+    "to": "span span deck deck",
+    "verdict": "contact",
+    "least": [
+     -33.986,
+     "deck.plate",
+     "belly"
+    ]
+   }
+  },
+  {
+   "group": "toe",
+   "claim": "then it is stuck: the page says so and nothing puts it right",
+   "pass": true,
+   "found": {
+    "backMm": -37.4,
+    "backHeldBy": "deck.plate",
+    "forwardMm": 3399.5,
+    "forwardHeldBy": "release"
+   }
+  },
+  {
+   "group": "yaw",
+   "claim": "2 degrees off: ramp stays up, no green, wheels held",
+   "pass": true,
+   "found": {
+    "lie": 2
+   }
+  },
+  {
+   "group": "yaw",
+   "claim": "every tried lie inside the green band can be driven",
+   "pass": true,
+   "found": {
+    "yawDeg": [
+     [
+      -1,
+      "red"
+     ],
+     [
+      -0.8,
+      "off"
+     ],
+     [
+      -0.5,
+      "off"
+     ],
+     [
+      0.5,
+      "off"
+     ],
+     [
+      0.8,
+      "off"
+     ],
+     [
+      1,
+      "off"
+     ]
+    ],
+    "sideMm": [
+     [
+      -300,
+      "off"
+     ],
+     [
+      -200,
+      "off"
+     ],
+     [
+      200,
+      "off"
+     ],
+     [
+      300,
+      "off"
+     ]
+    ]
+   }
+  },
+  {
+   "group": "yaw",
+   "claim": "set over 260 mm and driven straight without steering",
+   "pass": true,
+   "found": {
+    "off": true,
+    "held": [],
+    "leastSide": [
+     593.8,
+     "span.kerb.E"
+    ]
+   }
+  },
+  {
+   "group": "height",
+   "claim": "sweep of water level at arrival trim, 50 mm steps",
+   "pass": true,
+   "found": {
+    "noTouch": [
+     0,
+     100
+    ],
+    "drivesOff": [
+     -150,
+     150
+    ],
+    "all": [
+     {
+      "water": -600,
+      "end": "stuck",
+      "touch": "undercarriage nose on span.plate",
+      "touched": [
+       "nose"
+      ],
+      "least": -31,
+      "by": "span.plate/nose"
+     },
+     {
+      "water": -550,
+      "end": "stuck",
+      "touch": "undercarriage nose on span.plate",
+      "touched": [
+       "nose"
+      ],
+      "least": -31.4,
+      "by": "span.plate/nose"
+     },
+     {
+      "water": -500,
+      "end": "stuck",
+      "touch": "undercarriage nose on span.plate",
+      "touched": [
+       "nose"
+      ],
+      "least": -31.8,
+      "by": "span.plate/nose"
+     },
+     {
+      "water": -450,
+      "end": "stuck",
+      "touch": "undercarriage nose on span.plate",
+      "touched": [
+       "nose"
+      ],
+      "least": -32.4,
+      "by": "span.plate/nose"
+     },
+     {
+      "water": -400,
+      "end": "stuck",
+      "touch": "undercarriage nose on span.plate",
+      "touched": [
+       "nose"
+      ],
+      "least": -33.3,
+      "by": "span.plate/nose"
+     },
+     {
+      "water": -350,
+      "end": "stuck",
+      "touch": "undercarriage nose on span.plate",
+      "touched": [
+       "nose"
+      ],
+      "least": -34.6,
+      "by": "span.plate/nose"
+     },
+     {
+      "water": -300,
+      "end": "stuck",
+      "touch": "undercarriage nose on span.plate",
+      "touched": [
+       "nose"
+      ],
+      "least": -36.6,
+      "by": "span.plate/nose"
+     },
+     {
+      "water": -250,
+      "end": "stuck",
+      "touch": "undercarriage nose on span.plate",
+      "touched": [
+       "nose"
+      ],
+      "least": -39.6,
+      "by": "span.plate/nose"
+     },
+     {
+      "water": -200,
+      "end": "stuck",
+      "touch": "undercarriage nose on span.plate",
+      "touched": [
+       "nose",
+       "tail"
+      ],
+      "least": -40.3,
+      "by": "deck.plate/tail"
+     },
+     {
+      "water": -150,
+      "end": "off",
+      "touch": "undercarriage nose on span.plate",
+      "touched": [
+       "nose",
+       "tail"
+      ],
+      "least": -11.1,
+      "by": "span.plate/nose"
+     },
+     {
+      "water": -100,
+      "end": "off",
+      "touch": "undercarriage nose on span.plate",
+      "touched": [
+       "nose",
+       "tail"
+      ],
+      "least": -11.2,
+      "by": "span.plate/nose"
+     },
+     {
+      "water": -50,
+      "end": "off",
+      "touch": "undercarriage nose on span.plate",
+      "touched": [
+       "nose",
+       "tail"
+      ],
+      "least": -10.5,
+      "by": "span.plate/nose"
+     },
+     {
+      "water": 0,
+      "end": "off",
+      "touch": null,
+      "touched": [],
+      "least": 6.1,
+      "by": "span.plate/nose"
+     },
+     {
+      "water": 50,
+      "end": "off",
+      "touch": "undercarriage tail on span.plate",
+      "touched": [
+       "tail"
+      ],
+      "least": -0.9,
+      "by": "span.plate/tail"
+     },
+     {
+      "water": 100,
+      "end": "off",
+      "touch": null,
+      "touched": [],
+      "least": 3.4,
+      "by": "apron.deck/nose"
+     },
+     {
+      "water": 150,
+      "end": "off",
+      "touch": "undercarriage nose on span.toe",
+      "touched": [
+       "nose",
+       "tail"
+      ],
+      "least": -38.2,
+      "by": "span.plate/tail"
+     },
+     {
+      "water": 200,
+      "end": "stuck",
+      "touch": "undercarriage nose on span.toe",
+      "touched": [
+       "nose",
+       "belly",
+       "tail"
+      ],
+      "least": -38.5,
+      "by": "span.plate/tail"
+     },
+     {
+      "water": 250,
+      "end": "stuck",
+      "touch": "undercarriage nose on span.toe",
+      "touched": [
+       "nose",
+       "belly"
+      ],
+      "least": -48.3,
+      "by": "span.plate/belly"
+     },
+     {
+      "water": 300,
+      "end": "stuck",
+      "touch": "undercarriage nose on span.toe",
+      "touched": [
+       "nose",
+       "belly"
+      ],
+      "least": -40.5,
+      "by": "span.plate/belly"
+     },
+     {
+      "water": 350,
+      "end": "stuck",
+      "touch": "undercarriage nose on span.toe",
+      "touched": [
+       "nose",
+       "belly"
+      ],
+      "least": -34.9,
+      "by": "span.toe/belly"
+     },
+     {
+      "water": 400,
+      "end": "stuck",
+      "touch": "undercarriage nose on span.toe",
+      "touched": [
+       "nose",
+       "belly"
+      ],
+      "least": -30.9,
+      "by": "span.toe/belly"
+     },
+     {
+      "water": 450,
+      "end": "stuck",
+      "touch": "undercarriage nose on span.toe",
+      "touched": [
+       "nose",
+       "belly"
+      ],
+      "least": -20.5,
+      "by": "span.plate/belly"
+     },
+     {
+      "water": 500,
+      "end": "stuck",
+      "touch": "undercarriage nose on span.toe",
+      "touched": [
+       "nose",
+       "belly"
+      ],
+      "least": -21.3,
+      "by": "span.toe/nose"
+     },
+     {
+      "water": 550,
+      "end": "stuck",
+      "touch": "undercarriage nose on span.toe",
+      "touched": [
+       "nose",
+       "belly"
+      ],
+      "least": -25,
+      "by": "span.toe/nose"
+     },
+     {
+      "water": 600,
+      "end": "stuck",
+      "touch": "undercarriage nose on span.toe",
+      "touched": [
+       "nose",
+       "belly"
+      ],
+      "least": -28.5,
+      "by": "span.toe/nose"
+     }
+    ]
+   }
+  },
+  {
+   "group": "height",
+   "claim": "a high ferry and a low one both catch, on different parts",
+   "pass": true,
+   "found": {
+    "low": "undercarriage nose on span.plate",
+    "high": "undercarriage tail on span.plate"
+   }
+  },
+  {
+   "group": "height",
+   "claim": "nose, belly and tail each found by the sweep",
+   "pass": true,
+   "found": {
+    "nose": -600,
+    "belly": 200,
+    "tail": -200
+   }
+  },
+  {
+   "group": "height",
+   "claim": "arrival height, 24 different moments in the swell",
+   "pass": true,
+   "found": {
+    "leastUnderMm": [
+     -0.7,
+     19
+    ],
+    "touchedAt": [
+     45
+    ]
+   }
+  },
+  {
+   "group": "height",
+   "claim": "water levels the deck trim can put right",
+   "pass": true,
+   "found": {
+    "from": -550,
+    "to": 150,
+    "trimFor": [
+     [
+      -600,
+      null
+     ],
+     [
+      -550,
+      -300
+     ],
+     [
+      -500,
+      -250
+     ],
+     [
+      -450,
+      -210
+     ],
+     [
+      -400,
+      -170
+     ],
+     [
+      -350,
+      -130
+     ],
+     [
+      -300,
+      -90
+     ],
+     [
+      -250,
+      -50
+     ],
+     [
+      -200,
+      -10
+     ],
+     [
+      -150,
+      30
+     ],
+     [
+      -100,
+      70
+     ],
+     [
+      -50,
+      110
+     ],
+     [
+      0,
+      140
+     ],
+     [
+      50,
+      170
+     ],
+     [
+      100,
+      220
+     ],
+     [
+      150,
+      270
+     ],
+     [
+      200,
+      null
+     ],
+     [
+      250,
+      null
+     ],
+     [
+      300,
+      null
+     ],
+     [
+      350,
+      null
+     ],
+     [
+      400,
+      null
+     ],
+     [
+      450,
+      null
+     ],
+     [
+      500,
+      null
+     ],
+     [
+      550,
+      null
+     ],
+     [
+      600,
+      null
+     ]
+    ]
+   }
+  },
+  {
+   "group": "recover",
+   "claim": "low ferry: caught, backed off, trimmed, driven off",
+   "pass": true,
+   "found": {
+    "water": -300,
+    "caughtAt": 217532.4,
+    "by": "span.plate/nose",
+    "trim": [
+     140,
+     -120
+    ]
+   }
+  },
+  {
+   "group": "recover",
+   "claim": "high ferry: caught, backed off, trimmed, driven off",
+   "pass": true,
+   "found": {
+    "water": 150,
+    "caughtAt": 217340.1,
+    "by": "span.toe/nose",
+    "trim": [
+     140,
+     260
+    ]
+   }
+  },
+  {
+   "group": "straddle",
+   "claim": "a minute of swell with an axle each side of the joint",
+   "pass": true,
+   "found": {
+    "owners": "span span deck deck",
+    "leastUnderMm": 19.3,
+    "tyreSlideMm": 40.7,
+    "truckMovedMm": -34.6
+   }
+  },
+  {
+   "group": "straddle",
+   "claim": "and the ferry is refused leave, with reasons",
+   "pass": true,
+   "found": [
+    "tyre on the ramp",
+    "truck in the gate sweep",
+    "truck in the ramp sweep",
+    "truck half on, half off"
+   ]
+  },
+  {
+   "group": "drive",
+   "claim": "off the ferry and round to the lookout without a touch",
+   "pass": true,
+   "found": {
+    "ticks": 3420,
+    "leastUnder": [
+     6.1,
+     "span.plate",
+     "nose"
+    ],
+    "leastSide": [
+     251.9,
+     "span.kerb.W"
+    ]
+   }
+  },
+  {
+   "group": "drive",
+   "claim": "with the truck clear on the apron she may leave",
+   "pass": true,
+   "found": ""
+  },
+  {
+   "group": "drive",
+   "claim": "ramp up, gate shut, hold dropped, and only then she moves",
+   "pass": true,
+   "found": {
+    "ashore": "apron apron apron apron"
+   }
+  },
+  {
+   "group": "drive",
+   "claim": "the truck stays put as she goes",
+   "pass": true,
+   "found": ""
+  },
+  {
+   "group": "drive",
+   "claim": "reversed the same way back aboard",
+   "pass": true,
+   "found": {
+    "ticks": 5276,
+    "s": 200423.5,
+    "l": -3.1,
+    "touches": 0,
+    "by": []
+   }
+  },
+  {
+   "group": "drive",
+   "claim": "and carried home on the deck",
+   "pass": true,
+   "found": {
+    "shift": 0,
+    "slidMm": 0.0236
+   }
+  },
+  {
+   "group": "hold",
+   "claim": "leave is given only with the truck all on deck or all on the apron, out of both sweeps",
+   "pass": true,
+   "found": [
+    [
+     195200,
+     "may leave"
+    ],
+    [
+     214000,
+     "truck in the gate sweep"
+    ],
+    [
+     216400,
+     "truck in the gate sweep"
+    ],
+    [
+     219500,
+     "tyre on the ramp, truck in the gate sweep, truck in the ramp sweep, truck half on, half off"
+    ],
+    [
+     224500,
+     "tyre on the ramp, truck in the ramp sweep, truck half on, half off"
+    ],
+    [
+     229800,
+     "truck in the ramp sweep"
+    ],
+    [
+     231900,
+     "may leave"
+    ]
+   ]
+  },
+  {
+   "group": "recover",
+   "claim": "clipped the kerb on purpose, backed off, went round",
+   "pass": true,
+   "found": {
+    "hit": [
+     "span.kerb.E/nose"
+    ],
+    "stoppedAt": 218702.7,
+    "ticks": 4704
+   }
+  },
+  {
+   "group": "replay",
+   "claim": "every kept log replays to the same hash",
+   "pass": true,
+   "found": {
+    "logs": 14
+   }
+  },
+  {
+   "group": "replay",
+   "claim": "one changed input changes it",
+   "pass": true,
+   "found": ""
+  },
+  {
+   "group": "pause",
+   "claim": "looking back rebuilds the same tick and moves nothing on",
+   "pass": true,
+   "found": {
+    "looked": 24,
+    "wrong": 0
+   }
+  },
+  {
+   "group": "record",
+   "claim": "no surface under two tyres reads as not covered, never as contact or clear",
+   "pass": true,
+   "found": {
+    "verdict": "not covered",
+    "tyres": [
+     null,
+     null,
+     "deck",
+     "deck"
+    ]
+   }
+  },
+  {
+   "group": "fuzz",
+   "claim": "random driving never leaves a tyre with nothing under it, and never sails with one on the ramp",
+   "pass": true,
+   "found": {
+    "runs": 40,
+    "ticks": 168000,
+    "droveOff": 22,
+    "sailed": 37,
+    "over": 0,
+    "wrongSail": 0
+   }
+  }
+ ]
+}

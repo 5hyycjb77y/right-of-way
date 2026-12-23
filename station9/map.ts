@@ -1,5 +1,6 @@
 import {salvageSite as s} from "./salvage-site";
 import {winter} from "./winter";
+import {road} from "./inlet";
 import {freight} from "./impact";
 import {xl,edges,segment} from "../works-xl/track";
 import {districtPads} from "../works-xl/hud-plot";
@@ -17,7 +18,7 @@ export function freeMap(root:HTMLElement,label:(u:Unit)=>string=u=>freeNames[u.t
  locator.setAttribute("aria-live","polite");locator.style.cssText="position:absolute;right:12px;top:12px;z-index:4;padding:7px 10px;border:1px solid #79ffdd66;border-radius:8px;background:#071b26eF;color:#79ffdd;font:12px monospace;pointer-events:none;display:none";root.append(locator);
  function toggle(){plan.hidden=!plan.hidden;button.textContent=plan.hidden?"XL map　M":"Close map　M"}
  button.onclick=plan.onclick=toggle;
- const g=plan.getContext("2d")!,px=(x:number)=>700+x,py=(y:number)=>520-y;
+ const g=plan.getContext("2d")!,px=(x:number)=>700+x,py=(y:number)=>460-y*.86;
  function draw(u:Unit,other:Unit,walker?:{x:number;y:number;heading:number}){
   const walking=!!walker;
   locator.style.display=walking&&!root.classList.contains("clean")&&!root.classList.contains("paused")&&plan.hidden?"block":"none";
@@ -55,7 +56,11 @@ export function freeMap(root:HTMLElement,label:(u:Unit)=>string=u=>freeNames[u.t
   callout("Freight",175,112,70,168);
   g.fillStyle="#69eac3";callout("Salvage",222,102,202,235);
   g.fillStyle="#ffce65";callout("Ramp",259,101,319,165);
-  g.fillText("Flatbed   /   Follow amber east, then turn left twice",42,917);
+  g.strokeStyle="#57caff";g.lineWidth=6;g.beginPath();
+  for(const [x,y] of road)g.lineTo(px(x),py(y));g.stroke();
+  g.fillStyle="#57caff";g.beginPath();g.arc(px(500),py(-529),10,0,Math.PI*2);g.fill();
+  g.fillText("Chester Inlet",px(500)-264,py(-529)+6);
+  g.fillText(u.t==="flatbed"&&new URLSearchParams(location.search).get("berth")!=="off"?"Blue   /   Chester Inlet · Klitsa":"Blue   /   South to the water",42,917);
   g.fillStyle="#f3efe3";g.beginPath();g.arc(px(other.c.pose.x/1000),py(other.c.pose.y/1000),11,0,Math.PI*2);g.fill();
   g.fillText("●  "+label(other),560,1000);
   const {x,y,h}=u.c.pose;

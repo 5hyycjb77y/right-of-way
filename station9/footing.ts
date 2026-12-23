@@ -1,4 +1,5 @@
 import stairs from "./stairs.json";
+import {inside,quay} from "./inlet";
 import doors from "./doors.json";
 import {blocksFoot} from "./machine-contacts";
 import {extraContacts,ground,yard} from "./site";
@@ -39,11 +40,11 @@ function stationHeight(x:number,y:number,level:number):number|null{
  return null;
 }
 function height(x:number,y:number,level:number){
- if(Math.abs(x)>650-r||Math.abs(y)>470-r)return null;
+ if(!inside(x,y,r))return null;
  if(x>49.43-r&&x<91.01+r&&y>43-r&&y<72+r)return stationHeight(x,y,level);
  if(blocksFoot(extraContacts,x,y,r))return null;
  for(const [a,b,c,d] of fixed)if(x>a-r&&x<c+r&&y>b-r&&y<d+r)return null;
- return eastHeight(x,y)??ground.heightM(x,y)??0;
+ return eastHeight(x,y)??ground.heightM(x,y)??quay(y);
 }
 export function floorAt(x:number,y:number){
  const z=height(x,y,0);

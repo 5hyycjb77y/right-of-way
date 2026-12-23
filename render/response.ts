@@ -82,7 +82,7 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Fre
   sun.shadow.normalBias=.017;sun.shadow.bias=-.00014;sun.shadow.radius=2;
   scene.add(sun,sun.target);
   if(xl){
-    await (await import("../station9/world")).mount(scene);
+    await (await import("../station9/world")).mount(scene,world.surface);
     window.addEventListener("pagehide",()=>r.dispose(),{once:true});
   }else{
   const material=yardMaterials();
@@ -319,5 +319,5 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Fre
     const group=models[index].group;
     group.userData.yard=install(group);
   }
-  return {draw,pick,partTarget,projectPart,ready,renderer:r,scene,customYard};
+  return {draw,pick,partTarget,projectPart,ready,renderer:r,scene,customYard,deck:models[0].group};
 }

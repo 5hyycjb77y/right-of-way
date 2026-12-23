@@ -1,0 +1,25 @@
+{
+ "hold": "ignored, as today",
+ "heldTicks": 0,
+ "asked": null,
+ "given": null,
+ "tyres": "deck deck deck deck",
+ "shiftM": 0,
+ "truckSlidMm": 0,
+ "lost": null
+}
+{
+ "hold": "honoured",
+ "heldTicks": 3510,
+ "asked": [
+  "tyre on the ramp",
+  "truck in the gate sweep",
+  "truck in the ramp sweep",
+  "truck half on, half off"
+ ],
+ "given": [],
+ "tyres": "apron apron apron apron",
+ "shiftM": 0,
+ "truckSlidMm": 0,
+ "lost": null
+}

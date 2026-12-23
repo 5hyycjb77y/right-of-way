@@ -48,10 +48,11 @@ export function xlGround(b:Box,low:boolean,yard:import("./filled").Yard|undefine
   if(station){
    // Leave the Station 9 earthwork open all the way down to the trench.
    const turf=(x:number,y:number,r:number,t:number)=>b((x+r)/2,(y+t)/2,-.26,r-x,t-y,.5,0x96a982);
-   turf(-800,-620,800,5);turf(-800,88,800,620);turf(-800,5,21,88);turf(128,5,800,88);
+   turf(-800,-430,800,5);turf(-800,88,800,620);turf(-800,5,21,88);turf(128,5,800,88);
   }else b(0,0,-.36,1600,1240,.5,0x9aa88e);
   // A distant port skyline. Only outside the playable fence.
   for(const s of [-1,1])for(let i=0;i<38;i++){
+   if(station&&s<0)continue;
    const h=7+(i*37%23);
    b(-740+i*40,s*532,h/2,31,38,h,i%3?0x889ba4:0x72868e);
    b(-740+i*40,s*532,h+.2,32,39,.62,0xe6e3d2);
@@ -88,6 +89,7 @@ export function xlGround(b:Box,low:boolean,yard:import("./filled").Yard|undefine
     stripe(b,p,p.len/2,sign*(r-.24),Math.max(1,p.len-7),.13,white);
     for(let i=9;i<p.len-6;i+=low?44:22){
      const x=p.x+p.dx*i-p.dy*sign*(r+.45),y=p.y+p.dy*i+p.dx*sign*(r+.45);
+     if(station&&Math.abs(x-500)<10&&Math.abs(y+420)<15)continue;
      b(x,y,.52,.16,.16,1,white);b(x,y,.9,.18,.18,.25,0xff8433);
     }
    }

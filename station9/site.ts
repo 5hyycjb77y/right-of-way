@@ -1,4 +1,6 @@
 import {wheelContacts} from "./tracks";
+import {rails,inside,quay,coastHint} from "./inlet";
+import {Berth,decks} from "./klitsa/berth";
 import {practice,type Unit} from "../machines/free";
 import {handling} from "../shared-driving/pace";
 import {Yard} from "../works-xl/filled";
@@ -32,9 +34,14 @@ const span=(x:number,width:number):[number,number]=>[Math.floor(1000*(x-width/2)
 for(const b of extraContacts)obstacles.push({kind:"box",id:b.id,x:span(b.x,b.width),y:span(b.y,b.depth),
  z:[Math.floor(b.bottom*1000),Math.ceil(b.top*1000)],rotDeg:b.yaw*180/Math.PI});
 for(const m of yard.machines)for(const [x,y,r,t] of m.solids??[])wall(m.id,x,y,r-x,t-y);
-wall("south",-650,-471,1300,1);wall("north",-650,470,1300,1);
+rails.forEach(([a,b,c,d],i)=>wall("Chester rail "+i,a,b,c-a,d-b));
+wall("north",-650,470,1300,1);
 wall("east fence",650,-470,1,940);wall("west fence",-651,-470,1,940);
-export function site(){return {base:worksSite().base,obstacles:[...obstacles]}}
+export function site(enabled=false){
+ const list=obstacles.filter(o=>!enabled||o.id!=="Chester rail 4");
+ if(enabled)for(const [a,b] of [[466,497.2],[502.8,534]])list.push({kind:"box",id:"Chester wing "+a,x:[a*1000,b*1000],y:[-550000,-549000],z:[0,9000]});
+ return {base:worksSite().base,obstacles:list,surface:new Berth(enabled)};
+}
 export function spawn(game:ReturnType<typeof practice>){
  Object.assign(game.units[0].c.pose,{x:73000,y:10000,h:90});
  Object.assign(game.units[1].c.pose,{x:87500,y:18000,h:90});
@@ -45,14 +52,20 @@ export function pose(unit:Unit){
  const x=c.pose.x/1000,y=c.pose.y/1000,h=c.pose.h*Math.PI/180;
  const ride=elevated.get(unit);
  if(ride)return {x,y,h,z:ride.up,pitch:ride.pitch,roll:ride.roll,residual:0,supported:ride.phase==="roof"||ride.phase==="ramp"};
- return {x,y,h,...support((x,y)=>eastHeight(x,y)??ground.heightM(x,y)??0,x,y,h,wheelContacts(t))};
+ const aboard=decks.get(unit)?.fit(unit);
+ if(aboard)return {x,y,h,...aboard};
+ return {x,y,h,...support((x,y)=>inside(x,y,0)?eastHeight(x,y)??ground.heightM(x,y)??quay(y):null,x,y,h,wheelContacts(t))};
 }
 export function parked(u:Unit){
  const p=pose(u);
  if(u.t!=="flatbed"||Math.abs(u.c.v)>.01||p.y<50.7||p.y>55.55||Math.sin(p.h)<.998||Math.min(...bays.slice(1,4).map(x=>Math.abs(x-p.x)))>.6)return null;
  return p;
 }
-export function prompt(u:Unit){
+export function prompt(u:Unit,inlet=false){
+ const vessel=decks.get(u);
+ if(vessel&&u.c.pose.y< -505000)return vessel.hint();
+ const coast=coastHint(u.c.pose.x/1000,u.c.pose.y/1000);
+ if(coast&&(inlet||u.c.pose.y< -245000))return coast;
  if(u.t!=="flatbed")return Math.abs(u.c.v)>.01?"W / S  ·  Drive and brake     A / D  ·  Steer":"E  ·  Exit cab and explore";
  if(parked(u))return "Parked  ·  E to step out";
  const {x,y,h}=pose(u),d=Math.hypot(x-73,y-53);
