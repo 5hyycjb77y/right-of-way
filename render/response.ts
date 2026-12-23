@@ -7,6 +7,8 @@ import {type ResponseType,crewPlate} from "../machines/spec";
 import {isYardRig,type FreeRig} from "../machines/free-fleet";
 import {mountYard} from "./yard-rig";
 import {computeFreeCameraPose,toolForPart,type FreeCameraState} from "./free-camera";
+import {RoadCamera,sightline,bays} from "./road-camera";
+import {Sharp} from "./sharp";
 import {toMesh} from "../machines/mesh";
 import {rad,transforms,specs} from "../machines/rig";
 import {yardLight,worksSun} from "./yard-light";
@@ -66,6 +68,14 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Fre
   }
   r.shadowMap.enabled=!low&&(!split||press);r.shadowMap.type=T.PCFShadowMap;r.shadowMap.autoUpdate=false;
   if(low)r.setPixelRatio(Math.min(devicePixelRatio,split?.75:.85));
+  // sharp=1.5 holds one ratio, to measure with. Otherwise the page's own loop calls pace, so a stepped test never changes size.
+  const fixed=xl&&!low?Number(params.get("sharp")):0,sharp=xl&&!low&&!press&&!fixed?new Sharp():undefined;
+  if(fixed)r.setPixelRatio(Math.max(.5,Math.min(3,fixed)));
+  /** Call it before drawing, with the milliseconds since the last frame. */
+  function pace(ms:number){
+    const k=sharp?.frame(ms,canvas.clientWidth,canvas.clientHeight,devicePixelRatio);
+    if(k&&Math.abs(k-r.getPixelRatio())>.01)r.setPixelRatio(k);
+  }
   const scene=new T.Scene(),count=split?2:1;
   scene.background=new T.Color(0xa3cbe0);scene.fog=new T.FogExp2(0xc9d6da,.009);
   const sky=new T.Mesh(new T.SphereGeometry(390,32,16),new T.ShaderMaterial({
@@ -81,8 +91,10 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Fre
   Object.assign(sun.shadow.camera,{left:-15,right:15,bottom:-15,top:15,near:.1,far:95});
   sun.shadow.normalBias=.017;sun.shadow.bias=-.00014;sun.shadow.radius=2;
   scene.add(sun,sun.target);
+  let hour:ReturnType<typeof import("../station9/hour")["mountHour"]>|undefined;
   if(xl){
     await (await import("../station9/world")).mount(scene,world.surface);
+    hour=(await import("../station9/hour")).mountHour(r,scene,sky,sun,low);
     window.addEventListener("pagehide",()=>r.dispose(),{once:true});
   }else{
   const material=yardMaterials();
@@ -202,9 +214,12 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Fre
     contact.rotation.x=-Math.PI/2;contact.position.set(length*.225,.032,0);group.add(contact);
     return {group,versions,contact};
   }));
+  const road=xl&&!split?new RoadCamera(sightline(world.obstacles,xl.lookGround)):undefined,calm=matchMedia("(prefers-reduced-motion: reduce)");
+  let driven=-1;
   const cams=Array.from({length:count},()=>new T.PerspectiveCamera(43,1,.07,570));
   let w=0,h=0;
-  function draw(game:Practice,follow:number,cameras:readonly FreeCameraState[],film=false,shot=-1){
+  /** still puts the rigs and the sun where they are now and leaves the picture to whoever is on foot. */
+  function draw(game:Practice,follow:number,cameras:readonly FreeCameraState[],film=false,shot=-1,still=false){
     const tick=game.match.tick;
     if(w!==canvas.clientWidth||h!==canvas.clientHeight){
       w=canvas.clientWidth;h=canvas.clientHeight;r.setSize(w,h,false);
@@ -212,7 +227,12 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Fre
     for(const [i,cam] of cams.entries()){
       const unitIndex=split?i:follow;
       const u=game.units[unitIndex];
-      const camState=cameras[unitIndex]??cameras[0];
+      let camState=cameras[unitIndex]??cameras[0];
+      if(road&&xl&&!film){
+        const p=xl.pose(u);
+        if(driven!==unitIndex){road.rest();driven=unitIndex}
+        camState=road.view(camState,{x:p.x,n:p.y,z:p.z,h:p.h,v:u.c.v/1000,bend:Math.tan(u.c.steer*rad)*1000/u.c.def.wheelbase},tick,xl.openRoad(p.x,p.y),calm.matches);
+      }
       cam.aspect=w/count/h;cam.fov=split?50:39;
       const pose=computeFreeCameraPose(camState,{split,mastLift:!film&&u.t==="hazmat"?u.q.mast||0:0});
       let eye=point(u,pose.eye[0],pose.eye[1],pose.eye[2]);
@@ -235,16 +255,19 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Fre
       if(xl){
         const p=xl.pose(u);
         cam.fov=50;eye.y+=p.z;target.y+=p.z;
-        if(camState.mode==="follow"&&p.x>60&&p.x<86&&p.y>36&&p.y<64){
-          eye.y=Math.min(eye.y,3.65);eye.z=Math.max(eye.z,-63.35);
-          eye.x=T.MathUtils.lerp(eye.x,p.x,T.MathUtils.smoothstep(p.y,35,45)*.93);
-        }
+        if(camState.mode==="follow")bays(p.x,p.y,eye);
+      }
+      const cab=(camState as any).cab;
+      if(cab&&!split&&!film){
+        eye=cab.localToWorld(new T.Vector3(-.51,2.42,-.79));
+        target=cab.localToWorld(new T.Vector3(5.4,-.12,-.12));
+        cam.fov=cam.aspect<1?82:66;
       }
       cam.position.copy(eye);cam.lookAt(target);cam.updateProjectionMatrix();
     }
     models.forEach(({group,versions,contact},i)=>{
       const u=game.units[i];group.position.copy(point(u,0,0,0));group.rotation.y=u.c.pose.h*rad;
-      if(xl){const p=xl.pose(u);contact.visible=p.supported;group.position.y=p.z;group.rotation.set(-p.roll,p.h,p.pitch,"YZX")}
+      if(xl){const p=xl.pose(u);contact.visible=p.supported;group.position.y=p.z-xl.tyreLift(u.t);contact.position.y=.032+xl.tyreLift(u.t);group.rotation.set(p.roll,p.h,p.pitch,"YZX")}
       const lod=split||cams.every(c=>c.position.distanceTo(group.position)>10)&&!press?1:0;
       if(isYardRig(u.t)){
         if(!group.userData.yard){
@@ -263,10 +286,11 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Fre
       });
     });
     const centre=models[film&&tick>=404&&tick<828?1:follow].group.position;
-    sun.target.position.copy(centre);sun.position.copy(centre).addScaledVector(worksSun,Math.sqrt(965));
+    sun.target.position.copy(centre);sun.position.copy(centre).addScaledVector(hour?.sun??worksSun,Math.sqrt(965));
+    hour?.truck(models[follow].group,game.units[follow]);
     r.shadowMap.needsUpdate=true;
     r.setScissorTest(split);
-    cams.forEach((cam,i)=>{
+    if(!still)cams.forEach((cam,i)=>{
       sky.position.copy(cam.position);r.setViewport(i*w/count,0,w/count,h);r.setScissor(i*w/count,0,w/count,h);r.render(scene,cam);
     });
   }
@@ -319,5 +343,5 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Fre
     const group=models[index].group;
     group.userData.yard=install(group);
   }
-  return {draw,pick,partTarget,projectPart,ready,renderer:r,scene,customYard,deck:models[0].group};
+  return {draw,pace,pick,partTarget,projectPart,ready,renderer:r,scene,hour,customYard,deck:models[0].group};
 }

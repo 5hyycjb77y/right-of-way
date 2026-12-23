@@ -89,7 +89,8 @@ const GEO = {
   opening: { half: 2800, gateS: -350, leaf: 1400 },
   ramp: {
     length: 6000, lane: 3600, half: 2050,        // hinge axis to toe; clear between kerbs; half overall width
-    kerb: { w: 150, h: 150 }, rail: { w: 60, h: 1050 },
+    // The handrail starts low and rakes up to its first full post. Square to the hinge, its top leaned 178 mm through the shut quay gate with the ramp up.
+    kerb: { w: 150, h: 150 }, rail: { w: 60, h: 1050, r: 24, x: 150, low: 380, full: 560 },
     toe: { zone: 900, plate: 20, bevel: 120, nose: 6 }, // flat toe plate, 20 mm thick, last 120 mm bevelled to 6 mm
     girder: 380, raisedDeg: 38, catchDrop: 120,  // hoist slack stops the toe this far below its last bearing
   },
@@ -294,7 +295,11 @@ function berth(set, tick, trim, angle, phase, gq, gd) {
     o.push(box('quay.fence.' + tag, 'quay', QUAY, [-60, 0], y(R.half + 70, O.half), [0, 1100]));
     o.push(box('berth.tower.' + tag, 'quay', QUAY, [L * .52, L * .52 + 380], y(R.half + 250, R.half + 630), [-1000, 6400]));
     o.push(box('ramp.kerb.' + tag, 'ramp', P, [0, L - R.toe.bevel], y(H, H + R.kerb.w), [0, R.kerb.h]));
-    o.push(box('ramp.rail.' + tag, 'ramp', P, [150, L - 350], y(H + R.kerb.w, H + R.kerb.w + R.rail.w), [0, R.rail.h]));
+    const V = R.rail, by = y(H + R.kerb.w, H + R.kerb.w + V.w), up = V.h - V.r - V.low, run = V.full - V.x, len = Math.sqrt(run * run + up * up), c = run / len, d = up / len;
+    const rake = { o: at(P, V.x, 0, V.low), X: P.X.map((v, i) => v * c + P.Z[i] * d), Y: P.Y, Z: P.X.map((v, i) => P.Z[i] * c - v * d) };
+    o.push(box('ramp.rail.' + tag, 'ramp', P, [V.full - V.r, L - 350], by, [0, V.h]));
+    o.push(box('ramp.rail.low.' + tag, 'ramp', P, [V.x - V.r, V.full - V.r], by, [0, V.low + V.r]));
+    o.push(box('ramp.rail.rake.' + tag, 'ramp', rake, [-V.r, len + V.r], by, [-V.r, V.r]));
     o.push(box('deck.bulwark.' + tag, 'deck', D, [250, F.gateX], y(2850, 4300), [0, 1150]));
     o.push(box('deck.casing.' + tag, 'deck', D, F.casing, y(F.lane, F.half - 120), [0, 2750]));
   }
@@ -310,6 +315,22 @@ function berth(set, tick, trim, angle, phase, gq, gd) {
   for (const b of leaves('quay.gate', 'quay', QUAY, O.gateS, O.half, O.leaf, gq, -1)) o.push(b);
   for (const b of leaves('deck.gate', 'deck', D, F.gateX, F.gateHalf, F.leaf, gd, 1)) o.push(b);
   return { set, tick, D, P, outline, faces, obstacles: o, angle, phase, gq, gd, trim, frames: { quay: QUAY, ramp: P, deck: D } };
+}
+
+/** Rubber fingers along the toe, for shoes and chair wheels. The deck rolls under a rigid toe and lifts one corner of it by up to 25 mm, so each
+ *  finger hangs from the end of the bevel and lies on the deck by itself. A truck presses them flat, and its tyres are measured without them. P is a
+ *  ramp's frame and D the deck's, both in one frame, so either end of the ferry can ask. lies is false for a finger that only hangs. */
+const FINGER = { n: 12, reach: 400, tip: 4, droop: 12 };
+function fingers(P, D, L = GEO.ramp.length) {
+  const T = GEO.ramp.toe, half = GEO.ramp.lane / 2, w = 2 * half / FINGER.n, deck = planeOf(D), out = [], c = dcos(FINGER.droop * RAD), s = dsin(FINGER.droop * RAD);
+  const flat = Math.sqrt(P.X[0] * P.X[0] + P.X[1] * P.X[1]), way = [P.X[0] / flat, P.X[1] / flat];
+  for (let i = 0; i < FINGER.n; i++) {
+    const edge = [i, i + 1].map(k => at(P, L, k * w - half, T.nose - T.plate)), end = edge.map(p => [p[0] + way[0] * FINGER.reach, p[1] + way[1] * FINGER.reach]);
+    const hung = edge.map(p => p.map((v, k) => v + FINGER.reach * (P.X[k] * c - P.Z[k] * s))), z = Math.max(...end.map(p => zAt(deck, p[0], p[1]))) + FINGER.tip, lies = z >= hung[0][2];
+    const tip = lies ? end.map(p => [p[0], p[1], z]) : hung, run = (tip[0][0] - edge[0][0]) * way[0] + (tip[0][1] - edge[0][1]) * way[1], m = (tip[0][2] - edge[0][2]) / run, B = m * way[0], C = m * way[1];
+    out.push({ edge, tip, lies, poly: [edge[0], tip[0], tip[1], edge[1]].map(p => [p[0], p[1]]), P: [edge[0][2] - B * edge[0][0] - C * edge[0][1], B, C] });
+  }
+  return out;
 }
 
 /* ------------------------------------------------------------------ tyres, pose and hull */
@@ -692,5 +713,5 @@ function summary(run) {
   return { ticks: run.tick, under: f(n.under), side: f(n.side), overhead: f(n.overhead), touched: [...new Set(hits.map(e => e.part + ' x ' + e.site))], firstTouch: one ? { tick: one.tick, kind: one.kind, part: one.part, site: one.site, zone: one.zone, at: one.at.map(x => Math.round(x)) } : null, touches: run.touches, breaks: breaksAt(run), toeLost: first('toe.lost')?.tick ?? null, aboard: first('aboard')?.tick ?? null, ashore: first('ashore')?.tick ?? null, bearing: run.m.bearing, parkedSlip: run.parkedSlip, hash: run.hash() };
 }
 
-return { GEO, PACE, DEFAULTS, STANDING, PHASES, FIELDS, PROFILE, RAD, Run, vet, matches, replay, observe, stale, toCheck, isTouch, openTouches, strikeAt, enough, breaksAt, summary, geometryKey, settle, pack, unpack, asInput, sha256, xl, berth, measure, anchors, carry, advance, deckFrame, rampFrame, deckOutline, seat, toeNow, leaves, least, worst, zone, at, into, zAt, planeOf, dsin, dcos, datan, clamp, ease, box, sat };
+return { GEO, PACE, DEFAULTS, STANDING, PHASES, FIELDS, PROFILE, RAD, Run, vet, matches, replay, observe, stale, toCheck, isTouch, openTouches, strikeAt, enough, breaksAt, summary, geometryKey, settle, pack, unpack, asInput, sha256, xl, berth, measure, anchors, carry, advance, fingers, FINGER, deckFrame, rampFrame, deckOutline, seat, toeNow, leaves, least, worst, zone, at, into, zAt, planeOf, dsin, dcos, datan, clamp, ease, box, sat };
 });

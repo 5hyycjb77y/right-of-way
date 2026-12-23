@@ -25,5 +25,21 @@ Prebuilt check bundles (checks/tournament.cjs, checks/reference/replay-v3.cjs)
   list is MutinyBIM's THIRD_PARTY_LICENSES.md at the engine commit named in
   README.md.
 
+Bench checker (bench/mutiny.js)
+  An adapted, cut-down browser build of MutinyBIM (Apache-2.0, Copyright 2026
+  PermitZIP). Its own notice and licence are bench/NOTICE.txt and
+  bench/LICENSE.txt.
+
+Pages opened inside Works XL (station9/, overnight/)
+  station9/last-ferry.html and station9/moon.html contain MutinyBIM
+  (Apache-2.0), three.js (MIT), zod (MIT) and @noble/hashes (MIT, Copyright
+  2022 Paul Miller), and carry those licences inside the page.
+  station9/yard.html and overnight/night-replay-01/fixed.html contain three.js
+  (MIT). Licence texts are in licenses/.
+
+Station 9 (station9/c44.json, station9/stairs.json and what is baked from them)
+  Station 9 C44 by MutinyBIM contributors, CC BY 4.0, changed for the game.
+  See CREDITS.md.
+
 A built Right-of-Way.html bundles the same engine and dependencies; keep this
 NOTICE, LICENSE and licenses/ with any copy you share.

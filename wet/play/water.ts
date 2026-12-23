@@ -1,0 +1,24 @@
+// The water, drawn. One sheet over the storm's cells, at the levels Duet's books give. It moves nothing and counts nothing.
+import * as THREE from "three"; import type { Air, Keep } from "./air";
+/** Levels in world metres for each corner of the storm's cells, and how deep it is there. Remade each time the storm moves on. */
+export interface Pool { readonly version: number; readonly x0: number; readonly n0: number; readonly nx: number; readonly ny: number; readonly cell: number; /** Depth and floor by cell, metres. */ readonly depth: Float32Array; readonly floor: Float32Array }
+const SKIN = 0.003;
+export function makeWater(keep: Keep, air: Air) {
+  const ripple = { value: 0 }, m = keep(air.patch(new THREE.MeshStandardMaterial({ name: "rain-pool", color: 0x3b4644, roughness: 0.05, metalness: 0, envMapIntensity: 2.1, transparent: true, depthWrite: false, side: THREE.DoubleSide }), 0.06)), was = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey?.bind(m);
+  m.onBeforeCompile = (s, r) => { was(s, r); s.uniforms.uRipple = ripple; s.uniforms.uTick = air.uniforms.uTime; s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float deep; varying float vDeep; varying vec2 vPlan;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvDeep = deep; vPlan = position.xz;");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
+varying float vDeep; varying vec2 vPlan; uniform float uRipple, uTick;
+float dropAt(vec2 p, float t){ vec2 c = floor(p); float s = 0.; for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { vec2 k = c + vec2(float(i), float(j)); float a = fract(sin(dot(k, vec2(127.1, 311.7)))*43758.5453), b = fract(sin(dot(k, vec2(269.5, 183.3)))*43758.5453), age = fract(t*.9 + a), d = length(p - k - vec2(a, b)); s += sin((d - age*1.1)*26.)*exp(-pow((d - age*1.1)*7., 2.))*(1. - age); } return s; }`)
+      .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+{ vec2 p = vPlan*5.5; float e = .06, h = dropAt(p, uTick), hx = dropAt(p + vec2(e, 0.), uTick), hz = dropAt(p + vec2(0., e), uTick); vec2 slow = vec2(sin(vPlan.x*3.1 + uTick*.7) + sin(vPlan.y*4.3 - uTick*.5), cos(vPlan.y*3.7 + uTick*.6))*.006; vec3 tilt = vec3(-(hx - h)*uRipple*1.1 + slow.x, 0., -(hz - h)*uRipple*1.1 + slow.y); normal = normalize(normal + (viewMatrix*vec4(tilt, 0.)).xyz); }`)
+      .replace("#include <opaque_fragment>", `diffuseColor.a = smoothstep(${(SKIN * 0.6).toFixed(4)}, ${(SKIN * 2.6).toFixed(4)}, vDeep)*mix(.42, .9, smoothstep(.02, .16, vDeep));\n#include <opaque_fragment>`); };
+  m.customProgramCacheKey = () => `rain-pool ${key?.() ?? ""}`;
+  const g = keep(new THREE.BufferGeometry()), mesh = new THREE.Mesh(g, m); mesh.name = "pool"; mesh.frustumCulled = false; mesh.renderOrder = 6; mesh.visible = false; let shape = "", seen = -1, pos!: Float32Array, deep!: Float32Array;
+  return { mesh, update(p: Pool | null, raining: boolean) {
+    ripple.value += ((raining ? 1 : 0) - ripple.value) * 0.06; if (!p) { mesh.visible = false; seen = -1; return; } const { nx, ny, cell } = p, k = `${p.x0},${p.n0},${nx},${ny},${cell}`, W = nx + 1;
+    if (k !== shape) { shape = k; pos = new Float32Array(W * (ny + 1) * 3); deep = new Float32Array(W * (ny + 1)); const up = new Float32Array(pos.length), index = new Uint32Array(nx * ny * 6); for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const v = j * W + i; pos[3 * v] = p.x0 + i * cell; pos[3 * v + 2] = -(p.n0 + j * cell); up[3 * v + 1] = 1; } for (let j = 0, q = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const v = j * W + i; index.set([v, v + 1, v + W, v + 1, v + W + 1, v + W], q); q += 6; } g.setAttribute("position", new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute("normal", new THREE.BufferAttribute(up, 3)); g.setAttribute("deep", new THREE.BufferAttribute(deep, 1).setUsage(THREE.DynamicDrawUsage)); g.setIndex(new THREE.BufferAttribute(index, 1)); seen = -1; }
+    if (seen !== p.version) { seen = p.version; let any = 0;
+      // A corner takes the level of the wet cells round it, the deeper the more, so a trench edge doesn't pull the sheet up its wall.
+      for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { let w = 0, level = 0, d = 0, low = Infinity, most = 0; for (let b = j - 1; b <= j; b++) for (let a = i - 1; a <= i; a++) { if (a < 0 || b < 0 || a >= nx || b >= ny) continue; const c = b * nx + a, h = p.depth[c]; if (p.floor[c] !== p.floor[c]) continue; low = Math.min(low, p.floor[c]); if (h > 1e-4) { const q = h * h; w += q; level += q * (p.floor[c] + h); most = Math.max(most, h); } d += h; } const v = j * W + i; pos[3 * v + 1] = w ? level / w : low === Infinity ? 0 : low; deep[v] = w ? most : 0; if (most > SKIN) any++; }
+      g.getAttribute("position").needsUpdate = true; g.getAttribute("deep").needsUpdate = true; mesh.visible = any > 0; } } };
+}

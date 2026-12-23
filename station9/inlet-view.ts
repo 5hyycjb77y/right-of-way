@@ -1,12 +1,23 @@
 import * as T from "three";
-import {coast,quay,rails,road,sea} from "./inlet";
+import {worksSun} from "../render/yard-light";
+import {soil,built} from "./ground-look";
+import {grade,hillHeight,quay,rails,road,sea} from "./inlet";
 import {Berth,channel,pocket,voyageEnd} from "./klitsa/berth";
 import {wake,waves,mist} from "./klitsa/coast-data";
 import {mountKlitsa} from "./klitsa/view.js";
+import {asphalt,thin} from "./paving";
+import {along} from "./chester-path";
+import {mountSigns,posts} from "./road-signs";
+import Malahat from "../malahat/src/far.js";
+import {land as plot} from "./far-shore";
+import {mountFarShore} from "./far-shore-view";
 export function mountInlet(scene:T.Scene,surface?:unknown){
  const on=surface instanceof Berth&&surface.enabled;
  if(on)mountKlitsa(scene,surface);
+ const street=on&&surface.landing&&surface.street;
+ const coast=(x:number,n:number)=>x>=60&&x<=465&&n>=-700?hillHeight(x,n):grade(x,n).height;
  const terrain=(x:number,n:number)=>on?channel(x,n,coast(x,n)):coast(x,n);
+ const before=(x:number,n:number)=>x>=60&&x<=465&&n>=-700?hillHeight(x,n,false):grade(x,n,false).height;
  const port=new T.Group();port.name="Chester Inlet";scene.add(port);
  let seed=519;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  const batches=new Map<T.BufferGeometry,Array<[T.Matrix4,number]>>();
@@ -16,46 +27,55 @@ export function mountInlet(scene:T.Scene,surface?:unknown){
   const q=new T.Quaternion().setFromEuler(new T.Euler(0,angle,tilt,"YZX"));
   batches.get(geo)!.push([new T.Matrix4().compose(new T.Vector3(x,z,-n),q,new T.Vector3(w,h,d)),color]);
  }
- const xyz:number[]=[],rgb:number[]=[],idx:number[]=[];
- function point(x:number,n:number,z:number,c:number,l=1){
-  xyz.push(x,z,-n);const col=new T.Color(c).multiplyScalar(l);rgb.push(col.r,col.g,col.b)
+ const xyz:number[]=[],rgb:number[]=[],lane:number[]=[],idx:number[]=[],wide:number[]=[];
+ function point(x:number,n:number,z:number,c:number,l=1,ribbon=0){
+  xyz.push(x,z,-n);const {distance,pad}=grade(x,n);
+  // Distance is close to linear across a 2 m triangle, so the kerb can be cut per pixel.
+  lane.push(Math.min(distance,20),Math.min(pad,20),ribbon,1);const col=new T.Color(c).multiplyScalar(l);rgb.push(col.r,col.g,col.b)
  }
- function quad(i:number,j:number){idx.push(i,j,i+1,i+1,j,j+1)}
+ function quad(i:number,j:number,to=idx){to.push(i,j,i+1,i+1,j,j+1)}
  // Rows run south. Sample the same longitudinal profile as the tyre contacts.
  const xs=[...Array.from({length:62},(_,i)=>-800+i*20),...Array.from({length:81},(_,i)=>440+i*2),...Array.from({length:10},(_,i)=>620+i*20)];
  const ns=[...Array.from({length:71},(_,i)=>-430-2*i),...Array.from({length:60},(_,i)=>-580-i*10)];
+ for(let x=60;x<440;x+=2)if(x%20)xs.push(x);
+ xs.sort((a,b)=>a-b);
+ for(let n=-572;n>=-700;n-=2)if(n%10)ns.push(n);
+ ns.sort((a,b)=>b-a);
  if(on){
   ns.splice(60,0,-549,-549.01);
   // Snap existing columns to the breaklines so scenery keeps its seeded layout.
   xs[xs.indexOf(492)]=500-pocket.halfWidth;
   xs[xs.indexOf(508)]=500+pocket.halfWidth;
-  for(let i=0;i<=4;i++)if(!ns.includes(-549-voyageEnd-i))ns.push(-549-voyageEnd-i);
+  for(let i=0;i<=4;i+=2)if(!ns.includes(-549-voyageEnd-i))ns.push(-549-voyageEnd-i);
   ns.sort((a,b)=>b-a);
  }
  for(const [j,n] of ns.entries())for(const [i,x] of xs.entries()){
   const z=terrain(x,n),c=z<sea+.9?0xa9a499:z<sea+3?0x777d70:0x788557;
-  if(i&&j)quad(xyz.length/3-xs.length-1,xyz.length/3-1);
-  point(x,n,z-.015,c,.85+.25*rand());
+  // Where the street has its own finer ground, these wide rows come last so they can be left out.
+  if(i&&j)quad(xyz.length/3-xs.length-1,xyz.length/3-1,street&&x>plot.west&&x<=plot.east&&n<plot.north&&n>=plot.south?wide:idx);
+  point(x,n,x>=60&&x<=465&&n>=-700?z:z-.015,c,.9+.15*rand());
  }
  // Asphalt ribbon and painted edges. Stations are metres along the road.
- const path=road.slice(4,-1);for(let n=-396;n>=-544;n-=2)path.push([500,n]);
+ const path=road.slice(4,-2);for(let n=-396;n>=-544;n-=2)path.push([500,n]);
  function strip(offset:number,width:number,color:number,lift:number){
   for(const [i,[x,n]] of path.entries()){
    const [a,b]=path[Math.max(0,i-1)],[c,d]=path[Math.min(i+1,path.length-1)],ang=Math.atan2(d-b,c-a);
    if(i)quad(xyz.length/3-2,xyz.length/3);
-   for(const k of [offset-width/2,offset+width/2])point(x-k*Math.sin(ang),n+k*Math.cos(ang),quay(n)+lift,color);
+   for(const k of [offset-width/2,offset+width/2])point(x-k*Math.sin(ang),n+k*Math.cos(ang),quay(n)+lift*thin(n),color,1,1);
   }
  }
- strip(0,15,0x898a80,.009);strip(0,12,0x414c51,.021);
- for(const k of [-5.6,5.6])strip(k,.16,0xfff1c9,.035);
+ strip(0,15,0x898a80,.009);strip(0,12,0x414c51,asphalt);
+ for(const k of [-5.6,5.6])strip(k,.16,0xfff1c9,.046);
  // Turnaround, timber curb and wharf apron.
  put(500,-531,quay(-531)-(on?.12:.08),68,36,.24,0x717878);
  for(let x=467;x<534;x+=3)put(x,-546,quay(-531)+(on?-.038:.055),2.95,5.6,.08,0xb09b79);
  if(on){
-  for(const side of [-1,1])for(let i=0;i<10;i++)put(500+side*1.8,-525-i*2.4,-4.493,.1,1.35,.008,0xffd258);
+  for(const side of [-1,1])for(let i=0;i<10;i++)put(500+side*1.8,-525-i*2.4,i<8?-4.476:-4.493,.1,1.35,.008,0xffd258);
   put(500,-546.9,-4.493,3.6,.25,.008,0xffffff);
  }
- for(let x=470;x<=530;x+=5)if(Math.abs(x-500)>9)put(x,-538,-4.41,.12,9,.02,0xffde8c);
+ // The quay's head under the sea rail. Without it the rail hangs over open water a third of a metre off the edge.
+ if(on)for(const [a,c] of [[466,497.2],[502.8,534]])put((a+c)/2,-549.5,-5.42,c-a,1,1.8,0x8b938d);
+ for(let x=470;x<=530;x+=5)if(Math.abs(x-500)>9)put(x,-538,-4.489,.12,9,.02,0xffde8c);
  for(const [a,b,c,d] of on?[...rails.slice(0,-1),[466,-550,497.2,-549],[502.8,-550,534,-549]]:rails){
   const len=Math.max(c-a,d-b),steps=Math.ceil(len/3);
   for(let i=0;i<steps;i++){
@@ -65,15 +85,28 @@ export function mountInlet(scene:T.Scene,surface?:unknown){
    if(X>450&&X<545){put(X,N,quay(N)+.86,Math.max(.32,w),Math.max(.32,h),.11,0x29424a);put(X,N,quay(N)+.6,.32,.32,1.23,0x423e37);put(X,N,quay(N)+1.23,.32,.32,.09,0xffb440)}
   }
  }
- const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(xyz,3));geo.setAttribute("color",new T.Float32BufferAttribute(rgb,3));geo.setIndex(idx);geo.computeVertexNormals();
- const land=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));land.receiveShadow=true;port.add(land);
+ const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(xyz,3));geo.setAttribute("color",new T.Float32BufferAttribute(rgb,3));geo.setAttribute("lane",new T.Float32BufferAttribute(lane,4));geo.setIndex([...idx,...wide]);geo.computeVertexNormals();
+ const land=new T.Mesh(geo,soil(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})));land.receiveShadow=true;port.add(land);
+ // The sun's shadow map only follows the truck. Lay each tree's shadow into the ground vertices once.
+ const flat=Math.hypot(worksSun.x,worksSun.z),reach=flat/worksSun.y,shade=geo.getAttribute("lane");
+ function shadow(x:number,n:number,h:number){
+  const u=-worksSun.x/flat,v=worksSun.z/flat,long=h*reach;
+  for(let i=xs.findIndex(e=>e>x-long-3);i>0&&xs[i]<x+4;i++)if(xs[i]-xs[i-1]<=2)
+   for(let j=ns.findIndex(e=>e<n+long+3);j>0&&ns[j]>n-4;j++)if(ns[j-1]-ns[j]<=2){
+    const a=(xs[i]-x)*u+(ns[j]-n)*v,b=Math.abs((ns[j]-n)*u-(xs[i]-x)*v),half=h*.23*Math.min(1,1.12-a/long);
+    const dark=Math.max(a>0?T.MathUtils.smoothstep(half+1-b,0,1.6):0,1-Math.hypot(a,b)/(h*.2+1)),k=j*xs.length+i;
+    if(dark>0)shade.setW(k,Math.min(shade.getW(k),1-.6*dark));
+   }
+ }
  // Blue reflectors mark a suggestion only. No physics or steering input.
  for(let i=1;i<road.length;i++){
   const [a,b]=road[i-1],[c,d]=road[i],len=Math.hypot(c-a,d-b),ang=Math.atan2(d-b,c-a);
   if(len<6&&i%4)continue;
   for(let t=len<6?0:7;t<len;t+=14){
    const x=a+t*Math.cos(ang),n=b+t*Math.sin(ang);
-   put(x,n,quay(n)+.084,2.3,.42,.018,0x1fcbff,cube,ang);
+   // Clear the lane paint on the Works, lie on the asphalt beyond it, and follow the slope.
+   const dn=1.15*Math.sin(ang),rise=quay(n+dn)-quay(n-dn);
+   put(x,n,(quay(n+dn)+quay(n-dn))/2+(i>4?.043:.084),2.3,.42,.018,0x1fcbff,cube,ang,Math.atan(rise/2.3));
   }
  }
  function sign(x:number,n:number,angle:number,title:string){
@@ -84,33 +117,41 @@ export function mountInlet(scene:T.Scene,surface?:unknown){
   face.position.set(x,quay(n)+2.85,-n);face.rotation.y=angle;port.add(face);
   for(const k of [-2,2])put(x+k*Math.cos(angle),n+k*Math.sin(angle),quay(n)+1.06,.14,.14,2.13,0x445858);
  }
- sign(118,4,-Math.PI/2,"Chester Inlet   ↱");sign(137,-67,Math.PI,"↰   Chester Inlet");sign(319,-98,-Math.PI/2,"Inlet Road   ↱");sign(491,-459,Math.PI,"CHESTER SOUND");
+ mountSigns(port);
+ for(const [e,y,z] of posts){put(e,y,z+.32,.12,.12,.64,0x493627);put(e,y,z+.66,.16,.16,.12,0xffc367)}
  for(let j=0;j<145;j++){
   const x=370+rand()*275,n=-473-rand()*160,z=coast(x,n);
-  if(Math.abs(x-500)<37&&n> -555)continue;
+  if((Math.abs(x-500)<37&&n> -555)||grade(x,n).distance<9)continue;
   if(on&&Math.abs(x-500)<14&&n> -617)continue;
-  if(z<sea-2||z>sea+4)continue;
-  const k=1+rand()*5;put(x,n,z-.2,k,k*1.2,k*.7,j%2?0x656967:0x858984,rock,j,j*.31);
+  if(before(x,n)<sea-2||before(x,n)>sea+4)continue;
+  const k=1+rand()*5;
+  // Leave the walking path clear. The draw above still counts, so nothing after it moves.
+  if(along(x,n).distance<1.2+k*.65)continue;
+  put(x,n,z-.2,k,k*1.2,k*.7,j%2?0x656967:0x858984,rock,j,j*.31);
  }
  function tree(x:number,n:number,z:number,h:number){
+  shadow(x,n,h);
   put(x,n,z+h*.23,h*.059,h*.059,h*.54,0x584c3d,drum);
   for(let k=0;k<3;k++)put(x,n,z+h*(.43+k*.17),h*(.46-.09*k),h*(.46-.09*k),h*.56,[0x133f3a,0x1b5048,0x2b6451][k],fir,rand());
  }
  for(let j=0;j<255;j++){
   const x=205+rand()*470,n=-483-rand()*280,z=coast(x,n);
-  if(z>sea+1.7&&(x<460||x>540))tree(x,n,z,5+rand()*16);
+  if(grade(x,n).distance>9&&before(x,n)>sea+1.7&&(x<460||x>540))tree(x,n,z,5+rand()*16);
  }
  // Forested headlands beyond the charted approach.
+ const hills:T.Mesh[]=[];
  for(let layer=0;layer<3;layer++){
   const ridge:number[]=[],tri:number[]=[];
-  for(let i=0;i<=220;i++){
-   const x=230+i*2.5,n=-893+layer*51;
-   const h=44-14*layer+12*Math.sin(i*.065+layer*2)+5*Math.sin(i*.17+layer)+2*Math.cos(i*.39)+rand()*2;
-   ridge.push(x,sea-3,-n,x,sea+Math.max(-1,h),-n);
-   if(i){const k=2*i;tri.push(k-2,k,k+1,k-2,k+1,k-1)}
+  // Run west behind the lot and come down to the water at both ends.
+  const west=-72,east=220,ease=(k:number)=>T.MathUtils.smoothstep(k,0,1);
+  for(let i=west;i<=east;i++){
+   const x=230+i*2.5,n=-893+layer*51,end=ease((i-west)/(64-14*layer))*ease((east-i)/(70-14*layer));
+   const h=44-14*layer+12*Math.sin(i*.065+layer*2)+5*Math.sin(i*.17+layer)+2*Math.cos(i*.39)+(i<0?1:rand()*2);
+   ridge.push(x,sea-3,-n,x,sea+Math.max(-1,h*end-2*(1-end)),-n);
+   if(i>west){const k=2*(i-west);tri.push(k-2,k,k+1,k-2,k+1,k-1)}
   }
   const range=new T.BufferGeometry();range.setAttribute("position",new T.Float32BufferAttribute(ridge,3));range.setIndex(tri);
-  port.add(new T.Mesh(range,new T.MeshBasicMaterial({color:[0x8b9dab,0x547987,0x1a4f56][layer],side:T.DoubleSide})));
+  hills.push(new T.Mesh(range,new T.MeshBasicMaterial({color:[0x8b9dab,0x547987,0x1a4f56][layer],side:T.DoubleSide})));port.add(hills[layer]);
  }
  for(let i=0;i<54;i++){
   const x=550+rand()*93,n=-680-rand()*32,h=12+7*Math.sin((x-550)/93*Math.PI);
@@ -134,7 +175,52 @@ export function mountInlet(scene:T.Scene,surface?:unknown){
  for(let j=-1;j<3;j++)put(bx+.3+j*1.4,bn+1.81,sea+2.55,1.19,.06,.91,0x16374a);
  put(bx+1,bn,sea+3.34,6.7,4.2,.28,0x236571);put(bx,bn,sea+5,.1,.1,4,0x283c48);
  for(let j=-4;j<6;j+=3)put(bx+j,bn+2.26,sea+.97,.68,.32,.95,0x162f37,rock);
- if(on){
+ if(on&&surface.landing){
+  // The landing at Malahat. Every floor and rail a truck can reach is drawn from the same numbers it is stopped by.
+  const {SITE:{apron,back,bay,hinge,level}}=Malahat,SHORE=Malahat.shoreOf({street}),top=level/1000-4.5,open=2800;
+  const block=(s:number[],l:number[],z:number,h:number,color:number)=>put(500+(l[0]+l[1])/2000,-549-(s[0]+s[1])/2000,z-h/2,(l[1]-l[0])/1000,(s[1]-s[0])/1000,h,color);
+  const west=apron.l0-200,east=apron.l1+200;
+  block([hinge,back],[west,east],top,.78,0x786355);
+  // The ramp lies between these two. Nothing is under it but water.
+  block([hinge-1000,hinge],[west,-open],top,.78,0x6b5849);block([hinge-1000,hinge],[open,east],top,.78,0x6b5849);
+  // The old level stays on either side.
+  // With the street the west side comes down to the landing and carries on ashore.
+  block([227500,back],[-26000,west],street?top:-4.4,street?.78:1.2,0x786355);block([227500,back],[east,26000],-4.4,1.2,0x786355);
+  for(const b of SHORE)if(b.id.startsWith("apron.rail.")){
+   const s=[b.c[0]-b.h[0],b.c[0]+b.h[0]],l=[b.c[1]-b.h[1],b.c[1]+b.h[1]],along=l[1]-l[0]>s[1]-s[0]||b.id.includes("front");
+   if(b.id.includes("front"))s[0]=s[1]-200;
+   block(s,l,top+.27,.27,0x5f4c38);block(s,l,top+.76,.24,0x8a6f50);
+   const [a,z]=along?l:s,n=Math.max(1,Math.round((z-a)/2400));
+   for(let i=0;i<=n;i++){const m=Math.min(z-100,Math.max(a+100,a+(z-a)*i/n)),post=(e:number,h:number,d:number,c:number)=>{const p=[m-100-e,m+100+e],q=([u,v]:number[])=>[u-e,v+e];block(along?q(s):p,along?p:q(l),top+h,d,c)};
+    // A little proud of the rails, or the two flicker. Timber with a yellow cap, like the causeway it runs into.
+    post(12,.86,.86,0x5f4c38);post(22,.93,.08,0xd9a32a)}
+  }
+  for(const k of [-1750,1750])block([bay.s+k-60,bay.s+k+60],[bay.nose[0]-2800,bay.nose[1]-750],top+.004,.02,0xe6e2cf);
+  block([bay.s-1810,bay.s+1810],[bay.nose[1]-750,bay.nose[1]-630],top+.004,.02,0xe6e2cf);
+  for(let j=-3;j<=3;j++)if(j){
+   put(500+j*7,-777,sea+.35,.68,.68,5,0x473e32,drum);
+   put(500+j*7,-777,sea+2.8,.72,.72,.36,0xf2d69f,drum);
+  }
+  for(const k of [-1,1]){
+   put(500+k*9,-771,sea+.8,1.4,1.4,7,0x343d41,drum);
+   put(500+k*9,-771,sea+4.2,1.6,1.6,.55,0xffbf47,drum);
+  }
+  if(!street){
+   put(486,-784,sea+3.4,10,6,3.8,0x98573c);put(486,-784,sea+5.5,11,7,.56,0x224842);
+   for(const k of [-3,-1,1,3])put(486+k,-780.95,sea+3.5,1.5,.12,1.65,0xffda88);
+  }
+  sign(500,-789.75,Math.PI,"MALAHAT");for(const k of [-2,2])put(500+k,-789.75,sea+.6,.2,.2,2.4,0x445858);
+  for(let i=0;i<74;i++){
+   const x=404+rand()*195,n=-789-rand()*3,h=5+rand()*14;
+   // The street comes ashore through the west ones. Their draws still count, so nothing after them moves.
+   if(street&&x<486)for(let k=0;k<3;k++)rand();
+   else if(x<486||x>520){
+    // They stand on a low spit, not in the water. Its top stays under the pier's old level.
+    if(street)put(x+(x<530?4:0),n-2.5,sea-.7,9+i%5,8+i%3,3.4,0x59665a,rock,i);
+    tree(x,n,sea-.6,h);
+   }
+  }
+ }else if(on){
   // Scenic turnaround only. The hull stops north of the timber landing.
   put(500,-783,sea+1,52,13,1.2,0x786355);
   for(let j=-3;j<=3;j++){
@@ -154,9 +240,24 @@ export function mountInlet(scene:T.Scene,surface?:unknown){
   sign(500,-780,Math.PI,"MALAHAT");
   for(let i=0;i<74;i++)tree(404+rand()*195,-789-rand()*3,sea-.6,5+rand()*14);
  }
+ // Shelter belt west and south of the lot. Planted last, so nothing already placed moves.
+ let sown=590;const chance=()=>((sown=Math.imul(sown,1664525)+1013904223>>>0)/4294967296);
+ for(let j=0;j<330;j++){
+  const x=62+chance()*137,n=-486-chance()*210,size=chance(),z=coast(x,n),{distance,pad}=grade(x,n);
+  // Stay in the smooth 2 m ground, clear of the drive and the walk, and leave the north and east views open.
+  if(z<sea+1.7||distance<11||pad<8||x>112&&n>-632||Math.sin(x*.07)+Math.cos(n*.083)<-.35)continue;
+  if(j%3)tree(x,n,hillHeight(x,n),5+size*13);
+  else put(x,n,hillHeight(x,n)+.25,1.6+size*1.6,1.5+size,1.1+size*.7,size>.5?0x4c6b3a:0x5d7442,rock,j);
+ }
  for(const [shape,list] of batches){
-  const mesh=new T.InstancedMesh(shape,new T.MeshLambertMaterial({flatShading:true}),list.length);
+  const mesh=new T.InstancedMesh(shape,built(new T.MeshLambertMaterial({flatShading:true})),list.length);
   list.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,new T.Color(c))});mesh.receiveShadow=true;port.add(mesh)
+ }
+ if(street){
+  const far=mountFarShore(port,surface),sail=scene.userData.klitsaDraw,all=idx.length+wide.length;
+  scene.userData.klitsaDraw=()=>{sail?.();geo.setDrawRange(0,far.draw()?idx.length:all)};
+  // Hills this far off keep their distance from whoever looks at them. At Chester they are where they always were.
+  for(const hill of hills)hill.onBeforeRender=(_r,_s,camera)=>{hill.position.z=Math.max(0,camera.position.z-574);hill.updateMatrixWorld()};
  }
  const load=(data:string,tile=true)=>{
   const tex=typeof Image==="undefined"?new T.Texture():new T.TextureLoader().load(data);

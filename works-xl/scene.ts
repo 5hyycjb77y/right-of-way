@@ -43,12 +43,23 @@ function batch(world:T.Scene,material:T.Material,geometry:T.BufferGeometry){
  function stripe(box:Box,p:Segment,at:number,side:number,len:number,w:number,c:number,z=.055){
   box(p.x+p.dx*at-p.dy*side,p.y+p.dy*at+p.dx*side,z,len,w,.022,c,Math.atan2(p.dy,p.dx));
  }
-export function xlGround(b:Box,low:boolean,yard:import("./filled").Yard|undefined,station=false){
+export function xlGround(b:Box,low:boolean,yard:import("./filled").Yard|undefined,station=false,bowl=false){
   const filled=!!yard;
   if(station){
    // Leave the Station 9 earthwork open all the way down to the trench.
    const turf=(x:number,y:number,r:number,t:number)=>b((x+r)/2,(y+t)/2,-.26,r-x,t-y,.5,0x96a982);
-   turf(-800,-430,800,5);turf(-800,88,800,620);turf(-800,5,21,88);turf(128,5,800,88);
+   const north=bowl&&(globalThis as any).ROW_ROAM;
+   if(north){
+    // Same world extents as the expanded dig mesh. Keep the Station 9 opening.
+    turf(-800,-430,800,-255);
+    turf(-800,-255,-652.5,110);turf(-332.5,-255,800,5);
+    turf(-332.5,5,21,88);turf(128,5,800,88);
+    turf(-332.5,88,800,110);turf(-800,110,800,620);
+   }else if(bowl){
+    turf(-800,-430,800,-255);turf(-800,-55,800,5);
+    turf(-800,-255,-572.5,-55);turf(-372.5,-255,800,-55);
+   }else turf(-800,-430,800,5);
+   if(!north){turf(-800,88,800,620);turf(-800,5,21,88);turf(128,5,800,88)}
   }else b(0,0,-.36,1600,1240,.5,0x9aa88e);
   // A distant port skyline. Only outside the playable fence.
   for(const s of [-1,1])for(let i=0;i<38;i++){
@@ -77,6 +88,16 @@ export function xlGround(b:Box,low:boolean,yard:import("./filled").Yard|undefine
   }
   for(const id in edges){
    const p=segment(id,edges[id].a),r=p.width/2;
+   if(station&&bowl&&p.x===-600&&p.dx===0&&p.y===-420){
+    for(const [from,to] of [[-420,-201],[-103,10]]){
+     const len=to-from,mid=(from+to)/2;
+     b(-600,mid,.015,p.width,len,.03,0x47545b);
+     for(const sign of [-1,1])b(-600+sign*(r-.24),mid,.05,.13,len,.022,white);
+     for(let n=from+4;n<to-3;n+=8)b(-600,n,.05,.13,3,.022,0xd6cdae);
+     for(const sign of [-1,1])b(-600+sign*r,from===-420?to:from,.45,.25,.25,.9,0xff8433);
+    }
+    continue;
+   }
    if(station&&p.lane==="lane-north-bridge"){
     // The TIN supplies the road surface across the approach.
     for(const [from,to] of [[Math.min(p.x,p.x+p.dx*p.len),15],[140,Math.max(p.x,p.x+p.dx*p.len)]])
@@ -107,10 +128,10 @@ export function xlGround(b:Box,low:boolean,yard:import("./filled").Yard|undefine
    m.build?.(b);
   }
 }
-export function staticXL(world:T.Scene,yard:import("./filled").Yard){
+export function staticXL(world:T.Scene,yard:import("./filled").Yard,bowl=false){
  const mat=new T.MeshLambertMaterial(),blocks=batch(world,mat,new T.BoxGeometry()),poles=batch(world,mat,new T.CylinderGeometry(.5,.5,1,10));
  const box:Box=(x,y,z,w,d,h,c,yaw,pitch,shape)=>(shape==="cylinder"?poles:blocks).put(x,y,z,w,d,h,c,yaw,pitch);
- xlGround(box,false,yard,true);
+ xlGround(box,false,yard,true,bowl);
  for(const m of yard.machines)m.move?.(box,0);
  blocks.flush();poles.flush();
 }

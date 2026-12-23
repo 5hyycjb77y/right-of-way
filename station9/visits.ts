@@ -10,13 +10,13 @@ export function visits(root:HTMLElement,keys:Set<string>,canDrive:()=>boolean,dr
  root.insertAdjacentHTML("beforeend",`<style>
  #free:not(.paused) .shortcut,#free.clean #visitXL,#free.paused #visitXL{display:none}
  #free #visitXL{position:absolute;top:22%;left:50%;transform:translateX(-50%);background:#82f2d2;color:#081926;min-height:44px;white-space:nowrap}
- #free #pedals{display:flex;gap:6px;position:absolute;bottom:max(8px,env(safe-area-inset-bottom));left:3%;right:3%}
+ #free #pedals{display:flex;gap:6px;position:absolute;bottom:max(8px,env(safe-area-inset-bottom));left:max(3%,env(safe-area-inset-left));right:max(3%,env(safe-area-inset-right))}
  #free #pedals button{touch-action:none;user-select:none;-webkit-user-select:none;min-height:48px;flex:1;border:1px solid #89acc3;font-size:15px}
  #free #pedals button:last-child{background:#ffb64b;color:#151d26}
  #free #pedals button:active{background:#80f3d6;color:#071821}
  #free.walking #pedals,#free.clean #pedals,#free.paused #pedals{display:none}
  #free.touchXL footer{bottom:calc(64px + env(safe-area-inset-bottom))}
- #free.touchXL .guide{display:none}
+ #free.touchXL .guide:not(.first){display:none}
  #free.touchXL nav{right:6px;top:8px;gap:4px}
  #free.touchXL nav button{min-height:40px}
  @media(max-height:480px){#free.touchXL footer{left:8px;right:auto;width:46%}#free.touchXL section{padding:6px}#free.touchXL .prompt{display:none}}
@@ -34,6 +34,9 @@ export function visits(root:HTMLElement,keys:Set<string>,canDrive:()=>boolean,dr
    b.onlostpointercapture=b.onpointerup=b.onpointercancel=e=>{
     if(e.pointerId===held){held=undefined;keys.delete(code)}
    };
+   // The finger can lift while the window is away, and then nothing here is told. Without this the pedal stays dead.
+   const drop=()=>{held=undefined;keys.delete(code)};
+   window.addEventListener("blur",drop);document.addEventListener("visibilitychange",drop);
    b.oncontextmenu=e=>e.preventDefault();
   }
  }

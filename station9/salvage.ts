@@ -55,6 +55,8 @@ export function createSalvage(seed: number) {
   return {
     get bays(): Bay[] { return bays.map(b => ({...b})); },
     get tick() { return tick; },
+    /** Put back a saved moment: the bays as `bays` gives them, and the tick. */
+    load(at: number, saved: readonly Bay[]) { tick = at; bays.forEach((b, i) => Object.assign(b, saved[i])); },
     step(cuts: readonly SalvageCut[] = [], strike?:{bay:number;owner:number}) {
       ++tick;
       const accepted: SalvageCut[] = [];

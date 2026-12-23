@@ -36,6 +36,17 @@ export class ImpactRow {
   }
   this.tick=0;
  }
+ /** Standing stacks are the same every time, so only a row that has been hit is written out. */
+ save(){return {tick:this.tick,...this.hits?{piles:this.piles,boxes:this.boxes.map(b=>[...b.y,b.z[1]])}:{}}}
+ load(a:ReturnType<ImpactRow["save"]>){
+  this.reset();this.tick=a.tick;
+  // Same references as in reset(): the renderer and the referee hold on to them.
+  a.piles?.forEach((p,i)=>{
+   const tiers=this.piles[i].tiers;p.tiers.forEach((t,k)=>Object.assign(tiers[k],t));
+   Object.assign(this.piles[i],p,{tiers});
+   const [y0,y1,top]=a.boxes![i],b=this.boxes[i];b.y=[y0,y1];b.z[1]=top;
+  });
+ }
  get hits(){return this.piles.filter(p=>p.start>=0).length}
  get falling(){return this.piles.some(p=>p.phase==="tip")}
  blocked(x:number,y:number){

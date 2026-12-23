@@ -1,0 +1,27 @@
+// A stroke is every tick from the bucket going in to it coming out, asked for as one cut. It works on its own copy. The tracks may move while it goes on.
+import { TOUCH, lookAt } from "../tooth/contact"; import { edgesOf } from "./edges"; import { check, propose, silent, tickOn, type Host } from "./pull"; import { makeWork, type Work } from "./sweep"; import type { Block, Contact, CutId, Ground, Opened, Proposal, Pull, Stance, Unresolved } from "./types";
+/** Over ground nobody knows, steel is only called out when it is higher than every point that is known. */
+const highest = (g: Ground) => { let y = -Infinity; for (let i = 1; i < g.points.length; i += 3) y = Math.max(y, g.points[i]); return y; };
+export interface Fed { readonly contacts: readonly Contact[]; readonly unresolved: readonly Unresolved[]; readonly biting: Pull["biting"]; /** Cells lowered this tick. */ readonly cells: number; /** Ready when the bucket is out again. */ readonly proposal: Proposal | null; /** Why this tick was not used, or "". */ readonly ignored: string }
+export interface Stroke { feed(before: Stance, after: Stance, tick: number): Fed; /** Ends the stroke where it is. */ finish(): Proposal | null; /** The ground with this stroke in it, for drawing. The host's own is untouched. */ view(): Opened; readonly digging: boolean; readonly first: Contact | null; /** What nobody can settle about this stroke so far, with its area. It is here even when there is nothing to propose. */ readonly unsettled: readonly Unresolved[] }
+const same = (a: Stance, b: Stance) => a === b || (a.base.p.every((v, i) => Object.is(v, b.base.p[i]) || v === b.base.p[i]) && a.base.r.every((v, i) => v === b.base.r[i]) && (["yaw", "boom", "stick", "bucket"] as const).every(k => a.joints[k] === b.joints[k]));
+const none = (ignored: string): Fed => ({ contacts: [], unresolved: [], biting: null, cells: 0, proposal: null, ignored });
+export function createStroke(host: Host, id: CutId): Stroke {
+  if (id.on !== host.opened.revision) throw new Error(`This id is for ground ${id.on}, the host has ${host.opened.revision}`);
+  const w: Work = makeWork(host.ground, host.opened, host.limit); let first: Contact | null = null, last: Contact | null = null, from = -1, to = -1, start: Stance | null = null, prev: Stance | null = null, next = -1, digging = false, done = false, missing: Unresolved[] = [], shown: Opened | null = null, stale = true, inOld = new Set<string>(), told = { ground: 0, target: 0 }, top: number | null = null; const seen = new Map<number, Block>();
+  const make = () => { if (done || from < 0) return null; done = true; return propose(w, { id, from, to, a: start!, b: prev!, first, last, missing }); };
+  return {
+    get digging() { return digging; }, get first() { return first; }, get unsettled() { return [...missing, ...silent(w, Math.max(0, from), Math.max(0, to))]; }, finish: make,
+    view() { if (!stale && shown) return shown; const blocks = new Map(host.opened.blocks); for (const [k, o] of w.own) { if (!o.changed) continue; let b = seen.get(k); if (!b || b.floor.some((v, i) => v !== o.block.floor[i] && (v === v || o.block.floor[i] === o.block.floor[i]))) { b = { ...o.block, floor: o.block.floor.slice() }; seen.set(k, b); } blocks.set(k, b); } shown = { revision: host.opened.revision, blocks }; stale = false; return shown; },
+    feed(before, after, tick) {
+      if (done) return none("This stroke is over."); check(before, "before"); check(after, "after"); if (!Number.isInteger(tick) || tick < 0) throw new RangeError("A tick is a whole number from 0");
+      if (next >= 0 && tick < next) return none(`Tick ${tick} was already fed.`); if (next >= 0 && tick > next) throw new Error(`Ticks ${next} to ${tick - 1} are missing. A stroke with a hole in it can't be measured.`); if (prev && !same(prev, before)) throw new Error(`Tick ${tick} starts where tick ${tick - 1} did not end.`);
+      const t = tickOn(w, host.zero, before, after, tick), old = new Set(t.contacts.filter(c => c.on === "opened").map(c => c.part)), heard = t.contacts.filter(c => c.on !== "opened" || !inOld.has(c.part)); inOld = old; const real = heard.filter(c => c.on !== "gone" && c.kind !== "shell"); for (const m of t.missing) { const same = missing.find(q => q.kind === m.kind && q.what === m.what && q.to >= m.from - 1e-9); if (same) { missing = missing.map(q => (q === same ? { ...q, to: Math.max(q.to, m.to) } : q)); } else missing.push(m); }
+      if (from < 0 && (t.swept.cells || real.some(c => c.what === "in"))) { from = tick; start = before; } for (const c of real) if (c.what === "in") first ??= c; else last = c; if (t.swept.cells) digging = stale = true; prev = after; next = tick + 1; to = tick + 1;
+      const quiet = silent(w, tick, tick + 1, told); told = { ground: w.noGround.size, target: w.noTarget.size }; const out = (digging || from >= 0) && edgesOf(after).every(e => { const l = lookAt(host.ground, e.a, e.b); return l.low > TOUCH && (!(l.bare || l.triangle < 0) || Math.min(e.a[1], e.b[1]) > (top ??= highest(host.ground)) + TOUCH); });
+      // In and out again with nothing taken: say so, and start afresh.
+      if (out && !digging) { from = -1; start = first = last = null; missing = []; w.noGround.clear(); w.noTarget.clear(); told = { ground: 0, target: 0 }; }
+      return { contacts: heard, unresolved: [...t.missing, ...quiet], biting: t.biting, cells: t.swept.cells, proposal: out && digging ? make() : null, ignored: "" };
+    },
+  };
+}

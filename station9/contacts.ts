@@ -9,6 +9,8 @@ export function contactResponse(world:Site){
  let last:{tick:number;target:string;crew:string;speed:number;east:number;north:number;up:number}|undefined;
  return {
   get last(){return last},
+  save:()=>({last,recent:[...recent]}),
+  load(a:{last?:typeof last;recent:[string,number][]}){last=a.last;recent.clear();for(const [id,tick] of a.recent)recent.set(id,tick)},
   step(game:Practice,start:number,speeds:number[]){
    for(const e of game.match.log.slice(start)){
     const d=e.call?.detail as {state?:string;id?:string;witness?:{obstacle?:string;layer?:string}}|undefined;

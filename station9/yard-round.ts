@@ -4,8 +4,8 @@ import {Group,type Scene} from "three";
 import type {Unit} from "../machines/free";
 import type {ImpactRow} from "./impact";
 import type {SalvageDrive} from "./salvage-drive";
-import {createYardReset,type YardOccupant} from "./yard-reset";
-import {createScatter,type Sweep} from "./scatter";
+import {createYardReset,type YardOccupant,type YardResetSnapshot} from "./yard-reset";
+import {createScatter,type ScatterSave,type Sweep} from "./scatter";
 import {mountScatter} from "./scatter-view";
 
 type Point={x:number;y:number};
@@ -87,6 +87,16 @@ export function yardRound(scene:Scene,row:ImpactRow,shed:SalvageDrive){
   props.step(next);last=next;
  }
  return {advance,scatter,request(){if(!release)pressed=true},cancel(){pressed=false},
+  /** One line in the yard's own notice, for as long as it takes to read. */
+  say(text:string,ticks=480){message=text;until=tick+ticks},
+  /** Anything still rolling. */
+  get rolling(){return props.snapshot().some(p=>!p.resting)},
+  save:()=>({tick,generation,round:policy.snapshot(),message,props:props.save()}),
+  load(a:{tick:number;generation:number;round:YardResetSnapshot;message:string;props:ScatterSave},units:readonly Unit[]){
+   ({tick,generation,message}=a);until=0;policy.load(a.round);props.load(a.props);
+   // Where the rigs stood at the end of the last tick, so the next one sweeps from there.
+   last=[];units.forEach((u,i)=>track(u,i,last));
+  },
   get notice(){return tick<until?message:""},
   draw(x:number,y:number){
    group.visible=Math.hypot(x-224,y-87)<170;

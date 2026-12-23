@@ -79,6 +79,9 @@ function downsampleRg8(src, srcEdge) {
   return out;
 }
 
+// Same switches as build.sh: the Astrodome's north hollow, its first tooth and the roaming machines.
+const DOME = { 'globalThis.ROW_TOOTH': 'true', 'globalThis.ROW_SW1': 'true', 'globalThis.ROW_ROAM': 'true' };
+
 const webProviderPlugin = {
   name: 'row-web-providers',
   setup(build) {
@@ -99,9 +102,11 @@ const webProviderPlugin = {
       'lightmap-src': resolve(ROOT, 'web/lightmap-src.web.ts'),
       'works-site-init': resolve(ROOT, 'web/works-site-init.web.ts'),
       'prix-loader': resolve(ROOT, 'web/prix-loader.web.ts'),
+      'family-src': resolve(ROOT, 'web/family-src.web.ts'),
+      'station9-src': resolve(ROOT, 'web/station9-src.web.ts'),
     };
-    build.onResolve({ filter: /\/web\/(yard-assets|response-assets|crew-assets-src|lightmap-src|works-site-init|prix-loader)(\.ts)?$/ }, args => {
-      const match = args.path.match(/\/web\/(yard-assets|response-assets|crew-assets-src|lightmap-src|works-site-init|prix-loader)/);
+    build.onResolve({ filter: /\/web\/(yard-assets|response-assets|crew-assets-src|lightmap-src|works-site-init|prix-loader|family-src|station9-src)(\.ts)?$/ }, args => {
+      const match = args.path.match(/\/web\/(yard-assets|response-assets|crew-assets-src|lightmap-src|works-site-init|prix-loader|family-src|station9-src)/);
       if (match && swaps[match[1]]) return { path: swaps[match[1]] };
       return null;
     });
@@ -248,11 +253,39 @@ async function main() {
   const assetMap = {};
   const filesMap = {};
 
+  // Models go up already deflated, in case the host sends them as they are. They end in .z.glb, and web/assets.ts opens them.
+  const emitModel = (key, prefix, file, assets) =>
+    emitHashedAsset(key, prefix, '.z.glb', deflateSync(readFileSync(file), { level: 9 }), assets, filesMap);
+
+  // Station 9's exhibits, the hollow's soil and the family. XL fetches each one when it needs it, so the
+  // addresses go into XL's own code and the menu page stays as light as it was.
+  const xlFiles = {};
+  for (const [key, file] of [['station9/civil.html', 'overnight/civil/viewer.html'], ['station9/replay.html', 'overnight/night-replay-01/fixed.html'],
+    ['station9/ferry.html', 'station9/last-ferry.html'], ['station9/moon.html', 'station9/moon.html'], ['station9/ring.html', 'station9/ring-exhibit.html'],
+    ['station9/yard.html', 'station9/yard.html'], ['station9/clay.jpg', 'station9/clay.jpg'],
+    ...['arthur', 'esme', 'aly', 'ethel'].map(name => [`family/${name}.glb`, `family/${name}.glb`])]) {
+    const ext = extname(file), prefix = key.slice(0, -ext.length).replace('/', '-');
+    if (ext === '.glb') emitModel(key, prefix, join(ROOT, file), xlFiles);
+    else emitHashedAsset(key, prefix, ext, readFileSync(join(ROOT, file)), xlFiles, filesMap);
+  }
+
+  const xlFilesPlugin = {
+    name: 'row-xl-files',
+    setup(build) {
+      const slot = 'declare const XL_FILES:Record<string,string>;';
+      build.onLoad({ filter: /\/web\/xl-files\.ts$/ }, ({ path }) => {
+        const source = readFileSync(path, 'utf8');
+        if (!source.includes(slot)) throw new Error('web/xl-files.ts lost its slot for the addresses');
+        return { loader: 'ts', contents: source.replace(slot, `const XL_FILES=${JSON.stringify(xlFiles)};`) };
+      });
+    },
+  };
+
   // 1. ESM code-split app bundle (menu entry + lazy mode chunks).
   const appResult = await esbuild.build({
     entryPoints: [join(ROOT, 'ui.ts')],
     loader: { '.css': 'text' },
-    define: { 'globalThis.ROW_HOSTED': 'true' },
+    define: { 'globalThis.ROW_HOSTED': 'true', ...DOME },
     bundle: true,
     splitting: true,
     format: 'esm',
@@ -263,7 +296,7 @@ async function main() {
     chunkNames: 'chunk-[name]-[hash]',
     metafile: true,
     logLevel: 'error',
-    plugins: [webProviderPlugin],
+    plugins: [webProviderPlugin, xlFilesPlugin],
     nodePaths: [resolve(ROOT, '../../moves-answer/node_modules')],
   });
   writeFileSync(join(ROOT, 'checks', 'out', 'web.meta.json'), JSON.stringify(appResult.metafile));
@@ -335,6 +368,7 @@ async function main() {
   await Promise.all(workerTargets.map(async ([key, prefix, entry]) => {
     const res = await esbuild.build({
       entryPoints: [join(ROOT, entry)],
+      define: DOME,
       bundle: true,
       format: 'iife',
       target: 'es2022',
@@ -356,9 +390,7 @@ async function main() {
   for (const [prefix, dir] of glbGroups) {
     for (const name of readdirSync(dir).sort()) {
       if (!name.endsWith('.glb')) continue;
-      const buf = readFileSync(join(dir, name));
-      const stem = basename(name, '.glb');
-      emitHashedAsset(`${prefix}/${name}`, `${prefix}-${stem}`, '.glb', buf, assetMap, filesMap);
+      emitModel(`${prefix}/${name}`, `${prefix}-${basename(name, '.glb')}`, join(dir, name), assetMap);
     }
   }
 
@@ -447,7 +479,7 @@ async function main() {
   let html = readFileSync(join(ROOT, 'template.html'), 'utf8').replace('/*LOCKER_CSS*/', lockerCss);
   // A normal link, outside the GP mode selector and its arrow-key cycle.
   if (!html.includes('id="moreStation"')) throw Error('Station 9 entry missing');
-  html = html.replace('<button type="button" id="moreStation"', '<a href="/access" style="padding:12px;color:var(--amber);font-weight:700">Station 9 · Access lab ↗</a>$&')
+  html = html.replace('<button type="button" id="moreStation"', '<a href="/access" style="padding:12px;color:var(--amber);font-weight:700">Station 9 · Access lab ↗</a><a href="credits.html" style="padding:12px;color:var(--amber)">Credits</a>$&')
     .replace('</title>', ' · v2</title>');
   for (const [name, source] of [['access','bay'], ['reach','reach']]) {
     let page = readFileSync(join(ROOT,'web',source+'.html'),'utf8');
@@ -460,6 +492,14 @@ async function main() {
     writeFileSync(join(OUT,file),bytes);
     filesMap[file] = {bytes:bytes.length,sha256:sha256(bytes),cache:'short'};
   }
+  // The site is a copy that people share, so the notices and licences go with it.
+  const notices = ['NOTICE', 'CREDITS.md', 'LICENSE', 'bench/NOTICE.txt', 'bench/LICENSE.txt', ...readdirSync(join(ROOT, 'licenses')).sort().map(f => 'licenses/' + f),
+    'vendor/discord-sdk/LICENSE.md', 'vendor/discord-sdk/THIRD-PARTY.txt'];
+  const credits = Buffer.from('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Right of Way · Credits</title>' +
+    '<body style="background:#091925;color:#e2f4f6;font:15px/1.5 system-ui;padding:1em"><a style="color:#8af3d8" href="/">← Right of Way</a>' +
+    notices.map(f => `<h2>${f}</h2><pre style="white-space:pre-wrap;overflow-wrap:anywhere">${readFileSync(join(ROOT, f), 'utf8').replaceAll('&', '&amp;').replaceAll('<', '&lt;')}</pre>`).join('') + '</body></html>');
+  writeFileSync(join(OUT, 'credits.html'), credits);
+  filesMap['credits.html'] = { bytes: credits.length, sha256: sha256(credits), cache: 'short' };
   html = html.replaceAll('.mode-tile{', '.mode-tile,#demo-tile{')
     .replace('#modeGrid{grid-template-columns:repeat(4,', '#modeGrid{grid-template-columns:repeat(5,')
     .replace(/<button [^>]*id="net-create"/, '<a id="demo-tile" style="text-decoration:none;color:var(--amber)" href="demo-day.html">Demolition Day ↗</a>$&');

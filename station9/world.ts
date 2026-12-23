@@ -1,5 +1,9 @@
 import * as T from "three";
 import {mountInlet} from "./inlet-view";
+import {mountPath} from "./chester-path-view";
+import {mountLot} from "./lot-view";
+import {mountDome} from "./dome-view";
+import {work} from "./bowl";
 import {salvagePad} from "./salvage-yard";
 import {mountEast} from "./east-view";
 import {freightPad} from "./freight";
@@ -9,9 +13,14 @@ import {ground,bays,yard} from "./site";
 import {staticXL} from "../works-xl/scene";
 import {roadMaterial,addRoad} from "./pavement";
 import {floorLight,projectFloor} from "./floor-light";
+import {works} from "./ground-look";
 export async function mount(scene:T.Scene,berth?:unknown){
 const [visibility,asphalt]=await Promise.all([floorLight(),roadMaterial()]);
-staticXL(scene,yard);
+const before=new Set(scene.children);
+staticXL(scene,yard,!!work);
+// Ranked XL draws the same blocks through its own material, so only free drive sees this one.
+const laid=scene.children.find(o=>!before.has(o)&&(o as T.InstancedMesh).isInstancedMesh) as T.InstancedMesh|undefined;
+if(laid)works(laid.material as T.MeshLambertMaterial,asphalt.map);
 scene.fog=new T.FogExp2(0xc9d6da,.0031);
 let seed=399;const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
 const geo=new T.BoxGeometry(1,1,1);
@@ -62,4 +71,7 @@ frontage(scene,bays);
 for(const x of [-650,650])box(x,0,.4,.4,940,.8,0x899794);
 box(0,470,.4,1300,.4,.8,0x899794);
 mountInlet(scene,berth);
+mountPath(scene);
+mountLot(scene);
+if(!work)mountDome(scene);
 }

@@ -13,9 +13,65 @@ export function coast(x:number,n:number){
  const mix=smooth((-n-471)/30)*smooth(Math.max(Math.abs(x-500)-34,-n-549)/12);
  return quay(n)*(1-mix)+(sea+atlas(x,n)*.38)*mix;
 }
+// Game grading only. The reference road runs from the lot toward the quay.
+// Turn south on a 16 m radius instead of asking a truck to pivot at the driveway.
+import survey from "./chester-road.json";
+import {bench} from "./chester-path";
+import {reach,height,shore,shoreHint} from "./far-shore";
+// Loop hall spans E433–489, N−455…−431. Round its southern face.
+export const chesterRoad=Array.from({length:13},(_,i)=>{
+ const a=i*Math.PI/24,n=-448-14*Math.sin(a);
+ return [486+14*Math.cos(a),n,quay(n)];
+});
+chesterRoad.push([476,-462,-1.16],[468,-462.5,-.92],[463,-464,-.76],...survey.slice(0,-23).reverse());
+for(let i=1;i<=12;i++){
+ const a=i*Math.PI/24;
+ chesterRoad.push([140-16*Math.sin(a),-551+16*Math.cos(a),17.98-.38*i/12]);
+}
+chesterRoad.push([124,-557,17.4],[124,-584,17.4]);
+// Leave interpolation margin below the 8% design target on the climbing run.
+for(let i=16;i<chesterRoad.length;i++){
+ const [x,y,z]=chesterRoad[i-1],p=chesterRoad[i];
+ p[2]=Math.min(p[2],z+.076*Math.hypot(x-p[0],y-p[1]));
+}
+export const lot=[140,-590,17.4] as const;
+const offsets=new Map<number,number[]>();
+for(let i=1;i<chesterRoad.length;i++){
+ const a=chesterRoad[i-1],b=chesterRoad[i];
+ for(let x=Math.floor((Math.min(a[0],b[0])-12)/16);x<=Math.floor((Math.max(a[0],b[0])+12)/16);x++){
+  if(!offsets.has(x))offsets.set(x,[]);
+  offsets.get(x)!.push(i);
+ }
+}
+// Without the walk this is the hill before the path was cut. Scenery is seeded from that, so the path never reshuffles the trees.
+export function grade(x:number,n:number,walk=true){
+ let best=Infinity,z=0;
+ if(n< -430&&n> -600)for(const i of offsets.get(Math.floor(x/16))??[]){
+  const [a,b,c]=chesterRoad[i-1],[e,f,h]=chesterRoad[i],u=e-a,v=f-b;
+  const t=Math.max(0,Math.min(1,((x-a)*u+(n-b)*v)/(u*u+v*v)));
+  const d=(x-a-t*u)**2+(n-b-t*v)**2;
+  if(d<best){best=d;z=c+t*(h-c)}
+ }
+ const distance=Math.sqrt(best),pad=Math.max(Math.abs(x-lot[0])-30,Math.abs(n-lot[1])-33);
+ const raw=coast(x,n),hill=raw+(lot[2]-raw)*smooth(1-pad/10),base=walk?bench(x,n,hill):hill;
+ // Leave the coast road on its own slope. Level the hill road only once a truck has straightened out.
+ const blend=smooth((11-distance)/6)*smooth((490-x)/20);
+ return {height:base+(z-base)*blend,distance,pad};
+}
+// Same 2 m triangles as mountInlet, split SW to NE. Keep quay and dredging independent.
+export function hillHeight(x:number,n:number,walk=true){
+ // Past the ferry's far end the land has its own shape.
+ if(n< -700&&shore.open)return height(x,n);
+ if(n>=-430||x<60||x>=494||n< -700||(x>=466&&n< -478))return quay(n);
+ const a=2*Math.floor(x/2),b=2*Math.ceil(n/2),u=(x-a)/2,v=(b-n)/2;
+ const at=(i:number,j:number)=>grade(a+i,b-j,walk).height;
+ return u+v<=1?at(0,0)*(1-u-v)+at(2,0)*u+at(0,2)*v:
+  at(2,2)*(u+v-1)+at(2,0)*(1-v)+at(0,2)*(1-u);
+}
 export const rails=[
- [-650,-471,466,-470],[534,-471,650,-470],
- [465,-550,466,-470],[534,-550,535,-470],[466,-550,534,-549]
+ // The west rail stops 2.1 m short of the corner. That gap is the gate to the walking path.
+ [-650,-471,440,-470],[534,-471,650,-470],
+ [465,-546.9,466,-470],[534,-550,535,-470],[466,-550,534,-549]
 ];
 export const road=[[73,10],[145,10],[145,-90],[345,-90],[345,-245]];
 for(let j=1;j<=48;j++){
@@ -23,14 +79,42 @@ for(let j=1;j<=48;j++){
 }
 road.push([500,-420],[500,-529]);
 export function inside(x:number,n:number,r:number){
+ // It is the same land as the hill. Nothing joins them, so the ferry is the only way over.
+ if(n< -700)return reach(x,n,r);
+ if(x>465-r&&x<466+r&&n>=-549+r&&n<=-546.9-r)return true;
+ if(x>=60+r&&x<=465-r&&n>=-700+r&&n< -470+r){
+  if(n> -471-r&&x<440+r)return false;
+  return hillHeight(x,n)>sea+.05;
+ }
  return Math.abs(x)<=650-r&&n<=470-r&&(n>=-470+r||(x>=466+r&&x<=534-r&&n>=-549+r));
 }
-export function coastHint(x:number,n:number){
- if(x>=137&&x<=155&&n>=-52&&n<=15)return "Chester Inlet  ·  Follow blue south";
- if(x>=60&&x<145&&n>=3&&n<=15)return "Chester Inlet  ·  Follow blue east, then turn right";
+// h is the truck's heading in radians. With it the hint names what is ahead. Without it, it is the old hint.
+// home is a truck that has been out and is on its way back: near the station, only one that faces east is leaving again.
+export function coastHint(x:number,n:number,h?:number,home=false){
+ if(n< -700)return shoreHint(x,n,h);
+ const turn=Math.round(Math.hypot(497-x,-448-n)),up=h===undefined?0:Math.sin(h),out=h===undefined?0:Math.cos(h);
+ const north=up>.3,west=!north&&up>=-.3&&out<0,east=!north&&up>=-.3&&out>0;
+ if(n< -470&&x<465||h!==undefined&&n< -455&&x<486){
+  if(Math.abs(x-140)<=30&&Math.abs(n+590)<=33)return "519 Chester · South hill";
+  if(out>.3)return "Coast road in "+turn+" m · Left to Station 9 · Right to the ferry";
+  return "Chester hill · "+Math.round(Math.hypot(x-140,n+590))+" m to the lot";
+ }
+ // Loop hall hides the amber road until the last few metres, so name it 150 m out.
+ if(h!==undefined&&x>420&&n< -315&&n>=-505){
+  if(east&&n< -440&&n>=-470)return "Left to Station 9 · Right to the ferry";
+  if(west&&n< -440&&n>=-470)return "519 Chester · Straight on, up the hill";
+  if(north)return n< -440?"519 Chester · Left at the sign · Station 9 straight on":"Blue north to Station 9";
+  if(n< -466)return "Straight on to the ferry · For 519 Chester, turn round on the quay";
+  return "519 Chester · Right at the sign"+(n< -444?"":" in "+turn+" m · Ferry straight on");
+ }
+ if(x>440&&x<520&&n< -420&&n>=-470)return "West to 519 Chester · South to the ferry";
+ if(x>=137&&x<=155&&n>=-52&&n<=15)return north?"":"Chester Inlet  ·  Follow blue south";
+ // The first move is back, off the apron, so the band reaches 15 m behind the starting place.
+ if(x>=60&&x<145&&n>=(h===undefined?3:-12)&&n<=15)return west||home&&!east?"":"Chester Inlet  ·  Follow blue east, then turn right";
  if(n< -505&&x>465&&x<535)return "Chester Inlet  ·  Stop and press E to explore";
+ if(north&&x>308&&n< -75)return "Blue north to Station 9";
  if(n< -315&&x>305)return "Chester Inlet  ·  "+Math.round(Math.hypot(500-x,529+n))+" m  ·  South quay";
- if(x>308&&n< -75)return "Chester Inlet  ·  Follow the blue markers south";
- if(n< -52&&x>105&&x<308)return "Chester Inlet  ·  East to the coastal road";
+ if(x>308&&n< -75)return west?"":"Chester Inlet  ·  Follow the blue markers south";
+ if(n< -52&&x>105&&x<308)return west||north?"":"Chester Inlet  ·  East to the coastal road";
  return "";
 }

@@ -1,13 +1,20 @@
 import {wheelContacts} from "./tracks";
-import {rails,inside,quay,coastHint} from "./inlet";
+import {rails,inside,hillHeight,coastHint} from "./inlet";
 import {Berth,decks} from "./klitsa/berth";
-import {practice,type Unit} from "../machines/free";
+import {moor} from "./klitsa/afoot";
+import {displayNotice,practice,type Unit} from "../machines/free";
+import {isTouchViewport} from "../web/viewport";
+import {isYardRig} from "../machines/free-fleet";
 import {handling} from "../shared-driving/pace";
 import {Yard} from "../works-xl/filled";
+import type {Machine,Rect} from "../works-xl/machine";
 import {worksSite} from "../works-site";
 import {station9Grade,station9} from "../works-xl/station-9-grade";
 import {support} from "./support";
 import {eastHeight} from "./east-grade";
+import {shore,solids} from "./far-shore";
+import {paved,bare} from "./paving";
+import {stops} from "./lot";
 import type {RoofRunPose} from "./ramp-contract";
 export const elevated=new WeakMap<Unit,RoofRunPose>();
 import type {PathObstacle} from "../../../moves-answer/packages/bim-lint/src/geometry/swept-path";
@@ -28,25 +35,52 @@ winterSolids.forEach(([x,y,r,t],i)=>wall("Rotary Square "+(i+1),x,y,r-x,t-y));
 // Ordinary surface driving may climb the approach but cannot cross the retaining face.
 wall("Launch lip",235.96,80.06,.08,31.88);
 import {machineContacts} from "./machine-contacts";
-export const yard=new Yard();
-export const extraContacts=machineContacts(yard.machines);
+// The Astrodome stands where the race keeps one farm. Free drive moves that farm 82 m south, and the race map stays as recorded.
+const race=new Yard(),south=([x,y,u,v]:Rect):Rect=>[x,y-82,u,v-82];
+export const yard=Object.assign(race,{machines:race.machines.map((m):Machine=>m.id!=="loop-farm--1--154"?m:{...m,
+ area:south(m.area),solids:m.solids!.map(south),build:box=>m.build!((x,y,...rest)=>box(x,y-82,...rest))})});
+import {supports,dome} from "./dome";
+export const extraContacts=machineContacts(yard.machines).concat(supports);
 const span=(x:number,width:number):[number,number]=>[Math.floor(1000*(x-width/2)),Math.ceil(1000*(x+width/2))];
 for(const b of extraContacts)obstacles.push({kind:"box",id:b.id,x:span(b.x,b.width),y:span(b.y,b.depth),
  z:[Math.floor(b.bottom*1000),Math.ceil(b.top*1000)],rotDeg:b.yaw*180/Math.PI});
 for(const m of yard.machines)for(const [x,y,r,t] of m.solids??[])wall(m.id,x,y,r-x,t-y);
 rails.forEach(([a,b,c,d],i)=>wall("Chester rail "+i,a,b,c-a,d-b));
 wall("north",-650,470,1300,1);
+// The table, the chairs and the timber on Chester's lot. All of them stand well clear of the drive.
+for(const t of stops)obstacles.push({kind:"box",id:t.name,x:span(t.x,t.w),y:span(t.y,t.d),z:[0,Math.round(t.h*1000)],rotDeg:t.yaw*180/Math.PI});
 wall("east fence",650,-470,1,940);wall("west fence",-651,-470,1,940);
-export function site(enabled=false){
- const list=obstacles.filter(o=>!enabled||o.id!=="Chester rail 4");
+import {yardSteel} from "./crane";
+import {activateBowl,bowlHeight,steelFree,type Bowl} from "./bowl";
+export function site(enabled=false,crane=false,job?:Bowl,landing=false,street=false){
+ activateBowl(job);
+ shore.open=enabled&&landing&&street;
+ const list=obstacles.filter(o=>(!enabled||o.id!=="Chester rail 4")&&(!job||!o.id.startsWith("Astrodome / ")));
+ if(job)for(const b of steelFree)list.push({kind:"box",id:b.id,x:span(b.x,b.width),y:span(b.y,b.depth),z:[0,Math.round(b.top*1000)]});
+ if(crane)for(const b of yardSteel){
+  list.push({kind:"box",id:b.id,x:span(b.x,b.width),y:span(b.y,b.depth),z:[0,Math.round(1000*b.top)]});
+  if(!extraContacts.includes(b))extraContacts.push(b);
+ }
  if(enabled)for(const [a,b] of [[466,497.2],[502.8,534]])list.push({kind:"box",id:"Chester wing "+a,x:[a*1000,b*1000],y:[-550000,-549000],z:[0,9000]});
- return {base:worksSite().base,obstacles:list,surface:new Berth(enabled)};
+ if(shore.open)for(const b of solids)list.push({kind:"box",id:"Malahat / "+b.id,x:span(b.x,b.w),y:span(b.n,b.d),z:[0,9000],rotDeg:b.turn*180/Math.PI});
+ return {base:worksSite().base,obstacles:list,surface:moor(new Berth(enabled,landing,shore.open))};
 }
 export function spawn(game:ReturnType<typeof practice>){
  Object.assign(game.units[0].c.pose,{x:73000,y:10000,h:90});
  Object.assign(game.units[1].c.pose,{x:87500,y:18000,h:90});
  return game;
 }
+// What the tyres stand on. checks/ground-truth compares it with the drawn scene.
+export function surfaceAt(x:number,y:number){
+ if(!inside(x,y,0))return null;
+ return bowlHeight(x,y)??eastHeight(x,y)??Math.max(ground.heightM(x,y)??hillHeight(x,y)+bare(x,y),paved(x,y));
+}
+/** The ground a camera must stay above, on or off the road. */
+export const lookGround=(x:number,y:number)=>Math.max(surfaceAt(x,y)??-6,y<-430?hillHeight(x,y):-6);
+/** Not in the bays or aboard the ferry, where the view has its own framing. */
+export const openRoad=(x:number,y:number)=>!(x>58&&x<88&&y>30&&y<68)&&!(x>480&&x<520&&y<-546&&y>-772);
+// The yard rigs are modelled inside their swept envelopes, clear of the floor. Draw them down onto their tyres.
+export const tyreLift=(t:Unit["t"])=>isYardRig(t)?t==="mixer"?.008:.051:0;
 export function pose(unit:Unit){
  const {c,t}=unit;
  const x=c.pose.x/1000,y=c.pose.y/1000,h=c.pose.h*Math.PI/180;
@@ -54,17 +88,41 @@ export function pose(unit:Unit){
  if(ride)return {x,y,h,z:ride.up,pitch:ride.pitch,roll:ride.roll,residual:0,supported:ride.phase==="roof"||ride.phase==="ramp"};
  const aboard=decks.get(unit)?.fit(unit);
  if(aboard)return {x,y,h,...aboard};
- return {x,y,h,...support((x,y)=>inside(x,y,0)?eastHeight(x,y)??ground.heightM(x,y)??quay(y):null,x,y,h,wheelContacts(t))};
+ return {x,y,h,...support(surfaceAt,x,y,h,wheelContacts(t))};
 }
 export function parked(u:Unit){
  const p=pose(u);
  if(u.t!=="flatbed"||Math.abs(u.c.v)>.01||p.y<50.7||p.y>55.55||Math.sin(p.h)<.998||Math.min(...bays.slice(1,4).map(x=>Math.abs(x-p.x)))>.6)return null;
  return p;
 }
+/** The prompt for where the truck is, or nothing when the nearest thing with a prompt is behind it or a long way off. */
+export function nearby(u:Unit){
+ const {x,y,h}=u.c.pose,E=73-x/1000,N=53-y/1000,d=Math.hypot(E,N),back=u.c.v<0?-1:1;
+ // Driving home counts as near once Station 9 is ahead and closer than the dig.
+ const homeward=back*(E*Math.cos(h*Math.PI/180)+N*Math.sin(h*Math.PI/180))>0&&d<Math.hypot(x/1000-dome.x,y/1000-dome.y);
+ const line=prompt(u,true);
+ return d>48&&!homeward&&line.startsWith("Station 9")?"":line;
+}
+/** What stopped you, by a name you can see from the cab. The game names what it hit by its part number. */
+export function plain(s:string){
+ if(s.startsWith("No support"))return "No road there · Go back the way you came";
+ const hit=/^(?:60 mm buffer|Blocked(?: ahead)?) · (.+)$/.exec(s);if(!hit)return displayNotice(s);
+ const id=hit[1],name=/^Chester wing/.test(id)?"the quay fence":/^Chester rail/.test(id)?"the rail":/^(north|south|east|west|rear|beam|pier\d+|Launch lip)$/.test(id)?"the wall":/^D\d+-/.test(id)?"the door":
+  displayNotice(id).replace(/^Malahat \/ |\s*\([^)]*\)/g,"").replace(/\/.*$/,"").replace(/[-\s]*-?\d+(\.\d+)?/g,"").replace(/-/g," ").trim();
+ // Some steel only has a drawing mark.
+ return "Too close to "+(/^the |^Rotary|^Malahat/.test(name)?name:name.length>2?"the "+name.toLowerCase():"something")+" · Back off";
+}
 export function prompt(u:Unit,inlet=false){
+ if(Math.hypot(u.c.pose.x/1000-dome.x,u.c.pose.y/1000-dome.y)<112)return "Open Astrodome  ·  Free Drive";
  const vessel=decks.get(u);
- if(vessel&&u.c.pose.y< -505000)return vessel.hint();
- const coast=coastHint(u.c.pose.x/1000,u.c.pose.y/1000);
+ // Ashore at Malahat the pier is hers and the causeway is the street's.
+ if(vessel&&u.c.pose.y< -505000&&u.c.pose.x>(u.c.pose.y< -700000?484000:465000))return vessel.hint();
+ if(u.c.pose.y< -700000)return coastHint(u.c.pose.x/1000,u.c.pose.y/1000,u.c.pose.h*Math.PI/180);
+ if(vessel?.crossed)return "Home · Turn round on the quay, then blue north to Station 9";
+ // She lies asleep with her gate shut for any other rig, so say so before the driver waits for her.
+ if(u.t!=="flatbed"&&u.c.pose.x>465000&&u.c.pose.x<535000&&u.c.pose.y< -470000&&u.c.pose.y> -550000)return "The Klitsa only takes the dump truck · V goes back to it";
+ const coast=coastHint(u.c.pose.x/1000,u.c.pose.y/1000,u.c.pose.h*Math.PI/180,u.metres>150);
+ if(coast==="519 Chester · South hill")return "519 Chester · "+(u.c.v?"Stop anywhere you like":(isTouchViewport()?"Exit cab":"E")+" to step out");
  if(coast&&(inlet||u.c.pose.y< -245000))return coast;
  if(u.t!=="flatbed")return Math.abs(u.c.v)>.01?"W / S  ·  Drive and brake     A / D  ·  Steer":"E  ·  Exit cab and explore";
  if(parked(u))return "Parked  ·  E to step out";

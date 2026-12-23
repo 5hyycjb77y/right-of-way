@@ -9,12 +9,13 @@ for(const enabled of [false,true]){
  Object.assign(u.c.pose,{x:516000,y:-560000,h:-90});
  g.step([{},{}]);assert.equal(pose(u).supported,false);
  assert.equal(floorAt(500,-560),null);
+ // The new road crosses at x=456. Check the remaining wall west of the opening.
  // Remove all edge rails to prove that the actual move cannot use a phantom floor.
  world.obstacles.splice(0);
- for(const x of [500000,521000,450000]){
-  Object.assign(u.c.pose,{x,y:x===450000?-460000:-539000,h:-90});u.c.v=0;
+ for(const x of [500000,521000,430000]){
+  Object.assign(u.c.pose,{x,y:x===430000?-460000:-539000,h:-90});u.c.v=0;
   for(let i=0;i<150;i++)g.step([{throttle:1},{}]);
-  assert.ok(pose(u).supported);assert.ok(u.c.pose.y-4990>=(x===450000?-470000:-549000));
+  assert.ok(pose(u).supported);assert.ok(u.c.pose.y-4990>=(x===430000?-470000:-549000));
   assert.equal(u.c.v,0);
   console.log("held",enabled,x,u.c.pose.y);
  }

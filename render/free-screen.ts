@@ -1,4 +1,4 @@
-import {practice,site,botFrame,type Frame,type Command,locked,stowPrompt,displayNotice,testGate,low,needle,gunBay,practiceTools} from "../machines/free";
+import {practice,site,botFrame,type Site,type Frame,type Command,locked,stowPrompt,displayNotice,testGate,low,needle,gunBay,practiceTools} from "../machines/free";
 import {isFreeRig,isResponseRig,freeNames,type FreeRig} from "../machines/free-fleet";
 import {profile} from "../shared-driving/pace";
 import {labels,cut} from "../machines/rig";
@@ -11,19 +11,49 @@ import {
   type FreeCameraState,
 } from "./free-camera";
 import {responseView} from "./response";
+import type {Berth} from "../station9/klitsa/berth";
 
 const get=(id:string)=>document.getElementById(id)!;
 export async function launchFree(mode:string,types:FreeRig[],test:boolean){
   const split=mode==="split",watch=mode==="watch",canvas=get("scene") as HTMLCanvasElement;
   const url=new URL(location.href),press=test&&url.searchParams.has("press");
   const xl=mode==="solo"&&url.searchParams.get("map")==="works-xl"?await import("../station9/site"):undefined;
+  // Nothing sends the south road, the hill or the ferry to another player, so a room link must never look shared.
+  if(xl&&url.searchParams.has("room")){get("load").textContent="Free Drive on Works XL is for one player. Open it without the room link.";return}
   get("load").textContent=xl?"Opening North Road…":"Opening the Northwest pad…";
-  const world=xl?xl.site(types[0]==="flatbed"&&url.searchParams.get("berth")!=="off"):site(),view=await responseView(canvas,world,types,split,press,xl);
+  const startJob=url.searchParams.get("start");
+  const lift=xl&&types[0]==="flatbed"&&(startJob==="crane"||startJob==="crane-pad")?new (await import("../station9/crane")).Lift():undefined;
+  const earth=xl&&types[0]==="flatbed"&&["dig","dig-west"].includes(startJob??"")?await import("../station9/bowl"):undefined;
+  const job=earth?new earth.Bowl():undefined;
+  const shift=job?.crawler?(await import("../station9/shift")).openShift(job):undefined;
+  if(shift){
+    window.addEventListener("pagehide",shift.flush);
+    document.addEventListener("visibilitychange",()=>{if(document.hidden)shift.flush()});
+  }
+  const world:Site=xl?xl.site(types[0]==="flatbed"&&url.searchParams.get("berth")!=="off",!!lift,job,url.searchParams.get("landing")!=="off",url.searchParams.get("shore")!=="off"):site(),view=await responseView(canvas,world,types,split,press,xl);
+  const loader=job?.tooth?.loader;
+  if(loader){loader.sync();world.obstacles.push(loader.obstacle as any)}
+  const loaderDraw=loader?(await import("../station9/dome-loader-view")).makeLoader(view.scene,job!):undefined;
+  if(job?.crawler)job.crawler.obstacle=world.obstacles.find(b=>b.id==="Track base") as any;
+  job?.crawler?.sync();
+  const soil=job?new Image():undefined;
+  if(soil){soil.src=(await import("../web/station9-src")).clay();await soil.decode()}
+  const drawJob=job?(await import("../station9/bowl-view")).breakGround(view.scene,view.deck,job,soil!):undefined;
+  let cab=false,ink=false;
+  function inspection(code:string){
+    if(!drawJob?.inspect||!job?.excavating||paused||follow||walk?.active)return;
+    if(code==="KeyB"){cab=!cab;if(!cab)ink=false}
+    else {ink=!ink;if(ink)cab=true}
+  }
+  if(drawJob)window.addEventListener("pagehide",e=>{if(!e.persisted)drawJob.dispose()});
+  const drawLift=lift?(await import("../station9/crane-view")).craneView(view.scene,view.deck,lift):undefined;
   const range=xl?await import("../station9/impact"):undefined;
   const row=range?new range.ImpactRow(world):undefined;
   const freightDraw=row?(await import("../station9/freight")).freightView(view.scene,row):undefined;
   const salvage=xl?new (await import("../station9/salvage-drive")).SalvageDrive(world):undefined;
   const drawShed=salvage?(await import("../station9/salvage-yard")).yardView(view.scene,salvage):undefined;
+  // Rain stays off the ground under the old shed, a bay at a time while it stands.
+  if(salvage){const {roof}=await import("../station9/hour");for(const {id} of salvage.bays)roof(213.5+5*id,93,218.5+5*id,99,6.3).up=()=>salvage.bays[id].start<0&&!salvage.bays[id].removed}
   const yard=row&&salvage?(await import("../station9/yard-round")).yardRound(view.scene,row,salvage):undefined;
   const contacts=xl?(await import("../station9/contacts")).contactResponse(world):undefined;
   const atRamp=!!xl&&types[0]==="flatbed"&&["ramp","short"].includes(url.searchParams.get("start")??"");
@@ -42,8 +72,23 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
   const jump=types[0]==="flatbed"&&salvage?(await import("../station9/roof-drive")).roofDrive(game,world,salvage):undefined;
   const atAccess=!!xl&&types[0]==="flatbed"&&url.searchParams.get("start")==="access";
   if(xl&&url.searchParams.get("start")==="chester")game.units[0].c.pose.h=0;
+  const domeStart=xl&&url.searchParams.get("start")==="dome";
+  if(xl&&url.searchParams.get("start")==="west")game.units[0].c.pose.h=180;
+  if(domeStart)Object.assign(game.units[0].c.pose,{x:-345000,y:-155000,h:180});
+  if(xl&&startJob==="ring")Object.assign(game.units[0].c.pose,{x:-466500,y:-155000,h:180});
+  if(lift)Object.assign(game.units[0].c.pose,startJob==="crane-pad"?{x:-471550,y:-155000,h:180}:{h:180});
+  if(job){
+    if(startJob==="dig"){Object.assign(game.units[0].c.pose,{x:-603438,y:-141102,h:1.47})}
+    else if(startJob==="dig-west"){job.excavating=!!job.bucket;game.units[0].c.pose.h=90}
+    else if(job.crawler&&(job.crawler.nearTruck(job.crawler.x,job.crawler.y,{x:-1,y:0,h:0,v:0},2.65)||
+      job.layers.some((v,i)=>{if(!v)return false;const p=earth!.digCentre(i);return job.crawler!.nearTruck(p.x,p.y,{x:-1,y:0,h:0,v:0},.8)}))){
+      game.units[0].c.pose.h=180;
+    }else Object.assign(game.units[0].c.pose,job.tooth&&!job.tooth.removedML?{x:-470562,y:-154898,h:181.47}:{x:-473500,y:-155000,h:0});
+  }
   if(xl&&types[0]==="flatbed"&&url.searchParams.get("start")==="klitsa")
     Object.assign(game.units[0].c.pose,{x:500000,y:-536000,h:-90});
+  // At the top of the quay, a truck's width off the line. The two trials of the status line start here.
+  if(job&&url.searchParams.get("from")==="quay")Object.assign(game.units[0].c.pose,{x:500700,y:-482000,h:-90});
   if(atAccess)Object.assign(game.units[0].c.pose,{x:73000,y:46900,h:90});
   if(atRamp)Object.assign(game.units[0].c.pose,{x:url.searchParams.get("start")==="short"?270000:332000,y:96000,h:180});
   if(atYard)Object.assign(game.units[0].c.pose,{x:187000,y:58000,h:0});
@@ -53,7 +98,20 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     const {installCleanup}=await import("../station9/cleanup-view");
     installCleanup(view,cleanup);
   }
-  const rigName=(i:number)=>cleanup&&i===1?"Bucket loader":freeNames[types[i]];
+  const rigName=(i:number)=>job&&i===0?"Dump truck":lift&&i===0?"Dome crane":cleanup&&i===1?"Bucket loader":freeNames[types[i]];
+  const truck=()=>earth!.localTruck(game.units[0].c);
+  function digAction(){
+    if(loader?.active){if(!paused)loader.begin(job!,truck());return}
+    if(job&&!follow&&!paused&&!walk?.active&&!jump?.active&&!lab?.active)job.request(truck());
+  }
+  function station(){
+    const p=game.units[0].c.pose;
+    return {x:p.x/1000+472.5,y:p.y/1000+155,h:p.h*Math.PI/180};
+  }
+  function operate(pack=false){
+    if(!lift||paused||follow!==0||walk?.active||jump?.active)return;
+    if(pack||lift.count===3)lift.stow();else lift.action(station(),game.units[0].c.v);
+  }
   if(atWinter){
     const {winter:{x,y}}=await import("../station9/winter");
     Object.assign(game.units[0].c.pose,{x:x*1000,y:(y-35)*1000,h:90});
@@ -98,10 +156,12 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
   #free .tools,#free .cam-bar{display:flex;gap:6px;padding-top:11px}#free .tools select{flex:1;min-width:70px}
   #free .cam-bar{padding-top:8px}#free .cam-bar button{padding:7px 10px}
   #free .prompt,#free .gates{color:#72eddc;font-weight:600;margin-top:7px}
+  #free .aloud{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   #free .guide{font-size:12px;color:#d2dee6;margin-top:8px}
   #free .gates{display:flex;flex-wrap:wrap;gap:5px}#free .gates button{padding:7px 9px}
   #free .gates span{width:100%;margin-top:4px}#free .divider{position:absolute;inset:0 auto 0 50%;width:3px;background:#101720}
-  #free .paused{position:absolute;top:40%;left:50%;transform:translate(-50%,-50%);font-size:28px;font-weight:bold;padding:12px 20px;background:#091621e8}
+  #free .paused{position:absolute;top:40%;left:50%;transform:translate(-50%,-50%);font-size:28px;font-weight:bold;padding:12px 20px;background:#091621e8;text-align:center}
+  #free .paused button{display:block;margin:12px auto 2px;min-height:44px;padding:8px 14px;font-size:16px}
   @media(max-width:760px){#free nav{max-width:96%}#free .speedrow strong{font-size:16px}#free section{padding:10px}#free button{padding:8px}}
   #free.walking>footer,#free.walking>nav,#free:not(.walking) #walkUI{display:none}
   #free #walkUI{position:absolute;bottom:24px;width:min(94vw,460px);left:50%;transform:translateX(-50%);background:#081b29ed;padding:15px;border-radius:10px}
@@ -144,12 +204,25 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     route.textContent=run&&!atYard?"Restart run":"Salvage run";
     route.onclick=()=>{url.searchParams.set("start","salvage");url.searchParams.set("pick","flatbed");url.searchParams.set("other","telehandler");location.href=url.href};
     const wheel=document.createElement("button");
-    wheel.textContent=atWinter?"Restart fair":"Winter Wheel";
+    wheel.textContent=atWinter?"Restart fair":"Winter Wheel · Tideglass";
     wheel.onclick=()=>{url.searchParams.set("start","winter");location.href=url.href};
     const ramp=document.createElement("button");
     ramp.textContent=atRamp?"Restart jump":"Roof run";
     ramp.onclick=()=>{url.searchParams.set("start","ramp");url.searchParams.set("pick","flatbed");url.searchParams.set("other","pumper");location.href=url.href};
-    for(const b of [ramp,route,freight,wheel,get("exitFree")])b.className="shortcut";
+    // The family's drive opens where it was left, so every other start has a way back to it.
+    const trip=document.createElement("button");trip.textContent="Back to the trip";
+    trip.onclick=()=>{url.searchParams.set("start","dig-west");url.searchParams.set("pick","flatbed");url.searchParams.delete("other");location.href=url.href};
+    for(const b of [ramp,route,freight,wheel,get("exitFree"),trip])b.className="shortcut";
+    if(startJob&&startJob!=="dig-west")root.querySelector("nav")!.prepend(trip);
+    const light=document.createElement("select");light.id="light";light.setAttribute("aria-label","Time of day and weather");
+    light.innerHTML=["Day","Dusk","Night","Day, rain","Dusk, rain","Night, rain"].map(t=>`<option value="${t.toLowerCase()}">${t}</option>`).join("");
+    // The address remembers it, so a reload or a shared link opens at the same hour.
+    light.onchange=()=>{
+      const [hour,rain]=light.value.split(", ");
+      url.searchParams.set("light",hour);if(rain)url.searchParams.set("rain","1");else url.searchParams.delete("rain");
+      history.replaceState(null,"",url);view.hour!.set(hour as "day",!!rain);light.blur();draw(false);
+    };
+    get("pauseFree").before(light);
     root.querySelector("nav")!.prepend(ramp,route,freight,wheel);
     root.insertAdjacentHTML("beforeend",'<button id="rerack" hidden>Y · Reset yard</button><div role="status" id="yardNote" hidden></div>');
     get("rerack").onclick=()=>{if(!paused&&!jump?.active)yard?.request()};
@@ -167,25 +240,77 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
      Object.assign(cameras[follow],createFreeCameraState({zoom:17,yaw:.09,pitch:-.055}));
      cameras[follow].pan[2]=4;
     }):undefined;
-  const map=xl?(await import("../station9/map")).freeMap(root,u=>cleanup&&u===cleanup.loader?"Bucket loader":freeNames[u.t]):undefined;
+  const map=xl?(await import("../station9/map")).freeMap(root,u=>u===game.units[0]?rigName(0):rigName(1)):undefined;
   const walk=xl?await (await import("../station9/walk")).walkMode(view.renderer,walkingKeys,()=>{
     keys.clear();walkingKeys.clear();camInput.clearAll();map?.close();
+    // Whoever is picked while paused is out of the cab, and a tow would leave them behind.
+    document.getElementById("towFree")?.remove();
   },view.scene,game.units,()=>follow,i=>{
     follow=i;build();cameras[follow].wide=false;
   },()=>game.match.tick,(x,y)=>!!(row?.blocked(x,y)||salvage?.blocked(x,y)),rigName):undefined;
   const lab=xl? (await import("../station9/access")).accessLab(view.scene,view.renderer,root,()=>game.units,world.obstacles,()=>{
     keys.clear();walkingKeys.clear();camInput.clearAll();map?.close();
   }):undefined;
+  const bench=xl?(await import("../bench/workshop")).workshop(view,root,on=>{pause(on);get("heldFree").hidden=true}):undefined;
   function labReady(){return !paused&&!playback&&!jump?.active&&game.units.every(u=>Math.abs(u.c.v)<.01)}
+  const flood=xl&&!split&&!watch?(await import("../station9/flood")).apron(view.scene,root,xl.ground.heightM,
+    ()=>!paused&&!playback&&!walk?.choosing&&!jump?.active&&!follow):undefined;
+  function changeLoader(){
+    if(!loader||!job||paused||follow||walk?.active||jump?.active||job.busy||job.bucket||loader.cycle||truck().v||!job.spotted(truck()))return;
+    loader.active=!loader.active;job.excavating=true;ink=cab=false;keys.clear();resetCamera(0);hud();
+  }
+  function sidecast(){
+    if(!job||paused||follow||walk?.active||!job.excavating||job.busy)return;
+    if(loader?.active)loader.begin(job,truck(),true);
+    else if(job.bucket)job.action(truck(),true);
+  }
   if(lab)lab.launch.onclick=lab.foot.onclick=()=>{if(labReady())lab.open()};
+  const night=job?(await import("../station9/after-hours")).afterHours(()=>{
+    const t=truck(),p=job.centre(t);
+    return !loader?.active&&!follow&&labReady()&&!walk?.active&&!walk?.choosing&&!lab?.active&&!bench?.active&&
+      !job.busy&&!job.bucket&&!t.v&&Math.hypot(p.x,p.y)<=6;
+  },on=>{
+    map?.close();pause(on);get("heldFree").hidden=true;
+    if(!on)canvas.focus({preventScroll:true});
+  }):undefined;
+  const ring=xl&&!job&&!lift?(await import("../station9/ring-inspection")).ringInspection(view.scene,root,()=>{
+    const p=walk?.active?walk.draw(false):xl.pose(game.units[follow]);
+    return {x:p.x,y:p.y,ready:labReady()&&!lab?.active&&!bench?.active&&!walk?.choosing};
+  },on=>{
+    map?.close(); pause(on); get("heldFree").hidden=true;
+    if(!on)canvas.focus({preventScroll:true});
+  }):undefined;
+  const moon=xl&&!split&&!watch?(await import("../station9/moon")).moonStage(view.scene,root,()=>{
+    const p=walk?.active?walk.draw(false):xl.pose(game.units[follow]);
+    return {x:p.x,y:p.y,ready:labReady()&&!ring?.active&&!night?.active&&!job?.busy&&!lab?.active&&!bench?.active&&!walk?.choosing};
+  },on=>{
+    map?.close(); pause(on); get("heldFree").hidden=true;
+    if(!on)canvas.focus({preventScroll:true});
+  }):undefined;
   if(walk)get("walkMap").onclick=()=>map?.toggle();
+  const clearance=job?.crawler&&walk?await import("../station9/cabs"):undefined;
+  const crew=job?.crawler&&walk?(await import("../station9/survey")).survey(view.scene,root,job,
+    ()=>walk.active&&!walk.choosing&&!paused&&!lab?.active&&!bench?.active&&!night?.active?walk.draw(false):undefined,
+    p=>!clearance!.blocksRig(game.units,p,.4)&&!row?.blocked(p.x,p.y)&&!salvage?.blocked(p.x,p.y)):undefined;
+  // The family's own drive carries on where it was left. Every other start= link begins where it says, and leaves this save alone.
+  const drive=shift&&startJob==="dig-west"&&types[0]==="flatbed"&&url.searchParams.get("resume")!=="off"&&row&&salvage&&yard&&contacts&&flood?
+    (await import("../station9/drive-save")).openDrive({game,world,job:job!,shift,flood:flood.f,row,salvage,yard,contacts,jump,walk,
+      seat:{get follow(){return follow},set follow(i){follow=i},get fair(){return fairTick},set fair(n){fairTick=n}}}):undefined;
+  if(drive){
+    // After the dig and the water, which are listening already, so all three are written in one order.
+    window.addEventListener("pagehide",drive.flush);
+    document.addEventListener("visibilitychange",()=>{if(document.hidden)drive.flush()});
+  }
   const footer=root.querySelector("footer")!,panels:HTMLElement[]=[];
+  if(xl)(await import("./steady")).steady(root);
   let showPit=[false,false],lastGates=["",""];
   function bounds():CameraViewportBounds{
     const rect=canvas.getBoundingClientRect();
     return {left:rect.left,top:rect.top,width:rect.width||innerWidth,height:rect.height||innerHeight,split};
   }
   function queueTool(i:number,id:string|undefined){
+    if(job&&i===0)return;
+    if(lift&&i===0)return;
     if(id&&!watch&&!playback&&!paused){
       cameras[i].wide=false;
       stow[i]=[];
@@ -217,7 +342,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
       const t=types[i],section=document.createElement("section"),spectator=watch||!!playback;
       const resetKey=i&&split?"\\":"R";
       section.innerHTML=`<div class="speedrow"><strong>${rigName(i)}</strong><b class="readout mono"></b></div>
-        <div class="prompt" aria-live="polite"></div>
+        <div class="prompt"></div><div class="aloud" role="status"></div>
         ${spectator?'':!isResponseRig(t)?'':`
         <div class="tools"><select aria-label="${freeNames[t]} mechanism">${practiceTools(t).map(k=>'<option value="'+k+'">'+labels[k]+'</option>').join("")}</select>
         <button class="use">${xl?"Space":i&&split?"/":"E"}　Use</button><button class="pit">Pit stop</button></div>
@@ -226,12 +351,55 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
         ${spectator?'<div class="guide">V　Follow crew　·　Drag orbit · Right/Shift pan · Scroll/pinch zoom</div>':!isResponseRig(t)?`<div class="guide">${i&&split?"Arrows":"WASD"}　Drive　·　Drag orbit · Right/Shift pan · Scroll/pinch zoom</div>`:`
         <div class="guide">${i&&split?"Arrows　Drive　 ·　 , .　Select":"WASD　Drive　 ·　 [ ]　Select"}　 ·　 Tap a part or select a tool · Drag orbit · Right/Shift pan</div>`}`;
       panels[i]=section;footer.append(section);
+      if(job&&i===0){
+        const bar=section.querySelector<HTMLElement>(".cam-bar")!;
+        bar.style.flexWrap="wrap";
+        const act=document.createElement("button");act.id="digAct";act.onclick=digAction;
+        act.style.cssText="background:#ffb340;color:#102637;font-weight:800";bar.prepend(act);
+        if(drawJob?.inspect)for(const [code,label] of [["KeyB","B · Cab"],["KeyX","X · Inspect"]]){
+          const b=document.createElement("button");b.id="drawing"+code;b.type="button";b.textContent=label;
+          b.onclick=()=>{inspection(code);b.blur()};bar.append(b);
+        }
+        const pair=document.createElement("button");pair.id="pairDig";pair.type="button";
+        pair.onclick=()=>{if(!paused&&!job.busy){job.onePress=!job.onePress;hud()}};
+        const late=document.createElement("button");late.id="afterHours";late.type="button";
+        late.textContent="J　After Hours";late.onclick=()=>night?.open();
+        const plan=document.createElement("button");plan.id="civilPhases";plan.type="button";
+        plan.textContent="Ground phases";plan.onclick=()=>night?.open(true);
+        const fleet=document.createElement("button");fleet.id="machineYard";fleet.type="button";
+        fleet.textContent="U · Machine yard";fleet.onclick=()=>night?.open("yard");
+        bar.append(pair,late,plan,fleet);
+        if(job.tooth){
+          const rain=document.createElement("button");rain.id="hollowRain";rain.type="button";rain.textContent="G · Rain";
+          rain.onclick=()=>{if(!paused)job.tooth!.shower.restart();rain.blur()};bar.append(rain);
+        }
+        if(loader)for(const [id,fn] of [["loaderKey",changeLoader],["castKey",sidecast]] as const){
+          const b=document.createElement("button");b.type="button";b.id=id;b.onclick=()=>{fn();b.blur()};bar.append(b);
+        }
+        if(job.crawler)for(const [label,code] of [["↶","KeyA"],["↑","KeyW"],["↓","KeyS"],["↷","KeyD"]]){
+          const b=document.createElement("button");b.className="track-key";b.textContent=label;b.style.touchAction="none";
+          b.onpointerdown=e=>{if(!paused){b.setPointerCapture(e.pointerId);keys.add(code)}};b.onlostpointercapture=()=>keys.delete(code);bar.append(b);
+        }
+        if(!job.crawler)for(const dir of [-1,1]){
+          const b=document.createElement("button");b.className="dig-lane";b.textContent=dir<0?"A　‹":"D　›";
+          b.setAttribute("aria-label",dir<0?"Select western cut":"Select eastern cut");
+          b.onclick=()=>{if(!paused)job.select(dir)};bar.append(b);
+        }
+        section.querySelector(".cam-focus")?.remove();
+      }
+      if(lift&&i===0){
+        const bar=section.querySelector<HTMLElement>(".cam-bar")!;
+        const act=document.createElement("button"),pack=document.createElement("button");
+        act.id="liftAct";act.onclick=()=>operate();act.style.cssText="background:#ffb340;color:#102637;font-weight:800";
+        pack.id="liftPack";pack.textContent="X　Stow";pack.onclick=()=>operate(true);
+        bar.style.flexWrap="wrap";bar.prepend(act,pack);
+      }
       if(!split)section.querySelector(".guide")!.append("  ·  H hide");
       if(xl)get("directorFree").textContent="V　"+rigName(1-follow);
       if(xl&&t!=="flatbed"&&isResponseRig(t))section.querySelector(".guide")!.textContent="WASD drive　·　Click a part or press Space　·　H hide";
       if(walk){
         const exit=document.createElement("button");exit.id="goWalk";exit.textContent="E　Exit cab";
-        exit.onclick=()=>{if(!paused&&!jump?.active)walk.toggle()};
+        exit.onclick=()=>{if(!paused&&!jump?.active&&!lift?.locked&&!job?.locked)walk.toggle()};
         section.querySelector(".cam-bar")!.prepend(exit);
         if(cleanup&&i===1){
           const use=document.createElement("button");use.id="bucket";
@@ -240,7 +408,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
           use.onlostpointercapture=()=>keys.delete("Space");
           section.querySelector(".cam-focus")!.replaceWith(use);
         }
-        if(t==="flatbed")section.querySelector("strong")!.textContent="09　/　Flatbed";
+        if(t==="flatbed")section.querySelector("strong")!.textContent=lift&&i===0?"09　/　Dome crane":"09　/　Flatbed";
       }
       showPit[i]=false;
       section.querySelector<HTMLButtonElement>(".cam-reset")!.onclick=()=>resetCamera(i);
@@ -261,9 +429,11 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
       gates.append(document.createElement("span"));
     }
   }
+  const words=job?await import("../station9/say"):undefined,say=words?.speaker(words.chosen(url.searchParams));
   function hud(){
     if(press)return;
     map?.draw(game.units[follow],game.units[1-follow]);
+    const at=game.units[follow].c.pose,going=map?.going.line(at.x/1000,at.y/1000,at.h*Math.PI/180);
     for(const i of split?[0,1]:[follow]){
       const panel=panels[i],u=game.units[i],c=u.c;
       const speed=panel.querySelector(".readout")!,status=panel.querySelector(".prompt")!;
@@ -272,7 +442,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
       const readout=(c.v<0?"REV ":"")+Math.round(Math.abs(c.v)*.0036)+" km/h　·　"+side+inner.toFixed(1)+(isResponseRig(u.t)?"° inside":"° steer");
       if(speed.textContent!==readout)speed.textContent=readout;
       const active=Object.keys(u.targets)[0],msg=active?labels[active]+"　"+Math.round(100*u.q[active])+"%":
-        u.until>game.match.tick?displayNotice(u.notice):locked(u)?stowPrompt(u):watch?"Living Yard　/　First aid":"Northwest pad　/　Tap part · Drag orbit · Right/Shift pan · Zoom";
+        u.until>game.match.tick?(xl?xl.plain:displayNotice)(u.notice):locked(u)?stowPrompt(u):watch?"Living Yard　/　First aid":"Northwest pad　/　Tap part · Drag orbit · Right/Shift pan · Zoom";
       if(cleanup&&i===1){
         const button=get("bucket");
         button.textContent=cleanup.carry===null?"Hold Space · Scoop":"Space · Dump";
@@ -280,9 +450,78 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
       }
       const showGoal=cleanup&&i===1||u.until<=game.match.tick||salvage&&salvage.age<180||row?.falling||row?.hits&&u.notice.includes("Freight 0");
       const approach=atYard&&i===0&&c.pose.x>=180000&&c.pose.x<202000&&Math.abs(c.pose.y-58000)<6000;
-      const hint=jump&&(atRamp||jump.nearby)&&i===0&&!active&&!locked(u)&&showGoal?jump.hint:xl&&!active&&!locked(u)&&showGoal?(approach?"Straight through the cones · Y resets the yard":salvage?.prompt(u,run)??row?.prompt(u)??xl.prompt(u,url.searchParams.get("start")==="chester")):msg;
-      if(xl)(get("goWalk") as HTMLButtonElement).disabled=c.pose.y< -542000||c.v!==0||paused||!!jump?.active;
-      if(status.textContent!==hint)status.textContent=hint;
+      const hint=jump&&(atRamp||jump.nearby)&&i===0&&!active&&!locked(u)&&showGoal?jump.hint:xl&&!active&&!locked(u)&&showGoal?i===follow&&going||(approach?"Straight through the cones · Y resets the yard":salvage?.prompt(u,run)??row?.prompt(u)??xl.prompt(u,url.searchParams.get("start")==="chester")):msg;
+      if(xl)(get("goWalk") as HTMLButtonElement).disabled=c.v!==0||paused||!!jump?.active;
+      let told=hint;
+      if(job&&i===0){
+        if(drawJob?.inspect)for(const code of ["KeyB","KeyX"]){
+          const b=get("drawing"+code);b.hidden=!job.excavating||!!loader?.active;
+          const on=code==="KeyB"?cab:ink;
+          b.setAttribute("aria-pressed",String(on));b.style.background=on?"#a5ffdc":"";b.style.color=on?"#102637":"";
+        }
+        const t=truck(),dig=job.excavating,act=get("digAct") as HTMLButtonElement,there=dig||words!.atDig(t);
+        // The dig's own counters stay at the dig, or with a loaded bed.
+        panel.querySelector("strong")!.textContent=(job.historic&&there?"North hollow · ":"")+(dig?"Excavator":"Dump truck");
+        speed.textContent=(dig?"":Math.round(Math.abs(c.v)*.0036)+" km/h")+(!there&&!job.bed?"":(dig?"":"   ·   ")+(job.bed/1000).toFixed(1)+" / "+(job.capacity/1000).toFixed(1)+" m³"+(job.tooth?" game soil":job.historic?" bank":""));
+        const closer=jump?.nearby?jump.hint:approach?hint:salvage?.prompt(u,run)??row?.prompt(u);
+        told=say!(u,game.match.tick,job,closer,going);
+        root.classList.toggle("atDig",there);root.classList.toggle("digging",dig);
+        act.hidden=dig?!job.crawler&&!job.bucket&&(!job.remaining||job.bed===job.capacity):!job.bed||!job.spoil(t);
+        act.disabled=paused||!job.canAct(t);
+        const pair=get("pairDig") as HTMLButtonElement;
+        const late=get("afterHours") as HTMLButtonElement;
+        late.disabled=!night?.ready();
+        const plan=get("civilPhases") as HTMLButtonElement;
+        plan.hidden=late.disabled;
+        get("machineYard").hidden=late.disabled;
+        plan.title="Explore the 1962 southwest grading drawings";
+        late.title=late.disabled?"Stop within 6 m of the mint bay with the bucket empty":"Dig in the rain and retry with a ghost";
+        pair.hidden=!dig;pair.disabled=paused||job.busy;
+        pair.setAttribute("aria-pressed",String(job.onePress));
+        pair.textContent=job.onePress?"One press on":"One press off";
+        panel.querySelectorAll<HTMLButtonElement>(".track-key").forEach(b=>b.hidden=!dig||!!job.bucket||job.busy);
+        act.textContent=dig?job.bucket?"C　"+job.destination(t):job.onePress?"C　Dig + "+job.destination(t):"C　Dig":"C　Tip";
+        panel.querySelectorAll<HTMLButtonElement>(".dig-lane").forEach(b=>b.hidden=!dig||job.busy||!!job.bucket||!job.remaining||job.bed===job.capacity);
+        const swap=get("directorFree") as HTMLButtonElement;
+        swap.textContent=dig?"V　Drive truck":"V　Excavator";
+        swap.disabled=paused||!!t.v||!!job.bucket||job.busy||(!dig&&!job.spotted(t));
+        get("goWalk").hidden=job.locked;
+        if(loader){
+          get("hollowRain").hidden=job.tooth!.shower.active;
+          const k=get("loaderKey") as HTMLButtonElement,q=get("castKey") as HTMLButtonElement;
+          k.hidden=!job.spotted(t);k.disabled=!!t.v||!!job.bucket||job.busy||!!loader.cycle||paused;
+          k.textContent=loader.active?"K · Excavator":"K · Loader";
+          q.hidden=!dig||job.busy||(loader.active?!loader.held||!!loader.cycle:!job.bucket);
+          q.textContent=loader.active?"Q · Set down":"Q · Sidecast";
+          if(loader.active){
+            panel.querySelector("strong")!.textContent="Astrodome · Loader 03";
+            told=loader.hint(job,t);
+            speed.textContent=Math.round(loader.held/1000)+" L bucket · "+Math.round(job.bed)+" L truck";
+            act.hidden=false;act.disabled=paused||!loader.ready(job,t);act.textContent=loader.held?"C · Tip":"C · Scoop";
+            swap.disabled=!!loader.cycle||paused;pair.hidden=late.hidden=true;
+          }else late.hidden=false;
+        }
+        if(crew&&!dig&&!t.v&&!job.locked&&Math.hypot(t.x,t.y)<18)told+=" · E exit for survey · Q stake";
+        const first=!dig&&game.units[0].metres<40&&Math.hypot(game.units[0].c.pose.x-73000,game.units[0].c.pose.y-10000)<45000&&!job.tooth?.removedML&&!job.bed;
+        // A phone has no small text, except for this one line.
+        panel.querySelector(".guide")!.classList.toggle("first",first);panel.querySelector(".guide")!.textContent=first?"The family’s at 519 Chester. The ferry’s just past it · M map":!there?shift!.status+" · WASD drive · M map":(job.crawler?shift!.status+" · "+(dig?"Tracks "+job.crawler.travel.toFixed(1)+" m · "+(job.destination(t)==="Load"?"Tray in reach":"Sidecast"):"WASD drive")+" · Piled "+(job.cast/1000).toFixed(1):dig?job.historic&&job.remaining?"SW-1 · "+job.cut+"/24 bites · ~"+job.targetDepth.toFixed(1)+" m to SW-2":"Drag to orbit":"WASD drive · M map · After Hours at mint bay")+"   ·   "+(job.tooth?"Dug ":"Cut ")+(job.tooth?job.tooth.removedML/1e6:job.cut*job.litres/1000).toFixed(job.tooth?3:1)+"   ·   Bucket "+(job.bucket/1000).toFixed(1)+"   ·   Delivered "+((job.dumped-job.cast)/1000).toFixed(1)+" m³";
+      }
+      if(i===0&&loader?.active)panel.querySelector(".guide")!.textContent="W/S drive · A/D steer · Mint ring = ready · "+shift!.status;
+      if(lift&&i===0){
+        const p=station(),dist=Math.hypot(p.x,p.y);
+        const act=get("liftAct") as HTMLButtonElement,pack=get("liftPack");
+        act.hidden=lift.count===3&&!lift.locked||!lift.locked&&dist>4;
+        act.disabled=paused||!!lift.busy||!!c.v;
+        act.textContent="C　"+lift.label();
+        pack.hidden=!lift.locked||!!lift.busy||lift.held||lift.count===3;
+        if(lift.locked)(get("goWalk") as HTMLButtonElement).disabled=true;
+        panel.querySelector(".guide")!.textContent=lift.locked?"C advance · R follow · Drag orbit · Scroll zoom":"WASD drive · M map · Drag orbit · H hide";
+        told=lift.locked?lift.count+" / 3　"+(lift.held&&!lift.busy?"A/D swing · W/S reach · "+lift.error.toFixed(2)+" m to seat":lift.label()):lift.count===3?"Steel up!　E to walk the frame":dist>4?"M　Amber route · "+Math.ceil(dist)+" m to the gold circle":c.v?"Stop inside the circle":"Ready to lift · C";
+      }
+      if(status.textContent!==told)status.textContent=told;
+      // Read aloud when the words change, not each time a distance does.
+      const aloud=panel.querySelector<HTMLElement>(".aloud")!,gist=told.replace(/[\d.]+/g,"#");
+      if(aloud.dataset.gist!==gist){aloud.dataset.gist=gist;aloud.textContent=told}
       panel.querySelector<HTMLButtonElement>(".cam-reset")?.classList.toggle("on",cameras[i].mode==="manual");
       panel.querySelector<HTMLButtonElement>(".cam-focus")?.classList.toggle("on",cameras[i].focus!==null);
       const select=panel.querySelector("select");if(!select)continue;
@@ -301,9 +540,28 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
   function pause(on:boolean,message="Paused"){
     if(on)yard?.cancel();
     paused=on;root.classList.toggle("paused",on);walkingKeys.clear();keys.clear();camInput.clearAll();get("heldFree").hidden=!on;get("heldFree").textContent=message;
+    // Reloading opens the drive where it stopped, so a stuck truck needs another way out.
+    if(on&&drive&&message.startsWith("Paused")){const go=document.createElement("button");go.id="goOn";go.textContent="Carry on";go.style.cssText="background:#ffcc70;color:#071821;font-weight:700";get("heldFree").append(go)}
+    if(on&&drive?.towable&&message.startsWith("Paused")){
+      const tow=document.createElement("button");tow.id="towFree";tow.textContent="Tow the truck to Station 9";
+      tow.onclick=e=>{e.stopPropagation();
+        // It cannot be undone, and it sits where a finger lands to carry on. So it asks once.
+        if(!tow.dataset.sure||e.detail>1){tow.dataset.sure="1";tow.textContent="Press again to tow it home";return}
+        if(drive.towable)drive.tow();
+        resetCamera(0);pause(false);hud()};get("heldFree").append(tow);
+    }
     if(walk){get("walkUI").inert=on;get("heldFree").onclick=()=>pause(false)}get("pauseFree").textContent=on?"Resume":"Pause";
   }
   function switchView(){
+    if(loader?.active&&job){
+      if(!paused&&!loader.cycle){loader.active=false;job.excavating=false;keys.clear();resetCamera(0);hud()}
+      return;
+    }
+    if(job&&!follow){
+      if(!paused&&!walk?.active&&!jump?.active&&job.swapOnce(truck())){keys.clear();resetCamera(0);hud()}
+      return;
+    }
+    if(lift?.locked)return;
     if(split||walk?.active||jump?.active)return;
     if(xl){keys.clear();camInput.clearAll()}
     cameras[follow].wide=false;
@@ -383,17 +641,48 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     const act=camInput.wheel(e,bounds());
     if(act.type==="camera"){cutaway=false;if(paused)draw(false)}
   };
+  // Whether the last way of moving round the buttons was Tab or a finger.
+  let tabbed=false;window.addEventListener("pointerdown",()=>{tabbed=false},true);
   window.addEventListener("keydown",e=>{
-    if(lab?.active||walk?.choosing)return;
+    if(e.code==="Tab")tabbed=true;
+    if(night?.active||moon?.active||ring?.active||lab?.active||bench?.active||walk?.choosing)return;
     if(e.metaKey||e.altKey||e.ctrlKey)return;
-    if(lab&&e.code==="KeyL"&&!e.repeat&&labReady()){e.preventDefault();lab.open();return}
+    if(!e.repeat&&flood?.action(e.code)){e.preventDefault();e.stopImmediatePropagation();return}
+    if(e.code==="KeyG"&&job?.tooth&&!paused&&!e.repeat&&!walk?.active&&!follow){job.tooth.shower.restart();return}
+    if(loader&&!follow&&!walk?.active&&!e.repeat&&(e.code==="KeyK"||e.code==="KeyQ")){
+      e.preventDefault();e.code==="KeyK"?changeLoader():sidecast();return;
+    }
+    if(crew&&walk?.active&&e.code==="KeyQ"){if(!e.repeat)crew.stake();e.preventDefault();return}
+    if(e.code==="KeyU"&&!e.repeat&&night?.open("yard")){e.preventDefault();e.stopImmediatePropagation();return}
+    if(e.code==="KeyJ"&&!e.repeat&&night?.open()){e.preventDefault();e.stopImmediatePropagation();return}
+    if(e.code==="KeyF"&&!e.repeat&&moon?.open(true)){e.preventDefault();return}
+    if(e.code==="KeyT"&&!e.repeat&&moon?.open()){e.preventDefault();return}
+    if(e.code==="KeyI"&&!e.repeat&&ring?.open()){e.preventDefault();return}
+    if(lab&&e.code==="KeyL"&&!e.repeat&&!lab.launch.hidden&&labReady()){e.preventDefault();lab.open();return}
     e.stopImmediatePropagation();
-    if(e.repeat||e.target instanceof HTMLSelectElement)return;
+    // A drive key belongs to the truck, even when the light menu was the last thing touched.
+    if(e.target===document.getElementById("light")&&/^Key[WASD]$/.test(e.code)){e.preventDefault();(e.target as HTMLElement).blur();if(e.repeat)return}
+    // Holding Enter would press a button again and again, and answer what it asks.
+    else if(e.repeat||e.target instanceof HTMLSelectElement){if(e.repeat&&e.code==="Enter"&&e.target instanceof HTMLButtonElement)e.preventDefault();return}
+    // Space presses a button that was reached with Tab. After a click it still works the dig.
+    if(e.code==="Space"&&e.target instanceof HTMLButtonElement&&tabbed)return;
     if(e.code==="Escape"){root.classList.remove("clean");pause(!paused);return}
     if(e.code==="KeyH"&&!paused){root.classList.toggle("clean");return}
+    if(job&&!follow&&!walk?.active){
+      if(!loader?.active&&drawJob?.inspect&&(e.code==="KeyB"||e.code==="KeyX")){e.preventDefault();inspection(e.code);return}
+      if(e.code==="Space"&&e.target instanceof HTMLButtonElement&&e.target.id.startsWith("drawing"))return;
+      if(e.code==="Space"&&e.target instanceof HTMLButtonElement&&["pairDig","afterHours","civilPhases","machineYard"].includes(e.target.id))return;
+      if(!job.crawler&&job.excavating&&!paused&&(e.code==="KeyA"||e.code==="KeyD")){job.select(e.code==="KeyA"?-1:1);return}
+      if(e.code==="KeyC"||e.code==="Space"){e.preventDefault();digAction();return}
+      if(job.locked&&e.code==="KeyE")return;
+    }
+    if(lift&&follow===0&&!walk?.active){
+      if(e.code==="KeyC"||e.code==="KeyX"){operate(e.code==="KeyX");return}
+      if(lift.locked&&["KeyE","KeyV","Space"].includes(e.code))return;
+    }
     if(jump?.active&&["KeyY","KeyE","KeyV","Space"].includes(e.code))return;
-    if(yard&&!paused&&e.code==="KeyY"){yard.request();return}
-    if(walk&&!paused&&e.code==="KeyE"){if(!walk.active&&game.units[follow].c.pose.y< -542000)return;root.classList.remove("clean");walk.toggle();return}
+    if(yard&&!paused&&e.code==="KeyY"){if(!get("rerack").hidden)yard.request();return}
+    if(walk&&!paused&&e.code==="KeyE"){root.classList.remove("clean");walk.toggle();return}
     if(map&&e.code==="KeyM"){map.toggle();draw(false);return}
     if(walk?.active){if(!paused)walk.key(e.key.toLowerCase());return}
     if(xl&&e.code==="Space")e.preventDefault();
@@ -414,9 +703,12 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     if(e.code.startsWith("Arrow"))e.preventDefault();
   },true);
   window.addEventListener("keyup",e=>{keys.delete(e.code);walkingKeys.delete(e.key.toLowerCase())});
-  window.addEventListener("blur",()=>{keys.clear();camInput.clearAll();if(!test&&!walk?.choosing)pause(true)});
+  const leave=()=>{keys.clear();walkingKeys.clear();camInput.clearAll();if(!test&&!walk?.choosing&&!ring?.active&&!moon?.active&&!night?.active)pause(true)};
+  window.addEventListener("blur",leave);document.addEventListener("visibilitychange",()=>{if(document.hidden)leave()});
   function reset(pace:typeof profile=profile){runPace=pace;legacyCandidate=undefined;stow[0]=[];stow[1]=[];game=practice(types,world,pace);inputs=[];hashes=[];queue[0]={};queue[1]={}}
   function controls(i:number):Command{
+    if(job?.locked&&i===0)return {};
+    if(lift?.locked&&i===0)return {};
     const u=game.units[i],next=stow[i][0];
     if(next){
       if(next.includes("doorL")||next.includes("doorR")){
@@ -432,13 +724,33 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     if(xl&&i===0&&u.t==="flatbed"&&u.c.pose.y< -505000&&(on("ShiftLeft")||on("ShiftRight")))cmd.throttle*=cmd.throttle<0?.4:.18;
     return cmd;
   }
+  /** The ferry, and who is on foot near her. She waits for shoes as well as tyres, and for a driver who has gone off in the other rig. */
+  const ferry=world.surface instanceof Object&&"people" in world.surface?world.surface as Berth:undefined;
+  function shoes(){
+    if(!ferry)return;
+    const {x,y}=game.units[1].c.pose;
+    ferry.people=walk?.active?[walk.party()]:!split&&follow===1?[{id:rigName(1),driver:true,touch:[[x/1000,y/1000]]}]:[];
+  }
   function step(bot=watch){
+    drive?.step();
     if(lab?.active||walk?.choosing)return;
+    shoes();
     if(fair)fairTick++;
+    view.scene.userData.lotStep?.();
     yard?.advance(game.units,walk?.active?walk.draw(false):undefined);
     if(cleanup)cleanup.use=follow===1&&!walk?.active&&keys.has("Space");
-    if(walk?.active){row?.advance();salvage?.advance();yard?.scatter(game.units);walk.step();return}
+    job?.tooth?.shower.tick();
+    flood?.f.tick();
+    if(walk?.active){shift?.step();row?.advance();salvage?.advance();yard?.scatter(game.units);ferry?.begin(game.units);walk.step();return}
     const tick=game.match.tick;
+    if(job?.crawler&&!follow&&!walk?.active){
+      const gas=Number(keys.has("KeyW"))-Number(keys.has("KeyS")),turn=Number(keys.has("KeyA"))-Number(keys.has("KeyD"));
+      if(loader?.active)loader.step(job,truck(),gas,turn);
+      else job.crawl(gas,turn,truck());
+    }
+    job?.tick(job.busy&&job.onePress?truck():undefined);
+    shift?.step();
+    if(lift?.locked)lift.tick(Number(keys.has("KeyA"))-Number(keys.has("KeyD")),Number(keys.has("KeyW"))-Number(keys.has("KeyS")));
     if(playback&&tick>=playback.inputs.length){legacyCandidate=undefined;playback=undefined;pause(true,"Run complete");build();return}
     if(!playback&&bot&&tick===1200)reset();
     if(!xl&&game.match.tick>=72000){pause(true,"Run complete · save or return to the garage");return}
@@ -463,7 +775,48 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
       if(playback&&playback.hashes[hashes.length-1]!==hash){playback=undefined;pause(true,"Replay mismatch at tick "+game.match.tick);build()}
     }
   }
+  const levels=document.createElement("canvas");
+  levels.width=264;levels.height=254;
+  levels.style.cssText="position:absolute;top:76px;left:12px;width:min(194px,34vw,30vh);height:auto;border-radius:10px;pointer-events:none;z-index:3";
+  levels.setAttribute("aria-label","North hollow water depth. Gold dot is excavator. White circle is deepest water.");
+  if(job?.tooth)root.append(levels);
+  let hydrology=-1;
+  function drawLevels(){
+    if(!job?.tooth)return;
+    const s=job.tooth.shower,m=job.crawler!,l=job.tooth.loader;
+    levels.hidden=!!(ink||paused||walk?.active||lab?.active||night?.active||follow||!job.excavating);
+    if(levels.hidden||hydrology===s.version)return;
+    hydrology=s.version;
+    const c=levels.getContext("2d")!,p=s.pool;
+    c.fillStyle="#0a1c29";c.fillRect(0,0,264,254);
+    c.font="700 17px system-ui";c.fillStyle="#f5f6ef";c.fillText("R09   /   "+(s.active?"RAIN":"POOL"),10,22);
+    c.fillStyle="#8fe4f4";c.textAlign="right";c.fillText(Math.round(s.peak)+" mm",254,22);c.textAlign="left";
+    for(let i=0;i<p.depth.length;i++){
+      const mm=p.depth[i]*1000;
+      c.fillStyle=!Number.isFinite(p.floor[i])?"#101921":mm<1?"#605347":mm<4?"#305264":mm<8?"#237c96":mm<16?"#2caac1":mm<40?"#65dce5":"#c2faff";
+      const x=i%66*4,y=226-Math.floor(i/66)*4;
+      c.fillRect(x,y,4,4);
+      if(s.s.z[i]<s.initial[i]){c.fillStyle="#f29452";c.fillRect(x,y,4,1)}
+    }
+    if(s.peak>0){c.beginPath();c.arc(2+s.wettest%66*4,228-Math.floor(s.wettest/66)*4,8,0,2*Math.PI);c.strokeStyle="white";c.lineWidth=2;c.stroke()}
+    const at=l.active?l:m;
+    c.fillStyle="#ffbb48";c.beginPath();c.arc((at.x-p.x0)*4,230-(at.y-p.n0)*4,5,0,2*Math.PI);c.fill();
+    c.font="600 15px system-ui";c.fillStyle="#ffc777";c.fillText("● Rig",9,247);c.fillStyle="#fbfeff";c.fillText("○ Deepest",64,247);c.fillStyle="#81deef";c.fillText("1 m cells",190,247)
+  }
+  let backing=false,astern=false;
   const draw=(film=false,shot=-1)=>{
+    // The hollow opens every game with its own shower. That one stays in the hollow; a storm you start with G brings the sky with it.
+    view.hour?.tick(fairTick,!!(flood?.f.raining||job?.tooth?.shower.active&&job.tooth.shower.s.generation!==1));
+    if(film)levels.hidden=true;else drawLevels();
+    drawLift?.();
+    drawJob?.();
+    loaderDraw?.(truck());
+    if(flood&&xl){const p=walk?.active?walk.draw(false):xl.pose(game.units[follow]);flood.draw(p.x,p.y)}
+    if(drawJob?.inspect){
+      if(!job?.excavating||walk?.active||follow||film){cab=false;ink=false}
+      drawJob.inspect.show(ink&&!night?.active&&!lab?.active&&!ring?.active,canvas);
+    }
+    crew?.draw();
     if(walk?.choosing)return;
     if(lab?.active){lab.draw();return}
     if(lab){
@@ -475,11 +828,15 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
       if(crew!==follow){follow=crew;build()}
     }
     view.scene.userData.klitsaDraw?.();
+    view.scene.userData.lotDraw?.();
     freightDraw?.();drawShed?.(contacts?.last,game.match.tick);
     if(jump)view.scene.userData.eastRamp.draw(jump.active?jump.pose:null);
-    if(jump)get("directorFree").toggleAttribute("disabled",jump.active);
+    if(jump&&(!job||follow))get("directorFree").toggleAttribute("disabled",jump.active);
     if((fair||yard)&&xl){
       const p=walk?.active?walk.draw(false):xl.pose(game.units[follow]);
+      bench?.near(p.x,p.y,labReady());
+      ring?.update(p.x,p.y);
+      moon?.update(p.x,p.y);
       visit?.(p.x,p.y,labReady(),!!walk?.active);
       if(lab)lab.launch.hidden=lab.foot.hidden=!paused&&Math.hypot(p.x-73,p.y-35)>45;
       fair?.(fairTick,p.x,p.y);
@@ -491,11 +848,44 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
         if(note.textContent!==yard.notice)note.textContent=yard.notice;
       }
     }
+    // She may have carried the parked truck along since the last picture.
+    if(walk?.active&&ferry?.current)view.draw(game,follow,cameras,false,-1,true);
     if(walk?.active){const p=walk.draw();map?.draw(game.units[follow],game.units[1-follow],p);return}
     const cam=cameras[follow],t=row?.elapsed??0;
-    const ferry=xl&&world.surface&&"shift" in world.surface?Number(world.surface.shift):0;
-    if(ferry>0&&follow===0&&cam.mode==="follow"){
-      const k=Math.min(1,ferry/16),s=k*k*(3-2*k);
+    const voyage=ferry?.voyage??0;
+    // Backing up turns the view round to look past the truck. On the ferry's deck that view goes through her wheelhouse, so there it stays behind the truck.
+    const back=!!job&&truck().v< -100;if(back&&!backing)astern=!!ferry?.current?.tyres.some((t:any)=>t.owner==="deck");backing=back;
+    if(back&&!astern&&!job!.locked&&follow===0&&cam.mode==="follow"){
+      const pair:[FreeCameraState,FreeCameraState]=[...cameras];
+      pair[0]={...cam,wide:false,zoom:16,pitch:.35,yaw:Math.PI-.19,pan:[-2.5,0,.5]};
+      view.draw(game,follow,pair,film,shot);
+    }else if(job?.crawler&&job.excavating&&follow===0){
+      const pair:[FreeCameraState,FreeCameraState]=[...cameras],t=truck(),m=loader?.active?loader:job.crawler;
+      const auto=cam.mode==="follow",dx=m.x-t.x+2*Math.cos(m.heading),dy=m.y-t.y+2*Math.sin(m.heading);
+      pair[0]={...cam,wide:false,...(auto?{zoom:Math.max(21,20*canvas.clientHeight/canvas.clientWidth),pitch:.58,yaw:t.h-m.heading+.63}:{}),
+       pan:[dx*Math.cos(t.h)+dy*Math.sin(t.h)-1.55+cam.pan[0],dy*Math.cos(t.h)-dx*Math.sin(t.h)+cam.pan[1],.65+cam.pan[2]]};
+      if(cab)(pair[0] as any).cab=drawJob?.house;
+      view.draw(game,follow,pair,film,shot);
+    }else if(job?.locked&&follow===0&&cam.mode==="follow"){
+      const pair:[FreeCameraState,FreeCameraState]=[...cameras];
+      const h=truck().h,sgn=Math.cos(h)>0?1:-1;
+      pair[0]={...cam,wide:false,zoom:job.excavating?Math.max(22,22*canvas.clientHeight/canvas.clientWidth):17,pitch:.48,yaw:job.excavating?h-.36:1.0,pan:job.excavating?[-1,6*sgn,.5]:[-3,0,1]};
+      view.draw(game,follow,pair,film,shot);
+    }else if(lift?.locked&&follow===0&&cam.mode==="follow"){
+      const pair:[FreeCameraState,FreeCameraState]=[...cameras];
+      pair[0]={...cam,zoom:Math.max(34,37*canvas.clientHeight/canvas.clientWidth),pitch:.46,yaw:.28,pan:[-1,0,3.4]};
+      view.draw(game,follow,pair,film,shot);
+    }else if(lift&&follow===0&&cam.mode==="follow"){
+      const pair:[FreeCameraState,FreeCameraState]=[...cameras];
+      pair[0]={...cam,zoom:17,pitch:.31,yaw:-.32,pan:[0,0,1.3]};
+      view.draw(game,follow,pair,film,shot);
+    }else if(domeStart&&follow===0&&cam.mode==="follow"&&game.match.tick<360){
+      const k=Math.min(1,(360-game.match.tick)/180),s=k*k*(3-2*k);
+      const pair:[FreeCameraState,FreeCameraState]=[...cameras];
+      pair[0]={...cam,zoom:cam.zoom+(25-cam.zoom)*s,pitch:cam.pitch+(-.105-cam.pitch)*s,pan:[0,0,4*s]};
+      view.draw(game,follow,pair,film,shot);
+    }else if(voyage>0&&follow===0&&cam.mode==="follow"){
+      const k=Math.min(1,voyage/16),s=k*k*(3-2*k);
       const pair:[FreeCameraState,FreeCameraState]=[...cameras];
       pair[0]={...cam,zoom:cam.zoom+(55-cam.zoom)*s,yaw:cam.yaw+(-1.1-cam.yaw)*s,pitch:cam.pitch+(.48-cam.pitch)*s};
       view.draw(game,follow,pair,film,shot);
@@ -523,15 +913,23 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     hud();
   };
   const filmOK=types[0]==="ambulance"&&types[1]==="pumper";
+  if(xl){
+    canvas.setAttribute("role","img");canvas.setAttribute("aria-label","Works XL: your truck, the road and the water. The words beside the picture say what to do next.");
+    const light=get("light") as HTMLSelectElement,asked=url.searchParams.get("light"),rain=url.searchParams.get("rain")==="1";
+    const hour=asked==="dusk"||asked==="night"?asked:"day";
+    light.value=hour+(rain?", rain":"");view.hour!.set(hour,rain);
+  }
   try{
-    build();draw(cutaway&&filmOK);await view.ready();draw(cutaway&&filmOK);canvas.focus();if(walk&&!test&&!url.searchParams.has("start"))walk.open();if(atAccess){lab?.open();draw()}
+    build();draw(cutaway&&filmOK);await view.ready();view.hour?.refresh();draw(cutaway&&filmOK);canvas.focus();if(walk&&!test&&!url.searchParams.has("start"))walk.open();if(atAccess){lab?.open();draw()}
   }catch(err){
     root.remove();
     throw err;
   }
+  // Left while rolling: nobody has a hand on the wheel yet.
+  if(drive&&!test&&game.units.some(u=>u.c.v))pause(true,"Paused");
   let previous=0,debt=0;
   function loop(now:number){
-    if(!paused){debt+=Math.min(6,(now-(previous||now))*.06);while(debt>=1&&!paused){step();debt--}draw(cutaway&&filmOK)}
+    if(!paused){debt+=Math.min(6,(now-(previous||now))*.06);while(debt>=1&&!paused){step();debt--}view.pace(now-previous);draw(cutaway&&filmOK)}
     previous=now;requestAnimationFrame(loop);
   }
   if(!test)requestAnimationFrame(loop);
@@ -545,6 +943,8 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     frame(){return canvas.toDataURL("image/jpeg",.955).split(",")[1]},
     state(){
       return {
+        loading:loader&&{...loader.record(),active:loader.active,cycle:loader.cycle,bed:job!.bed,bucket:job!.bucket,removed:job!.tooth!.removedML,piles:job!.piles,ready:loader.ready(job!,truck())},
+        hollow:job?.tooth?.shower.stats(),apron:flood&&{depth:flood.f.depth,open:flood.f.opened,time:flood.f.s.ms,notice:flood.f.notice},
         tick:game.match.tick,paused:paused||!!lab?.active,follow,split,watch,cutaway,fairTick,jump:jump?.pose,wrecked:jump?.wrecked,impact:contacts?.last,yard:yard?.snapshot(),cleanup:cleanup&&{carry:cleanup.carry,delivered:cleanup.delivered,ready:cleanup.ready,progress:cleanup.progress},salvage:salvage&&{down:salvage.down,tick:salvage.sim.tick,bays:salvage.bays},freight:row&&{hits:row.hits,falling:row.falling,elapsed:row.elapsed},station:xl&&{parked:!!xl.parked(game.units[follow]),pose:xl.pose(game.units[follow]),walk:walk?.active?walk.draw(false):null},
         cameras:cameras.map(c=>({...c,pan:[...c.pan]})),
         units:game.units.map(u=>({t:u.t,pose:{...u.c.pose},v:u.c.v,steer:u.c.steer,q:{...u.q},targets:{...u.targets},notice:u.notice,locked:locked(u)})),

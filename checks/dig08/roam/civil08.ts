@@ -1,0 +1,37 @@
+// A second reader, beside DIG-07's and not in place of it: one named file, checked, or nothing. DIG-07's guard still refuses this file, and this one refuses DIG-07's.
+import { makeGround, type Civil } from "../tooth/ground"; import type { Ground } from "../tooth/types"; import { fromProject, heightOf, toWorld, STAND } from "./frame"; import { sha256 } from "./sha256";
+interface Pin { archive: string; archiveSha256: string; file: string; sha256: string; origin: string; datum: string; units: string; surfaces: Record<string, { points: number; triangles: number; open: boolean; phase: string }> }
+/** Every file this reader will open. Add a line to open another; there is no other way in. */
+export const ALLOWED: readonly Pin[] = [{ archive: "OPUS-CIVIL-01-v08-return.zip", archiveSha256: "be9c4e06593059a0a760571c1303eda6eec94a7b38216dd4c7d3ef6891b28daa", file: "out/civil.json", sha256: "2e81b8839a51440a41b5ece98878b1ab369a5703070c8be8f0cee0b31434da4a", origin: "stadium-centre", datum: "project-local", units: "ft",
+  surfaces: { existing: { points: 257, triangles: 422, open: true, phase: "ground before construction, read from SW-1's printed contours" }, excavation: { points: 658, triangles: 1170, open: true, phase: "SW-2's cut as drawn. A design, not a record of what was dug" }, subcut: { points: 39, triangles: 37, open: false, phase: "a later contract's field subcut. Not used here" }, finished: { points: 935, triangles: 1487, open: false, phase: "finished grade. Not used here" } } }];
+export interface Topology { /** Triangles the wrong way round, seen from above. */ clockwise: number; /** Sides used by more than two triangles, or by two in the same direction. */ badSides: number; /** Points at one spot in plan. */ doubled: number; unused: number; /** Closed edges of the surface: the outside, then any holes. */ rims: { sides: number; /** ft2, counter-clockwise is plus. */ area: number }[]; /** ft2 */ area: number; least: number }
+/** What a surface is made of. Reads, never repairs. */
+export function topology(s: Civil["surfaces"][number]): Topology {
+  const P = new Map(s.points.map(p => [p.id, p])), sides = new Map<string, number>(), used = new Set<string>(), spots = new Set<string>(); let clockwise = 0, badSides = 0, doubled = 0, area = 0, least = Infinity;
+  for (const p of s.points) { const k = `${p.east},${p.north}`; if (spots.has(k)) doubled++; spots.add(k); }
+  for (const t of s.triangles) { const [a, b, c] = t.map(i => P.get(i)); if (!a || !b || !c) throw new Error(`${s.id}: a triangle names a point that is not there`); const A = ((b.east - a.east) * (c.north - a.north) - (b.north - a.north) * (c.east - a.east)) / 2; if (!(A > 0)) clockwise++; area += A; least = Math.min(least, A); for (let i = 0; i < 3; i++) { used.add(t[i]); const k = `${t[i]}>${t[(i + 1) % 3]}`, n = (sides.get(k) ?? 0) + 1; if (n > 1) badSides++; sides.set(k, n); } }
+  const next = new Map<string, string[]>(); for (const k of sides.keys()) { const [a, b] = k.split(">"); if (!sides.has(`${b}>${a}`)) next.set(a, [...(next.get(a) ?? []), b]); }
+  const rims: Topology["rims"] = []; for (;;) { const from = [...next].find(([, v]) => v.length)?.[0]; if (!from) break; let at = from, n = 0, A = 0; do { const to = next.get(at)?.pop(); if (!to) throw new Error(`${s.id}: its edge does not close`); const p = P.get(at)!, q = P.get(to)!; A += (p.east * q.north - q.east * p.north) / 2; n++; at = to; } while (at !== from); rims.push({ sides: n, area: A }); }
+  return { clockwise, badSides, doubled, unused: s.points.length - used.size, rims: rims.sort((a, b) => b.area - a.area), area, least };
+}
+export interface Site { /** EL that XL calls 0. */ readonly zero: number; readonly existing: Ground; readonly excavation: Ground; readonly pin: Pin; readonly topology: Readonly<Record<string, Topology>> }
+/** Takes the file as it was read, bytes or text, and hashes it itself. Nobody can vouch for a file here. */
+export function readCivil08(file: Uint8Array | string): Site { const bytes = typeof file === "string" ? new TextEncoder().encode(file) : file, sha = sha256(bytes), pin = ALLOWED.find(p => p.sha256 === sha); if (!pin) throw new Error(`Not a file this reader opens: ${sha.slice(0, 12)}. It opens ${ALLOWED.map(p => p.sha256.slice(0, 12)).join(", ")}`); return check08(JSON.parse(typeof file === "string" ? file : new TextDecoder().decode(file)) as Civil, pin); }
+/** What the reader checks once the hash is right. Kept apart so each check can be shown to work by itself; it opens nothing the reader would not. */
+export function check08(civil: Civil, pin: Pin): Site {
+  if (civil.version !== 1 || civil.units !== pin.units || civil.origin !== pin.origin || civil.datum !== pin.datum) throw new Error("Expected version 1, in feet, from the stadium centre, on the project's own datum");
+  const want = Object.keys(pin.surfaces), got = civil.surfaces.map(s => s.id); if (want.join() !== got.join()) throw new Error(`Expected the phases ${want.join(", ")} in that order, found ${got.join(", ")}`);
+  const seen: Record<string, Topology> = {};
+  for (const s of civil.surfaces) {
+    const w = pin.surfaces[s.id]; if (s.points.length !== w.points || s.triangles.length !== w.triangles) throw new Error(`${s.id}: ${s.points.length} points and ${s.triangles.length} triangles, expected ${w.points} and ${w.triangles}`); if (new Set(s.points.map(p => p.id)).size !== s.points.length) throw new Error(`${s.id}: a point id is used twice`);
+    for (const p of s.points) if (![p.east, p.north, p.el].every(Number.isFinite)) throw new Error(`${s.id}: ${p.id} is not a number`); const t = seen[s.id] = topology(s); if (t.clockwise || t.badSides || t.doubled || t.unused) throw new Error(`${s.id}: ${t.clockwise} triangles the wrong way round, ${t.badSides} bad sides, ${t.doubled} doubled points, ${t.unused} unused points`);
+  }
+  const zero = levelAt(civil, "existing", STAND.east, STAND.north); if (zero === null) throw new Error("No ground under the stand");
+  const open = (id: string): Ground => { if (!pin.surfaces[id].open) throw new Error(`${id} is not opened here`); const s = civil.surfaces.find(v => v.id === id)!, index = new Map(s.points.map((p, i) => [p.id, i])); return makeGround({ id, source: pin.sha256, synthetic: false, points: s.points.flatMap(p => toWorld(...fromProject(p.east, p.north), heightOf(p.el, zero))), triangles: s.triangles.flatMap(t => t.map(i => index.get(i)!)), faces: s.triangles.map((_, i) => `${id}/${i}`), corners: s.triangles, cell: id === "existing" ? 6 : 3 }); };
+  return Object.freeze({ zero, existing: open("existing"), excavation: open("excavation"), pin, topology: seen });
+}
+/** EL straight from the file's own feet, with no metres in between: the independent number the world heights are held against. Null where there is no triangle. */
+export function levelAt(civil: Civil, id: string, east: number, north: number): number | null {
+  const s = civil.surfaces.find(v => v.id === id); if (!s) return null; const P = new Map(s.points.map(p => [p.id, p]));
+  for (const t of s.triangles) { const [p, q, r] = t.map(i => P.get(i)!), dx = q.east - p.east, dy = q.north - p.north, ex = r.east - p.east, ey = r.north - p.north, d = dx * ey - dy * ex, u = ((east - p.east) * ey - (north - p.north) * ex) / d, v = ((north - p.north) * dx - (east - p.east) * dy) / d; if (Math.min(u, v, 1 - u - v) >= -1e-10) return p.el + u * (q.el - p.el) + v * (r.el - p.el); } return null;
+}

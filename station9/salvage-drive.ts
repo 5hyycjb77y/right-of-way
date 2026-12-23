@@ -35,6 +35,11 @@ export class SalvageDrive {
   this.strike=undefined;this.owner=-1;this.last=-1000;
   this.cleanup?.reset();this.sync();
  }
+ save(){return {tick:this.sim.tick,bays:this.bays,owner:this.owner,last:this.last}}
+ load(a:ReturnType<SalvageDrive["save"]>){
+  this.sim=createSalvage(5308);this.sim.load(a.tick,a.bays);this.bays=this.sim.bays;
+  this.strike=undefined;this.owner=a.owner;this.last=a.last;this.sync();
+ }
  private sync(){
   this.bounds=this.cleanup?.state.bounds.length?this.cleanup.state.bounds:this.sim.bounds();
   for(const b of this.bounds){

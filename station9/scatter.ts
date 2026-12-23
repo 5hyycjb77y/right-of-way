@@ -28,7 +28,14 @@ export type Scatter = {
   reset(seed: number): void;
   step(rigs: readonly Sweep[]): void;
   snapshot(): Prop[];
+  save(): ScatterSave;
+  load(saved: ScatterSave): void;
 };
+
+/** Everything a prop carries besides its kind: place, turn, speeds, and which rigs are on it. */
+type Kept = (number | number[] | [number, number][])[];
+/** Only the props that are not where the seed put them. */
+export type ScatterSave = { seed: number; draw: number; moved: [index: number, state: Kept][] };
 
 type KindSpec = {
   /** Horizontal collision radius (metres). */
@@ -175,14 +182,16 @@ function normalizeSeed(seed: number): number {
 }
 
 // Deterministic Mulberry32 PRNG
-function makeRng(seed: number): () => number {
+function makeRng(seed: number) {
   let state = normalizeSeed(seed);
-  return () => {
+  const next = () => {
     state = (state + 0x6d2b79f5) >>> 0;
     let t = Math.imul(state ^ (state >>> 15), 1 | state);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+  /** How far the draw has got, so a save can carry on from there. */
+  return Object.assign(next, { at: () => state, from(saved: number) { state = saved >>> 0; } });
 }
 
 function clamp(v: number, lo: number, hi: number): number {
@@ -349,9 +358,12 @@ export function createScatter(seed: number, terrain?:(x:number,y:number)=>number
   const bounds=(p:PropState)=>enforceBoundsAndExclusions(p,terrain?335:YARD_MAX_E);
   let rng = makeRng(seed);
   let props: PropState[] = [];
+  let sown = seed, asSown: string[] = [];
+  const keep = (p: PropState): Kept => [p.east, p.north, p.up, p.yaw, p.roll, p.pitch, +p.resting,
+    p.ve, p.vn, p.vu, p.vyaw, p.vroll, p.vpitch, [...p.overlappingRigs], [...p.rigCooldowns]];
 
   function initProps(newSeed: number): void {
-    rng = makeRng(newSeed);
+    rng = makeRng(newSeed); sown = newSeed;
     props = layout.map((item, index) => {
       const yawJitter = (rng() - 0.5) * 0.24;
       const spec = KIND_SPECS[item.kind];
@@ -377,6 +389,24 @@ export function createScatter(seed: number, terrain?:(x:number,y:number)=>number
       bounds(state);state.up+=floor(state);
       return state;
     });
+    asSown = props.map(p => JSON.stringify(keep(p)));
+  }
+
+  function save(): ScatterSave {
+    return { seed: sown, draw: rng.at(), moved: props.flatMap((p, i): ScatterSave["moved"] => {
+      const k = keep(p);
+      return JSON.stringify(k) === asSown[i] ? [] : [[i, k]];
+    }) };
+  }
+  function load(saved: ScatterSave): void {
+    initProps(saved.seed); rng.from(saved.draw);
+    for (const [i, k] of saved.moved) {
+      const p = props[i], n = k as number[];
+      [p.east, p.north, p.up, p.yaw, p.roll, p.pitch] = n;
+      p.resting = !!n[6];
+      [p.ve, p.vn, p.vu, p.vyaw, p.vroll, p.vpitch] = n.slice(7);
+      p.overlappingRigs = new Set(k[13] as number[]); p.rigCooldowns = new Map(k[14] as [number, number][]);
+    }
   }
 
   function applyRigHit(p: PropState, rig: Sweep, dirE: number, dirN: number, closestE: number, closestN: number, moveDist: number): void {
@@ -710,5 +740,7 @@ export function createScatter(seed: number, terrain?:(x:number,y:number)=>number
     reset: initProps,
     step,
     snapshot,
+    save,
+    load,
   };
 }

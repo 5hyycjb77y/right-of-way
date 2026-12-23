@@ -1,5 +1,5 @@
 import {mergeGeometries} from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import * as THREE from "three"; import core from "./core.js"; const FC={...core};
+import * as THREE from "three"; import core from "./core.js"; import Malahat from "../../malahat/src/far.js"; import {lamp as hang,roof,clock} from "../hour"; const FC={...core};
 /* First Crossing 02 · kit
  *
  * Shared drawing tools. Every part is modelled in the frame the physics uses, in metres:
@@ -199,7 +199,7 @@ kit.aim = (camera, view, S, o = {}) => {
  */
 (function (FC, T) {
 'use strict';
-FC.berth = kit => {
+FC.berth = (kit, far) => { // far: the ramp at Malahat. No quay gate there, so no hatching for one
   const C = kit.C, G = FC.GEO, group = kit.group('berth'), shore = kit.place(kit.group('shore', group), kit.shore), glow = [];
   const cream = 0xd6d6cb, under = 0x7d837b, dark = 0x2c302e;
 
@@ -226,9 +226,10 @@ FC.berth = kit => {
       // Kerb and red three-bar handrail.
       B.box([0, bevel], y([lane, lane + R.kerb.w / 1000]), [0, R.kerb.h / 1000], C.yellow, { shade: [.72, 1] });
       for (let x = .1; x < bevel - .3; x += .8) B.box([x, x + .3], y([lane - .002, lane + .004]), [.02, .13], 0x2a2a24, { mat: 'matte' });
-      const ry = k * (lane + R.kerb.w / 1000 + R.rail.w / 2000), a = .15, b = n - .35, top = R.rail.h / 1000 - .024;
-      for (const z of [.38, .71]) B.rod([a, ry, z], [b, ry, z], .021, C.red, { mat: 'gloss' });
-      B.pipe([[a, ry, 0], [a, ry, top], [b - .12, ry, top], [b, ry, top - .1], [b, ry, .38]], .024, C.red, { mat: 'gloss' });
+      const ry = k * (lane + R.kerb.w / 1000 + R.rail.w / 2000), a = R.rail.x / 1000, b = n - .35 - R.rail.r / 1000, top = (R.rail.h - R.rail.r) / 1000, full = R.rail.full / 1000, low = R.rail.low / 1000;
+      B.rod([a, ry, low], [b, ry, low], .021, C.red, { mat: 'gloss' }); B.rod([full, ry, .71], [b, ry, .71], .021, C.red, { mat: 'gloss' });
+      // Raked at the hinge, so the raised ramp clears the shut quay gate behind it.
+      B.pipe([[a, ry, 0], [a, ry, low], [full, ry, top], [b - .12, ry, top], [b, ry, top - .1], [b, ry, low]], .024, C.red, { mat: 'gloss' }); B.rod([full, ry, 0], [full, ry, top], .023, C.red, { mat: 'gloss' });
       for (let x = a + .92; x < b - .3; x += .92) B.rod([x, ry, 0], [x, ry, top], .023, C.red, { mat: 'gloss' });
       B.box([n * .7 - .09, n * .7 + .09], y([H + .02, H + .12]), [-.16, .2], cream); B.rod([n * .7, k * (H + .02), .12], [n * .7, k * (H + .16), .12], .035, dark, { mat: 'steel' });
     }
@@ -302,8 +303,8 @@ FC.berth = kit => {
     B.box([-.36, -.32], [-2.05, 2.05], [0, .0015], C.yellow, { mat: 'steel' });
     // Paint: a stop line, and hatching over exactly the ground the folding leaves sweep.
     { const w = 0xe9ebe2, z = .0022, hx = [gs - G.opening.leaf / 1000 - .03, gs + .03], P = (x, y, c) => B.box(x, y, [-.02, z], c, { mat: 'matte' }); P([-2.52, -2.24], [-1.95, 1.95], w); for (const k of [1, -1]) P([-7.6, -2.24], k > 0 ? [2, 2.12] : [-2.12, -2], w);
-      for (const x of hx) P([x - .05, x + .05], [-O, O], C.yellow); for (const k of [1, -1]) P(hx, k > 0 ? [O - .1, O] : [-O, .1 - O], C.yellow);
-      for (let y = -O - 1.2; y < O; y += .62) { const a = Math.max(-O, y), b = Math.min(O, y + 1.35), u = v => hx[0] + (v - y) / 1.35 * (hx[1] - hx[0]); if (b - a > .1) B.quad([u(a), a, z], [u(a), a + .13, z], [u(b), Math.min(O, b + .13), z], [u(b), b, z], C.yellow, { mat: 'matte' }); } }
+      if (!far) { for (const x of hx) P([x - .05, x + .05], [-O, O], C.yellow); for (const k of [1, -1]) P(hx, k > 0 ? [O - .1, O] : [-O, .1 - O], C.yellow);
+      for (let y = -O - 1.2; y < O; y += .62) { const a = Math.max(-O, y), b = Math.min(O, y + 1.35), u = v => hx[0] + (v - y) / 1.35 * (hx[1] - hx[0]); if (b - a > .1) B.quad([u(a), a, z], [u(a), a + .13, z], [u(b), Math.min(O, b + .13), z], [u(b), b, z], C.yellow, { mat: 'matte' }); } } }
     // Signal: two lamps. It reports the berth's own release. It has never met a tyre.
     const sy = 3.18, sg = .84; B.rod([sg, sy, 0], [sg, sy, 2.62], .045, 0x2c302e, { mat: 'steel' }); B.box([sg - .1, sg + .07], [sy - .17, sy + .17], [2.05, 2.86], 0x1d2321, { mat: 'matte' });
     for (const z of [2.27, 2.63]) B.slab(Array.from({ length: 9 }, (_, i) => { const u = i / 8 * Math.PI; return [sy + .13 * Math.cos(u), z + .13 * Math.sin(u)]; }).concat(Array.from({ length: 9 }, (_, i) => { const u = Math.PI - i / 8 * Math.PI; return [sy + .115 * Math.cos(u), z + .115 * Math.sin(u)]; })), 'yz', [sg - .24, sg - .1], 0x1d2321, { mat: 'matte' });
@@ -329,14 +330,20 @@ FC.berth = kit => {
   const wireMat = new T.MeshStandardMaterial({ color: 0x2b2d2c, roughness: .6, metalness: .5 }), wires = [1, -1].map(() => { const m = new T.Mesh(new T.CylinderGeometry(.014, .014, 1, 6), wireMat); m.castShadow = true; group.add(m); return m; });
   const weights = [1, -1].map(() => { const g = kit.place(kit.group('weight', group), kit.shore), B = new kit.Batch(); B.box([-.15, .15], [-.12, .12], [-.35, .35], 0x3b3f3c, { mat: 'steel', shade: [.8, 1] }); B.box([-.155, .155], [-.125, .125], [-.03, .03], C.yellow); return B.into(g); });
   const sock = kit.group('sock', shore); { const B = new kit.Batch(); for (let i = 0; i < 5; i++) B.rod([-.28 * i, 0, 0], [-.28 * (i + 1), 0, -.03 * i], .16 - .018 * i, i % 2 ? 0xf5efe2 : 0xf0642e, { mat: 'matte', r2: .16 - .018 * (i + 1), sides: 10, open: true }); B.into(sock); sock.position.set(.86, -5.6, 5.25); }
+  // Rubber fingers along the toe, on the floors a chair rolls over (core.js, fingers).
+  const F = FC.FINGER, wide = G.ramp.lane / F.n / 1000, rubber = new T.InstancedMesh(new T.BoxGeometry(F.reach / 1000, wide - .008, F.tip / 1000).translate(F.reach / 2000, 0, -F.tip / 2000), new T.MeshStandardMaterial({ color: 0x34383a, roughness: .92 }), F.n), slot = new T.Group();
+  rubber.name = 'toe fingers'; rubber.receiveShadow = true; rubber.frustumCulled = false; group.add(rubber);
+  const lay = (P, D, L) => { for (const [i, { edge, tip }] of FC.fingers(P, D, L).entries()) {
+    const mid = ([p, q]) => p.map((v, k) => (v + q[k]) / 2), o = mid(edge), e = mid(tip), n = Math.hypot(...e.map((v, k) => v - o[k])), X = e.map((v, k) => (v - o[k]) / n), w = Math.hypot(...edge[1].map((v, k) => v - edge[0][k])), Y = edge[1].map((v, k) => (v - edge[0][k]) / w);
+    rubber.setMatrixAt(i, kit.place(slot, { o, X, Y, Z: [X[1] * Y[2] - X[2] * Y[1], X[2] * Y[0] - X[0] * Y[2], X[0] * Y[1] - X[1] * Y[0]] }).matrix); } rubber.instanceMatrix.needsUpdate = true; };
   const a = new T.Vector3(), b = new T.Vector3(), up = new T.Vector3(0, 1, 0), seen = { ramp: null, site: null };
 
   return {
-    group,
+    group, shore,
     update(S) {
       group.visible = S.set.berth; if (!S.set.berth) return;
       const L = S.set.length, r = ramp(L, S.set.plate), q = site(L); if (seen.ramp !== r) { if (seen.ramp) seen.ramp.visible = false; r.visible = true; seen.ramp = r; } if (seen.site !== q) { if (seen.site) seen.site.visible = false; q.visible = true; seen.site = q; }
-      kit.place(r, S.B.P);
+      kit.place(r, S.B.P); lay(S.B.P, S.B.D, L);
       for (const o of S.B.obstacles) if (o.frame && o.id.startsWith('quay.gate.')) { let g = leaves.get(o.id); if (!g) leaves.set(o.id, g = leafMesh(o.w)); kit.place(g, o.frame); }
       const s0 = L * .52 + 190, top = 5780; [1, -1].forEach((k, i) => {
         kit.world([s0, k * (G.ramp.half + 130), top], a); kit.world(FC.at(S.B.P, L * .7, k * (G.ramp.half + 110), 120), b); const w = wires[i], n = a.distanceTo(b);
@@ -652,12 +659,13 @@ const leaf = (p, w, side, latch) => {
   p.box([L - .17, L - .1], y[0] < -.02 ? [-.036, -.028] : [.028, .036], [.93, 1.2], 0x596160, o);
   p.rod([L - .135, side * .036, .13], [L - .135, side * .036, 1.24], .009, K.silver, { sides: 5 }); if (latch) p.pipe([[L - .1, side * .034, 1.12], [L - .02, side * .034, 1.12], [L - .02, side * .034, 1.04]], .012, K.line, { sides: 5 });
 };
-for (const k of [1, -1]) for (const n of [0, 1]) { // far gate, fixed shut: four of the same panels between |y| 3.0
+if (!(ctx && ctx.landing)) for (const k of [1, -1]) for (const n of [0, 1]) { // far gate, fixed shut: four of the same panels between |y| 3.0. With the landing it opens, and leafMesh draws it
   const m = new T.Matrix4().makeRotationZ(-k * Math.PI / 2).setPosition(LOA - GX - .03, k * (GH - n * 1.5), 0); leaf(pen(m), 1.52, 1, n); near.rod([LOA - GX - .03, k * (GH - n * 1.5), 0], [LOA - GX - .03, k * (GH - n * 1.5), 1.32], .03, K.silver, { mat: 'steel' });
 }
 const leafMesh = o => {
   const g = kit.group(o.id, group), b = new kit.Batch(), east = o.id.includes('.E'), one = o.id.endsWith('1'), p = pen(same, b); leaf(p, o.w / 1000, east ? 1 : -1, !one);
-  if (one) for (const z of [.26, 1.04, 1.18]) p.rod([o.w / 1000, 0, z], [o.w / 1000, 0, z + .13], .024, K.silver, { sides: 8 }); // knee pin
+  const pin = o.id.includes('fargate') ? (east ? .03 : -.03) : 0; // Gate 07: off the middle, on the ramp side
+  if (one) for (const z of [.26, 1.04, 1.18]) p.rod([o.w / 1000, pin, z], [o.w / 1000, pin, z + .13], .024, K.silver, { sides: 8 }); // knee pin
   return b.into(g);
 };
 
@@ -709,10 +717,10 @@ const signal = S => { let e = null; for (const v of S.run && S.run.events || [])
 
 /* ---------------------------------------------------------------- every frame */
 const doors = new Map(), v = new T.Vector3();
-return { group, update(S) {
+return { group, deck, update(S) {
   group.visible = S.set.berth; if (!S.set.berth) return;
   kit.place(deck, S.B.D); landing(!(S.set && S.set.landing === false));
-  for (const o of S.B.obstacles) if (o.frame && o.id.startsWith('deck.gate')) { let g = doors.get(o.id); if (!g) doors.set(o.id, g = leafMesh(o)); kit.place(g, o.frame); }
+  for (const o of S.B.obstacles) if (o.frame && /^deck\.(far)?gate\./.test(o.id)) { let g = doors.get(o.id); if (!g) doors.set(o.id, g = leafMesh(o)); kit.place(g, o.frame); }
   radar.rotation.z = S.still ? .5 : S.time * 1.9 % (Math.PI * 2);
   const k = signal(S), breath = S.still ? 0 : Math.sin(S.time * 1.7), lift = lerp(-.95, 1.32, k); arm.rotation.y = -lift; paddle.rotation.set(0, lift, 0); faces[0].visible = k < .5; faces[1].visible = !faces[0].visible;
   paddle.children.forEach(g => { g.rotation.z = Math.PI * k; }); arm.scale.y = 1; hand.scale.z = 1 + .004 * breath;
@@ -722,12 +730,34 @@ return { group, update(S) {
 };
 })(FC, THREE);
 export function mountKlitsa(scene,surface){
- const root=new THREE.Group(), shore=FC.berth(FC.kit), boat=FC.ferry(FC.kit);
+ const {landing}=surface,root=new THREE.Group(), shore=FC.berth(FC.kit), boat=FC.ferry(FC.kit,{landing}), far=landing&&FC.berth(FC.kit,true);
  root.name="Klitsa";root.position.set(500,-4.5,549);root.add(shore.group,boat.group);scene.add(root);
+ // Malahat's ramp and towers are the same drawing after a half turn about the far hinge, on the pose the tyres stand on.
+ if(far){const {SITE}=Malahat;far.group.name="Malahat ramp";far.group.rotation.y=Math.PI;far.group.position.set(0,SITE.level/1000,SITE.hinge/1000);root.add(far.group)}
  scene.userData.klitsaDraw=()=>{
  const r=surface.run;
  const state={run:r,set:r.set,B:r.B,tick:r.tick,time:r.tick/60,released:r.released,m:surface.current};
  shore.update(state);boat.update(state);
+ if(far)far.update({...state,set:Malahat.RAMP,B:{P:r.B.terminal.P,D:Malahat.drop(Malahat.M,Malahat.farDeck(r.B.D)),obstacles:[]},released:surface.far.gear.released});
  };
  scene.userData.klitsaDraw();
+ // The lamps she and both ramps already carry, for hour.ts to light after dark. Each rides in the frame it is bolted to.
+ const hung=[],fix=(frame,x,y,z,colour,reach=0,size)=>{const l=hang(0,0,0,colour,reach);if(size)l.size=size;hung.push([frame,l,new THREE.Vector3(x,y,z)]);return l};
+ const signals=[shore,far].filter(Boolean).map(b=>{for(const k of [1,-1])fix(b.shore,.84,k*2.13,7.36,0xfff2cf,17);return [fix(b.shore,.7,3.18,2.63,0xff4632,3.5,.9),fix(b.shore,.7,3.18,2.27,0x3df29a,3.5,.9)]});
+ {const {loa,casing:[c0,c1],lane,bridge:[b0,b1,bz]}=FC.GEO.ferry,m=v=>v/1000,mid=m(b0+b1)/2,mast=m(bz)+8.35,step=m(c1-c0)/12,d=boat.deck;
+  fix(d,m(c0)-.41,4.92,8.9,0xfff4d8,20);fix(d,m(loa-c0)+.41,-4.92,8.9,0xfff4d8,20);
+  for(const x of [m(b0)+1.6,m(b1)-1.6])fix(d,x,0,m(bz)-.12,0xffe9c0,9);
+  // A small light over each clearance board. It has no glow of its own.
+  for(const x of [m(b0)-.75,m(b1)+.75])fix(d,x,0,m(bz)+1.3,0xffe9c0,3).size=0;
+  for(const k of [1,-1])for(let i=1;i<12;i+=2)fix(d,m(c0)+i*step+.2,k*(m(lane)-.02),2.32,0xffe2b0,i%4===1?5:0,.42);
+  for(const [z,c] of [[.3,0xfff6de],[.75,0xff4a3a],[1.2,0xfff6de]])fix(d,mid,0,mast+z,c,0,1);
+  // No rain falls under the bridge. She sails due south, so its sides stay square to the map.
+  const wide=m(FC.GEO.ferry.half),long=m(b1-b0)/2;hung.push([d,roof(-wide,-long,wide,long,0),new THREE.Vector3(mid,0,m(bz)+.1)]);}
+ const draw=scene.userData.klitsaDraw;
+ scene.userData.klitsaDraw=()=>{
+  draw();if(clock.hour==="day"&&!clock.rain)return;
+  for(const f of new Set(hung.map(h=>h[0])))f.updateWorldMatrix(true,false);
+  for(const [f,l,p] of hung)l.at.copy(p).applyMatrix4(f.matrixWorld);
+  signals.forEach(([stop,go],i)=>{go.lit=i?surface.far.gear.released:surface.run.released;stop.lit=!go.lit});
+ };
 }

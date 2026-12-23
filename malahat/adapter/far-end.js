@@ -18,6 +18,8 @@ return class FarEnd {
     const g = this.gear; if (this.last) this.trail = X.mark(this.trail, host.D, tyres, g.released); g.step(host.D, body, tyres, v); this.B = X.receive(host, g, this.set); this.last = [host.D, body, tyres, v];
     return { B: this.B, green: g.released, landing: g.landing(), hold: g.hold, phase: g.mode };
   }
+  /** Someone is under the steel, or she is away. The deck still moves, and nothing at the terminal does. */
+  freeze(host) { this.B = X.receive(host, this.gear, this.set); return { B: this.B, green: this.gear.released, landing: this.gear.landing(), hold: this.gear.hold, phase: this.gear.mode }; }
   refuse(from, to, steer = 0) { return X.refusal({ B: this.B, released: this.gear.released, trail: this.trail, steer, study: false }, from, to); }
   sail() { return this.last ? this.gear.castOff(...this.last) : ['no tick yet']; }
 };

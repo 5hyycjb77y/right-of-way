@@ -22,6 +22,12 @@ export function assetUrl(key: string): string | undefined {
   return manifest()?.[key];
 }
 
+/** A downloaded file's bytes. The web build sends models deflated (.z.glb), and they open here as they arrive. */
+export async function fileBytes(url: string, response: Response): Promise<Uint8Array> {
+  const open = url.endsWith(".z.glb") ? new Response(response.body!.pipeThrough(new DecompressionStream("deflate"))) : response;
+  return new Uint8Array(await open.arrayBuffer());
+}
+
 const byteCache: Map<string, Promise<Uint8Array>> =
   ((globalThis as { __rowByteCache?: Map<string, Promise<Uint8Array>> }).__rowByteCache ??= new Map());
 
@@ -33,7 +39,7 @@ export function fetchAssetBytes(key: string, opts?: { priority?: "high" | "low" 
   const init: RequestInit & { priority?: string } = opts?.priority ? { priority: opts.priority } : {};
   const task = fetch(url, init).then(async response => {
     if (!response.ok) throw new Error(`Failed to fetch ${key} (${response.status})`);
-    return new Uint8Array(await response.arrayBuffer());
+    return fileBytes(url, response);
   });
   byteCache.set(key, task);
   task.catch(() => { byteCache.delete(key); });

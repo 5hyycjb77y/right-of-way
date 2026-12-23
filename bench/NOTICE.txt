@@ -1,0 +1,14 @@
+MutinyBIM
+Copyright 2026 PermitZIP
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE.txt).
+
+The MutinyBIM name, logo, wordmark, icon and illustration are trademarks and
+artwork of their owner. They are not licensed under the Apache License.
+
+Tideglass incorporates a restricted browser build of MutinyBIM's Moves,
+geometry, unit, structural and formula libraries and the experimental
+import-mutiny fork. The game adapter restricts the movement check to the
+game's own plain-model box parts and known link inventory. This is an
+independent demonstration. See kernel/README.md in the source for changes,
+provenance and model limits.

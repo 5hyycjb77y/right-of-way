@@ -1,11 +1,15 @@
 import * as T from "three";
 import {harbour} from "../family/harbour";
 import {cast} from "../family/actor";
-import {blocksRig,exitPoint,nearCab} from "./cabs";
+import {blocksRig,cabCenter,clearRig,exitPoint,nearCab} from "./cabs";
 import {floorAt,footing,type Foot} from "./footing";
+import {company} from "./lot-view";
+import {chairs,ease,knee,seatHigh,sitAt} from "./lot";
 import type {Unit} from "../machines/free";
 import {freeNames} from "../machines/free-fleet";
 import stairs from "./stairs.json";
+import {passenger,clearView,railBy} from "./klitsa/afoot";
+import {decks,type Party} from "./klitsa/berth";
 
 const V=T.Vector3, up=new V(0,1,0), {clamp,lerp,smoothstep}=T.MathUtils;
 const el=(s:string)=>document.getElementById(s)!;
@@ -21,8 +25,10 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
  const lamp=new T.PointLight(0xfff4d5,3.3,6,2);scene.add(lamp);
  const tint=new T.HemisphereLight(0xd8eef9,0xb9aba0,.65);scene.add(tint);
  let who=0;
+ // The chair you are in or getting out of, and how far down you are.
+ let chair=-1,down=0,rising=false;
  const picker=await harbour(renderer,i=>{
-   who=i;const person=picker.family[i];
+   who=i;chair=-1;down=0;rising=false;const person=picker.family[i];
    scene.add(person.figure);person.reset();person.figure.visible=active&&!eyes;
    release();if(!active)toggle();
    draw();
@@ -30,7 +36,7 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
  const familyButton=document.createElement("button");familyButton.id="family";familyButton.textContent="Family";
  const wave=document.createElement("button");wave.id="sayHi";wave.textContent="Wave";
  const open=()=>{release();picker.open(who)};
- familyButton.onclick=open;wave.onclick=()=>picker.family[who].wave();
+ familyButton.onclick=open;wave.onclick=()=>hail();
  document.querySelector(".walk-buttons")!.prepend(familyButton,wave);
  const castButton=document.createElement("button");castButton.id="pickFamily";castButton.textContent="Family";
  castButton.onclick=()=>{if(!units[follow()].c.v)open()};
@@ -79,20 +85,32 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
   return {doorX,doorZ,pivot};
  }
  const sets=stairs.map(build);scene.add(picker.family[0].figure);
- let active=false,eyes=false,walking=false,angle=0,heading=0,pitch=.25,zoom=1,stride=0;
+ let active=false,eyes=false,walking=false,soon=0,angle=0,heading=0,pitch=.25,zoom=1,stride=0,perch=0,swing=0;
  let pos:Foot={x:0,y:0,z:0},smoothZ=0,drag:number|null=null;
+ const ferry=passenger();
  picker.family[who].figure.visible=lamp.visible=tint.visible=false;legs.forEach(l=>l.shadow.visible=false);
+ // The family at the lot carries on whether you drive or walk: once a tick, and once a picture.
+ const lot=company(world,picker.family,units);world.userData.lotStep=()=>{
+  lot.step(follow(),active?pos:null,who);
+  // E pressed in the last moment of rolling, with 0 on the dial, opens the door once she is still.
+  if(soon){const v=units[follow()].c.v;if(active||tick()>soon||Math.abs(v)>700)soon=0;else if(!v){soon=0;toggle()}}
+ };world.userData.lotDraw=lot.draw;
+ const hail=()=>{picker.family[who].wave();lot.lot.hail()};
+ // A chair stops you the way a wall does, but stepping away from one is always allowed.
+ const wall=blocked;blocked=(x,y)=>!!wall?.(x,y)||lot.lot.shut(x,y,active?pos:undefined);
  const clear=(p:{x:number;y:number})=>!blocked?.(p.x,p.y)&&floorAt(p.x,p.y)!==null;
- const nearby=()=>pos.x<236&&pos.z>.35?-1:nearCab(units,pos,clear);
- const status=()=>({character:cast[who].name,...pos,heading:angle,facing:heading,eyes,near:nearby(),rise:pos.x>=236?0:Math.max(0,Math.round(pos.z*23/3.962))});
+ const nearby=()=>pos.y>=-430&&pos.x<236&&pos.z>.35?-1:nearCab(units,pos,clear);
+ const status=()=>({character:cast[who].name,...pos,heading:angle,facing:heading,eyes,near:chair<0?nearby():-1,chair:chair<0?lot.lot.chair(pos.x,pos.y):chair,seated:chair<0?0:down,rise:(pos.x>=236||pos.y< -430)?0:Math.max(0,Math.round(pos.z*23/3.962))});
  function toggle(){
   if(active){
-   const i=nearby();if(i<0)return;
+   if(chair>=0){rising=true;return}
+   const i=nearby();if(i<0){chair=lot.lot.chair(pos.x,pos.y);return}
    board(i);
   }else{
    const i=follow(),u=units[i],p=exitPoint(units,i,clear);
+   if(u.c.v&&Math.abs(u.c.v)<700){soon=tick()+90;return}
    if(!p){u.until=tick()+120;u.notice=u.c.v?"Stop to exit":"No clear exit · Reposition the truck";return}
-   pos={...p,z:floorAt(p.x,p.y)!};smoothZ=pos.z;
+   pos={...p,z:floorAt(p.x,p.y)!};smoothZ=pos.z;ferry.stand(pos,true);
    angle=heading=u.c.pose.h*Math.PI/180;pitch=eyes?.05:.25;zoom=1;stride=0;
    walking=false;picker.family[who].reset();
   }
@@ -102,6 +120,20 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
   for(const l of legs)l.shadow.visible=false;
   for(const s of sets)s.pivot.rotation.y=0;
   el("free").classList.toggle("walking",active);
+ }
+ /** Back up to the chair, sit, and look at the water. Getting up is the same the other way. */
+ function rest(){
+  const t=chairs[chair],to=sitAt(chair,who),left=Math.hypot(to.x-pos.x,to.y-pos.y),d=Math.min(left,.03),turn=(a:number)=>Math.atan2(Math.sin(t.yaw-a),Math.cos(t.yaw-a));
+  if(rising)down=Math.max(0,down-1/45);
+  else{
+   if(d>1e-6)pos={...pos,x:pos.x+(to.x-pos.x)*d/left,y:pos.y+(to.y-pos.y)*d/left};
+   heading+=clamp(turn(heading),-.08,.08);if(down<1)angle+=turn(angle)*.05;
+   if(left<.001&&Math.abs(turn(heading))<.02)down=Math.min(1,down+1/45);
+  }
+  const back=knee[who]*ease(down);
+  picker.family[who].sit({height:seatHigh,lap:true},down);
+  picker.family[who].move(rising?0:d,{x:pos.x-49.43-back*Math.cos(heading),y:smoothZ,z:43-pos.y+back*Math.sin(heading),yaw:heading+Math.PI/2});
+  if(rising&&!down){chair=-1;rising=false}
  }
  function view(){eyes=!eyes;el("eye").textContent=eyes?"V　Follow":"V　Eyes";pitch=eyes?.05:.25;zoom=1}
  el("eye").onclick=view;
@@ -117,8 +149,17 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
   if(z===null||Math.abs(z-pos.z)>.205||blocked?.(p.x,p.y)||blocksRig(units,p))return false;
   pos={...p,z};return true;
  }
+ /** Heel and toe of both shoes, for anything that must not move while someone is standing on it. */
+ function party():Party{
+  const c=Math.cos(heading),s=Math.sin(heading);
+  return {id:cast[who].name,driver:true,touch:[[-.14,-.1],[-.14,.1],[.14,-.1],[.14,.1]].map(([f,l])=>[pos.x+c*f-s*l,pos.y+s*f+c*l] as const)};
+ }
  function step(){
+  // A deck that has moved has taken them with it, feet, eyes and all.
+  const carried=ferry.ride(pos);
+  if(carried!==pos){picker.family[who].carry(carried.x-pos.x,pos.y-carried.y);smoothZ+=carried.z-pos.z;pos=carried}
   angle+=(on("arrowleft")-on("arrowright"))*.034;
+  if(chair>=0)return rest();
   const f=on("w")-on("s"),l=on("a")-on("d"),n=Math.hypot(f,l);
   const old=pos;
   if(n){
@@ -127,20 +168,26 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
    if(!advance(dx,dy)){if(Math.abs(dx)>1e-7)advance(dx,0);if(Math.abs(dy)>1e-7)advance(0,dy)}
   }
   const moved=Math.hypot(pos.x-old.x,pos.y-old.y);
-  walking=moved>1e-6;
+  walking=moved>1e-6;ferry.stand(pos,moved>0);
   if(walking){
    const diff=Math.atan2(pos.y-old.y,pos.x-old.x)-heading;
    heading+=clamp(Math.atan2(Math.sin(diff),Math.cos(diff)),-.22,.22);
    stride+=moved/.28;
   }
+  // Looking out over a rail within reach, they turn to it and rest their hands on it.
+  if(!walking&&railBy(pos,angle)){const e=Math.atan2(Math.sin(angle-heading),Math.cos(angle-heading));heading+=clamp(e,-.05,.05)}
   smoothZ=lerp(smoothZ,pos.z,.24);
-  picker.family[who].move(moved);
+  picker.family[who].move(moved,{x:pos.x-49.43,y:smoothZ,z:43-pos.y,yaw:heading+Math.PI/2});
+  picker.family[who].hold(walking?null:railBy(pos,heading));
  }
  function draw(paint=true){
   const state=status();if(!paint)return state;
-  const p=new V(pos.x-49.43,smoothZ,43-pos.y),f=new V(Math.cos(heading),0,-Math.sin(heading)),right=new V(f.z,0,-f.x);
+  const back=chair<0?0:knee[who]*ease(down),p=new V(pos.x-49.43-back*Math.cos(heading),smoothZ,43-pos.y+back*Math.sin(heading)),f=new V(Math.cos(heading),0,-Math.sin(heading)),right=new V(f.z,0,-f.x);
   const person=picker.family[who];
   person.figure.position.copy(p);person.figure.rotation.y=heading+Math.PI/2;
+  // Look at the cab within reach, otherwise where the camera is looking.
+  const cab=state.near<0?null:cabCenter(units[state.near]);
+  person.look(cab?{x:cab.x-49.43,y:p.y+1.9,z:43-cab.y}:{x:p.x+Math.cos(angle)*8,y:p.y+person.eye-8*Math.tan(pitch-.25),z:p.z-Math.sin(angle)*8});
   let j=0;
   person.pose((side,ahead)=>{
    const foot=p.clone().addScaledVector(right,side).addScaledVector(f,ahead);
@@ -152,7 +199,7 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
   });
   for(const s of sets)s.pivot.rotation.y=1.57*(1-smoothstep(Math.hypot(p.x-s.doorX,p.z-s.doorZ,p.y),.9,2.15));
   const aim=new V(Math.cos(angle),0,-Math.sin(angle));
-  const focus=p.clone().add(offset).addScaledVector(up,person.height*.59).addScaledVector(aim,.24);
+  const focus=p.clone().add(offset).addScaledVector(up,person.height*.59-.8*person.low).addScaledVector(aim,.24);
   const indoors=pos.y>43&&pos.y<73&&pos.x>49&&pos.x<92;
   const dist=zoom*(indoors?3.25:3.85)*Math.max(1,.65*innerHeight/innerWidth)*(person.height/1.8);
   camera.aspect=innerWidth/innerHeight;camera.fov=eyes?76:56;
@@ -160,13 +207,26 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
   if(!eyes&&indoors)cut.setFromNormalAndCoplanarPoint(aim,p.clone().add(offset).addScaledVector(aim,-.32));
   else cut.setComponents(0,1,0,10000);
   if(eyes){
-   camera.near=.045;camera.position.copy(p).add(offset).addScaledVector(up,person.eye);
+   camera.near=.045;camera.position.copy(p).add(offset).addScaledVector(up,person.eye-person.low);
    camera.lookAt(camera.position.clone().add(aim).addScaledVector(up,-Math.tan(pitch)));
   }else{
-   camera.position.copy(focus).addScaledVector(aim,-dist*Math.cos(pitch)).addScaledVector(up,dist*Math.sin(pitch));
+   const beside=new V(-aim.z,0,aim.x);
+   const from=(r:number,s=0)=>{const q=Math.max(pitch,Math.min(1.25,pitch+r)),k=-dist*Math.cos(q);return focus.clone().addScaledVector(aim,k*Math.cos(s)).addScaledVector(beside,k*Math.sin(s)).addScaledVector(up,dist*Math.sin(q))};
+   const open=(c:T.Vector3)=>{const a={x:focus.x,y:-focus.z,z:focus.y},b={x:c.x,y:-c.z,z:c.y};return Math.min(clearView(a,b),indoors?1:clearRig(units,a,b,pos.z))};
+   // Aboard, the steel is closer than the camera likes to be. With a rail behind them it looks from higher up.
+   let want=0,most=open(from(0));
+   for(let r=.2;r<=.6&&most<.45;r+=.2){const n=open(from(r));if(n>most+.04){most=n;want=r}}
+   // With a casing or a truck right behind them no height is clear, so it comes round to one side, the side it is already on first.
+   const side=swing<0?-1:1;let round=0;
+   if(most<.45)for(const s of [.6*side,-.6*side,1.2*side,-1.2*side])for(let r=0;r<=1;r+=.25){const n=open(from(r,s));if(n>most+.04){most=n;want=r;round=s}}
+   swing=round||Math.abs(swing)>.01?lerp(swing,round,.3):0;
+   perch=want||perch>.01?lerp(perch,want,.3):0;
+   camera.position.copy(from(perch,swing));const near=open(camera.position);
+   if(near<1)camera.position.lerpVectors(focus,camera.position.clone(),Math.max(Math.min(1,.9/dist),near));
    camera.near=indoors?Math.max(.09,dist-1.18):.08;camera.lookAt(focus);
   }
-  camera.updateProjectionMatrix();lamp.position.copy(p).addScaledVector(up,1.93).addScaledVector(f,-.42);
+  camera.updateProjectionMatrix();// Outdoors it hangs well back. Close behind the head it burns the hair and cap white in the follow view.
+  lamp.position.copy(p).addScaledVector(up,indoors?1.93:2.7).addScaledVector(f,indoors?-.42:-1.3);
   if(renderer.domElement.width!==Math.floor(innerWidth*renderer.getPixelRatio())||renderer.domElement.height!==Math.floor(innerHeight*renderer.getPixelRatio()))renderer.setSize(innerWidth,innerHeight,false);
   renderer.setViewport(0,0,innerWidth,innerHeight);
   renderer.shadowMap.needsUpdate=true;
@@ -174,14 +234,36 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
   const {near,rise}=state;
   el("goDrive").hidden=near<0;
   if(near>=0)el("goDrive").textContent="E　Board "+label(near);
-  el("stairName").textContent=cast[who].name+"　/　"+(indoors?"Station 9":pos.y< -470?"Chester Inlet":"Works XL");
-  el("rise").textContent=pos.x>=236&&pos.z>.05?"+"+pos.z.toFixed(2)+" m":rise===23?"Level 2":rise===12?"Landing":rise?"Step "+rise+" / 23":indoors?"Hall 117":"M　Map";
+  // Beside the bed there is no door, and a grey button does not say so.
+  else{const t=units[follow()].c.pose;if(Math.hypot(t.x/1000-pos.x,t.y/1000-pos.y)<10)el("goDrive").textContent="Board at the cab"}
+  const atLot=Math.abs(pos.x-140)<32&&Math.abs(pos.y+590)<35;
+  el("stairName").textContent=cast[who].name+"　/　"+(indoors?"Station 9":pos.y>= -470?"Works XL":atLot?"519 Chester":pos.y>= -700&&pos.x<465?"Chester hill":decks.get(units[0])?.word(cast[who].name)||(pos.y< -700?"Malahat":"Chester Inlet"));
+  el("rise").textContent=atLot?chair>=0&&!rising?"Stay as long as you like":"Pull up a chair, or wave":pos.y< -430?"M　Map":pos.x>=236&&pos.z>.05?"+"+pos.z.toFixed(2)+" m":rise===23?"Level 2":rise===12?"Landing":rise?"Step "+rise+" / 23":indoors?"Hall 117":"M　Map";
   el("progress").style.width=(100*rise/23)+"%";
+  if(near<0&&state.chair>=0){el("goDrive").hidden=false;el("goDrive").textContent=chair<0?"E　Sit":"E　Stand"}
   return state;
  }
- return {open,get choosing(){return picker.active},get active(){return active},step,draw,toggle,key(k:string){
-  if(k==="g")picker.family[who].wave();else if(k==="v")view();
+ return {open,get choosing(){return picker.active},get active(){return active},party,step,draw,toggle,key(k:string){
+  if(k==="g")hail();else if(k==="v")view();
   else if(k==="f"){angle=heading;pitch=eyes?.05:.25;zoom=1}
   else keys.add(k);
+ },
+ /** Who you are, and where you stand when you are out of the cab. */
+ save:()=>({who,...active?{foot:[pos.x,pos.y,pos.z,angle,heading]}:{},...active&&chair>=0&&!rising?{chair}:{}}),
+ /** False if nobody can stand there now. Then you are in the cab. */
+ load(a:{who:number;foot?:number[];chair?:number}){
+  who=a.who;lot.be(who);for(const p of picker.family)p.figure.removeFromParent();
+  scene.add(picker.family[who].figure);picker.family[who].figure.visible=false;
+  if(!a.foot)return true;
+  const [x,y,z,turn,facing]=a.foot,at={x,y,z},floor=footing(at,at);
+  // Someone in a chair is inside what the chair keeps clear, so the seat is asked for instead.
+  const near=lot.lot.chair(x,y),seat=near>=0&&near===a.chair;
+  // Someone who has just got up has not stepped clear of it yet either.
+  const up=near>=0&&Math.hypot(sitAt(near,who).x-x,sitAt(near,who).y-y)<.2;
+  if(floor===null||(seat||up?wall:blocked)?.(x,y)||blocksRig(units,at))return false;
+  if(seat){chair=a.chair!;down=1;rising=false}
+  pos={x,y,z:floor};smoothZ=floor;ferry.stand(pos,true);angle=turn;heading=facing;picker.family[who].reset();
+  active=true;picker.family[who].figure.visible=lamp.visible=tint.visible=true;
+  el("free").classList.add("walking");return true;
  }};
 }

@@ -38,13 +38,14 @@ const DEFAULTS = {
   gate: 'fold',      // fold | shut (never opens) | fixed (the old single box and its mesh: the negative control)
   ramp: 'auto',      // auto | high (held up)
   landing: true,     // false takes away the last 1.5 m of deck
+  street: false,     // true opens the pier to the west: no rail or shed there, and the same floor out to its old edge
   yaw: 0, side: 0,   // the whole ferry turned (degrees) or set over (mm, east) about her far end
   water: 0,          // mm on the water, so on the ferry. The shore stays put
   drift: null,       // {mm, tick, over}: the ferry eases away from the pier
   sea: 'swell', trim: 140, response: 'play',
 };
 const num = (a, b) => x => typeof x === 'number' && x >= a && x <= b, one = (...v) => x => v.includes(x);
-const ALLOW = { gate: one('fold', 'shut', 'fixed'), ramp: one('auto', 'high'), landing: one(true, false), yaw: num(-6, 6), side: num(-1500, 1500), water: num(-600, 600), sea: one('swell', 'still'), trim: num(-300, 300), response: one('play', 'study'), drift: x => x === null || num(0, 3000)(x.mm) && num(0, 36000)(x.tick) && num(10, 6000)(x.over) };
+const ALLOW = { gate: one('fold', 'shut', 'fixed'), ramp: one('auto', 'high'), landing: one(true, false), street: one(true, false), yaw: num(-6, 6), side: num(-1500, 1500), water: num(-600, 600), sea: one('swell', 'still'), trim: num(-300, 300), response: one('play', 'study'), drift: x => x === null || num(0, 3000)(x.mm) && num(0, 36000)(x.tick) && num(10, 6000)(x.over) };
 function settle(x) { const o = { ...DEFAULTS, ...(x || {}) }; for (const k of Object.keys(o)) { if (!(k in DEFAULTS)) throw Error('Unknown setting ' + k); if (!ALLOW[k](o[k])) throw Error('Setting ' + k + ' is outside what this toy models'); } return o; }
 
 /* ------------------------------------------------------------------ frames */
@@ -73,17 +74,24 @@ const SHORE = (() => { // fixed boxes on the pier, in the berth frame
   return [b('apron.rail.back', [A.s1, SITE.back], [A.l0 - 200, A.l1 + 200]), b('apron.rail.lookout', [h - 1000, SITE.back], [A.l1, A.l1 + 200]), b('apron.rail.west', [h - 1000, SITE.back], [A.l0 - 200, A.l0]),
     b('apron.rail.front.E', [h - 1000, h], [O, A.l1]), b('apron.rail.front.W', [h - 1000, h], [A.l0, -O]), b('apron.shed.W', [231500, 238500], [-19500, -8500], [100, 5500])];
 })();
+const WEST = new Set(['apron.rail.west', 'apron.shed.W']), shoreOf = set => set.street ? SHORE.filter(b => !WEST.has(b.id)) : SHORE;
 const outlineOf = set => FC.deckOutline({ landing: set.landing });
-/** Swap the far gate. q = 0 shut, 1 aside. The leaves fold inboard, towards the truck, as the near pair do. */
-const farLeaves = (D, q) => FC.leaves('deck.fargate', 'deck', D, SITE.gateX, F.gateHalf, F.leaf, q, -1);
+/** Swap the far gate. q = 0 shut, 1 aside. The leaves fold inboard, towards the truck, as the near pair do.
+ *  Gate 07: each knee pin sits PIN mm off the panel's middle, on the ramp side. On the middle the pair runs into itself at 20.9 degrees. */
+const PIN = 30;
+const farLeaves = (D, q, pin = PIN) => FC.leaves('deck.fargate', 'deck', D, SITE.gateX, F.gateHalf, F.leaf, q, -1).map(b => {
+  if (!b.id.endsWith('2')) return b;
+  const k = (b.id.includes('.E') ? -2 : 2) * pin * FC.dsin(q * 88 * RAD), move = p => p.map((v, i) => v + D.Y[i] * k);
+  return { ...b, c: move(b.c), frame: { ...b.frame, o: move(b.frame.o) } };
+});
 /** The host's berth for this tick, plus the far end. Pure. m = {q, angle, phase}. */
 function receive(B, m, set = DEFAULTS) {
-  const R = { ...RAMP, landing: true }, T = berth(R, 0, 0, m.angle, m.phase, 1, 1), P = lift(M, T.P), A = SITE.apron, faces = B.faces.slice(), obstacles = B.obstacles.filter(b => b.id !== 'deck.fargate' || set.gate === 'fixed');
+  const R = { ...RAMP, landing: true }, T = berth(R, 0, 0, m.angle, m.phase, 1, 1), P = lift(M, T.P), A = set.street ? { ...SITE.apron, l0: -26000 } : SITE.apron, faces = B.faces.slice(), obstacles = B.obstacles.filter(b => b.id !== 'deck.fargate' || set.gate === 'fixed');
   if (!set.landing) { const i = faces.findIndex(f => f.id === 'deck.plate'), D = farDeck(B.D); faces[i] = { ...faces[i], poly: outlineOf(set).map(([x, y]) => at(D, x, y, 0).slice(0, 2)) }; }
   for (const f of T.faces) if (f.owner === 'ramp') faces.push(liftFace(M, f, f.id.replace('ramp', 'span'), 'span'));
   faces.push({ id: 'apron.deck', owner: 'apron', poly: [[A.s0, A.l0], [A.s1, A.l0], [A.s1, A.l1], [A.s0, A.l1]], P: [SITE.level, 0, 0] });
   for (const b of T.obstacles) { if (b.id.startsWith('ramp.')) obstacles.push(liftBox(M, b, swap(b.id.replace('ramp', 'span')), 'span')); else if (/^(berth\.|quay\.fence|quay\.gatepost)/.test(b.id)) obstacles.push(liftBox(M, b, swap(b.id.replace(/^berth|^quay/, 'apron')), 'apron')); }
-  if (set.gate !== 'fixed') obstacles.push(...farLeaves(B.D, m.q)); obstacles.push(...SHORE);
+  if (set.gate !== 'fixed') obstacles.push(...farLeaves(B.D, m.q)); obstacles.push(...shoreOf(set));
   return { ...B, faces, obstacles, span: P, terminal: T, angle: m.angle, phase: m.phase, gq: 1, gd: m.q, frames: { ...B.frames, span: P, apron: { o: [0, 0, SITE.level], X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1] } } };
 }
 
@@ -223,5 +231,5 @@ function* seek(run, way = 1, { rooms = [3, 0], step = 10 } = {}) {
   const from = Math.round(was / 10) * 10; for (const room of rooms) for (let d = 0; d <= 2 * T; d += step) for (const trim of d ? [from - d, from + d] : [from]) if (Math.abs(trim) <= T) { if (clears(trim, lo, room) && clears(trim, hi, room)) return trim; yield trim; } return null;
 }
 const enough = (run, way, o) => { const g = seek(run, way, o); for (;;) { const r = g.next(); if (r.done) return r.value; } };
-return { SITE, DEFAULTS, STANDING, M, ARRIVAL, RAMP, SHORE, lift, drop, farDeck, nudge, receive, farLeaves, lying, gateSweep, rampSweep, Terminal, refusal, mark, Trial, replay, report, MISSING, seek, enough, settle, key, outlineOf };
+return { SITE, PIN, DEFAULTS, STANDING, M, ARRIVAL, RAMP, SHORE, shoreOf, lift, drop, farDeck, nudge, receive, farLeaves, lying, gateSweep, rampSweep, Terminal, refusal, mark, Trial, replay, report, MISSING, seek, enough, settle, key, outlineOf };
 });

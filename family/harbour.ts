@@ -1,10 +1,10 @@
 import * as T from "three";
-import {makeActor,bindActor,cast} from "./actor";
+import {makeActor,twin,calm,cast} from "./actor";
 
 export async function harbour(renderer:T.WebGLRenderer,choose:(i:number)=>void){
  const family=await Promise.all(cast.map((_,i)=>makeActor(i)));
- // Separate transforms and animation clocks. Rigid meshes share materials and geometry.
- const world=family.map((a,i)=>bindActor(i,(a.figure.children[0] as T.Group).clone()));
+ // Separate bones and animation clocks. Both sets share paint and geometry.
+ const world=family.map(twin);
  const stage=new T.Scene(),cam=new T.PerspectiveCamera(34,1,.05,100);
  const picker=document.createElement("dialog");picker.id="castHarbour";
  picker.innerHTML=`<style>
@@ -86,11 +86,12 @@ export async function harbour(renderer:T.WebGLRenderer,choose:(i:number)=>void){
  const sm=new T.MeshBasicMaterial({map:new T.CanvasTexture(contact),transparent:true,depthWrite:false});
  const line=family.map(a=>{stage.add(a.figure);const m=new T.Mesh(new T.PlaneGeometry(1.03,.65),sm);m.rotation.x=-Math.PI/2;stage.add(m);return m});
  const medallion=new T.Mesh(new T.RingGeometry(.394,.407,60),new T.MeshBasicMaterial({color:0xffcf6d,side:T.DoubleSide}));medallion.rotation.x=-Math.PI/2;stage.add(medallion);
- let focus=0,t0=0,frame=0;
+ let focus=0,t0=0,frame=0,last=0,owed=0;
+ const step=family.map(()=>0),eyeline=new T.Vector3();
  let opener:HTMLElement|null=null;
  const tabs=Array.from(picker.querySelectorAll<HTMLButtonElement>(".names button"));
  function select(i:number){
-  focus=(i+4)%4;t0=performance.now();
+  focus=(i+4)%4;t0=performance.now();family[focus].act();
   tabs.forEach((b,j)=>b.setAttribute("aria-pressed",String(j===focus)));
   picker.querySelector(".story")!.textContent=cast[focus].line;
   btn("#playCast").textContent="Explore as "+cast[focus].name+"　→";
@@ -107,7 +108,7 @@ export async function harbour(renderer:T.WebGLRenderer,choose:(i:number)=>void){
  }
  set("#playCast",()=>close(focus));set("#cancelCast",()=>close());picker.oncancel=e=>{e.preventDefault();close()};
  picker.onkeydown=e=>{if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();select(focus+(e.key==="ArrowRight"?1:-1))}};
- const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const reduced=calm();
  function draw(now:number){
   if(!picker.open)return;
   const w=innerWidth,h=innerHeight,small=w/h<.98;
@@ -115,19 +116,28 @@ export async function harbour(renderer:T.WebGLRenderer,choose:(i:number)=>void){
   const k=Math.min(1,w/h/1.5);sky.repeat.x=k;sky.offset.x=(1-k)*.5;
   cam.aspect=w/h;cam.position.set(0,1.19,small?6.02:Math.max(6.24,6.58/cam.aspect));cam.lookAt(0,.94,0);
   cam.updateProjectionMatrix();cam.setViewOffset(w,h,0,h*(small ? .024 : .012),w,h);
+  // The same sixty steps a second as the game, whatever the screen does.
+  owed=Math.min(6,owed+(now-(last||now))*.06);last=now;const ticks=Math.floor(owed);owed-=ticks;
   for(const [j,a] of family.entries()){
    a.figure.visible=line[j].visible=!small||j===focus;
    const x=small?0:(j-1.5)*1.10,z=small ? .24 : j===focus ? .22 : 0;
-   a.figure.position.set(x,0,z);a.figure.rotation.y=-x*.135+.08;
-   a.pose(()=>0,reduced?0:now/1000,true);
-   line[j].position.set(x,.004,z);
-   if(j===focus){medallion.position.set(x,.009,z);if(!reduced)a.figure.rotation.y+=.13*Math.sin((now-t0)/930)}
+   // Whoever is chosen walks forward to be met. The others look their way.
+   if(reduced||small)step[j]=z;
+   for(let k=0;k<ticks;k++){const d=T.MathUtils.clamp(z-step[j],-.011,.011);step[j]+=d;a.move(Math.abs(d))}
+   a.figure.position.set(x,0,step[j]);a.figure.rotation.y=-x*.135+.08;
+   if(small||j===focus)eyeline.copy(cam.position);else eyeline.set((focus-1.5)*1.10,family[focus].eye,step[focus]+.5);
+   a.look(eyeline);
+   if(j===focus&&!reduced)a.figure.rotation.y+=.13*Math.sin((now-t0)/930);
+   a.pose(()=>0,0,reduced);
+   line[j].position.set(x,.004,step[j]);
+   if(j===focus)medallion.position.set(x,.009,step[j]);
   }
   renderer.setViewport(0,0,w,h);renderer.setScissorTest(false);renderer.render(stage,cam);
   frame=requestAnimationFrame(draw);
  }
  return {family:world,get active(){return picker.open},open(i:number){
   if(picker.open)return;
+  last=owed=0;for(const [j,a] of family.entries()){step[j]=0;a.figure.position.set((j-1.5)*1.10,0,0);a.reset()}
   opener=document.activeElement instanceof HTMLElement?document.activeElement:null;
   select(i);
   document.getElementById("free")!.classList.add("choosing");picker.showModal();

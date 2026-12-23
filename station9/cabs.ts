@@ -23,6 +23,23 @@ function station(u:Unit){
   .map(l=>Math.max(-l.y[0],l.y[1])/1000),u.c.def.track/2000);
  return {f,width};
 }
+/** How much of the way from a to b is clear of every truck, 0 to 1. For the camera behind someone's shoulder. */
+export function clearRig(units:readonly Unit[],a:XY&{z:number},b:XY&{z:number},floor:number,skin=.12){
+ let best=1;
+ for(const u of units){
+  const {x:X,y:Y}=u.c.pose,h=angle(u),c=Math.cos(h),s=Math.sin(h);
+  if(Math.hypot(a.x-X/1000,a.y-Y/1000)>20)continue;
+  const at=(p:XY&{z:number})=>{const x=p.x-X/1000,y=p.y-Y/1000;return [x*c+y*s,y*c-x*s,p.z-floor]},p=at(a),q=at(b);
+  for(const {x,y,z} of u.c.def.layers){
+   let t0=-Infinity,t1=Infinity;
+   for(const [i,[lo,hi]] of [x,y,z].entries()){
+    const v=q[i]-p[i]||1e-9,m=(lo/1000-skin-p[i])/v,n=(hi/1000+skin-p[i])/v;t0=Math.max(t0,Math.min(m,n));t1=Math.min(t1,Math.max(m,n));
+   }
+   if(t0<t1&&t0>0&&t0<best)best=t0;
+  }
+ }
+ return best;
+}
 export function cabCenter(u:Unit){return world(u,station(u).f,0)}
 function portals(u:Unit){
  const {f,width}=station(u);

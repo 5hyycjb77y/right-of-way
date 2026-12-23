@@ -340,5 +340,15 @@ export function createYardReset(initialGeneration = 0) {
     });
   }
 
-  return { step, snapshot };
+  /** Take up again from an earlier snapshot. */
+  function load(s: YardResetSnapshot): void {
+    lastTick = s.tick;
+    generation = s.generation;
+    held = s.held;
+    lastResetTick = s.lastResetTick;
+    lastPropSeed = s.lastPropSeed;
+    lastSummary = s.lastSummary && { ...s.lastSummary };
+  }
+
+  return { step, snapshot, load };
 }
