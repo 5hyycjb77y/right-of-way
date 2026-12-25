@@ -800,7 +800,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
   }
   const levels=document.createElement("canvas");
   levels.width=264;levels.height=254;
-  levels.style.cssText="position:absolute;top:76px;left:12px;width:min(194px,34vw,30vh);height:auto;border-radius:10px;pointer-events:none;z-index:3";
+  levels.id="digLevels";levels.style.cssText="position:absolute;top:76px;left:12px;width:min(194px,34vw,30vh);height:auto;border-radius:10px;pointer-events:none;z-index:3";
   levels.setAttribute("aria-label","North hollow water depth. Gold dot is excavator. White circle is deepest water.");
   if(job?.tooth)root.append(levels);
   let hydrology=-1;

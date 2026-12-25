@@ -48,6 +48,13 @@ const css=`
  #free.steady.touchXL footer{left:max(8px,env(safe-area-inset-left))}
  #free.steady.touchXL #apron{right:max(10px,env(safe-area-inset-right))!important}
  #free.steady #apron{top:60px}
+ #free.touchXL #digLevels{top:60px!important;left:auto!important;right:max(6px,env(safe-area-inset-right))}
+ #free.steady.touchXL.digging footer{width:56%}
+ /* Held sideways there is no room for both, and Left, Right, Brake and Gas steer the tracks too. */
+ #free.steady.touchXL.digging .cam-bar .track-key{display:none!important}
+ #free.steady.touchXL.digging .cam-bar{grid-template-columns:repeat(18,1fr);gap:6px}
+ #free.steady.touchXL.digging .cam-bar :is(#goWalk,#digAct,#follow,.cam-reset){grid-column-end:span 6}
+ #free.steady.touchXL.digging .cam-bar #digAct{grid-column-start:7}#free.steady.touchXL.digging .cam-bar :is(#follow,.cam-reset){grid-column-start:13}
 }`;
 export function steady(root:HTMLElement){
  root.classList.add("steady");
