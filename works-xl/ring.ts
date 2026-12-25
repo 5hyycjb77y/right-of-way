@@ -6,9 +6,13 @@ import {stations} from "./ring-toys";
 const ink=0x173443,steel=0x476979,alloy=0xa1bcc3,white=0xfff5d9,red=0xcc5034,teal=0x17848b,gold=0xffb836;
 type Facade=(b:Box,accent:number)=>void;
 export const ring:Machine[]=[...stations];
+/** Each lot's pose, for the models that can stand in for its boxes. */
+export const lots:{id:string;kind:Kind;x:number;y:number;quarter:number;paint:number}[]=[];
+type Kind="hall"|"cabin"|"farm-silos"|"stand";
 function lot(id:string,x:number,y:number,quarter:number,w:number,d:number,paint:number,front:Facade){
  const nx=[1,0,-1,0][quarter],ny=[0,1,0,-1][quarter];
  const dx=quarter%2?d/2:w/2,dy=quarter%2?w/2:d/2,area:Rect=[x-dx,y-dy,x+dx,y+dy];
+ lots.push({id,kind:kinds.get(front)!,x,y,quarter,paint});
  ring.push({id,area,solids:[area],build(box){
   box(x,y,.14,dx*2,dy*2,.28,steel);
   front((u,v,z,l,b,h,c,yaw=0,pitch,shape)=>
@@ -16,6 +20,7 @@ function lot(id:string,x:number,y:number,quarter:number,w:number,d:number,paint:
  }});
 }
 
+const kinds=new Map<Facade,Kind>([[freight,"hall"],[dispatch,"cabin"],[silos,"farm-silos"],[stand,"stand"]]);
 function dispatch(b:Box,paint:number){
  b(0,0,3,6,6,5.8,alloy);
  b(0,0,6,7.4,7.4,.85,paint);

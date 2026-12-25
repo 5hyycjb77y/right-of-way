@@ -1,0 +1,25 @@
+{
+  "about": "Metres, x across, y deep, z up, origin at the middle of the footprint on the ground. near and far are triangle limits. solids are x, y and half width: anything a truck could reach stays within 0.1 m of one. least is the lowest acceptable height, or 70% of top.",
+  "pieces": {
+    "plant-silos": {"size": [35, 23], "top": 34, "near": 14000, "far": 1500, "solids": [[-12.5, -1.5, 4.25], [-0.5, -6.5, 4.25], [12.5, 6.5, 4.25]]},
+    "loading-arch": {"size": [7, 5], "top": 9.2, "near": 6000, "far": 700},
+    "conveyor": {"size": [24.2, 3], "top": 12, "near": 5000, "far": 600},
+    "bins": {"size": [18, 7], "top": 3.6, "near": 6000, "far": 700},
+    "hall": {"size": [56, 24], "top": 13.4, "near": 9000, "far": 900, "nodes": ["door1", "door2", "door3", "door4", "door5"]},
+    "cabin": {"size": [8, 8], "top": 15.6, "near": 7000, "far": 700, "nodes": ["beacon"]},
+    "farm-silos": {"size": [36, 12], "top": 25.6, "near": 7000, "far": 600},
+    "container": {"size": [12.14, 2.56], "top": 2.62, "near": 1800, "far": 60},
+    "container-open": {"size": [14.6, 5], "top": 2.62, "near": 2600, "far": 120},
+    "flatcar": {"size": [16.2, 3], "top": 2.6, "near": 4000, "far": 300, "nodes": ["bogieA", "bogieB"]},
+    "tankcar": {"size": [16.2, 3.1], "top": 4.8, "near": 4500, "far": 350, "nodes": ["bogieA", "bogieB"]},
+    "crane": {"size": [114, 114], "top": 74, "near": 16000, "far": 2000, "nodes": ["mast", "jib", "trolley", "hook"], "farDraws": 8},
+    "yard-bits": {"size": [30, 6], "top": 12.2, "near": 5000, "far": 600, "farDraws": 16, "nodes": ["post", "barrier", "pallet", "crates", "drums", "reel", "cone", "mast"]},
+    "tree": {"size": [12, 12], "top": 19, "least": 5, "near": 450, "far": 40},
+    "treeline": {"size": [62, 10], "top": 20, "least": 8, "near": 120, "far": 120},
+    "bush": {"size": [4, 4], "top": 3, "least": 0.4, "near": 150, "far": 24},
+    "rock": {"size": [5, 5], "top": 3, "least": 0.3, "near": 150, "far": 24},
+    "log": {"size": [8, 2], "top": 1.5, "least": 0.2, "near": 150, "far": 24},
+    "grass": {"size": [2, 2], "top": 1.2, "least": 0.1, "near": 40, "far": 12}
+  },
+  "limits": {"nearBytes": 600000, "farBytes": 150000, "texture": 1024, "materials": ["finish", "accent", "lamp", "leaf"], "nearDraws": 24, "farDraws": 4}
+}

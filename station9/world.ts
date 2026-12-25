@@ -11,13 +11,14 @@ import {frontage} from "./facade";
 import {buildBay} from "./bay";
 import {ground,bays,yard} from "./site";
 import {staticXL} from "../works-xl/scene";
+import {mountScenery} from "../render/scenery";
 import {roadMaterial,addRoad} from "./pavement";
 import {floorLight,projectFloor} from "./floor-light";
 import {works} from "./ground-look";
-export async function mount(scene:T.Scene,berth?:unknown){
+export async function mount(scene:T.Scene,berth?:unknown,low=false){
 const [visibility,asphalt]=await Promise.all([floorLight(),roadMaterial()]);
 const before=new Set(scene.children);
-staticXL(scene,yard,!!work);
+mountScenery(scene,staticXL(scene,yard,!!work),low);
 // Ranked XL draws the same blocks through its own material, so only free drive sees this one.
 const laid=scene.children.find(o=>!before.has(o)&&(o as T.InstancedMesh).isInstancedMesh) as T.InstancedMesh|undefined;
 if(laid)works(laid.material as T.MeshLambertMaterial,asphalt.map);

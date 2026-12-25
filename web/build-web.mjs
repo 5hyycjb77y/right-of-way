@@ -107,9 +107,10 @@ const webProviderPlugin = {
       'prix-loader': resolve(ROOT, 'web/prix-loader.web.ts'),
       'family-src': resolve(ROOT, 'web/family-src.web.ts'),
       'station9-src': resolve(ROOT, 'web/station9-src.web.ts'),
+      'scenery-src': resolve(ROOT, 'web/scenery-src.web.ts'),
     };
-    build.onResolve({ filter: /\/web\/(yard-assets|response-assets|crew-assets-src|lightmap-src|works-site-init|prix-loader|family-src|station9-src)(\.ts)?$/ }, args => {
-      const match = args.path.match(/\/web\/(yard-assets|response-assets|crew-assets-src|lightmap-src|works-site-init|prix-loader|family-src|station9-src)/);
+    build.onResolve({ filter: /\/web\/(yard-assets|response-assets|crew-assets-src|lightmap-src|works-site-init|prix-loader|family-src|station9-src|scenery-src)(\.ts)?$/ }, args => {
+      const match = args.path.match(/\/web\/(yard-assets|response-assets|crew-assets-src|lightmap-src|works-site-init|prix-loader|family-src|station9-src|scenery-src)/);
       if (match && swaps[match[1]]) return { path: swaps[match[1]] };
       return null;
     });
@@ -266,7 +267,10 @@ async function main() {
   for (const [key, file] of [['station9/civil.html', 'overnight/civil/viewer.html'], ['station9/replay.html', 'overnight/night-replay-01/fixed.html'],
     ['station9/ferry.html', 'station9/last-ferry.html'], ['station9/moon.html', 'station9/moon.html'], ['station9/ring.html', 'station9/ring-exhibit.html'],
     ['station9/yard.html', 'station9/yard.html'], ['station9/clay.jpg', 'station9/clay.jpg'],
-    ...['arthur', 'esme', 'aly', 'ethel'].map(name => [`family/${name}.glb`, `family/${name}.glb`])]) {
+    ...['arthur', 'esme', 'aly', 'ethel'].map(name => [`family/${name}.glb`, `family/${name}.glb`]),
+    // Models that stand in for the map's boxes. Drop a pair in machines/scenery and it is on the map.
+    ['scenery/mixer.glb', 'machines/yard/mixer.glb'], ['scenery/mixer-far.glb', 'machines/yard/mixer-lod1.glb'],
+    ...readdirSync(join(ROOT, 'machines/scenery')).filter(name => name.endsWith('.glb')).sort().map(name => [`scenery/${name}`, `machines/scenery/${name}`])]) {
     const ext = extname(file), prefix = key.slice(0, -ext.length).replace('/', '-');
     if (ext === '.glb') emitModel(key, prefix, join(ROOT, file), xlFiles);
     else emitHashedAsset(key, prefix, ext, readFileSync(join(ROOT, file)), xlFiles, filesMap);

@@ -1,0 +1,29 @@
+// Where a real model may stand in for a landmark's boxes. A model changes the look and nothing else:
+// solids, areas and barriers stay with the machine. Until its files load, or if they never do, the boxes show.
+import {lots} from "./ring";
+
+export type Place={art:string;x:number;y:number;z?:number;yaw?:number;scale?:number;accent?:number;nodes?:Record<string,readonly [number,number,number]>};
+/** `keep` names the boxes that stay when the models are up, by their place in the machine's own drawing order. */
+export type Slot={id:string;keep:(i:number,count:number)=>boolean;places:Place[]};
+
+const none=()=>false,slab=(i:number)=>i===0;
+const cargo=[0xc05231,0x36bda9,0x346388,0xffb727,0xba3941];
+const rows=[[-252,21,3],[-238,21,2],[-211,22,4],[-197,22,2],[-211,26,3],[-251,-27,2],[-237,-27,3]];
+
+export const slots:Slot[]=[
+ ...lots.filter(l=>l.kind!=="stand").map(({id,kind,x,y,quarter,paint}):Slot=>
+  ({id,keep:kind==="hall"?none:slab,places:[{art:kind,x,y,yaw:quarter*Math.PI/2,accent:paint}]})),
+ {id:"batch-silos",keep:none,places:[{art:"plant-silos",x:242.5,y:-144.5,accent:0xc05231}]},
+ // Our own mixer truck, cab to the west. At 85% it is the size of the box truck and inside the same solid.
+ {id:"T02",keep:none,places:[{art:"mixer",x:222.36,y:-135,yaw:Math.PI,scale:.85}]},
+ {id:"dock-stacks",keep:none,places:rows.flatMap(([x,y,n],i)=>
+  Array.from({length:n},(_,k):Place=>({art:"container",x,y,z:k*2.6,accent:cargo[(2*i+k)%cargo.length]})))},
+ // Rails and ties stay. Cars 1 and 3 carry a container.
+ {id:"freight-siding",keep:i=>i<40,places:Array.from({length:4},(_,j)=>j).flatMap((j):Place[]=>{
+  const x=-278+16*j,y=-176;
+  return j%2?[{art:"flatcar",x,y},{art:"container",x,y,z:1.2,accent:cargo[j]}]:[{art:"tankcar",x,y,accent:0xc05231}];
+ })},
+ // The crane rests in free drive. The two rope boxes stay, between the trolley and the hook.
+ {id:"T07",keep:(i,n)=>i===n-6||i===n-5,places:[{art:"crane",x:-224,y:160,accent:0xffb727,
+  nodes:{trolley:[22,0,59],hook:[22,0,4.5]}}]},
+];

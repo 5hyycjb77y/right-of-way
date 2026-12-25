@@ -85,6 +85,7 @@ step second-gates zsh heavy.sh zsh checks/run.sh second-gates
 step xl           zsh heavy.sh zsh checks/run.sh xl replay
 step xl-foot      zsh heavy.sh zsh checks/run.sh xl-foot
 step xl-ring      zsh heavy.sh zsh checks/run.sh xl-ring
+step scenery      zsh heavy.sh zsh checks/run.sh scenery
 step xl-fleet     zsh heavy.sh zsh checks/run.sh xl-fleet
 step xl-fill      zsh heavy.sh zsh checks/run.sh xl-fill
 step xl-room      zsh heavy.sh zsh checks/run.sh xl-room

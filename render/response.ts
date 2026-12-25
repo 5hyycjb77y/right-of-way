@@ -93,7 +93,7 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Fre
   scene.add(sun,sun.target);
   let hour:ReturnType<typeof import("../station9/hour")["mountHour"]>|undefined;
   if(xl){
-    await (await import("../station9/world")).mount(scene,world.surface);
+    await (await import("../station9/world")).mount(scene,world.surface,low);
     hour=(await import("../station9/hour")).mountHour(r,scene,sky,sun,low);
     window.addEventListener("pagehide",()=>r.dispose(),{once:true});
   }else{

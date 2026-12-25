@@ -11,7 +11,7 @@ const steel=0x1d3544,white=0xfff4d8,gold=0xffb529;
 // One palette per mesh. Switching a signal or advancing a hinge only changes
 // instance data. Size is learned on the first draw and can grow on overflow.
 function batch(world:T.Scene,material:T.Material,geometry:T.BufferGeometry){
- let count=0,mesh:T.InstancedMesh;
+ let count=0,mesh:T.InstancedMesh|undefined;
  const m=new T.Matrix4(),palette=new Map<number,T.Color>();
  const put:Box=(x,y,z,w,d,h,col,yaw=0,pitch=0)=>{
   if(!mesh||count>=mesh.instanceMatrix.count){
@@ -38,12 +38,18 @@ function batch(world:T.Scene,material:T.Material,geometry:T.BufferGeometry){
   mesh.instanceMatrix.needsUpdate=mesh.instanceColor!.needsUpdate=true;
   count=0;
  }
- return {put,flush};
+ /** Boxes already laid, folded away out of sight. The rest keep their places. */
+ function drop(at:number[]){
+  m.makeScale(0,0,0).setPosition(0,-500,0);
+  for(const i of at)mesh!.setMatrixAt(i,m);
+  mesh!.instanceMatrix.needsUpdate=true;
+ }
+ return {put,flush,drop,laid:()=>count};
 }
  function stripe(box:Box,p:Segment,at:number,side:number,len:number,w:number,c:number,z=.055){
   box(p.x+p.dx*at-p.dy*side,p.y+p.dy*at+p.dx*side,z,len,w,.022,c,Math.atan2(p.dy,p.dx));
  }
-export function xlGround(b:Box,low:boolean,yard:import("./filled").Yard|undefined,station=false,bowl=false){
+export function xlGround(b:Box,low:boolean,yard:Pick<import("./filled").Yard,"machines">|undefined,station=false,bowl=false){
   const filled=!!yard;
   if(station){
    // Leave the Station 9 earthwork open all the way down to the trench.
@@ -128,12 +134,30 @@ export function xlGround(b:Box,low:boolean,yard:import("./filled").Yard|undefine
    m.build?.(b);
   }
 }
+/** Lays the whole map once. The answer folds a machine's boxes away when a model takes their place. */
 export function staticXL(world:T.Scene,yard:import("./filled").Yard,bowl=false){
  const mat=new T.MeshLambertMaterial(),blocks=batch(world,mat,new T.BoxGeometry()),poles=batch(world,mat,new T.CylinderGeometry(.5,.5,1,10));
- const box:Box=(x,y,z,w,d,h,c,yaw,pitch,shape)=>(shape==="cylinder"?poles:blocks).put(x,y,z,w,d,h,c,yaw,pitch);
- xlGround(box,false,yard,true,bowl);
- for(const m of yard.machines)m.move?.(box,0);
+ const laid=new Map<string,[typeof blocks,number][]>();
+ let owner:[typeof blocks,number][]|undefined;
+ const box:Box=(x,y,z,w,d,h,c,yaw,pitch,shape)=>{
+  const to=shape==="cylinder"?poles:blocks;
+  owner?.push([to,to.laid()]);to.put(x,y,z,w,d,h,c,yaw,pitch);
+ };
+ const owned=(id:string,draw:()=>void)=>{
+  if(!laid.has(id))laid.set(id,[]);
+  owner=laid.get(id);draw();owner=undefined;
+ };
+ const machines=yard.machines.map(m=>({...m,build:(b:Box)=>owned(m.id,()=>m.build?.(b))}));
+ xlGround(box,false,{machines},true,bowl);
+ for(const m of yard.machines)owned(m.id,()=>m.move?.(box,0));
  blocks.flush();poles.flush();
+ return (id:string,keep:(i:number,count:number)=>boolean)=>{
+  const mine=laid.get(id)??[];
+  for(const to of [blocks,poles]){
+   const at=mine.flatMap(([b,i],k)=>b===to&&!keep(k,mine.length)?[i]:[]);
+   if(at.length)to.drop(at);
+  }
+ };
 }
 export function scene(canvas:HTMLCanvasElement,low=false){
  const renderer=new T.WebGLRenderer({canvas,antialias:!low,preserveDrawingBuffer:!low});
