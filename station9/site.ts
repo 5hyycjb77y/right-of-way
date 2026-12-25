@@ -52,7 +52,9 @@ for(const t of stops)obstacles.push({kind:"box",id:t.name,x:span(t.x,t.w),y:span
 wall("east fence",650,-470,1,940);wall("west fence",-651,-470,1,940);
 import {yardSteel} from "./crane";
 import {activateBowl,bowlHeight,steelFree,type Bowl} from "./bowl";
-export function site(enabled=false,crane=false,job?:Bowl,landing=false,street=false){
+import {Doorkeeper} from "./doorkeeper";
+/** doors hangs the five folding doors in the bays. Without it the bays stand open, as every drive recorded before there were doors expects. */
+export function site(enabled=false,crane=false,job?:Bowl,landing=false,street=false,doors=false){
  activateBowl(job);
  shore.open=enabled&&landing&&street;
  const list=obstacles.filter(o=>(!enabled||o.id!=="Chester rail 4")&&(!job||!o.id.startsWith("Astrodome / ")));
@@ -63,7 +65,7 @@ export function site(enabled=false,crane=false,job?:Bowl,landing=false,street=fa
  }
  if(enabled)for(const [a,b] of [[466,497.2],[502.8,534]])list.push({kind:"box",id:"Chester wing "+a,x:[a*1000,b*1000],y:[-550000,-549000],z:[0,9000]});
  if(shore.open)for(const b of solids)list.push({kind:"box",id:"Malahat / "+b.id,x:span(b.x,b.w),y:span(b.n,b.d),z:[0,9000],rotDeg:b.turn*180/Math.PI});
- return {base:worksSite().base,obstacles:list,surface:moor(new Berth(enabled,landing,shore.open))};
+ return {base:worksSite().base,obstacles:list,surface:moor(new Berth(enabled,landing,shore.open)),...doors?{doors:new Doorkeeper()}:{}};
 }
 export function spawn(game:ReturnType<typeof practice>){
  Object.assign(game.units[0].c.pose,{x:73000,y:10000,h:90});
@@ -107,7 +109,9 @@ export function nearby(u:Unit){
 export function plain(s:string){
  if(s.startsWith("No support"))return "No road there · Go back the way you came";
  const hit=/^(?:60 mm buffer|Blocked(?: ahead)?) · (.+)$/.exec(s);if(!hit)return displayNotice(s);
- const id=hit[1],name=/^Chester wing/.test(id)?"the quay fence":/^Chester rail/.test(id)?"the rail":/^(north|south|east|west|rear|beam|pier\d+|Launch lip)$/.test(id)?"the wall":/^D\d+-/.test(id)?"the door":
+ const id=hit[1],bay=/^(Bay \d door)(, held shut)?$/.exec(id);
+ if(bay)return bay[2]?bay[1]+" is held shut · "+(isTouchViewport()?"Let it open first":"O lets it open"):bay[1]+" · Wait for it to fold";
+ const name=/^Chester wing/.test(id)?"the quay fence":/^Chester rail/.test(id)?"the rail":/^(north|south|east|west|rear|beam|pier\d+|Launch lip)$/.test(id)?"the wall":/^D\d+-/.test(id)?"the door":
   displayNotice(id).replace(/^Malahat \/ |\s*\([^)]*\)/g,"").replace(/\/.*$/,"").replace(/[-\s]*-?\d+(\.\d+)?/g,"").replace(/-/g," ").trim();
  // Some steel only has a drawing mark.
  return "Too close to "+(/^the |^Rotary|^Malahat/.test(name)?name:name.length>2?"the "+name.toLowerCase():"something")+" · Back off";

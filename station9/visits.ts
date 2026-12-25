@@ -2,8 +2,10 @@ import {winter} from "./winter";
 import {freight} from "./impact";
 import {salvageSite} from "./salvage-site";
 import {isTouchViewport} from "../web/viewport";
+import {gate} from "./build-day-gate";
+import {goToSite,siteAddress,sitePass} from "../web/site-pass";
 
-export function visits(root:HTMLElement,keys:Set<string>,canDrive:()=>boolean,drive:()=>void,look:()=>void){
+export function visits(root:HTMLElement,keys:Set<string>,canDrive:()=>boolean,drive:()=>void,look:()=>void,station:()=>string|undefined=()=>undefined){
  const action=document.createElement("button");
  action.id="visitXL";action.hidden=true;
  root.append(action);
@@ -41,6 +43,7 @@ export function visits(root:HTMLElement,keys:Set<string>,canDrive:()=>boolean,dr
   }
  }
  const stops=[
+  ...siteAddress?[{name:sitePass()?"Build Day · Walk on site":"Build Day · Invited crews only",x:gate.x,y:gate.y,r:gate.reach,open:()=>{goToSite(station())}}]:[],
   {name:"Freight · Grand Prix",x:freight.x,y:freight.y-30,r:23,open:()=>location.assign("/?intro=0&mode=solo&shift=prix&map=works&pick=flatbed")},
   {name:"Salvage · Demolition Day",x:salvageSite.pad[0],y:58,r:17,open:()=>location.assign("/demo-day.html")},
   {name:"Rotary Square · Look up",x:winter.x,y:winter.y-35,r:24,open:look}

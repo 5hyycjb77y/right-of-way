@@ -9,7 +9,8 @@ const page=process.argv[2]??'dist/Across-the-Water.html',shots=process.argv[3];
 const only=process.argv[4],fault=process.argv[5]==='fault'; // The planted fault: one key is let go a tick late in Chrome.
 if(shots)mkdirSync(shots,{recursive:true});
 const json=f=>JSON.parse(readFileSync(f,'utf8'));
-const query='?intro=0&map=works-xl&shift=free&mode=solo&pick=flatbed&start=dig-west&bench=constrained&test=1';
+// The tapes were driven through open bays, so the doors stay off.
+const query='?intro=0&map=works-xl&shift=free&mode=solo&pick=flatbed&start=dig-west&doors=off&bench=constrained&test=1';
 // Pictures are taken where the drive first passes these places, in this order.
 const places={
  up:[['start',73,5],['north-road',110,10],['corner-1',128,10],['corner-2',145,-72],['long-east',240,-90],['corner-3',327,-90],['coast-1',345,-230],['coast-s',420,-318],['coast-2',490,-380],['hint-shows',500,-421],['turn-minus-10',500,-438],['turn-mid',496,-456],['gap',470,-462],['hill-1',440,-505],['hill-2',369,-530],['hill-3',300,-520],['hill-4',230,-520],['last-bend',160,-551],['lot',124,-575]],

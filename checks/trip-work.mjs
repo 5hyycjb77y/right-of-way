@@ -9,7 +9,8 @@ const page=process.argv[2]??'dist/Across-the-Water.html',shots=process.argv[3];
 const fault=process.argv[4]==='fault'; // The planted fault: one early key is let go a tick late. It goes red at the first mark.
 if(shots)mkdirSync(shots,{recursive:true});
 const json=f=>JSON.parse(readFileSync(f,'utf8'));
-const query='?intro=0&map=works-xl&shift=free&mode=solo&pick=flatbed&start=dig-west&bench=constrained&test=1';
+// The tapes were driven through open bays, so the doors stay off.
+const query='?intro=0&map=works-xl&shift=free&mode=solo&pick=flatbed&start=dig-west&doors=off&bench=constrained&test=1';
 const url=pathToFileURL(resolve(page)).href+query;
 const fields=s=>JSON.parse(JSON.stringify({tick:s.tick,units:s.units.map(u=>({t:u.t,pose:u.pose,v:u.v,steer:u.steer,q:u.q,targets:u.targets,notice:u.notice})),pose:s.station.pose,impact:s.impact??null,
  loading:Object.fromEntries(Object.entries(s.loading).filter(([k])=>k!=='ready')),hollow:s.hollow,apron:s.apron,salvage:s.salvage,freight:s.freight,yard:s.yard}));

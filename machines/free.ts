@@ -137,7 +137,9 @@ export function site(){
   const {base}=worksSite();
   return {base,obstacles:[...courseObstacles(base),...fixtures,...trim]};
 }
-export type Site=ReturnType<typeof site> & { surface?: {reason?:string;secured?(u:Unit):boolean;begin(units:Unit[]):void; accept(u:Unit,from:Unit["c"]["pose"]):boolean} };
+export type Site=ReturnType<typeof site> & { surface?: {reason?:string;secured?(u:Unit):boolean;begin(units:Unit[]):void; accept(u:Unit,from:Unit["c"]["pose"]):boolean};
+  /** Doors that move by themselves. They go first each tick, then the trucks drive against where they are now. */
+  doors?: import("../station9/doorkeeper").Doorkeeper };
 import {handling,originalHandling,profile} from "../shared-driving/pace";
 export function practice(types:FreeRig[],world:Site,pace:typeof profile=profile){
   // Only legacy replays can opt out of the active build's handling.
@@ -148,10 +150,11 @@ export function practice(types:FreeRig[],world:Site,pace:typeof profile=profile)
     seed:1,model:world.base,log:[],mech:new Map(),scores:[],rng:1,seq:0,workerResults:[],replay:false,last:{},inputs:[],hashes:[]};
   function step(frame:Frame){
     world.surface?.begin(units);
+    world.doors?.begin(units,frame);
     for(const i of match.tick%2?[1,0]:[0,1]){
       const u=units[i],cmd=frame[i]??{},c=u.c;
       if(world.surface?.secured?.(u)){c.v=0;c.steer=0;continue}
-      const obstacles=[...world.obstacles,...crewBoxes(units[1-i].c)];
+      const obstacles=[...world.obstacles,...world.doors?.solids(u)??[],...crewBoxes(units[1-i].c)];
       advance(u,cmd,obstacles,match.tick);
       if(locked(u)){
         c.v=0;

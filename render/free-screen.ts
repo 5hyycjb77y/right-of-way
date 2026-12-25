@@ -30,7 +30,9 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     window.addEventListener("pagehide",shift.flush);
     document.addEventListener("visibilitychange",()=>{if(document.hidden)shift.flush()});
   }
-  const world:Site=xl?xl.site(types[0]==="flatbed"&&url.searchParams.get("berth")!=="off",!!lift,job,url.searchParams.get("landing")!=="off",url.searchParams.get("shore")!=="off"):site(),view=await responseView(canvas,world,types,split,press,xl);
+  const world:Site=xl?xl.site(types[0]==="flatbed"&&url.searchParams.get("berth")!=="off",!!lift,job,url.searchParams.get("landing")!=="off",url.searchParams.get("shore")!=="off",url.searchParams.get("doors")!=="off"):site(),view=await responseView(canvas,world,types,split,press,xl);
+  // Station 9's folding doors. doors=off leaves the bays open, as they were.
+  const doors=world.doors,drawDoors=doors?(await import("../station9/bay-door-view")).mountBayDoors(view.scene):undefined;
   const loader=job?.tooth?.loader;
   if(loader){loader.sync();world.obstacles.push(loader.obstacle as any)}
   const loaderDraw=loader?(await import("../station9/dome-loader-view")).makeLoader(view.scene,job!):undefined;
@@ -63,6 +65,9 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
   const atWinter=!!xl&&url.searchParams.get("start")==="winter";
   let fairTick=0;
   const atFreight=!!xl&&url.searchParams.get("start")==="freight";
+  const {siteAddress}=await import("../web/site-pass"),atSite=!!xl&&!!siteAddress&&startJob==="build-day";
+  const gate=xl&&siteAddress?await import("../station9/build-day-gate"):undefined;
+  gate?.mountGate(view.scene);
   const defaultZoom=split?13:9.1;
   const cameras:[FreeCameraState,FreeCameraState]=[
     createFreeCameraState({zoom:defaultZoom,wide:!split&&!watch}),
@@ -91,6 +96,10 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
   if(job&&url.searchParams.get("from")==="quay")Object.assign(game.units[0].c.pose,{x:500700,y:-482000,h:-90});
   if(atAccess)Object.assign(game.units[0].c.pose,{x:73000,y:46900,h:90});
   if(atRamp)Object.assign(game.units[0].c.pose,{x:url.searchParams.get("start")==="short"?270000:332000,y:96000,h:180});
+  // Back on North Road, on the Station 9 side of the Build Day gate.
+  if(atSite)Object.assign(game.units[0].c.pose,{x:86000,y:10000,h:0});
+  // The access lab starts with the truck standing in bay 3's doorway.
+  doors?.load(undefined,game.units);
   if(atYard)Object.assign(game.units[0].c.pose,{x:187000,y:58000,h:0});
   else if(run)game.units[0].c.pose.h=0;
   const cleanup=run&&types[1]==="telehandler"?salvage?.enableLoader(game.units[1]):undefined;
@@ -212,7 +221,10 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     // The family's drive opens where it was left, so every other start has a way back to it.
     const trip=document.createElement("button");trip.textContent="Back to the trip";
     trip.onclick=()=>{url.searchParams.set("start","dig-west");url.searchParams.set("pick","flatbed");url.searchParams.delete("other");location.href=url.href};
-    for(const b of [ramp,route,freight,wheel,get("exitFree"),trip])b.className="shortcut";
+    const gateway=document.createElement("button");
+    gateway.textContent=atSite?"Restart at the gate":"Build Day";
+    gateway.onclick=()=>{url.searchParams.set("start","build-day");url.searchParams.set("pick","flatbed");url.searchParams.delete("other");location.href=url.href};
+    for(const b of [gateway,ramp,route,freight,wheel,get("exitFree"),trip])b.className="shortcut";
     if(startJob&&startJob!=="dig-west")root.querySelector("nav")!.prepend(trip);
     const light=document.createElement("select");light.id="light";light.setAttribute("aria-label","Time of day and weather");
     light.innerHTML=["Day","Dusk","Night","Day, rain","Dusk, rain","Night, rain"].map(t=>`<option value="${t.toLowerCase()}">${t}</option>`).join("");
@@ -223,7 +235,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
       history.replaceState(null,"",url);view.hour!.set(hour as "day",!!rain);light.blur();draw(false);
     };
     get("pauseFree").before(light);
-    root.querySelector("nav")!.prepend(ramp,route,freight,wheel);
+    root.querySelector("nav")!.prepend(...siteAddress?[gateway]:[],ramp,route,freight,wheel);
     root.insertAdjacentHTML("beforeend",'<button id="rerack" hidden>Y · Reset yard</button><div role="status" id="yardNote" hidden></div>');
     get("rerack").onclick=()=>{if(!paused&&!jump?.active)yard?.request()};
     for(const id of ["saveFree","openFree"])get(id).hidden=true;
@@ -235,11 +247,12 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
       b.onlostpointercapture=()=>walkingKeys.delete(b.dataset.walk!);
     });
   }
+  const radio=xl?(await import("../station9/cab-radio")).cabRadio(root):undefined;
   const visit=xl?(await import("../station9/visits")).visits(root,keys,
     ()=>!paused&&!walk?.active&&!lab?.active&&!playback,()=>{cameras[follow].wide=false},()=>{
      Object.assign(cameras[follow],createFreeCameraState({zoom:17,yaw:.09,pitch:-.055}));
      cameras[follow].pan[2]=4;
-    }):undefined;
+    },()=>radio?.station):undefined;
   const map=xl?(await import("../station9/map")).freeMap(root,u=>u===game.units[0]?rigName(0):rigName(1)):undefined;
   const walk=xl?await (await import("../station9/walk")).walkMode(view.renderer,walkingKeys,()=>{
     keys.clear();walkingKeys.clear();camInput.clearAll();map?.close();
@@ -247,7 +260,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     document.getElementById("towFree")?.remove();
   },view.scene,game.units,()=>follow,i=>{
     follow=i;build();cameras[follow].wide=false;
-  },()=>game.match.tick,(x,y)=>!!(row?.blocked(x,y)||salvage?.blocked(x,y)),rigName):undefined;
+  },()=>game.match.tick,(x,y)=>!!(row?.blocked(x,y)||salvage?.blocked(x,y)||doors?.stops(x,y)),rigName,doors&&((a,b)=>doors.clear(a,b))):undefined;
   const lab=xl? (await import("../station9/access")).accessLab(view.scene,view.renderer,root,()=>game.units,world.obstacles,()=>{
     keys.clear();walkingKeys.clear();camInput.clearAll();map?.close();
   }):undefined;
@@ -288,6 +301,13 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     if(!on)canvas.focus({preventScroll:true});
   }):undefined;
   if(walk)get("walkMap").onclick=()=>map?.toggle();
+  const doorCard=doors&&!split&&!watch?(await import("../station9/door-panel")).doorPanel(root,doors,()=>{
+    if(walk?.choosing||jump?.active||lab?.active)return;
+    if(walk?.active){const {x,y}=walk.draw(false);return {x,y,reach:9}}
+    // From the bumper that is nearer the wall, so a long truck hears about it as early as a short one.
+    const u=game.units[follow],{x,y,h}=u.c.pose,s=Math.sin(h*Math.PI/180)/1000,ends=u.c.def.layers.flatMap(l=>l.x.map(f=>y/1000+f*s));
+    return {x:x/1000,y:Math.max(Math.min(...ends),Math.min(Math.max(...ends),46.323)),reach:26};
+  },id=>{const i=game.units.findIndex(u=>u.c.id===id);return i<0?id:"the "+rigName(i).toLowerCase()}):undefined;
   const clearance=job?.crawler&&walk?await import("../station9/cabs"):undefined;
   const crew=job?.crawler&&walk?(await import("../station9/survey")).survey(view.scene,root,job,
     ()=>walk.active&&!walk.choosing&&!paused&&!lab?.active&&!bench?.active&&!night?.active?walk.draw(false):undefined,
@@ -681,6 +701,8 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
       if(lift.locked&&["KeyE","KeyV","Space"].includes(e.code))return;
     }
     if(jump?.active&&["KeyY","KeyE","KeyV","Space"].includes(e.code))return;
+    if(radio&&e.code==="KeyZ"&&!e.repeat){radio.toggle();return}
+    if(doorCard&&!paused&&e.code==="KeyO"){doorCard.press();return}
     if(yard&&!paused&&e.code==="KeyY"){if(!get("rerack").hidden)yard.request();return}
     if(walk&&!paused&&e.code==="KeyE"){root.classList.remove("clean");walk.toggle();return}
     if(map&&e.code==="KeyM"){map.toggle();draw(false);return}
@@ -705,7 +727,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
   window.addEventListener("keyup",e=>{keys.delete(e.code);walkingKeys.delete(e.key.toLowerCase())});
   const leave=()=>{keys.clear();walkingKeys.clear();camInput.clearAll();if(!test&&!walk?.choosing&&!ring?.active&&!moon?.active&&!night?.active)pause(true)};
   window.addEventListener("blur",leave);document.addEventListener("visibilitychange",()=>{if(document.hidden)leave()});
-  function reset(pace:typeof profile=profile){runPace=pace;legacyCandidate=undefined;stow[0]=[];stow[1]=[];game=practice(types,world,pace);inputs=[];hashes=[];queue[0]={};queue[1]={}}
+  function reset(pace:typeof profile=profile){runPace=pace;legacyCandidate=undefined;stow[0]=[];stow[1]=[];game=practice(types,world,pace);doors?.load(undefined,game.units);inputs=[];hashes=[];queue[0]={};queue[1]={}}
   function controls(i:number):Command{
     if(job?.locked&&i===0)return {};
     if(lift?.locked&&i===0)return {};
@@ -735,13 +757,14 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     drive?.step();
     if(lab?.active||walk?.choosing)return;
     shoes();
+    if(doors)doors.people=walk?.active?[walk.person()]:[];
     if(fair)fairTick++;
     view.scene.userData.lotStep?.();
     yard?.advance(game.units,walk?.active?walk.draw(false):undefined);
     if(cleanup)cleanup.use=follow===1&&!walk?.active&&keys.has("Space");
     job?.tooth?.shower.tick();
     flood?.f.tick();
-    if(walk?.active){shift?.step();row?.advance();salvage?.advance();yard?.scatter(game.units);ferry?.begin(game.units);walk.step();return}
+    if(walk?.active){shift?.step();row?.advance();salvage?.advance();yard?.scatter(game.units);ferry?.begin(game.units);doors?.begin(game.units);walk.step();return}
     const tick=game.match.tick;
     if(job?.crawler&&!follow&&!walk?.active){
       const gas=Number(keys.has("KeyW"))-Number(keys.has("KeyS")),turn=Number(keys.has("KeyA"))-Number(keys.has("KeyD"));
@@ -817,6 +840,8 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
       drawJob.inspect.show(ink&&!night?.active&&!lab?.active&&!ring?.active,canvas);
     }
     crew?.draw();
+    // The lab measures an open bay, so it is shown one.
+    drawDoors?.update(lab?.active?doors!.doors.map(()=>({q:1,target:1,held:null})):doors!.doors);
     if(walk?.choosing)return;
     if(lab?.active){lab.draw();return}
     if(lab){
@@ -832,6 +857,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     freightDraw?.();drawShed?.(contacts?.last,game.match.tick);
     if(jump)view.scene.userData.eastRamp.draw(jump.active?jump.pose:null);
     if(jump&&(!job||follow))get("directorFree").toggleAttribute("disabled",jump.active);
+    doorCard?.draw();radio?.cab(!walk?.active);
     if((fair||yard)&&xl){
       const p=walk?.active?walk.draw(false):xl.pose(game.units[follow]);
       bench?.near(p.x,p.y,labReady());
@@ -946,6 +972,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
         loading:loader&&{...loader.record(),active:loader.active,cycle:loader.cycle,bed:job!.bed,bucket:job!.bucket,removed:job!.tooth!.removedML,piles:job!.piles,ready:loader.ready(job!,truck())},
         hollow:job?.tooth?.shower.stats(),apron:flood&&{depth:flood.f.depth,open:flood.f.opened,time:flood.f.s.ms,notice:flood.f.notice},
         tick:game.match.tick,paused:paused||!!lab?.active,follow,split,watch,cutaway,fairTick,jump:jump?.pose,wrecked:jump?.wrecked,impact:contacts?.last,yard:yard?.snapshot(),cleanup:cleanup&&{carry:cleanup.carry,delivered:cleanup.delivered,ready:cleanup.ready,progress:cleanup.progress},salvage:salvage&&{down:salvage.down,tick:salvage.sim.tick,bays:salvage.bays},freight:row&&{hits:row.hits,falling:row.falling,elapsed:row.elapsed},station:xl&&{parked:!!xl.parked(game.units[follow]),pose:xl.pose(game.units[follow]),walk:walk?.active?walk.draw(false):null},
+        doors:doors?.doors.map(d=>({...d})),
         cameras:cameras.map(c=>({...c,pan:[...c.pan]})),
         units:game.units.map(u=>({t:u.t,pose:{...u.c.pose},v:u.c.v,steer:u.c.steer,q:{...u.q},targets:{...u.targets},notice:u.notice,locked:locked(u)})),
       };

@@ -6,6 +6,8 @@ import {dome,domeRoute} from "./dome";
 import {centreOf} from "./crawler";
 import {work} from "./bowl";
 import {freight} from "./impact";
+import {gate} from "./build-day-gate";
+import {siteAddress} from "../web/site-pass";
 import {xl,edges,segment} from "../works-xl/track";
 import {districtPads} from "../works-xl/hud-plot";
 import {cabCenter} from "./cabs";
@@ -93,6 +95,7 @@ export function freeMap(root:HTMLElement,label:(u:Unit)=>string=u=>freeNames[u.t
    g.fillText(name,px(l)-g.measureText(name).width/2,py(b)-9);
   }
   callout("Freight",175,112,70,168);
+  if(siteAddress){g.fillStyle="#ff9a3d";g.fillRect(px(gate.x)-4,py(gate.y+9),8,18);}
   g.fillStyle="#69eac3";callout("Salvage",222,102,202,235);
   g.fillStyle="#ffce65";callout("Ramp",259,101,319,165);
   g.strokeStyle="#57caff";g.lineWidth=6;g.beginPath();

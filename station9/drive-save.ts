@@ -49,7 +49,7 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
    ferry:berth.active?berth.save():undefined,
    dig:{excavating:job.excavating,onePress:job.onePress,loader:loader.active,steer:loader.steer},
    follow:seat.follow,fair:seat.fair,who:walk?.save(),
-   rain:shower.frame,apron:flood.s.ms,
+   rain:shower.frame,apron:flood.s.ms,doors:d.world.doors?.save(),
   });
  }
  /** A floor under every wheel, and not inside anything. Fallen freight and sheds come from this same save, so they are left out. */
@@ -81,6 +81,8 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
   const kept=units.every((u,i)=>stands(u,units[1-i]));
   if(!kept)home();
   yard.load(a.yard,units);
+  // After the trucks, so a door from an older save opens round one that was left in its way.
+  const foot=a.who?.foot;d.world.doors?.load(kept?a.doors:undefined,units,kept&&foot?[{id:"walker",x:foot[0],y:foot[1]}]:[]);
   seat.fair=a.fair;
   if(kept){
    seat.follow=a.follow;job.onePress=a.dig.onePress;
@@ -102,7 +104,7 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
     else if(drive===version&&sha256Text(body)===sum)text=body;
     else notice="damaged";
    }catch{notice="damaged"}
-   if(text)try{notice=take(text)?"Restored":"moved"}catch{home();row.reset();salvage.reset();notice="damaged"}
+   if(text)try{notice=take(text)?"Restored":"moved"}catch{home();row.reset();salvage.reset();d.world.doors?.load(undefined,units);notice="damaged"}
   }
  }catch{store=undefined;notice="blocked"}
  const back="so the truck is back at Station 9";
@@ -136,7 +138,7 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
  /** What counts as a change: decimetres, tenths of a degree, and anything that has started or finished. Never the clock alone. */
  function look(){
   const r=berth.run,g=berth.far.gear,foot=walk?.save();
-  return [seat.follow,job.excavating,job.onePress,loader.active,row.hits,row.falling&&row.elapsed,salvage.down,salvage.age<180,yard.rolling,
+  return [d.world.doors?.doors.map(o=>[o.hold,o.q===o.target]).join(),seat.follow,job.excavating,job.onePress,loader.active,row.hits,row.falling&&row.elapsed,salvage.down,salvage.age<180,yard.rolling,
    foot?.who,foot?.foot?.map(v=>Math.round(10*v)),
    ...units.flatMap(u=>[Math.round(u.c.pose.x/100),Math.round(u.c.pose.y/100),Math.round(10*u.c.pose.h),!u.c.v,...Object.values(u.q)]),
    ...berth.active?[berth.trip,berth.asked,berth.returned,r.phase,r.gq,r.gd,r.released,g.mode,g.phase,g.q]:[]].join();
@@ -151,7 +153,7 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
   /** For a stuck truck, only when the player asks: both rigs on their marks. The dig, the damage, the dirt, the rain and the clock stay as they are. */
   get towable(){return !d.jump?.active&&!job.excavating&&!walk?.save().foot},
   tow(){
-   home();seat.follow=0;yard.say("The truck is back at Station 9. Everything else is as you left it.");write();
+   home();d.world.doors?.load(undefined,units);seat.follow=0;yard.say("The truck is back at Station 9. Everything else is as you left it.");write();
   },
   /** At the start of a tick, so the save holds whole ticks. */
   step(){

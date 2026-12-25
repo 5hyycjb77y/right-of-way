@@ -18,6 +18,7 @@ case ${1:-node} in
 node)
  ts inlet; ts dig-save; ts dig-save --only=long; ts trip; ts trip-work; ts resume
  for c in ground-pin ground-truth sight inlet-look chester-hill chester-path klitsa klitsa-seams klitsa-landing klitsa-crossing klitsa-hold truck-hold klitsa-view klitsa-water klitsa-steel klitsa-afoot far-shore far-shore-look far-shore-bay far-shore-careless lot lot-walk hour cast one-voice trip-hints words-map trip-feel trip-old-save sharp c44-small no-survey; do ts $c; done
+ ts bay-door; for c in flatbed pumper ambulance hazmat tender telehandler; do ts bay-doors-drive drive $c; done; for c in angle hold foot mess save trip view; do ts bay-doors-drive $c; done
  ts klitsa-early --landing; ts hold-sweep --grid=50; ts words; ts words gate; ts words side ;;
 page)
  [[ -f $P ]] || { print "Build the page first, see the top of this file."; exit 2 }

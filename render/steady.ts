@@ -9,7 +9,7 @@ const css=`
 #free.steady nav>*{min-width:0;padding:4px 5px}
 #free.steady nav>:is(#saveFree,#openFree,input),#free.steady #directorFree[hidden]{display:none!important}
 #free.steady #pickFamily{grid-area:1/1}#free.steady #mapXL{grid-area:1/2}#free.steady #directorFree{grid-area:1/3}#free.steady #pauseFree{grid-area:1/4}
-#free.steady #openBench{grid-area:2/1}#free.steady #accessLaunch{grid-area:2/2}#free.steady #light{grid-area:2/4}
+#free.steady #openBench{grid-area:2/1}#free.steady #accessLaunch{grid-area:2/2}#free.steady #radioXL{grid-area:2/3}#free.steady #light{grid-area:2/4}
 #free.steady>.paused{top:calc(40% + 32px);transform:translate(-50%,-100%);width:max-content;max-width:94vw}
 #free.steady .elsewhere{position:absolute;top:calc(40% + 40px);left:50%;transform:translateX(-50%);width:min(96vw,560px);display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 #free.steady .elsewhere button{padding:4px 5px}#free:is(.walking,.clean)>.elsewhere{display:none!important}
@@ -39,7 +39,7 @@ const css=`
 @media(max-height:480px){
  #free.steady nav,#free.steady.touchXL nav{grid-template-columns:repeat(8,1fr);left:max(6px,env(safe-area-inset-left));right:max(6px,env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top))}
  #free.steady #pickFamily{grid-area:1/5}#free.steady #mapXL{grid-area:1/6}#free.steady #directorFree{grid-area:1/7}#free.steady #pauseFree{grid-area:1/8}
- #free.steady #openBench{grid-area:1/1}#free.steady #accessLaunch{grid-area:1/2}#free.steady #light{grid-area:1/4}
+ #free.steady #openBench{grid-area:1/1}#free.steady #accessLaunch{grid-area:1/2}#free.steady #radioXL{grid-area:1/3}#free.steady #light{grid-area:1/4}
  #free.steady>.paused{top:182px}#free.steady>.paused button{display:inline-block;margin:0 0 0 12px;vertical-align:middle}#free.steady .elsewhere{top:190px;left:50%;right:max(6px,env(safe-area-inset-right));width:auto;transform:none}
  #free.steady.touchXL .prompt{display:block;margin-top:3px}#free.steady.touchXL .speedrow strong{font-size:15px}
  #free.steady .walk-buttons{grid-template-columns:repeat(8,1fr)}

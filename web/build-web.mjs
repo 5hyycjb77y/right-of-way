@@ -82,6 +82,9 @@ function downsampleRg8(src, srcEdge) {
 // Same switches as build.sh: the Astrodome's north hollow, its first tooth and the roaming machines.
 const DOME = { 'globalThis.ROW_TOOTH': 'true', 'globalThis.ROW_SW1': 'true', 'globalThis.ROW_ROAM': 'true' };
 
+// The Build Day site's address, for the gate on North Road. Without one there is no gate.
+const SITE = { 'globalThis.ROW_BUILD_DAY': JSON.stringify(process.env.ROW_BUILD_DAY ? new URL(process.env.ROW_BUILD_DAY).origin : '') };
+
 const webProviderPlugin = {
   name: 'row-web-providers',
   setup(build) {
@@ -285,7 +288,7 @@ async function main() {
   const appResult = await esbuild.build({
     entryPoints: [join(ROOT, 'ui.ts')],
     loader: { '.css': 'text' },
-    define: { 'globalThis.ROW_HOSTED': 'true', ...DOME },
+    define: { 'globalThis.ROW_HOSTED': 'true', ...DOME, ...SITE },
     bundle: true,
     splitting: true,
     format: 'esm',
@@ -509,7 +512,8 @@ async function main() {
     readFileSync(join(ROOT, 'web', name)), assetMap, filesMap);
   const image = art('crew-grid.jpg');
   // A stable social link. Leave the normal garage and room URLs alone.
-  const drive = '/?intro=0&map=works-xl&mode=solo&shift=free&pick=flatbed';
+  // The trip: the dig at the Dome, the hill, the ferry, and a drive that carries on where it was left.
+  const drive = '/?intro=0&map=works-xl&mode=solo&shift=free&pick=flatbed&start=dig-west';
   const frontDoor=process.env.ROW_XL_FRONT_DOOR==='1';
   // Resolve an unqualified web visit before the game reads the query. Preserve
   // invites, Discord SDK frames, replay links and the explicit garage exit.
@@ -518,7 +522,7 @@ async function main() {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Right of Way · XL Free Drive</title>
 <meta property="og:title" content="Right of Way · XL Free Drive">
-<meta property="og:description" content="Grab the flatbed outside Station 9. Explore on foot, swap rigs or take the ramp at East Salvage.">
+<meta property="og:description" content="Start outside Station 9. Dig under the Astrodome, drive up to 519 Chester, or take the ferry.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="${origin}/drive">
 <meta property="og:image" content="${origin}${art('free-drive.jpg')}">
@@ -533,7 +537,7 @@ async function main() {
   filesMap['drive.html']={bytes:card.length,sha256:sha256(card),cache:'short'};
   // Silent excerpt of the game's Works camera path, seconds 6–15.
   emitHashedAsset('yard-flight.mp4', 'yard-flight', '.mp4', readFileSync(join(ROOT, 'web/yard-flight.mp4')), assetMap, filesMap);
-  const description = frontDoor ? 'Start in a flatbed at Station 9. Drive to the fair, the freight yard or East Salvage.' : 'Race heavy machines through The Works. Share one link with up to eight drivers, or watch from the sidelines.';
+  const description = frontDoor ? 'Start outside Station 9. Dig under the Astrodome, drive up to 519 Chester, or take the ferry.' : 'Race heavy machines through The Works. Share one link with up to eight drivers, or watch from the sidelines.';
   html = html.replace('</title>', `</title>
 <meta name="description" content="${description}">
 <meta property="og:title" content="Right of Way · ${frontDoor?"XL Free Drive":"The Works"}">

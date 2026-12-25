@@ -16,10 +16,10 @@ import {bypass} from "../../station9/detour";
 
 export type Step=[ticks:number,throttle:number,steer:number]|[ticks:number,throttle:number,steer:number,press:string];
 export type Store=Map<string,string>;
-export function session(disk:Store=new Map(),storage:()=>any=()=>({getItem:(k:string)=>disk.get(k)??null,setItem:(k:string,v:string)=>{disk.set(k,v)}})){
+export function session(disk:Store=new Map(),storage:()=>any=()=>({getItem:(k:string)=>disk.get(k)??null,setItem:(k:string,v:string)=>{disk.set(k,v)}}),doors=false){
  const job=new Bowl(),shift=openShift(job,storage);
  // The last arguments are the ferry's landing at Malahat and the street behind it, both on by default on the page. A game without them ignores them.
- const world=(xl.site as any)(true,false,job,true,true) as ReturnType<typeof xl.site>,loader=job.tooth!.loader;
+ const world=(xl.site as any)(true,false,job,true,true,doors) as ReturnType<typeof xl.site>,loader=job.tooth!.loader;
  loader.sync();world.obstacles.push(loader.obstacle as any);
  job.crawler!.obstacle=world.obstacles.find(b=>b.id==="Track base") as any;
  job.crawler!.sync();

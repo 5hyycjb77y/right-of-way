@@ -11,6 +11,7 @@ import {laserReachMm} from "./balance";
 import {CHAIR_LAYERS} from "./avatar/chair-layers";
 import {districts,trips} from "./web/menu-routes";
 import type {YardRadio} from "./sound";
+import {takePass} from "./web/site-pass";
 import {setupAccess} from "./access/panel";
 import {actions,keyboard,keyLabel,type Action} from "./access/settings";
 import type {MatchOptions} from "./spine/match";
@@ -49,6 +50,8 @@ function getRadio(){
   return radio;
  }).catch(err=>{radioReady=undefined;throw err});
 }
+// Before anything reads or shows the address.
+takePass();
 const $=(id:string)=>document.getElementById(id)!;
 const select=(id:string)=>$(id) as HTMLSelectElement;
 const frontDrive=document.documentElement.dataset.drive;

@@ -13,7 +13,7 @@ import {decks,type Party} from "./klitsa/berth";
 
 const V=T.Vector3, up=new V(0,1,0), {clamp,lerp,smoothstep}=T.MathUtils;
 const el=(s:string)=>document.getElementById(s)!;
-export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release:()=>void,world:T.Scene,units:readonly Unit[],follow:()=>number,board:(i:number)=>void,tick:()=>number,blocked?:(x:number,y:number)=>boolean,label:(i:number)=>string=i=>freeNames[units[i].t]){
+export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release:()=>void,world:T.Scene,units:readonly Unit[],follow:()=>number,board:(i:number)=>void,tick:()=>number,blocked?:(x:number,y:number)=>boolean,label:(i:number)=>string=i=>freeNames[units[i].t],sight?:(a:{x:number;y:number},b:{x:number;y:number})=>number){
  const scene=new T.Group(),offset=new V(49.43,0,-43);scene.position.copy(offset);world.add(scene);
  const camera=new T.PerspectiveCamera(53,1,.04,570);
  // Cut only the benchmark geometry between the camera and the player.
@@ -21,6 +21,7 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
  const cut=new T.Plane(new V(0,1,0),10000);
  const building=world.getObjectByName("station9-c44")!;
  for(const mesh of building.children)if(mesh instanceof T.Mesh)mesh.material.clippingPlanes=[cut];
+ world.getObjectByName("Station 9 bay doors")?.traverse(o=>{if(o instanceof T.Mesh)o.material.clippingPlanes=[cut]});
  renderer.localClippingEnabled=true;
  const lamp=new T.PointLight(0xfff4d5,3.3,6,2);scene.add(lamp);
  const tint=new T.HemisphereLight(0xd8eef9,0xb9aba0,.65);scene.add(tint);
@@ -212,7 +213,7 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
   }else{
    const beside=new V(-aim.z,0,aim.x);
    const from=(r:number,s=0)=>{const q=Math.max(pitch,Math.min(1.25,pitch+r)),k=-dist*Math.cos(q);return focus.clone().addScaledVector(aim,k*Math.cos(s)).addScaledVector(beside,k*Math.sin(s)).addScaledVector(up,dist*Math.sin(q))};
-   const open=(c:T.Vector3)=>{const a={x:focus.x,y:-focus.z,z:focus.y},b={x:c.x,y:-c.z,z:c.y};return Math.min(clearView(a,b),indoors?1:clearRig(units,a,b,pos.z))};
+   const open=(c:T.Vector3)=>{const a={x:focus.x,y:-focus.z,z:focus.y},b={x:c.x,y:-c.z,z:c.y};return Math.min(clearView(a,b),indoors?1:Math.min(clearRig(units,a,b,pos.z),sight?.(a,b)??1))};
    // Aboard, the steel is closer than the camera likes to be. With a rail behind them it looks from higher up.
    let want=0,most=open(from(0));
    for(let r=.2;r<=.6&&most<.45;r+=.2){const n=open(from(r));if(n>most+.04){most=n;want=r}}
@@ -243,7 +244,7 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
   if(near<0&&state.chair>=0){el("goDrive").hidden=false;el("goDrive").textContent=chair<0?"E　Sit":"E　Stand"}
   return state;
  }
- return {open,get choosing(){return picker.active},get active(){return active},party,step,draw,toggle,key(k:string){
+ return {open,get choosing(){return picker.active},get active(){return active},party,person:()=>({id:cast[who].name,x:pos.x,y:pos.y}),step,draw,toggle,key(k:string){
   if(k==="g")hail();else if(k==="v")view();
   else if(k==="f"){angle=heading;pitch=eyes?.05:.25;zoom=1}
   else keys.add(k);

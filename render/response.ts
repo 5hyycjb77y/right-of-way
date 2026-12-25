@@ -263,6 +263,7 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Fre
         target=cab.localToWorld(new T.Vector3(5.4,-.12,-.12));
         cam.fov=cam.aspect<1?82:66;
       }
+      cam.near=Math.max(.07,!film&&world.doors?.cutaway(u,[eye.x,-eye.z,eye.y],[target.x,-target.z,target.y])||0);
       cam.position.copy(eye);cam.lookAt(target);cam.updateProjectionMatrix();
     }
     models.forEach(({group,versions,contact},i)=>{

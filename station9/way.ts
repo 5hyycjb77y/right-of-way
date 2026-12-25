@@ -1,7 +1,10 @@
 // Which way to a place, in words, from wherever the truck is. It reads the roads on the map. It draws no line and never touches the wheel.
 import {road,chesterRoad} from "./inlet";
 import {domeRoute} from "./dome";
+import {gate} from "./build-day-gate";
+import {siteAddress} from "../web/site-pass";
 
+type Place={name:string;x:number;y:number;at:number;side:string;reach:number};
 type Spot={x:number;y:number;up:number;s:number;hill:boolean};
 // The roads as a tree from Station 9: blue south to the quay, amber west to the Astrodome, and Chester's hill off the blue one.
 const spots:Spot[]=[{x:73,y:10,up:-1,s:0,hill:false}];
@@ -15,12 +18,14 @@ function lay(from:number,line:readonly (readonly number[])[],hill=false){
 // The amber road leaves in a curve for trucks from the north. Square it off, so coming down the hill has a left and a right too.
 const fork=lay(0,[...road.slice(1,-1),[road.at(-1)![0],chesterRoad[12][1]]]);
 /** What you can press on the map, where its name goes, and the end of the road there. */
-export const places=[
+export const places:readonly Place[]=[
  {name:"Station 9",x:73,y:10,at:0,side:"-44%,8px",reach:30},
  {name:"Astrodome",x:-472.5,y:-155,at:lay(0,domeRoute.slice(1)),side:"-42%,-50%",reach:30},
  {name:"519 Chester",x:140,y:-590,at:lay(fork,chesterRoad.slice(12),true),side:"-100%,-50%",reach:45},
  {name:"Ferry",x:500,y:-529,at:lay(fork,road.slice(-1)),side:"-42%,-50%",reach:30},
-] as const;
+ // Only on a build that was told where the Build Day site is.
+ ...siteAddress?[{name:"Build Day",x:gate.x,y:gate.y,at:lay(0,[[gate.x,gate.y]]),side:"-6px,-86%",reach:14}]:[],
+];
 const wrap=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a)),bearing=(a:Spot,b:Spot)=>Math.atan2(b.y-a.y,b.x-a.x);
 /** The road ahead from one spot to another. */
 function between(a:number,b:number){
@@ -31,7 +36,7 @@ function between(a:number,b:number){
 /** Past the edge of the quay: aboard her, or ashore at Malahat. A truck coming off her still has its front wheels on the ramp until N -542. */
 const overWater=(x:number,y:number)=>y< -700||y< -549&&x>465||y< -542&&Math.abs(x-500)<5;
 /** x and y in metres, h in radians. */
-export function way(to:typeof places[number],x:number,y:number,h:number){
+export function way(to:Place,x:number,y:number,h:number){
  if(y< -549&&y> -772&&x>465&&to.name==="Ferry")return "You're aboard";
  if(y> -600&&overWater(x,y))return "Off the ferry, then up the quay";
  if(overWater(x,y))return "Across the water. The ferry takes you back";
@@ -59,7 +64,7 @@ export function way(to:typeof places[number],x:number,y:number,h:number){
 /** Where you said you want to go. The map and the card both read this, so they can't disagree. It forgets the place once you are there. */
 export function guide(kept?:{read():string|null;write(name:string):void}){
  let to=places.find(p=>p.name===kept?.read());
- const pick=(p?:typeof places[number])=>{to=p;kept?.write(p?.name??"")};
+ const pick=(p?:Place)=>{to=p;kept?.write(p?.name??"")};
  return {get to(){return to},pick,
   /** x and y in metres, h in radians. Nothing when no place is picked, or on the water, where the ferry does the talking. */
   line(x:number,y:number,h:number){

@@ -9,7 +9,8 @@ import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 const fault=process.argv.includes('--fault=mm'),file=resolve(process.argv[2]??'dist/Across-the-Water.html'),only=process.argv[3]?.split(','),out='checks/out/resume';mkdirSync(out,{recursive:true});
-const page=pathToFileURL(file).href+'?intro=0&map=works-xl&shift=free&mode=solo&pick=flatbed&start=dig-west&bench=constrained&test=1';
+// The tapes were driven through open bays, so the doors stay off. checks/bay-doors-drive.ts saves and opens a drive with them on.
+const page=pathToFileURL(file).href+'?intro=0&map=works-xl&shift=free&mode=solo&pick=flatbed&start=dig-west&doors=off&bench=constrained&test=1';
 const DRIVE='row.xl.drive.1',DIG='row.xl.north.r09.2',OLD='row.xl.north.r09.1',json=f=>JSON.parse(readFileSync(f,'utf8'));
 const red=[],say=(ok,what,...more)=>{console.log(ok?'ok  ':'RED ',what,...more);if(!ok)red.push(what)};
 /** One Chrome with its own folder, so it can be killed and started again on the same storage. */

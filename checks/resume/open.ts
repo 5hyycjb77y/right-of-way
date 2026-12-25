@@ -4,8 +4,8 @@ import {openDrive,key as DRIVE} from "../../station9/drive-save";
 import {sha256Text} from "../../station9/flood-engine/hash.mjs";
 export type {Step,Store};
 export type Disk={getItem(k:string):string|null;setItem(k:string,v:string):void};
-export function open(disk:Store=new Map(),storage?:()=>Disk){
- const s=session(disk,storage),seat={follow:0,fair:0},said:string[]=[],say=s.yard.say;
+export function open(disk:Store=new Map(),storage?:()=>Disk,doors=false){
+ const s=session(disk,storage,doors),seat={follow:0,fair:0},said:string[]=[],say=s.yard.say;
  s.yard.say=(text,ticks)=>{said.push(text);say(text,ticks)};
  const drive=openDrive({...s,seat} as any,storage??(()=>({getItem:k=>disk.get(k)??null,setItem:(k,v)=>{disk.set(k,v)}})));
  return {...s,drive,seat,said,

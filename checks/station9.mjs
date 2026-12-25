@@ -62,7 +62,8 @@ try{
    await x(79);await y(18);await x(71.28);await y(15.17);await tap("KeyE");state=await step(1);
    assert.equal(state.follow,0);assert.deepEqual(state.units[0].pose,start.units[0].pose);assert(!state.station.walk);
    console.log("Roadside exit, walk around flatbed, board and drive pumper, park, walk back and reclaim flatbed passed");
-   await step(312,"KeyW");state=await step(250);assert(state.station.parked);const park=state.units[0].pose;
+   // Bay 3's door folds for the truck on the way in and again on the way out, and the driver may have to wait for it.
+   for(let i=0;i<60&&(await step(0)).units[0].pose.y<49500;i++)await step(20,"KeyW");state=await step(250);assert(state.station.parked);const park=state.units[0].pose;
    for(const [id,door,lower,turn,upper,end] of [[1,61.431,64.73,67.45,66.09,62.55],[2,84.57,66.05,89.6,64.73,84.85]]){
     await tap("KeyE");const cab=(await step(1)).station.walk;
     await y(61.8);await x(door);await y(lower);
@@ -74,7 +75,7 @@ try{
     await tap("KeyE");state=await step(1);assert(!state.station.walk);assert.deepEqual(state.units[0].pose,park);
     console.log("Stair",id,"free ascent and descent passed");
    }
-   assert((await step(360,"KeyS")).units[0].pose.y<45000);
+   assert((await step(720,"KeyS")).units[0].pose.y<45000);
    assert.deepEqual(errors,[]);
   }
  });
