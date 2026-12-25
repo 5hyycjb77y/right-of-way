@@ -11,7 +11,6 @@ import {laserReachMm} from "./balance";
 import {CHAIR_LAYERS} from "./avatar/chair-layers";
 import {districts,trips} from "./web/menu-routes";
 import type {YardRadio} from "./sound";
-import {takePass} from "./web/site-pass";
 import {setupAccess} from "./access/panel";
 import {actions,keyboard,keyLabel,type Action} from "./access/settings";
 import type {MatchOptions} from "./spine/match";
@@ -50,8 +49,10 @@ function getRadio(){
   return radio;
  }).catch(err=>{radioReady=undefined;throw err});
 }
-// Before anything reads or shows the address.
-takePass();
+// An invite to Build Day comes as #site=…, which never leaves the browser. It is put away for this tab before anything
+// reads or shows the address, so a shared screen never has it. web/site-pass.ts reads it. Written here to keep the menu small.
+const pass=/^#site=([\w-]{43})$/.exec(location.hash);
+if(pass){try{sessionStorage["row.site.1"]=pass[1]}catch{}history.replaceState(null,"",location.pathname+location.search)}
 const $=(id:string)=>document.getElementById(id)!;
 const select=(id:string)=>$(id) as HTMLSelectElement;
 const frontDrive=document.documentElement.dataset.drive;
