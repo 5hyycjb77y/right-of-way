@@ -161,7 +161,7 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
   if(carried!==pos){picker.family[who].carry(carried.x-pos.x,pos.y-carried.y);smoothZ+=carried.z-pos.z;pos=carried}
   angle+=(on("arrowleft")-on("arrowright"))*.034;
   if(chair>=0)return rest();
-  const f=on("w")-on("s"),l=on("a")-on("d"),n=Math.hypot(f,l);
+  const f=on("w")+on("arrowup")-on("s")-on("arrowdown"),l=on("a")-on("d"),n=Math.hypot(f,l);
   const old=pos;
   if(n){
    const pace=(pos.y>63.4&&pos.y<68&&pos.x>60&&pos.x<92?1.32:keys.has("shift")?4.6:2.25)/60/n;

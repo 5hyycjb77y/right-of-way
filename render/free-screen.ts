@@ -145,6 +145,10 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
   }
   const camInput=new FreeCameraInput(vp=>cameras[split?vp:follow]);
   const walkingKeys=new Set<string>();
+  /** The arrows drive like W A S D, unless a second player has them. */
+  const twin:Record<string,string>=split?{}:{KeyW:"ArrowUp",KeyS:"ArrowDown",KeyA:"ArrowLeft",KeyD:"ArrowRight"};
+  const held=(code:string)=>Number(keys.has(code)||keys.has(twin[code]));
+  const asLetter=(code:string)=>Object.keys(twin).find(k=>twin[k]===code)??code;
   if(xl){
     Object.assign(cameras[0],createFreeCameraState(atRamp?{zoom:15,yaw:-.23,pitch:.21}:atYard?{zoom:13,yaw:-.48,pitch:.31}:atWinter?{zoom:17,yaw:.09,pitch:-.055}:atFreight?{zoom:15,yaw:.16,pitch:.17}:{zoom:12.8,yaw:-.12,pitch:.25}));
     if(atWinter)cameras[0].pan[2]=4;
@@ -241,7 +245,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     for(const id of ["saveFree","openFree"])get(id).hidden=true;
     root.insertAdjacentHTML("beforeend",`<div id="walkUI"><small id="stairName"></small><span id="rise"></span><div id="progress"></div>
     <div class="walk-buttons"><button id="goDrive">E　Board</button><button id="eye">V　Eyes</button><button data-walk="a">A ←</button><button data-walk="w">W ↑</button><button data-walk="s">S ↓</button><button data-walk="d">D →</button><button id="walkMap">M　Map</button></div>
-    <div class="guide">WASD walk　·　Shift run　·　Drag to look　·　E board beside a cab</div></div>`);
+    <div class="guide">WASD or arrows walk　·　Shift run　·　Drag to look　·　E board beside a cab</div></div>`);
     root.querySelectorAll<HTMLButtonElement>("[data-walk]").forEach(b=>{
       b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);walkingKeys.add(b.dataset.walk!)};
       b.onlostpointercapture=()=>walkingKeys.delete(b.dataset.walk!);
@@ -368,8 +372,8 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
         <button class="use">${xl?"Space":i&&split?"/":"E"}　Use</button><button class="pit">Pit stop</button></div>
         <div class="gates" hidden></div>`}
         <div class="cam-bar"><button type="button" class="cam-focus">Focus</button><button type="button" class="cam-reset">Follow　${resetKey}</button></div>
-        ${spectator?'<div class="guide">V　Follow crew　·　Drag orbit · Right/Shift pan · Scroll/pinch zoom</div>':!isResponseRig(t)?`<div class="guide">${i&&split?"Arrows":"WASD"}　Drive　·　Drag orbit · Right/Shift pan · Scroll/pinch zoom</div>`:`
-        <div class="guide">${i&&split?"Arrows　Drive　 ·　 , .　Select":"WASD　Drive　 ·　 [ ]　Select"}　 ·　 Tap a part or select a tool · Drag orbit · Right/Shift pan</div>`}`;
+        ${spectator?'<div class="guide">V　Follow crew　·　Drag orbit · Right/Shift pan · Scroll/pinch zoom</div>':!isResponseRig(t)?`<div class="guide">${i&&split?"Arrows":split?"WASD":"WASD or arrows"}　Drive　·　Drag orbit · Right/Shift pan · Scroll/pinch zoom</div>`:`
+        <div class="guide">${i&&split?"Arrows　Drive　 ·　 , .　Select":(split?"WASD":"WASD or arrows")+"　Drive　 ·　 [ ]　Select"}　 ·　 Tap a part or select a tool · Drag orbit · Right/Shift pan</div>`}`;
       panels[i]=section;footer.append(section);
       if(job&&i===0){
         const bar=section.querySelector<HTMLElement>(".cam-bar")!;
@@ -416,7 +420,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
       }
       if(!split)section.querySelector(".guide")!.append("  ·  H hide");
       if(xl)get("directorFree").textContent="V　"+rigName(1-follow);
-      if(xl&&t!=="flatbed"&&isResponseRig(t))section.querySelector(".guide")!.textContent="WASD drive　·　Click a part or press Space　·　H hide";
+      if(xl&&t!=="flatbed"&&isResponseRig(t))section.querySelector(".guide")!.textContent="WASD or arrows drive　·　Click a part or press Space　·　H hide";
       if(walk){
         const exit=document.createElement("button");exit.id="goWalk";exit.textContent="E　Exit cab";
         exit.onclick=()=>{if(!paused&&!jump?.active&&!lift?.locked&&!job?.locked)walk.toggle()};
@@ -524,7 +528,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
         if(crew&&!dig&&!t.v&&!job.locked&&Math.hypot(t.x,t.y)<18)told+=" · E exit for survey · Q stake";
         const first=!dig&&game.units[0].metres<40&&Math.hypot(game.units[0].c.pose.x-73000,game.units[0].c.pose.y-10000)<45000&&!job.tooth?.removedML&&!job.bed;
         // A phone has no small text, except for this one line.
-        panel.querySelector(".guide")!.classList.toggle("first",first);panel.querySelector(".guide")!.textContent=first?"The family’s at 519 Chester. The ferry’s just past it · M map":!there?shift!.status+" · WASD drive · M map":(job.crawler?shift!.status+" · "+(dig?"Tracks "+job.crawler.travel.toFixed(1)+" m · "+(job.destination(t)==="Load"?"Tray in reach":"Sidecast"):"WASD drive")+" · Piled "+(job.cast/1000).toFixed(1):dig?job.historic&&job.remaining?"SW-1 · "+job.cut+"/24 bites · ~"+job.targetDepth.toFixed(1)+" m to SW-2":"Drag to orbit":"WASD drive · M map · After Hours at mint bay")+"   ·   "+(job.tooth?"Dug ":"Cut ")+(job.tooth?job.tooth.removedML/1e6:job.cut*job.litres/1000).toFixed(job.tooth?3:1)+"   ·   Bucket "+(job.bucket/1000).toFixed(1)+"   ·   Delivered "+((job.dumped-job.cast)/1000).toFixed(1)+" m³";
+        panel.querySelector(".guide")!.classList.toggle("first",first);panel.querySelector(".guide")!.textContent=first?"The family’s at 519 Chester. The ferry’s just past it · M map":!there?shift!.status+" · WASD or arrows drive · M map":(job.crawler?shift!.status+" · "+(dig?"Tracks "+job.crawler.travel.toFixed(1)+" m · "+(job.destination(t)==="Load"?"Tray in reach":"Sidecast"):"WASD or arrows drive")+" · Piled "+(job.cast/1000).toFixed(1):dig?job.historic&&job.remaining?"SW-1 · "+job.cut+"/24 bites · ~"+job.targetDepth.toFixed(1)+" m to SW-2":"Drag to orbit":"WASD drive · M map · After Hours at mint bay")+"   ·   "+(job.tooth?"Dug ":"Cut ")+(job.tooth?job.tooth.removedML/1e6:job.cut*job.litres/1000).toFixed(job.tooth?3:1)+"   ·   Bucket "+(job.bucket/1000).toFixed(1)+"   ·   Delivered "+((job.dumped-job.cast)/1000).toFixed(1)+" m³";
       }
       if(i===0&&loader?.active)panel.querySelector(".guide")!.textContent="W/S drive · A/D steer · Mint ring = ready · "+shift!.status;
       if(lift&&i===0){
@@ -535,7 +539,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
         act.textContent="C　"+lift.label();
         pack.hidden=!lift.locked||!!lift.busy||lift.held||lift.count===3;
         if(lift.locked)(get("goWalk") as HTMLButtonElement).disabled=true;
-        panel.querySelector(".guide")!.textContent=lift.locked?"C advance · R follow · Drag orbit · Scroll zoom":"WASD drive · M map · Drag orbit · H hide";
+        panel.querySelector(".guide")!.textContent=lift.locked?"C advance · R follow · Drag orbit · Scroll zoom":"WASD or arrows drive · M map · Drag orbit · H hide";
         told=lift.locked?lift.count+" / 3　"+(lift.held&&!lift.busy?"A/D swing · W/S reach · "+lift.error.toFixed(2)+" m to seat":lift.label()):lift.count===3?"Steel up!　E to walk the frame":dist>4?"M　Amber route · "+Math.ceil(dist)+" m to the gold circle":c.v?"Stop inside the circle":"Ready to lift · C";
       }
       if(status.textContent!==told)status.textContent=told;
@@ -681,7 +685,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     if(lab&&e.code==="KeyL"&&!e.repeat&&!lab.launch.hidden&&labReady()){e.preventDefault();lab.open();return}
     e.stopImmediatePropagation();
     // A drive key belongs to the truck, even when the light menu was the last thing touched.
-    if(e.target===document.getElementById("light")&&/^Key[WASD]$/.test(e.code)){e.preventDefault();(e.target as HTMLElement).blur();if(e.repeat)return}
+    if(e.target===document.getElementById("light")&&(/^Key[WASD]$/.test(e.code)||!split&&!tabbed&&e.code.startsWith("Arrow"))){e.preventDefault();(e.target as HTMLElement).blur();if(e.repeat)return}
     // Holding Enter would press a button again and again, and answer what it asks.
     else if(e.repeat||e.target instanceof HTMLSelectElement){if(e.repeat&&e.code==="Enter"&&e.target instanceof HTMLButtonElement)e.preventDefault();return}
     // Space presses a button that was reached with Tab. After a click it still works the dig.
@@ -692,7 +696,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
       if(!loader?.active&&drawJob?.inspect&&(e.code==="KeyB"||e.code==="KeyX")){e.preventDefault();inspection(e.code);return}
       if(e.code==="Space"&&e.target instanceof HTMLButtonElement&&e.target.id.startsWith("drawing"))return;
       if(e.code==="Space"&&e.target instanceof HTMLButtonElement&&["pairDig","afterHours","civilPhases","machineYard"].includes(e.target.id))return;
-      if(!job.crawler&&job.excavating&&!paused&&(e.code==="KeyA"||e.code==="KeyD")){job.select(e.code==="KeyA"?-1:1);return}
+      if(!job.crawler&&job.excavating&&!paused&&["KeyA","KeyD"].includes(asLetter(e.code))){e.preventDefault();job.select(asLetter(e.code)==="KeyA"?-1:1);return}
       if(e.code==="KeyC"||e.code==="Space"){e.preventDefault();digAction();return}
       if(job.locked&&e.code==="KeyE")return;
     }
@@ -706,13 +710,13 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     if(yard&&!paused&&e.code==="KeyY"){if(!get("rerack").hidden)yard.request();return}
     if(walk&&!paused&&e.code==="KeyE"){root.classList.remove("clean");walk.toggle();return}
     if(map&&e.code==="KeyM"){map.toggle();draw(false);return}
-    if(walk?.active){if(!paused)walk.key(e.key.toLowerCase());return}
+    if(walk?.active){if(e.code.startsWith("Arrow"))e.preventDefault();if(!paused)walk.key(e.key.toLowerCase());return}
     if(xl&&e.code==="Space")e.preventDefault();
     if(e.code==="KeyV"){switchView();return}
     if(e.code==="KeyR"){resetCamera(split?0:follow);return}
     if(split&&e.code==="Backslash"){resetCamera(1);return}
     if(watch||playback||paused)return;
-    if(["KeyW","KeyS","KeyA","KeyD"].includes(e.code))cameras[split?0:follow].wide=false;
+    if(["KeyW","KeyS","KeyA","KeyD"].includes(asLetter(e.code)))cameras[split?0:follow].wide=false;
     if(split&&e.code.startsWith("Arrow"))cameras[1].wide=false;
     keys.add(e.code);
     for(const i of split?[0,1]:[follow]){
@@ -741,7 +745,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
       return {use:next,set:0};
     }
     if(!split&&i!==follow)return {};
-    const on=(k:string)=>Number(keys.has(k)),p2=split&&i;
+    const on=held,p2=split&&i;
     const cmd={...queue[i],throttle:on(p2?"ArrowUp":"KeyW")-on(p2?"ArrowDown":"KeyS"),steer:on(p2?"ArrowLeft":"KeyA")-on(p2?"ArrowRight":"KeyD")};queue[i]={};
     if(xl&&i===0&&u.t==="flatbed"&&u.c.pose.y< -505000&&(on("ShiftLeft")||on("ShiftRight")))cmd.throttle*=cmd.throttle<0?.4:.18;
     return cmd;
@@ -767,13 +771,13 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     if(walk?.active){shift?.step();row?.advance();salvage?.advance();yard?.scatter(game.units);ferry?.begin(game.units);doors?.begin(game.units);walk.step();return}
     const tick=game.match.tick;
     if(job?.crawler&&!follow&&!walk?.active){
-      const gas=Number(keys.has("KeyW"))-Number(keys.has("KeyS")),turn=Number(keys.has("KeyA"))-Number(keys.has("KeyD"));
+      const gas=held("KeyW")-held("KeyS"),turn=held("KeyA")-held("KeyD");
       if(loader?.active)loader.step(job,truck(),gas,turn);
       else job.crawl(gas,turn,truck());
     }
     job?.tick(job.busy&&job.onePress?truck():undefined);
     shift?.step();
-    if(lift?.locked)lift.tick(Number(keys.has("KeyA"))-Number(keys.has("KeyD")),Number(keys.has("KeyW"))-Number(keys.has("KeyS")));
+    if(lift?.locked)lift.tick(held("KeyA")-held("KeyD"),held("KeyW")-held("KeyS"));
     if(playback&&tick>=playback.inputs.length){legacyCandidate=undefined;playback=undefined;pause(true,"Run complete");build();return}
     if(!playback&&bot&&tick===1200)reset();
     if(!xl&&game.match.tick>=72000){pause(true,"Run complete · save or return to the garage");return}
