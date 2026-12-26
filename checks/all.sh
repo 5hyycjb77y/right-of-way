@@ -91,6 +91,7 @@ step gait         zsh heavy.sh zsh checks/run.sh gait
 step crew         zsh heavy.sh zsh checks/run.sh crew
 step astra-climb  zsh heavy.sh zsh checks/run.sh astra-climb 100 85751
 step xl-climb     zsh heavy.sh zsh checks/run.sh xl-climb
+step astra-weather zsh heavy.sh zsh checks/run.sh astra-weather
 step xl-presses   zsh heavy.sh zsh checks/run.sh xl-presses
 step xl-fleet     zsh heavy.sh zsh checks/run.sh xl-fleet
 step xl-fill      zsh heavy.sh zsh checks/run.sh xl-fill

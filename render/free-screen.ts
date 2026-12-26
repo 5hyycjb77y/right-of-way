@@ -329,6 +329,8 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     document.addEventListener("visibilitychange",()=>{if(document.hidden)drive.flush()});
   }
   const footer=root.querySelector("footer")!,panels:HTMLElement[]=[];
+  // North Road's own weather, only when asked for. It waits for the drive's clock, the cab radio and the lot, because it adds itself to all three.
+  if(flood&&url.searchParams.get("weather")==="1")(await import("../station9/job-weather")).installWeather(view,root,()=>game.units,()=>fairTick,url.searchParams);
   if(xl)(await import("./steady")).steady(root);
   let showPit=[false,false],lastGates=["",""];
   function bounds():CameraViewportBounds{
