@@ -1,3 +1,4 @@
+import {salvageSite} from "../station9/salvage-site";
 import * as T from "three";
 import {creekEnabled,cutWidth} from "../station9/creek-view";
 import {X as creekX} from "../station9/creek-grade";
@@ -148,6 +149,20 @@ export function staticXL(world:T.Scene,yard:import("./filled").Yard,bowl=false){
  const laid=new Map<string,[typeof blocks,number][]>();
  let owner:[typeof blocks,number][]|undefined;
  const box:Box=(x,y,z,w,d,h,c,yaw,pitch,shape)=>{
+  // The salvage pad already fills this rectangle. Keep the long grass
+  // triangles out from under its asphalt, including across the N 88 seam.
+  if(c===0x96a982&&!yaw&&!pitch&&!shape){
+   const [l,b,r,t]=salvageSite.pad,L=x-w/2,R=x+w/2,B=y-d/2,T=y+d/2;
+   if(L<r&&R>l&&B<t&&T>b){
+    const strip=(a:number,s:number,e:number,n:number)=>{
+     if(a<e&&s<n)blocks.put((a+e)/2,(s+n)/2,z,e-a,n-s,h,c);
+    };
+    strip(L,B,l,T);strip(r,B,R,T);
+    strip(Math.max(l,L),B,Math.min(r,R),b);
+    strip(Math.max(l,L),t,Math.min(r,R),T);
+    return;
+   }
+  }
   const to=shape==="cylinder"?poles:blocks;
   owner?.push([to,to.laid()]);to.put(x,y,z,w,d,h,c,yaw,pitch);
  };
