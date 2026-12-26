@@ -960,7 +960,10 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     light.value=hour+(rain?", rain":"");view.hour!.set(hour,rain);
   }
   try{
-    build();draw(cutaway&&filmOK);await view.ready();view.hour?.refresh();draw(cutaway&&filmOK);canvas.focus();if(walk&&!test&&!url.searchParams.has("start"))walk.open();if(atAccess){lab?.open();draw()}
+    build();draw(cutaway&&filmOK);await view.ready();
+    // Only with tier=low&tiles=1: skip the parts of the still scenery behind the camera. It waits for the models, or it would tile the boxes they replace.
+    if(xl&&url.searchParams.get("tier")==="low"&&url.searchParams.get("tiles")==="1"){await view.scene.getObjectByName("Scenery")?.userData.ready;(await import("../station9/frame-tiles")).installFrameTiles(view.scene)}
+    view.hour?.refresh();draw(cutaway&&filmOK);canvas.focus();if(walk&&!test&&!url.searchParams.has("start"))walk.open();if(atAccess){lab?.open();draw()}
   }catch(err){
     root.remove();
     throw err;

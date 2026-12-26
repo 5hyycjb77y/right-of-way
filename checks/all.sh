@@ -94,6 +94,7 @@ step xl-climb     zsh heavy.sh zsh checks/run.sh xl-climb
 step astra-weather zsh heavy.sh zsh checks/run.sh astra-weather
 step astra-build-day zsh heavy.sh zsh checks/run.sh astra-build-day
 step astra-road-toys zsh heavy.sh zsh checks/run.sh astra-road-toys
+step astra-tiles  zsh heavy.sh zsh checks/run.sh astra-tiles
 step xl-presses   zsh heavy.sh zsh checks/run.sh xl-presses
 step xl-fleet     zsh heavy.sh zsh checks/run.sh xl-fleet
 step xl-fill      zsh heavy.sh zsh checks/run.sh xl-fill
