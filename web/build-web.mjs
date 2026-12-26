@@ -267,7 +267,9 @@ async function main() {
   for (const [key, file] of [['station9/civil.html', 'overnight/civil/viewer.html'], ['station9/replay.html', 'overnight/night-replay-01/fixed.html'],
     ['station9/ferry.html', 'station9/last-ferry.html'], ['station9/moon.html', 'station9/moon.html'], ['station9/ring.html', 'station9/ring-exhibit.html'],
     ['station9/yard.html', 'station9/yard.html'], ['station9/clay.jpg', 'station9/clay.jpg'],
+    ...['hero', 'high-vis', 'night', 'mara', 'hero-far'].map(name => [`family/${name}.glb`, `family/hero/${name}.glb`]),
     ...['arthur', 'esme', 'aly', 'ethel'].map(name => [`family/${name}.glb`, `family/${name}.glb`]),
+    ...['near.bin','far.bin','atlas.png'].map(name => [`woods/${name}`, `machines/woods/${name}`]),
     // Models that stand in for the map's boxes. Drop a pair in machines/scenery and it is on the map.
     ['scenery/mixer.glb', 'machines/yard/mixer.glb'], ['scenery/mixer-far.glb', 'machines/yard/mixer-lod1.glb'],
     ...readdirSync(join(ROOT, 'machines/scenery')).filter(name => name.endsWith('.glb')).sort().map(name => [`scenery/${name}`, `machines/scenery/${name}`])]) {

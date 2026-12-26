@@ -1,10 +1,12 @@
+import {firstHero,isHero,looks,wardrobe} from "./hero";
 import * as T from "three";
 import {makeActor,twin,calm,cast,type Actor} from "./actor";
 import type {CrewActor} from "./crew";
 import type {CrewKit} from "../avatar/runtime";
 
 export async function harbour(renderer:T.WebGLRenderer,choose:(i:number)=>void){
- const family=await Promise.all(cast.map((_,i)=>makeActor(i)));
+ const [family,worker]=await Promise.all([Promise.all(cast.map((_,i)=>makeActor(i))),wardrobe(new URLSearchParams(globalThis.location?.search).get("tier")==="low")]);
+ const workers=looks.map((_,k)=>worker(k));
  // Separate bones and animation clocks. Both sets share paint and geometry.
  const world=family.map(twin);
  const stage=new T.Scene(),cam=new T.PerspectiveCamera(34,1,.05,100);
@@ -36,7 +38,7 @@ export async function harbour(renderer:T.WebGLRenderer,choose:(i:number)=>void){
  <div class="mast"><small>✦　TIDEGLASS　/　RIGHT OF WAY　✦</small><h1>Chester Sound</h1></div>
  <button id="cancelCast" aria-label="Close">×</button>
  <button id="prior" class="arrow" aria-label="Previous character">‹</button><button id="after" class="arrow" aria-label="Next character">›</button>
- <div class="choose"><div class="names"></div><div class="story" aria-live="polite"></div><div class="sets"><button aria-pressed="true">The family</button><button aria-pressed="false">Site crew</button><button id="playCast"></button><button id="fitCrew" hidden>Change the kit</button></div></div>`;
+ <div class="choose"><div class="names"></div><div class="story" aria-live="polite"></div><div class="sets"><button aria-pressed="true">Workers</button><button aria-pressed="false">The family</button><button id="siteCrew" aria-pressed="false">Site crew</button><button id="playCast"></button><button id="fitCrew" hidden>Change the kit</button></div></div>`;
  document.body.append(picker);
  const btn=(sel:string)=>picker.querySelector<HTMLButtonElement>(sel)!;
  const set=(sel:string,fn:()=>void)=>btn(sel).onclick=fn;
@@ -90,9 +92,12 @@ export async function harbour(renderer:T.WebGLRenderer,choose:(i:number)=>void){
  const shadow=ctx.createRadialGradient(64,64,1,64,64,64);shadow.addColorStop(0,"#080e19e8");shadow.addColorStop(.52,"#0c172485");shadow.addColorStop(1,"#0c152100");ctx.fillStyle=shadow;ctx.fillRect(0,0,128,128);
  const sm=new T.MeshBasicMaterial({map:new T.CanvasTexture(contact),transparent:true,depthWrite:false});
  const mark=(a:Actor)=>{stage.add(a.figure);const m=new T.Mesh(new T.PlaneGeometry(1.03,.65),sm);m.rotation.x=-Math.PI/2;stage.add(m);return m};
- // Two companies on one pier. The crew's bodies are only fetched when somebody asks to see them.
+ // Three companies on one pier. The crew's bodies are only fetched when somebody asks to see them.
  type Company={folk:Actor[];marks:T.Mesh[];step:number[];name(i:number):string;line(i:number):string;first:number};
  const home:Company={folk:family,marks:family.map(mark),step:family.map(()=>0),name:i=>cast[i].name,line:i=>cast[i].line,first:0};
+ const models=looks.map((_,k)=>worker(k));
+ const team:Company={folk:models,marks:models.map(mark),step:looks.map(()=>0),first:firstHero,name:i=>looks[i],
+  line:i=>["The plans go everywhere with him.","Easy to spot across the yard.","On the late shift.","Mara knows the crane stairs by heart."][i]};
  let site:Company|null=null,shown=home,kit:CrewKit|null=null,make:typeof import("./crew")|null=null,mine:import("../avatar/spec").AvatarSpec|null=null;
  const hired=new Map<number,CrewActor>();
  async function hire(){
@@ -104,12 +109,13 @@ export async function harbour(renderer:T.WebGLRenderer,choose:(i:number)=>void){
  const spec=(k:number)=>k<make!.crew.length?make!.crew[k]:mine!;
  function person(i:number):Actor{
   if(i<4)return world[i];
+  if(isHero(i))return workers[i-firstHero];
   let a=hired.get(i);const s=spec(i-4);
   if(!a){a=make!.crewActor(kit!,s,i);hired.set(i,a)}
   return a;
  }
  const medallion=new T.Mesh(new T.RingGeometry(.394,.407,60),new T.MeshBasicMaterial({color:0xffcf6d,side:T.DoubleSide}));medallion.rotation.x=-Math.PI/2;stage.add(medallion);
- let focus=0,t0=0,frame=0,last=0,owed=0;
+ let chosen=false,focus=0,t0=0,frame=0,last=0,owed=0;
  const eyeline=new T.Vector3();
  let opener:HTMLElement|null=null;
  let tabs:HTMLButtonElement[]=[];const names=picker.querySelector<HTMLDivElement>(".names")!,sets=Array.from(picker.querySelectorAll<HTMLButtonElement>(".sets button:not(#fitCrew):not(#playCast)"));
@@ -121,16 +127,16 @@ export async function harbour(renderer:T.WebGLRenderer,choose:(i:number)=>void){
  }
  /** Put one company on the pier and the other away. */
  function show(c:Company,i=0){
-  for(const o of [home,site])if(o)for(const [j,a] of o.folk.entries())a.figure.visible=o.marks[j].visible=o===c;
-  shown=c;const crew=c!==home;names.classList.toggle("crew",crew);btn("#fitCrew").hidden=!crew;
-  picker.querySelector("h1")!.textContent=crew?"Site crew":"Chester Sound";
-  sets.forEach((b,j)=>b.setAttribute("aria-pressed",String(!!j===crew)));
+  for(const o of [team,home,site])if(o)for(const [j,a] of o.folk.entries())a.figure.visible=o.marks[j].visible=o===c;
+  shown=c;const crew=c===site;names.classList.toggle("crew",crew);btn("#fitCrew").hidden=!crew;
+  picker.querySelector("h1")!.textContent=crew?"Site crew":c===team?"Workers":"Chester Sound";
+  sets.forEach((b,j)=>b.setAttribute("aria-pressed",String([team,home,site][j]===c)));
   names.replaceChildren(...c.folk.map((_,j)=>{const b=document.createElement("button");b.textContent=c.name(j);b.onclick=()=>select(j);return b}));
   tabs=Array.from(names.querySelectorAll("button"));for(const [j,a] of c.folk.entries()){c.step[j]=0;a.figure.position.set(0,0,0);a.reset()}
   select(i);
  }
  async function showCrew(i=0){
-  const b=sets[1];
+  const b=btn("#siteCrew");
   if(!site){
    b.disabled=true;b.textContent="Fetching the crew…";
    try{await hire()}catch{b.textContent="Site crew · try again";b.disabled=false;return}
@@ -140,8 +146,8 @@ export async function harbour(renderer:T.WebGLRenderer,choose:(i:number)=>void){
   }
   if(picker.open)show(site,i);
  }
- show(home);
- sets[0].onclick=()=>show(home);sets[1].onclick=()=>void showCrew();
+ show(team);
+ sets[0].onclick=()=>show(team);sets[1].onclick=()=>show(home);btn("#siteCrew").onclick=()=>void showCrew();
  // The locker room: body, face, workwear, name tag and chair. What it saves is yours, and stands at the end of the row.
  let fitting=false;
  btn("#fitCrew").onclick=async()=>{
@@ -159,11 +165,11 @@ export async function harbour(renderer:T.WebGLRenderer,choose:(i:number)=>void){
   picker.close();
   document.getElementById("free")!.classList.remove("choosing");
   if(i===undefined){opener?.focus({preventScroll:true});return}
-  clear();choose(i);
+  chosen=true;clear();choose(i);
  }
  set("#playCast",()=>close(shown.first+focus));set("#cancelCast",()=>close());picker.oncancel=e=>{e.preventDefault();close()};
  picker.onkeydown=e=>{if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();select(focus+(e.key==="ArrowRight"?1:-1))}};
- const reduced=calm(),clear=()=>{for(const a of [...world,...hired.values()])a.figure.removeFromParent()};
+ const reduced=calm(),clear=()=>{for(const a of [...world,...workers,...hired.values()])a.figure.removeFromParent()};
  function draw(now:number){
   if(!picker.open)return;
   if(fitting){last=now;frame=requestAnimationFrame(draw);return}
@@ -171,11 +177,11 @@ export async function harbour(renderer:T.WebGLRenderer,choose:(i:number)=>void){
   const w=innerWidth,h=innerHeight,small=w/h<.98;
   const v=renderer.domElement;if(v.width!==Math.floor(w*renderer.getPixelRatio())||v.height!==Math.floor(h*renderer.getPixelRatio()))renderer.setSize(w,h,false);
   const k=Math.min(1,w/h/1.5);sky.repeat.x=k;sky.offset.x=(1-k)*.5;
-  cam.aspect=w/h;cam.position.set(0,1.19,small?(shown===home?6.02:7.1):Math.max(6.24,6.58/cam.aspect));cam.lookAt(0,.94,0);
-  cam.updateProjectionMatrix();cam.setViewOffset(w,h,0,h*(small?shown===home ? .024 : .075 : .012),w,h);
+  cam.aspect=w/h;cam.position.set(0,1.19,small?(shown!==site?6.02:7.1):Math.max(6.24,6.58/cam.aspect));cam.lookAt(0,.94,0);
+  cam.updateProjectionMatrix();cam.setViewOffset(w,h,0,h*(small?shown!==site ? .024 : .075 : .012),w,h);
   // The same sixty steps a second as the game, whatever the screen does.
   owed=Math.min(6,owed+(now-(last||now))*.06);last=now;const ticks=Math.floor(owed);owed-=ticks;
-  const gap=shown===home?1.10:Math.min(.92,3.7*w/h/folk.length);
+  const gap=shown!==site?1.10:Math.min(.92,3.7*w/h/folk.length);
   for(const [j,a] of folk.entries()){
    a.figure.visible=line[j].visible=!small||j===focus;
    const x=small?0:(j-mid)*gap,z=small ? .24 : j===focus ? .22 : 0;
@@ -195,13 +201,13 @@ export async function harbour(renderer:T.WebGLRenderer,choose:(i:number)=>void){
  }
  const api={family:world,person,get active(){return picker.open},clear,
   /** Is number i someone we can show right now? The crew has to have been fetched. */
-  can:(i:number)=>i<4||!!kit&&i<4+make!.crew.length+1,name:(i:number)=>i<4?cast[i].name:make!.crewName(spec(i-4)),hire,
+  can:(i:number)=>isHero(i)||i<4||!!kit&&i<4+make!.crew.length+1,name:(i:number)=>isHero(i)?looks[i-firstHero]:i<4?cast[i].name:make!.crewName(spec(i-4)),hire,
   open(i:number){
   if(picker.open)return;
-  last=owed=0;show(i<4?home:site??home,i<4?i:site?i-4:0);
+  last=owed=0;if(isHero(i)||!chosen&&i===0)show(team,Math.max(0,i-firstHero));else show(i<4?home:site??home,i<4?i:site?i-4:0);
   opener=document.activeElement instanceof HTMLElement?document.activeElement:null;
   document.getElementById("free")!.classList.add("choosing");picker.showModal();
-  if(i>3&&!site)void showCrew(i-4);
+  if(i>3&&!isHero(i)&&!site)void showCrew(i-4);
   tabs[focus].focus({preventScroll:true});frame=requestAnimationFrame(draw);
  }};
  return api;

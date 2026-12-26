@@ -77,6 +77,14 @@ export class Berth{
  speed=0;
  private angle=0;
  /** Lying at Malahat with the terminal open to the truck. */
+ get rampSound(){
+  if(!this.enabled||!this.active)return;
+  const far=this.landing&&this.trip===alongside;
+  const gear=far?this.far.gear:this.run;
+  if(gear.phase!=="seated"||!gear.toe)return;
+  const n=far?Malahat.SITE.hinge/1000-R.length/1000:this.run.toe!.toeS/1000;
+  return {x:500,y:-549-n,z:-4.5,far,over:[...gear.toe.over]};
+ }
  get docked(){return this.landing&&this.trip===alongside&&this.far.gear.mode==="open"}
  secured(u:Unit){return this.unit===u&&(this.trip>0&&!this.docked||(this.returned&&!this.run.released))}
  /** Whoever stands in a zone. A party that cannot say where it is counts as being in it. */

@@ -1,11 +1,13 @@
+import {impactSlot} from "./xl-impact";
+import {WorldCues,type WorldAudio} from "./xl-world";
 import {bank,lines,type FX,type Line} from "./xl-bank";
 import doors from "../station9/doors.json";
 import type {FreeRig} from "../machines/free-fleet";
 import type {Call} from "../spine/contract";
 
-export type Point={x:number;y:number;z:number};
+export type Point={x:number;y:number;z:number;gain?:number};
 export type Frame=Point&{
- ride?:FreeRig;speed:number;q?:Record<string,number>;climb?:string;chair?:boolean;radio?:boolean;station?:string;
+ world?:WorldAudio;ride?:FreeRig;speed:number;q?:Record<string,number>;climb?:string;chair?:boolean;radio?:boolean;station?:string;
  rain?:boolean;night?:boolean;touch?:boolean;gravel?:boolean;doors?:readonly {q:number;held:string|null}[];
  ferry?:number;earth?:number;bed?:number;siren?:boolean;pump?:boolean
 };
@@ -16,7 +18,7 @@ type Output={
 };
 const parts:Record<FreeRig,Record<string,FX>>={
  ambulance:{doorL:"ambulance-door",doorR:"ambulance-door",entry:"ambulance-door",cot:"ambulance-cot"},
- pumper:{ladder:"pumper-ladder",tilt:"hydraulics",slew:"hydraulics",elevation:"hydraulics",depress:"hydraulics"},
+ pumper:{frontL:"cab-door",frontR:"cab-door",backL:"cab-door",backR:"cab-door",ladder:"pumper-ladder",tilt:"hydraulics",slew:"hydraulics",elevation:"hydraulics",depress:"hydraulics"},
  hazmat:{mast:"hazmat-mast",slideL:"hazmat-slide",slideA:"hazmat-slide",slideB:"hazmat-slide"},
  flatbed:{stake:"flatbed-stake",load:"flatbed-lift"},
  tender:{doorL:"tender-door",doorR:"tender-door",roofYaw:"tender-slew",roofAim:"tender-slew",bumperYaw:"tender-slew",bumperAim:"tender-slew"},
@@ -40,6 +42,7 @@ export function warningFor(c:Call):Line|undefined{
 
 /** Model seconds come from the audio clock, including the five-minute silence after a line. */
 export class Stage{
+ private environment=new WorldCues();
  private biting=false;private dumping=false;
  private prior?:Frame;
  private priorParts=new Set<FX>();
@@ -47,7 +50,7 @@ export class Stage{
  private until=0;private urgent=false;private stepAt=0;
  private once=new Set<Line>();
  constructor(private out:Output){}
- reset(){this.until=0;this.urgent=false;this.biting=this.dumping=false;this.prior=undefined;this.priorParts.clear();this.out.loops(new Map())}
+ reset(resume=false){this.environment.reset();this.until=0;this.urgent=false;this.biting=this.dumping=false;if(!resume)this.prior=undefined;this.priorParts.clear();this.out.loops(new Map())}
  say(id:Line,t:number,warning=false){
   if(t<(this.said.get(id)??-Infinity)+300||t<this.until&&(!warning||this.urgent))return false;
   this.said.set(id,t);this.until=t+lines[id][1]+.25;this.urgent=warning;
@@ -55,9 +58,7 @@ export class Stage{
  }
  call(c:Call,t:number){const line=warningFor(c);if(line)this.say(line,t,true)}
  hit(target:string,p:Point,speed:number){
-  const id:FX=/cone/i.test(target)?"hit-cone":/barrel|drum/i.test(target)?"hit-barrel":/pallet/i.test(target)?"hit-pallet":
-   /scaffold/i.test(target)?"hit-scaffold":/freight|container/i.test(target)?"hit-container":"hit-wall";
-  this.out.fx(id,p,Math.min(1,Math.abs(speed)/7));
+  this.out.fx(impactSlot(target),p,Math.min(1,Math.abs(speed)/7));
  }
  frame(f:Frame,t:number){
   const old=this.prior,loop=new Map<FX,Point>(),moving=new Set<FX>();
@@ -77,18 +78,19 @@ export class Stage{
    if(speed>1&&(f.rain||f.gravel))loop.set(f.rain?"tyres-wet":"tyres-gravel",f);
    if(f.ride==="ambulance"&&f.siren)loop.set("ambulance-siren",f);
    if(f.ride==="pumper"&&f.pump)loop.set("pumper-pump",f);
-   if(old?.ride===f.ride){
-    if(Math.abs(old.speed)>.3&&speed<=.3)shot("air-brake");
-    for(const [key,value] of Object.entries(f.q??{})){
-     const spins=key==="spin"||key==="drum"||key==="fan";
-     if(spins?!value:(old.q?.[key]??0)===value)continue;
-     const id=parts[f.ride][key]??(key.startsWith("shutter")?"pumper-shutter":"cab-door");
-     if(moving.has(id))continue;
-     moving.add(id);
-     if(!bank[id][0])loop.set(id,f);else if(!this.priorParts.has(id))shot(id);
-    }
-    if(this.priorParts.has("hydraulics")&&!moving.has("hydraulics"))shot("hydraulics-stop");
+   const same=old?.ride===f.ride;
+   if(same&&Math.abs(old.speed)>.3&&speed<=.3)shot("air-brake");
+   for(const [key,value] of Object.entries(f.q??{})){
+    // yard-rig drives continuous rotations from these three switches. Other
+    // joints sound only while the referee actually advances their position.
+    const spins=key==="spin"||key==="drum"||key==="fan";
+    if(spins?!value:!same||(old.q?.[key]??0)===value)continue;
+    const id=parts[f.ride][key]??(f.ride==="pumper"&&key.startsWith("shutter")?"pumper-shutter":undefined);
+    if(!id||moving.has(id))continue;
+    moving.add(id);
+    if(!bank[id][0])loop.set(id,f);else if(!this.priorParts.has(id))shot(id);
    }
+   if(same&&this.priorParts.has("hydraulics")&&!moving.has("hydraulics"))shot("hydraulics-stop");
   }else{
    if(old?.ride)shot("cab-door");
    if(f.climb==="wing"){loop.set("glide-wind",f);if(old?.climb!=="wing")shot("glide-open")}
@@ -129,7 +131,7 @@ export class Stage{
    tip("narrator.tutorial.look.both.01");tip("narrator.tutorial.board.both.01")
   }
   if(f.ride==="telehandler"||f.ride==="hazmat")tip("narrator.tutorial.park.both.01");
-  if(f.rain)loop.set("rain-light",f);
+  if(!this.environment.tick(f,loop,shot)&&f.rain)loop.set("rain-light",f);
   loop.set(f.y< -500?"shore":f.night?"yard-night":"yard-day",f);
   this.prior={...f,q:{...f.q},doors:f.doors?.map(({q,held})=>({q,held}))};
   this.priorParts=moving;this.out.loops(loop);

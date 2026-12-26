@@ -24,7 +24,7 @@ export type Settings={soak:number;sea:number;blocked:boolean;boards:boolean;larg
 export function creek(){
  const gauge=makeSite({terrainId:"creek",nx:1,ny:1,dx:1,zM:[0],stepMs:1000});
  const water=ends.map(()=>0),ditches=water.slice(),soil=water.slice(),carry=water.slice();
- const depth=water.slice(),ditch=water.slice(),diameters=design.map(p=>p.d);
+ const flow=water.slice(),depth=water.slice(),ditch=water.slice(),diameters=design.map(p=>p.d);
  let tide=0,out=0,input=0;
  const books=()=>({input,tide,out,soil:sum(soil),channel:sum(water),verge:sum(ditches)});
  function step(seconds:number,wet:boolean,s:Settings){
@@ -55,6 +55,7 @@ export function creek(){
     }else if(i>=6){
      v=-Math.min(i===8?Infinity:water[i+1],Math.round(-head*store*.08),20*B);
     }
+    flow[i]=v/B; // signed cubic metres per simulated second
     water[i]-=v;
     if(i<8)water[i+1]+=v;else if(v>0)out+=v;else tide-=v;
    }
@@ -63,5 +64,5 @@ export function creek(){
   }
  }
  function flood(){return depth[bad]+invert(roads[bad])>.015}
- return {step,books,depth,ditch,diameters,flood};
+ return {step,books,flow,depth,ditch,diameters,flood};
 }

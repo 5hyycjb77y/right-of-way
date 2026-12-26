@@ -1,0 +1,1352 @@
+[
+  {
+    "id": "arbutus-2",
+    "species": "arbutus",
+    "variant": 2,
+    "radius": 4.96,
+    "walkRadius": 4.96,
+    "stemRadius": 0.5391362404707372,
+    "walkClass": "solid",
+    "lods": {
+      "arbutus-2.glb": {
+        "radius": 4.95925120388219,
+        "minY": 0,
+        "maxY": 9.492347717285156,
+        "vertices": 496,
+        "sha256": "72d29b1f53ce1d41306b57d92197fe3debe5c55d3963d333fcfe234a151d6696"
+      },
+      "arbutus-2-far.glb": {
+        "radius": 4.953415546994747,
+        "minY": 0,
+        "maxY": 9.492347717285156,
+        "vertices": 60,
+        "sha256": "feef4feaffb48750bfc2e1ad7d10611892f84063ce5f274f2b7d63fd7903f884"
+      }
+    }
+  },
+  {
+    "id": "arbutus-3",
+    "species": "arbutus",
+    "variant": 3,
+    "radius": 6.461,
+    "walkRadius": 6.461,
+    "stemRadius": 0.6486362404707371,
+    "walkClass": "solid",
+    "lods": {
+      "arbutus-3.glb": {
+        "radius": 5.9737784325237495,
+        "minY": 0,
+        "maxY": 12.805000305175781,
+        "vertices": 496,
+        "sha256": "128fee79b2f8bf1bca14448721e8ffbe7be542278e3b28d1691b72368558f684"
+      },
+      "arbutus-3-far.glb": {
+        "radius": 6.46033186076296,
+        "minY": 0,
+        "maxY": 12.805000305175781,
+        "vertices": 60,
+        "sha256": "a8b90c0880bc32cf5e7cbc33d54a2fde58ff8ff01cacbadf5c8053eccf616893"
+      }
+    }
+  },
+  {
+    "id": "arbutus",
+    "species": "arbutus",
+    "variant": 1,
+    "radius": 3.225,
+    "walkRadius": 3.225,
+    "stemRadius": 0.42963624047073706,
+    "walkClass": "solid",
+    "lods": {
+      "arbutus.glb": {
+        "radius": 3.042434876469457,
+        "minY": 0,
+        "maxY": 6.402500152587891,
+        "vertices": 496,
+        "sha256": "56cf5b90729c17fb272cd9c500c420b28832a6ee8ef8871e990c8a1ded83f980"
+      },
+      "arbutus-far.glb": {
+        "radius": 3.2246911292022777,
+        "minY": 0,
+        "maxY": 6.402500152587891,
+        "vertices": 60,
+        "sha256": "61be1aff671b19389de59aefdbec01c8b895c82a7054977359e1d4da039914d9"
+      }
+    }
+  },
+  {
+    "id": "bigleaf-maple-2",
+    "species": "bigleaf-maple",
+    "variant": 2,
+    "radius": 6.137,
+    "walkRadius": 6.137,
+    "stemRadius": 0.47,
+    "walkClass": "solid",
+    "lods": {
+      "bigleaf-maple-2.glb": {
+        "radius": 6.056761938040476,
+        "minY": 0,
+        "maxY": 12.300000190734863,
+        "vertices": 496,
+        "sha256": "93796297843306bb5f4ec4955f0f88cb73229ec58898d68a02d6e125734fa403"
+      },
+      "bigleaf-maple-2-far.glb": {
+        "radius": 6.136275396601946,
+        "minY": 0,
+        "maxY": 12.300000190734863,
+        "vertices": 68,
+        "sha256": "4d345c6ec638b03f6cae48457daad721ffc0bb088b37245ad89b5c38b6db19d8"
+      }
+    }
+  },
+  {
+    "id": "bigleaf-maple-3",
+    "species": "bigleaf-maple",
+    "variant": 3,
+    "radius": 6.418,
+    "walkRadius": 6.418,
+    "stemRadius": 0.72,
+    "walkClass": "solid",
+    "lods": {
+      "bigleaf-maple-3.glb": {
+        "radius": 6.394856539764023,
+        "minY": 0,
+        "maxY": 15.699999809265137,
+        "vertices": 496,
+        "sha256": "55b5d4d1107252bd17925b7b836303d767f64d9f267958b70435ab3bee8aa308"
+      },
+      "bigleaf-maple-3-far.glb": {
+        "radius": 6.41792134158231,
+        "minY": 0,
+        "maxY": 15.699999809265137,
+        "vertices": 68,
+        "sha256": "7a21569514b80e5c4b22ffbb38723fc9fbd871898865f00caffe702d13498d54"
+      }
+    }
+  },
+  {
+    "id": "bigleaf-maple",
+    "species": "bigleaf-maple",
+    "variant": 1,
+    "radius": 4.636,
+    "walkRadius": 4.636,
+    "stemRadius": 0.27,
+    "walkClass": "solid",
+    "lods": {
+      "bigleaf-maple.glb": {
+        "radius": 4.4427583312710555,
+        "minY": 0,
+        "maxY": 8.5,
+        "vertices": 496,
+        "sha256": "617b51f24e86c4b77eb6d04686acf1a1e60ef8277d5ed2ff857a4cd295a2de50"
+      },
+      "bigleaf-maple-far.glb": {
+        "radius": 4.635448913464327,
+        "minY": 0,
+        "maxY": 8.5,
+        "vertices": 68,
+        "sha256": "723f0efe5d3da65f34d924b6e7802c2dfb3b6dbfb59eb4f6fa2778e1d67d890a"
+      }
+    }
+  },
+  {
+    "id": "bulrush-2",
+    "species": "bulrush",
+    "variant": 2,
+    "radius": 0.25,
+    "walkRadius": 0.25,
+    "stemRadius": 0.127,
+    "walkClass": "soft",
+    "lods": {
+      "bulrush-2.glb": {
+        "radius": 0.2356969266326859,
+        "minY": 0,
+        "maxY": 1.0199999809265137,
+        "vertices": 40,
+        "sha256": "c015e70c707c588a04b7d64f5ad6246349c92178b96dde0a330f92d4c2cd8bbc"
+      },
+      "bulrush-2-far.glb": {
+        "radius": 0.24939862568983073,
+        "minY": 0,
+        "maxY": 1.0199999809265137,
+        "vertices": 36,
+        "sha256": "d893540712e1ee5ca8a704b5c5a07ad463e359c317be1538714b09a35e170dc8"
+      }
+    }
+  },
+  {
+    "id": "bulrush-3",
+    "species": "bulrush",
+    "variant": 3,
+    "radius": 0.372,
+    "walkRadius": 0.372,
+    "stemRadius": 0.199,
+    "walkClass": "soft",
+    "lods": {
+      "bulrush-3.glb": {
+        "radius": 0.3011683045204196,
+        "minY": 0,
+        "maxY": 1.159999966621399,
+        "vertices": 54,
+        "sha256": "c0948dd51f9eaca8e4dfc9db659e8dcc7ecc549d6ab8b7cbbec20c424a434357"
+      },
+      "bulrush-3-far.glb": {
+        "radius": 0.37151477524941623,
+        "minY": 0,
+        "maxY": 1.159999966621399,
+        "vertices": 36,
+        "sha256": "a0d505eb97176da545711584d017261d2abe950c2290aeb012c2ea41da406768"
+      }
+    }
+  },
+  {
+    "id": "bulrush",
+    "species": "bulrush",
+    "variant": 1,
+    "radius": 0.145,
+    "walkRadius": 0.145,
+    "stemRadius": 0.077,
+    "walkClass": "soft",
+    "lods": {
+      "bulrush.glb": {
+        "radius": 0.14403701403224095,
+        "minY": 0,
+        "maxY": 0.7300000190734863,
+        "vertices": 30,
+        "sha256": "1067f4b01a183cdcb7f150f844e43a7ce85ad2585cdff56299cc67c1ff510d57"
+      },
+      "bulrush-far.glb": {
+        "radius": 0.14403701403224095,
+        "minY": 0,
+        "maxY": 0.7300000190734863,
+        "vertices": 30,
+        "sha256": "1067f4b01a183cdcb7f150f844e43a7ce85ad2585cdff56299cc67c1ff510d57"
+      }
+    }
+  },
+  {
+    "id": "douglas-fir-2",
+    "species": "douglas-fir",
+    "variant": 2,
+    "radius": 4.541,
+    "walkRadius": 4.541,
+    "stemRadius": 0.43,
+    "walkClass": "solid",
+    "lods": {
+      "douglas-fir-2.glb": {
+        "radius": 3.913060855383887,
+        "minY": 0,
+        "maxY": 13.699999809265137,
+        "vertices": 1210,
+        "sha256": "a5f287ae196703df3408920dac6badede5c194c592e972f8c1d0276a1a3cd218"
+      },
+      "douglas-fir-2-far.glb": {
+        "radius": 4.540529980684702,
+        "minY": 0,
+        "maxY": 13.699999809265137,
+        "vertices": 106,
+        "sha256": "609a4fe475f86a5a84cb0e010a623be8324a96f8d29a1042082a8451b4193886"
+      }
+    }
+  },
+  {
+    "id": "douglas-fir-3",
+    "species": "douglas-fir",
+    "variant": 3,
+    "radius": 5.877,
+    "walkRadius": 5.877,
+    "stemRadius": 0.66,
+    "walkClass": "solid",
+    "lods": {
+      "douglas-fir-3.glb": {
+        "radius": 5.484354719353642,
+        "minY": 0,
+        "maxY": 18.600000381469727,
+        "vertices": 1214,
+        "sha256": "b130e3569c5f2908cd9bae0ec3171bcdb38844a95917c41bbd2ff4485adfeddf"
+      },
+      "douglas-fir-3-far.glb": {
+        "radius": 5.876834105409077,
+        "minY": 0,
+        "maxY": 18.600000381469727,
+        "vertices": 108,
+        "sha256": "5b1fadc7110f07054864456e0cdbd27de234d1ebe79e9e6976e65d2396528489"
+      }
+    }
+  },
+  {
+    "id": "douglas-fir",
+    "species": "douglas-fir",
+    "variant": 1,
+    "radius": 2.471,
+    "walkRadius": 2.471,
+    "stemRadius": 0.21,
+    "walkClass": "solid",
+    "lods": {
+      "douglas-fir.glb": {
+        "radius": 2.2959279524587557,
+        "minY": 0,
+        "maxY": 7.400000095367432,
+        "vertices": 1206,
+        "sha256": "56657903ed2a5b9919446f630e1cec883572fb28305b811782252b0b252933be"
+      },
+      "douglas-fir-far.glb": {
+        "radius": 2.470648624438257,
+        "minY": 0,
+        "maxY": 7.400000095367432,
+        "vertices": 108,
+        "sha256": "22176974f2982a80bdb499be861936971862b60686b2ab1bcd4e3bd68e0c1934"
+      }
+    }
+  },
+  {
+    "id": "driftwood-2",
+    "species": "driftwood",
+    "variant": 2,
+    "radius": 2.329,
+    "walkRadius": 2.329,
+    "stemRadius": 2.3280996907472686,
+    "walkClass": "solid",
+    "lods": {
+      "driftwood-2.glb": {
+        "radius": 2.2627637962069924,
+        "minY": 0,
+        "maxY": 0.47999998927116394,
+        "vertices": 268,
+        "sha256": "f102316d1d96eff8b7a75b69811138b0893e2b13c83594c29ab3ab6cf13edbff"
+      },
+      "driftwood-2-far.glb": {
+        "radius": 2.2627637962069924,
+        "minY": 0,
+        "maxY": 0.47999998927116394,
+        "vertices": 48,
+        "sha256": "d295abbe00d0c3a2a7e9dfc5ab7414e969e1937c8e494d273708fd3c88ec1c26"
+      }
+    }
+  },
+  {
+    "id": "driftwood-3",
+    "species": "driftwood",
+    "variant": 3,
+    "radius": 3.471,
+    "walkRadius": 3.471,
+    "stemRadius": 3.4701553393297924,
+    "walkClass": "solid",
+    "lods": {
+      "driftwood-3.glb": {
+        "radius": 3.415977262388194,
+        "minY": 0,
+        "maxY": 0.6600000262260437,
+        "vertices": 266,
+        "sha256": "dc42096cc4795ce9406f3ea81ff0b5ffcc678c659ad8c34ac41516f5c948a454"
+      },
+      "driftwood-3-far.glb": {
+        "radius": 3.415977262388194,
+        "minY": 0,
+        "maxY": 0.6600000262260437,
+        "vertices": 48,
+        "sha256": "a5b143d922709060ba7834dad28d80b6c79e74e38d20b0345e97dc0db05fad87"
+      }
+    }
+  },
+  {
+    "id": "driftwood",
+    "species": "driftwood",
+    "variant": 1,
+    "radius": 1.347,
+    "walkRadius": 1.347,
+    "stemRadius": 1.3462337857394904,
+    "walkClass": "solid",
+    "lods": {
+      "driftwood.glb": {
+        "radius": 1.25781556683279,
+        "minY": 0,
+        "maxY": 0.3033975064754486,
+        "vertices": 266,
+        "sha256": "d7f7e99e9c12f01619622fd375036a5ee1cf6ff077b653a2c77482f82bbba7c1"
+      },
+      "driftwood-far.glb": {
+        "radius": 1.25781556683279,
+        "minY": 0,
+        "maxY": 0.3033975064754486,
+        "vertices": 48,
+        "sha256": "6db659b7753b2c864bb9744eefa3bda5f5c0b805618bf38ebc61f297210352b6"
+      }
+    }
+  },
+  {
+    "id": "nurse-log-2",
+    "species": "nurse-log",
+    "variant": 2,
+    "radius": 2.372,
+    "walkRadius": 2.372,
+    "stemRadius": 2.371687163181519,
+    "walkClass": "solid",
+    "lods": {
+      "nurse-log-2.glb": {
+        "radius": 2.371687067721086,
+        "minY": 0,
+        "maxY": 1.1549999713897705,
+        "vertices": 214,
+        "sha256": "36d9476ca5004050670b41ec35fc5cea78a63a20c0e72f6a1e651e41371bd643"
+      },
+      "nurse-log-2-far.glb": {
+        "radius": 2.371687067721086,
+        "minY": 0,
+        "maxY": 1.1549999713897705,
+        "vertices": 60,
+        "sha256": "887817935a2ff6b0aee5303d90093b1ce95d1224c209f8f58721fe1cd62612bb"
+      }
+    }
+  },
+  {
+    "id": "nurse-log-3",
+    "species": "nurse-log",
+    "variant": 3,
+    "radius": 3.374,
+    "walkRadius": 3.374,
+    "stemRadius": 3.373796081567468,
+    "walkClass": "solid",
+    "lods": {
+      "nurse-log-3.glb": {
+        "radius": 3.37379598757936,
+        "minY": 0,
+        "maxY": 1.3849999904632568,
+        "vertices": 230,
+        "sha256": "569ddbb34730389d2e1e8510f306a6cd20ff63a12d172dec446e6eeb52859d67"
+      },
+      "nurse-log-3-far.glb": {
+        "radius": 3.37379598757936,
+        "minY": 0,
+        "maxY": 1.3849999904632568,
+        "vertices": 60,
+        "sha256": "1a7f3832e1dc3d9eca4807957a3d4bb7f4813a686efdf6dad0d53c52d142fa5f"
+      }
+    }
+  },
+  {
+    "id": "nurse-log",
+    "species": "nurse-log",
+    "variant": 1,
+    "radius": 1.419,
+    "walkRadius": 1.419,
+    "stemRadius": 1.4187670703818862,
+    "walkClass": "solid",
+    "lods": {
+      "nurse-log.glb": {
+        "radius": 1.4187670475317884,
+        "minY": 0,
+        "maxY": 0.9049999713897705,
+        "vertices": 196,
+        "sha256": "355ce21d6cf39f325854517d55d3458616d5b9e28ae16d4320bc677a7f1550db"
+      },
+      "nurse-log-far.glb": {
+        "radius": 1.4187670475317884,
+        "minY": 0,
+        "maxY": 0.9049999713897705,
+        "vertices": 48,
+        "sha256": "bc0817fc9b0fa2fe506463911a726fe84568680d4c2d1fa4164a89603507c73c"
+      }
+    }
+  },
+  {
+    "id": "ocean-spray-2",
+    "species": "ocean-spray",
+    "variant": 2,
+    "radius": 1.139,
+    "walkRadius": 1.139,
+    "stemRadius": 0.03363,
+    "walkClass": "slows you",
+    "lods": {
+      "ocean-spray-2.glb": {
+        "radius": 0.8907563327352764,
+        "minY": 0,
+        "maxY": 1.7107511758804321,
+        "vertices": 168,
+        "sha256": "b45ab42f211643c7be8091379e45e2688f495e632a83ffcbd061258e99e7c04f"
+      },
+      "ocean-spray-2-far.glb": {
+        "radius": 1.1382890705744608,
+        "minY": -8.660463657180794e-19,
+        "maxY": 1.7107511758804321,
+        "vertices": 48,
+        "sha256": "e87ca5170cbe21f29c06c9ca4e428f401bd99d7faeb72b9dc75ff0547bfa9686"
+      }
+    }
+  },
+  {
+    "id": "ocean-spray-3",
+    "species": "ocean-spray",
+    "variant": 3,
+    "radius": 1.66,
+    "walkRadius": 1.66,
+    "stemRadius": 0.9571,
+    "walkClass": "slows you",
+    "lods": {
+      "ocean-spray-3.glb": {
+        "radius": 1.403241446717073,
+        "minY": 0,
+        "maxY": 2.7588162422180176,
+        "vertices": 196,
+        "sha256": "1db80c84e5e06c1a547b40d6f72d349a2cd01e91ed243d84729913f143c40afb"
+      },
+      "ocean-spray-3-far.glb": {
+        "radius": 1.6593356563461357,
+        "minY": -2.4522819778512448e-18,
+        "maxY": 2.7588162422180176,
+        "vertices": 48,
+        "sha256": "5d8f3d2f90202048beeb7abd39d4ad7a875613bef291e2c91e99ed0c9c2a8fd2"
+      }
+    }
+  },
+  {
+    "id": "ocean-spray",
+    "species": "ocean-spray",
+    "variant": 1,
+    "radius": 0.525,
+    "walkRadius": 0.525,
+    "stemRadius": 0.02414,
+    "walkClass": "slows you",
+    "lods": {
+      "ocean-spray.glb": {
+        "radius": 0.5247899484856398,
+        "minY": 0,
+        "maxY": 1.0089688301086426,
+        "vertices": 140,
+        "sha256": "6d5e5bc6ac4fbd0eb5867fc95bba1d95dcda91b3b9ac13dd135a7f585f66e845"
+      },
+      "ocean-spray-far.glb": {
+        "radius": 0.5242835409666425,
+        "minY": -5.58910533663172e-19,
+        "maxY": 1.0089688301086426,
+        "vertices": 48,
+        "sha256": "06648f2979a7e65f6cf680bee4094258b306790a92610e87adb5d788abe12235"
+      }
+    }
+  },
+  {
+    "id": "red-alder-2",
+    "species": "red-alder",
+    "variant": 2,
+    "radius": 4.324,
+    "walkRadius": 4.324,
+    "stemRadius": 0.28,
+    "walkClass": "solid",
+    "lods": {
+      "red-alder-2.glb": {
+        "radius": 3.917627182435322,
+        "minY": 0,
+        "maxY": 13,
+        "vertices": 445,
+        "sha256": "ae93b9e8944b4fdcac2e09eeea84a4b9005f11e9e79c36fcc846d97dbc096c44"
+      },
+      "red-alder-2-far.glb": {
+        "radius": 4.323581599821069,
+        "minY": 0,
+        "maxY": 13,
+        "vertices": 64,
+        "sha256": "d4bd74e7e1def687cfe4ad5340275c7e2fb8cfcc0c1266cfe4c7f1cff6eb8b52"
+      }
+    }
+  },
+  {
+    "id": "red-alder-3",
+    "species": "red-alder",
+    "variant": 3,
+    "radius": 4.643,
+    "walkRadius": 4.643,
+    "stemRadius": 0.43,
+    "walkClass": "solid",
+    "lods": {
+      "red-alder-3.glb": {
+        "radius": 4.5711047133552345,
+        "minY": 0,
+        "maxY": 17.200000762939453,
+        "vertices": 445,
+        "sha256": "be3c6b14ad7890fcf9164ceb41031ec688f3cd21d0dd5c5dcf34369b7c2d4cb3"
+      },
+      "red-alder-3-far.glb": {
+        "radius": 4.642619542668569,
+        "minY": 0,
+        "maxY": 17.200000762939453,
+        "vertices": 64,
+        "sha256": "b6f1a3df4c7616c9f340f8e167c1a3785ec6d2bbf8837109e139e94ae3b0dcd9"
+      }
+    }
+  },
+  {
+    "id": "red-alder",
+    "species": "red-alder",
+    "variant": 1,
+    "radius": 2.936,
+    "walkRadius": 2.936,
+    "stemRadius": 0.18,
+    "walkClass": "solid",
+    "lods": {
+      "red-alder.glb": {
+        "radius": 2.8976489208987988,
+        "minY": 0,
+        "maxY": 8.800000190734863,
+        "vertices": 445,
+        "sha256": "1b69d2ab71adc64ea2264ec66f3f1d4502d153487b44c47738a309b935b1803f"
+      },
+      "red-alder-far.glb": {
+        "radius": 2.935182943904385,
+        "minY": 0,
+        "maxY": 8.800000190734863,
+        "vertices": 64,
+        "sha256": "4dd1d738538cffffc3e7529bc888fd8500193e63a041d68f42968e49143b65e9"
+      }
+    }
+  },
+  {
+    "id": "salal-2",
+    "species": "salal",
+    "variant": 2,
+    "radius": 0.954,
+    "walkRadius": 0.954,
+    "stemRadius": 0.03067,
+    "walkClass": "slows you",
+    "lods": {
+      "salal-2.glb": {
+        "radius": 0.793627277019536,
+        "minY": 0,
+        "maxY": 0.8224917054176331,
+        "vertices": 168,
+        "sha256": "a231b48abd71da568e95176eeca46b61b6209cfc251a8e9cef9bced0d8ece08c"
+      },
+      "salal-2-far.glb": {
+        "radius": 0.9537838604358695,
+        "minY": -1.63647633949174e-18,
+        "maxY": 0.8224917054176331,
+        "vertices": 48,
+        "sha256": "3fe15e1e34fa3d319717d43ade261e0b8cccae976afd18796b8805dd207595ff"
+      }
+    }
+  },
+  {
+    "id": "salal-3",
+    "species": "salal",
+    "variant": 3,
+    "radius": 1.34,
+    "walkRadius": 1.34,
+    "stemRadius": 0.03996,
+    "walkClass": "slows you",
+    "lods": {
+      "salal-3.glb": {
+        "radius": 1.196996626126054,
+        "minY": 0,
+        "maxY": 1.2130897045135498,
+        "vertices": 196,
+        "sha256": "2b2f54f689a7221022d2a990c41ab9f95fe7471f7e33151b03954141ea87cdf7"
+      },
+      "salal-3-far.glb": {
+        "radius": 1.339312702063144,
+        "minY": -3.1534654055244296e-18,
+        "maxY": 1.2130897045135498,
+        "vertices": 48,
+        "sha256": "66edf3e02b4a30e2bc167b3d65ecde073db66a49ed3401dafe573c0b7a3582b0"
+      }
+    }
+  },
+  {
+    "id": "salal",
+    "species": "salal",
+    "variant": 1,
+    "radius": 0.494,
+    "walkRadius": 0.494,
+    "stemRadius": 0.02703,
+    "walkClass": "slows you",
+    "lods": {
+      "salal.glb": {
+        "radius": 0.4668404190934048,
+        "minY": 0,
+        "maxY": 0.45339128375053406,
+        "vertices": 140,
+        "sha256": "d7fffe9d5157989bbec031344b3450322c0bf6871a9ad87c884084871c5cde40"
+      },
+      "salal-far.glb": {
+        "radius": 0.49381243056684304,
+        "minY": -1.3613980471726901e-18,
+        "maxY": 0.45339128375053406,
+        "vertices": 48,
+        "sha256": "955820f124cc08733512aecb8938a4ae64dc6e929d42c879a7c578ce48dadc1f"
+      }
+    }
+  },
+  {
+    "id": "salmonberry-2",
+    "species": "salmonberry",
+    "variant": 2,
+    "radius": 1.114,
+    "walkRadius": 1.114,
+    "stemRadius": 0.03217,
+    "walkClass": "slows you",
+    "lods": {
+      "salmonberry-2.glb": {
+        "radius": 0.925997777055111,
+        "minY": 0,
+        "maxY": 1.4314053058624268,
+        "vertices": 168,
+        "sha256": "f730696ab59a59617d50a9d94d3af26292886f5464c591fe96101760574e484b"
+      },
+      "salmonberry-2-far.glb": {
+        "radius": 1.1131388338297252,
+        "minY": -3.8078773530268754e-19,
+        "maxY": 1.4314053058624268,
+        "vertices": 48,
+        "sha256": "19625b4dfe941b81799ea5d8de644bdf34b479c42aaaeaa9f4f9f2b643f11759"
+      }
+    }
+  },
+  {
+    "id": "salmonberry-3",
+    "species": "salmonberry",
+    "variant": 3,
+    "radius": 1.6,
+    "walkRadius": 1.6,
+    "stemRadius": 1.3547,
+    "walkClass": "slows you",
+    "lods": {
+      "salmonberry-3.glb": {
+        "radius": 1.4776931236280362,
+        "minY": 0,
+        "maxY": 2.259842872619629,
+        "vertices": 196,
+        "sha256": "1c67f76f0cae36c53eea4b209f50ff3ebbf4905c48096c81575df5ac0092ee96"
+      },
+      "salmonberry-3-far.glb": {
+        "radius": 1.599628907704948,
+        "minY": -3.1701428142395706e-18,
+        "maxY": 2.259842872619629,
+        "vertices": 48,
+        "sha256": "df40728ebcf625b52dda43b2b97b78819b01f9d15639186a4ccb47febde3ee3a"
+      }
+    }
+  },
+  {
+    "id": "salmonberry",
+    "species": "salmonberry",
+    "variant": 1,
+    "radius": 0.514,
+    "walkRadius": 0.514,
+    "stemRadius": 0.02683,
+    "walkClass": "slows you",
+    "lods": {
+      "salmonberry.glb": {
+        "radius": 0.4777112891864441,
+        "minY": 0,
+        "maxY": 0.7528088092803955,
+        "vertices": 140,
+        "sha256": "b93ac8e5260e8c5bf5689b8a9b04150ace5fd41b9bf9c7a30a2a60ff551d0afb"
+      },
+      "salmonberry-far.glb": {
+        "radius": 0.5136492659707024,
+        "minY": -2.7552778226391125e-18,
+        "maxY": 0.7528088092803955,
+        "vertices": 48,
+        "sha256": "aed5e167932af43167864ac9309f29f18bc5dcbefb76139a1d7f6ca5ca23e722"
+      }
+    }
+  },
+  {
+    "id": "sedge-2",
+    "species": "sedge",
+    "variant": 2,
+    "radius": 0.388,
+    "walkRadius": 0.388,
+    "stemRadius": 0.161,
+    "walkClass": "soft",
+    "lods": {
+      "sedge-2.glb": {
+        "radius": 0.3677533326377018,
+        "minY": 0,
+        "maxY": 0.5600000023841858,
+        "vertices": 60,
+        "sha256": "fa8ca7faafd13318b80af3268f1b18dcfcea2c7861e0a18e87b4aa5c845135e6"
+      },
+      "sedge-2-far.glb": {
+        "radius": 0.3879647412939878,
+        "minY": 0,
+        "maxY": 0.5600000023841858,
+        "vertices": 36,
+        "sha256": "a2bf4687a31dfdd4956d1c7671efc3a94a147540ac9c322d3d519409005713a1"
+      }
+    }
+  },
+  {
+    "id": "sedge-3",
+    "species": "sedge",
+    "variant": 3,
+    "radius": 0.539,
+    "walkRadius": 0.539,
+    "stemRadius": 0.21,
+    "walkClass": "soft",
+    "lods": {
+      "sedge-3.glb": {
+        "radius": 0.4995620943895474,
+        "minY": 0,
+        "maxY": 0.7200000286102295,
+        "vertices": 80,
+        "sha256": "56c40910692de3e85d94c6a5c778792113fda63328aa2a8ecbceb769f1381dc0"
+      },
+      "sedge-3-far.glb": {
+        "radius": 0.5383490665150376,
+        "minY": 0,
+        "maxY": 0.7200000286102295,
+        "vertices": 36,
+        "sha256": "1908dcefedf0c99ed7e010837dc7ebaad0904ddb97edb5aa0a2a1b16153b7d3c"
+      }
+    }
+  },
+  {
+    "id": "sedge",
+    "species": "sedge",
+    "variant": 1,
+    "radius": 0.234,
+    "walkRadius": 0.234,
+    "stemRadius": 0.098,
+    "walkClass": "soft",
+    "lods": {
+      "sedge.glb": {
+        "radius": 0.23378572179442264,
+        "minY": 0,
+        "maxY": 0.3400000035762787,
+        "vertices": 42,
+        "sha256": "be40d53a24271034b85bcb5bb7cf0c06c1e4a3b7aaff75e9f4ed5aa9980757cb"
+      },
+      "sedge-far.glb": {
+        "radius": 0.23354654236393055,
+        "minY": 0,
+        "maxY": 0.3400000035762787,
+        "vertices": 36,
+        "sha256": "e5d23734b652fb3c489c5ec180343b8d855959a7ffebbab5d07efff82095354d"
+      }
+    }
+  },
+  {
+    "id": "skunk-cabbage-2",
+    "species": "skunk-cabbage",
+    "variant": 2,
+    "radius": 0.558,
+    "walkRadius": 0.558,
+    "stemRadius": 0.217,
+    "walkClass": "slows you",
+    "lods": {
+      "skunk-cabbage-2.glb": {
+        "radius": 0.5506362563907631,
+        "minY": 0,
+        "maxY": 0.800000011920929,
+        "vertices": 78,
+        "sha256": "11eeb7d01bd99c2e0a87f687aecd0b8a9ac9caed9aa8051a5ea4771e6b3bf28a"
+      },
+      "skunk-cabbage-2-far.glb": {
+        "radius": 0.5574614482511153,
+        "minY": 0,
+        "maxY": 0.800000011920929,
+        "vertices": 72,
+        "sha256": "cb57c843e46801337f2663ab0c944eee4f2123df3998915050175a821b449c72"
+      }
+    }
+  },
+  {
+    "id": "skunk-cabbage-3",
+    "species": "skunk-cabbage",
+    "variant": 3,
+    "radius": 0.778,
+    "walkRadius": 0.778,
+    "stemRadius": 0.294,
+    "walkClass": "slows you",
+    "lods": {
+      "skunk-cabbage-3.glb": {
+        "radius": 0.7378737345361428,
+        "minY": 0,
+        "maxY": 1.0399999618530273,
+        "vertices": 104,
+        "sha256": "e3cdcfbeaaf00addef59e8256694e1b1ac46254850ba890d2a18711b4bc20f4c"
+      },
+      "skunk-cabbage-3-far.glb": {
+        "radius": 0.7774384663584215,
+        "minY": 0,
+        "maxY": 1.0399999618530273,
+        "vertices": 72,
+        "sha256": "2c6d09f34a4a547cf3bba03f6f1b5d69ed99410d265a7df19768eb8b83e03ca2"
+      }
+    }
+  },
+  {
+    "id": "skunk-cabbage",
+    "species": "skunk-cabbage",
+    "variant": 1,
+    "radius": 0.359,
+    "walkRadius": 0.359,
+    "stemRadius": 0.13999999999999999,
+    "walkClass": "slows you",
+    "lods": {
+      "skunk-cabbage.glb": {
+        "radius": 0.3587941234087007,
+        "minY": 0,
+        "maxY": 0.5400000214576721,
+        "vertices": 52,
+        "sha256": "742d519fd7880b384e424ca63b0c0190d9a993488f0012e537a0bc51eb2b9dc7"
+      },
+      "skunk-cabbage-far.glb": {
+        "radius": 0.3587941234087007,
+        "minY": 0,
+        "maxY": 0.5400000214576721,
+        "vertices": 52,
+        "sha256": "742d519fd7880b384e424ca63b0c0190d9a993488f0012e537a0bc51eb2b9dc7"
+      }
+    }
+  },
+  {
+    "id": "snag-2",
+    "species": "snag",
+    "variant": 2,
+    "radius": 1.969,
+    "walkRadius": 1.969,
+    "stemRadius": 1.968062162571802,
+    "walkClass": "solid",
+    "lods": {
+      "snag-2.glb": {
+        "radius": 1.9321104800295277,
+        "minY": 0,
+        "maxY": 10.399999618530273,
+        "vertices": 394,
+        "sha256": "a49eea6347fbd660c3ca6bab87e134b2bf2c67baa788d6e1397cab7dae5bfb66"
+      },
+      "snag-2-far.glb": {
+        "radius": 1.9321104800295277,
+        "minY": 0,
+        "maxY": 10.399999618530273,
+        "vertices": 112,
+        "sha256": "630150baa95c85516d9a1f3b40b8e74873a19d031bf2b2adfae6e5e354062097"
+      }
+    }
+  },
+  {
+    "id": "snag-3",
+    "species": "snag",
+    "variant": 3,
+    "radius": 2.932,
+    "walkRadius": 2.932,
+    "stemRadius": 2.931216658813355,
+    "walkClass": "solid",
+    "lods": {
+      "snag-3.glb": {
+        "radius": 2.8941090879819553,
+        "minY": 0,
+        "maxY": 16.399999618530273,
+        "vertices": 440,
+        "sha256": "abe6873d82c7a6f0feba57c6fc46846d4417b3aa1fd307209497a90cd6faff7f"
+      },
+      "snag-3-far.glb": {
+        "radius": 2.8941090879819553,
+        "minY": 0,
+        "maxY": 16.399999618530273,
+        "vertices": 114,
+        "sha256": "cfed181159b7dd167fe557250929bd79c0d4d728c80728d141b8fe04aed50008"
+      }
+    }
+  },
+  {
+    "id": "snag",
+    "species": "snag",
+    "variant": 1,
+    "radius": 0.995,
+    "walkRadius": 0.995,
+    "stemRadius": 0.9945541340340878,
+    "walkClass": "solid",
+    "lods": {
+      "snag.glb": {
+        "radius": 0.9714386489798039,
+        "minY": 0,
+        "maxY": 5.800000190734863,
+        "vertices": 348,
+        "sha256": "bd5ce34d7712f0617b7c77354aae46c43b0c5145481b0c752e547c805e267d4d"
+      },
+      "snag-far.glb": {
+        "radius": 0.9714386489798039,
+        "minY": 0,
+        "maxY": 5.800000190734863,
+        "vertices": 114,
+        "sha256": "579cc2d745d4f07ce2a9f73c3074769f5f196105630b40341e8266992b20210a"
+      }
+    }
+  },
+  {
+    "id": "stump-2",
+    "species": "stump",
+    "variant": 2,
+    "radius": 0.821,
+    "walkRadius": 0.821,
+    "stemRadius": 0.8201829064300231,
+    "walkClass": "solid",
+    "lods": {
+      "stump-2.glb": {
+        "radius": 0.6200000047683716,
+        "minY": 0,
+        "maxY": 0.8199999928474426,
+        "vertices": 270,
+        "sha256": "ba3e75b16991a0ac4d6bf2dc927a4f3bf9fa33e30f1feaec5b54ee07b7e08dba"
+      },
+      "stump-2-far.glb": {
+        "radius": 0.6200000047683716,
+        "minY": 0,
+        "maxY": 0.8199999928474426,
+        "vertices": 54,
+        "sha256": "4cd34453d6340d140473ad1635ae03db14719bcadbbd0c01e728f55b1d831e2c"
+      }
+    }
+  },
+  {
+    "id": "stump-3",
+    "species": "stump",
+    "variant": 3,
+    "radius": 1.112,
+    "walkRadius": 1.112,
+    "stemRadius": 1.111215550647128,
+    "walkClass": "solid",
+    "lods": {
+      "stump-3.glb": {
+        "radius": 0.8399999924599305,
+        "minY": 0,
+        "maxY": 1.2699999809265137,
+        "vertices": 294,
+        "sha256": "31a7829df74381368730b1ef792d885c4d126238147df7d03d03b9b9e4eb7441"
+      },
+      "stump-3-far.glb": {
+        "radius": 0.8399999924599305,
+        "minY": 0,
+        "maxY": 1.2699999809265137,
+        "vertices": 54,
+        "sha256": "b3ac749941d956914517da6255acfbd174a9f77c118b8574c33de4b9d86c17d1"
+      }
+    }
+  },
+  {
+    "id": "stump",
+    "species": "stump",
+    "variant": 1,
+    "radius": 0.45,
+    "walkRadius": 0.45,
+    "stemRadius": 0.44977772288098045,
+    "walkClass": "solid",
+    "lods": {
+      "stump.glb": {
+        "radius": 0.340000006641098,
+        "minY": 0,
+        "maxY": 0.4300000071525574,
+        "vertices": 246,
+        "sha256": "4fe3530eaac57d6b92d86e0ea05bfdf36dc414f322676ddc43bb7a28c4ad084c"
+      },
+      "stump-far.glb": {
+        "radius": 0.340000006641098,
+        "minY": 0,
+        "maxY": 0.4300000071525574,
+        "vertices": 54,
+        "sha256": "8a41e18c8d259bba6f1e33b03f21bb8f7b1bec7aba9c22b1abbd4904496fbd12"
+      }
+    }
+  },
+  {
+    "id": "sword-fern-2",
+    "species": "sword-fern",
+    "variant": 2,
+    "radius": 1.035,
+    "walkRadius": 1.035,
+    "stemRadius": 0,
+    "walkClass": "soft",
+    "lods": {
+      "sword-fern-2.glb": {
+        "radius": 0.9245747974944802,
+        "minY": -6.08049748026992e-17,
+        "maxY": 1.103958249092102,
+        "vertices": 100,
+        "sha256": "ce4699bdca93200e4ec48f4b2ade6093247eb8bef66e9bb1a5d72b0161ecd7c6"
+      },
+      "sword-fern-2-far.glb": {
+        "radius": 1.0348220979034544,
+        "minY": -6.08049748026992e-17,
+        "maxY": 1.103958249092102,
+        "vertices": 38,
+        "sha256": "2538d1ab31a9aaffb74c1d181ba8f5486f30d316ef5826650d182a1b595cd940"
+      }
+    }
+  },
+  {
+    "id": "sword-fern-3",
+    "species": "sword-fern",
+    "variant": 3,
+    "radius": 1.44,
+    "walkRadius": 1.44,
+    "stemRadius": 0,
+    "walkClass": "soft",
+    "lods": {
+      "sword-fern-3.glb": {
+        "radius": 1.2263529153584585,
+        "minY": -6.867833795333003e-17,
+        "maxY": 1.5619946718215942,
+        "vertices": 110,
+        "sha256": "0981ff65bdd2b4fa75f09e4de648149760488b0f0da7e461fec9dc38a4049f35"
+      },
+      "sword-fern-3-far.glb": {
+        "radius": 1.439149884022788,
+        "minY": -6.867833795333003e-17,
+        "maxY": 1.5619946718215942,
+        "vertices": 38,
+        "sha256": "e364a2785eb17c41e57e4a295864cd46d0fc0c6aa948b7756252b8210dcb5df2"
+      }
+    }
+  },
+  {
+    "id": "sword-fern",
+    "species": "sword-fern",
+    "variant": 1,
+    "radius": 0.616,
+    "walkRadius": 0.616,
+    "stemRadius": 0,
+    "walkClass": "soft",
+    "lods": {
+      "sword-fern.glb": {
+        "radius": 0.5875364304852184,
+        "minY": -5.0203715575656286e-17,
+        "maxY": 0.6638613939285278,
+        "vertices": 86,
+        "sha256": "dedb2bf93deb06689651d32d7bcb66f0a54d917c9263232c0c7fa5656a6ce535"
+      },
+      "sword-fern-far.glb": {
+        "radius": 0.6159829552204871,
+        "minY": -5.0203715575656286e-17,
+        "maxY": 0.6638613939285278,
+        "vertices": 38,
+        "sha256": "122029731bc0757b22d1f2d1ffe67d2955967d17f561f6e6233d73d2fae8e852"
+      }
+    }
+  },
+  {
+    "id": "western-hemlock-2",
+    "species": "western-hemlock",
+    "variant": 2,
+    "radius": 4.177,
+    "walkRadius": 4.177,
+    "stemRadius": 0.33,
+    "walkClass": "solid",
+    "lods": {
+      "western-hemlock-2.glb": {
+        "radius": 4.118715291152346,
+        "minY": 0,
+        "maxY": 11.600000381469727,
+        "vertices": 1268,
+        "sha256": "35b17678b498538ff6328ff6714dbbc07d727d72a211bee483c8a66da8610665"
+      },
+      "western-hemlock-2-far.glb": {
+        "radius": 4.176895343794156,
+        "minY": 0,
+        "maxY": 11.600000381469727,
+        "vertices": 106,
+        "sha256": "0cfb275d98ad93fcf6f475734e9c6f57bfd2090588f005affddb106d886a4c55"
+      }
+    }
+  },
+  {
+    "id": "western-hemlock-3",
+    "species": "western-hemlock",
+    "variant": 3,
+    "radius": 4.844,
+    "walkRadius": 4.844,
+    "stemRadius": 0.49,
+    "walkClass": "solid",
+    "lods": {
+      "western-hemlock-3.glb": {
+        "radius": 4.843683335457299,
+        "minY": 0,
+        "maxY": 16.600000381469727,
+        "vertices": 1282,
+        "sha256": "6b283ecc8573d1403f739b7734d893ad62252cf1588fbe3d0a928813b9f4601c"
+      },
+      "western-hemlock-3-far.glb": {
+        "radius": 4.825075190997254,
+        "minY": 0,
+        "maxY": 16.600000381469727,
+        "vertices": 108,
+        "sha256": "e942dc3fcee683fdfccde55f781b50a1349514901341db8446e7371bc1a9aa5b"
+      }
+    }
+  },
+  {
+    "id": "western-hemlock",
+    "species": "western-hemlock",
+    "variant": 1,
+    "radius": 3.078,
+    "walkRadius": 3.078,
+    "stemRadius": 0.18,
+    "walkClass": "solid",
+    "lods": {
+      "western-hemlock.glb": {
+        "radius": 2.5626766338040268,
+        "minY": 0,
+        "maxY": 6.199999809265137,
+        "vertices": 1278,
+        "sha256": "378be1e2ce43d3301eb9e4df559773ad6b86f5f6846077fff58088ab4d9699f0"
+      },
+      "western-hemlock-far.glb": {
+        "radius": 3.077202022774441,
+        "minY": 0,
+        "maxY": 6.199999809265137,
+        "vertices": 108,
+        "sha256": "c77b89e688e199188b69e59a5f543ae43dcf0303f5413d9e133449568ba9f89d"
+      }
+    }
+  },
+  {
+    "id": "western-red-cedar-2",
+    "species": "western-red-cedar",
+    "variant": 2,
+    "radius": 5.538,
+    "walkRadius": 5.538,
+    "stemRadius": 0.58,
+    "walkClass": "solid",
+    "lods": {
+      "western-red-cedar-2.glb": {
+        "radius": 4.8840287769040565,
+        "minY": 0,
+        "maxY": 12.199999809265137,
+        "vertices": 1264,
+        "sha256": "375880af060cfdf5ae895b48b34fc0770d4b112698801f0d2c843bdeea2d2720"
+      },
+      "western-red-cedar-2-far.glb": {
+        "radius": 5.537414456965116,
+        "minY": 0,
+        "maxY": 12.199999809265137,
+        "vertices": 108,
+        "sha256": "2489d4ecfa045fae4bd2e3443432843b29411a2684698f91408891a925b27103"
+      }
+    }
+  },
+  {
+    "id": "western-red-cedar-3",
+    "species": "western-red-cedar",
+    "variant": 3,
+    "radius": 6.054,
+    "walkRadius": 6.054,
+    "stemRadius": 0.91,
+    "walkClass": "solid",
+    "lods": {
+      "western-red-cedar-3.glb": {
+        "radius": 5.962096020695258,
+        "minY": 0,
+        "maxY": 17.799999237060547,
+        "vertices": 1266,
+        "sha256": "ab26909454abf5b9331dd9655ddc2ea68890c1d81b9a2e902223a1982e221230"
+      },
+      "western-red-cedar-3-far.glb": {
+        "radius": 6.05340663590282,
+        "minY": 0,
+        "maxY": 17.799999237060547,
+        "vertices": 108,
+        "sha256": "1a9aaa33551fecab2a79b57a65888397e70854c8e199fd222c3cfa0693f41c41"
+      }
+    }
+  },
+  {
+    "id": "western-red-cedar",
+    "species": "western-red-cedar",
+    "variant": 1,
+    "radius": 3.343,
+    "walkRadius": 3.343,
+    "stemRadius": 0.29,
+    "walkClass": "solid",
+    "lods": {
+      "western-red-cedar.glb": {
+        "radius": 3.0175733506299967,
+        "minY": 0,
+        "maxY": 6.599999904632568,
+        "vertices": 1270,
+        "sha256": "c7eae33959b36e594bbbc241926244e874475da12b76e368330cfc0345d2dd37"
+      },
+      "western-red-cedar-far.glb": {
+        "radius": 3.3429107652642527,
+        "minY": 0,
+        "maxY": 6.599999904632568,
+        "vertices": 108,
+        "sha256": "40fa5bb522c7a13c2a1dc2a5adcbc7232ad1a5bf20c25a2fc60c7f925bc6078e"
+      }
+    }
+  },
+  {
+    "id": "willow-2",
+    "species": "willow",
+    "variant": 2,
+    "radius": 3.655,
+    "walkRadius": 3.655,
+    "stemRadius": 0.39,
+    "walkClass": "solid",
+    "lods": {
+      "willow-2.glb": {
+        "radius": 3.6544877543333634,
+        "minY": 0,
+        "maxY": 8.399999618530273,
+        "vertices": 1058,
+        "sha256": "e9394462632356aae4d6e833adaf157ab1d2508cad9bbd5ff73f8b60bd480dda"
+      },
+      "willow-2-far.glb": {
+        "radius": 3.633270638300862,
+        "minY": 0,
+        "maxY": 8.399999618530273,
+        "vertices": 114,
+        "sha256": "9abf93cc00c73ccc6211926fd9af213e1ca0851d98d5c627f255b999b7437aef"
+      }
+    }
+  },
+  {
+    "id": "willow-3",
+    "species": "willow",
+    "variant": 3,
+    "radius": 4.727,
+    "walkRadius": 4.727,
+    "stemRadius": 0.59,
+    "walkClass": "solid",
+    "lods": {
+      "willow-3.glb": {
+        "radius": 4.720380094220476,
+        "minY": 0,
+        "maxY": 11.399999618530273,
+        "vertices": 1224,
+        "sha256": "b6faf1c92c2d9c0800d2cd766c1df34307c0d13bc1958df58aaecdfde64ce58d"
+      },
+      "willow-3-far.glb": {
+        "radius": 4.726957668434885,
+        "minY": 0,
+        "maxY": 11.399999618530273,
+        "vertices": 112,
+        "sha256": "98735f873ee3d0fb0be89a37fae3060158e05c7292efba0ef52d067f46755920"
+      }
+    }
+  },
+  {
+    "id": "willow",
+    "species": "willow",
+    "variant": 1,
+    "radius": 2.802,
+    "walkRadius": 2.802,
+    "stemRadius": 0.2,
+    "walkClass": "solid",
+    "lods": {
+      "willow.glb": {
+        "radius": 2.7916226090419785,
+        "minY": 0,
+        "maxY": 5.800000190734863,
+        "vertices": 838,
+        "sha256": "9215950cd47b21f2ccc50ec07d8afdcef5aa798748c2f38c30e9104e70e52d83"
+      },
+      "willow-far.glb": {
+        "radius": 2.8018958526878235,
+        "minY": 0,
+        "maxY": 5.800000190734863,
+        "vertices": 114,
+        "sha256": "c27d16507656bc6468ccc821dc3dec8fd825810e735f78b971228fb4f19c5440"
+      }
+    }
+  }
+]

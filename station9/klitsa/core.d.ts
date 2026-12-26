@@ -35,7 +35,7 @@ declare namespace FC{
   set:Settings;tick:number;trim:number;angle:number;phase:Phase;
   /** Quay and deck gates: 0 shut, 1 folded aside. */
   gq:number;gd:number;asideAt?:number;gateBlocked:boolean;
-  settled:number;released:boolean;
+  settled:number;released:boolean;toe:{over:number[];toeS:number;lift:number[]}|null;
   /** Notes that are only ever made once. */
   seen:Set<string>;
   B:Berth;

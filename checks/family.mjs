@@ -19,6 +19,7 @@ await withChrome(async({call,evaluate,waitFor,pause,errors})=>{
  await click("#pickFamily");await escape();assert.equal(await onFoot(),false);
  await click("#pickFamily");
  for(const [i,n] of ['Arthur','Esme','Aly','Ethel'].entries()){
+  if(!i)await click("#castHarbour .sets button:nth-child(2)");
   if(i)await click("#family");
   if(i===2)await set(390,844);
   if(i===3)await set(1280,800);

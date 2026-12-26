@@ -62,7 +62,7 @@ try {
     await click("fmPlay");
     assert.equal(await evaluate("window.fmStreams.filter(m=>/radio-/.test(m.currentSrc||m.src)).length === 1 && ("+radio+").paused"),true);
     // Radio off: the menu's garage loop comes back.
-    await waitFor(score+".some(m=>/cue\\.garage/.test(m.currentSrc) && !m.paused)");
+    await waitFor(score+".some(m=>['ogg','m4a'].some(x=>m.currentSrc.endsWith(JSON.parse(document.getElementById('row-assets').textContent)['audio/cue.garage.'+x])) && !m.paused)");
     assert.deepEqual(errors,[]);
     console.log(product, "390×844", fallback?"AAC fallback":"Ogg", "MiB [JS heap, backing storage]",before,"→",after,"→",await heap());
   });

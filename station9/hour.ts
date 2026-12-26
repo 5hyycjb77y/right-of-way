@@ -28,6 +28,9 @@ export function lamp(east:number,north:number,height:number,colour=0xffcf94,reac
 export type Roof={at:T.Vector3;half:T.Vector2;up?:()=>boolean};
 const roofs:Roof[]=[],covers=6;
 /** Keep the rain off what is under a roof. West, south, east and north edges, then the height of the ceiling. */
+export function underRoof(x:number,y:number,z:number){
+ return roofs.some(({at,half,up})=>z<at.y&&Math.abs(x-at.x)<half.x&&Math.abs(y+at.z)<half.y&&(!up||up()));
+}
 export function roof(west:number,south:number,east:number,north:number,ceiling:number):Roof{
  const r={at:new T.Vector3((west+east)/2,ceiling,-(south+north)/2),half:new T.Vector2((east-west)/2,(north-south)/2)};
  roofs.push(r);return r;
@@ -386,7 +389,9 @@ export function mountHour(renderer:T.WebGLRenderer,scene:T.Scene,sky:T.Mesh,sun:
  }
  let last=0;
  const rank:{l:Lamp;d:number}[]=[],size=new T.Vector2();
- scene.onBeforeRender=(_r,_s,camera)=>{
+ const beforeRender=scene.onBeforeRender;
+ scene.onBeforeRender=function(_r,_s,camera,...rest){
+  beforeRender.call(scene,_r,_s,camera,...rest);
   if(calm)return;
   forward.subVectors(head.target.position,head.position).normalize();right.crossVectors(forward,T.Object3D.DEFAULT_UP).normalize();upward.crossVectors(right,forward);
   // Out on the water every few seconds, as lights at sea do. Steady for anyone who asked for less motion.

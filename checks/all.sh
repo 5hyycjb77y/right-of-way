@@ -107,6 +107,12 @@ step creek-grade  zsh heavy.sh zsh checks/run.sh creek-grade
 step creek        zsh heavy.sh zsh checks/run.sh creek
 step creek-play   zsh heavy.sh zsh checks/run.sh creek-play
 step creek-repair zsh heavy.sh zsh checks/run.sh creek-repair
+step hero         zsh heavy.sh zsh checks/run.sh hero
+step neon         zsh heavy.sh zsh checks/run.sh neon
+step neon-knock   zsh heavy.sh zsh checks/run.sh neon-knock
+step woods        zsh heavy.sh zsh checks/run.sh woods
+step woods-plant  zsh heavy.sh zsh checks/run.sh woods-plant
+step xl-ride-audio zsh heavy.sh zsh checks/run.sh xl-ride-audio
 step xl-fill      zsh heavy.sh zsh checks/run.sh xl-fill
 step xl-room      zsh heavy.sh zsh checks/run.sh xl-room
 step xl-online    zsh heavy.sh zsh checks/run.sh xl-online

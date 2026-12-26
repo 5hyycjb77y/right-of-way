@@ -98,7 +98,7 @@ export function installBank(scene:T.Scene,root:HTMLElement,host:BankHost,clock:(
   log.push({kind,tick});try{sessionStorage.setItem(slot,JSON.stringify(log))}catch{}
   sync();
  };
- let lift=0;
+ let lift=0,turning=false;
  function sync(){
   const state=bankState(log,clock());
   left.visible=state.west;right.visible=state.east;pile.visible=!(state.west&&state.east);
@@ -112,8 +112,9 @@ export function installBank(scene:T.Scene,root:HTMLElement,host:BankHost,clock:(
   return state;
  }
  sync();
- return {step(w:Weather){
+ return {get turning(){return turning},step(w:Weather){
   const state=sync(),target=+state.open;
+  turning=target!==lift;
   lift+=Math.max(-.04,Math.min(.04,target-lift));
   const leaf=wheel.getObjectByName("leaf"),top=wheel.getObjectByName("wheel");
   if(leaf)leaf.position.y=lift*1.12;if(top)top.rotation.y=lift*4*Math.PI;crank.rotation.z=lift*4*Math.PI;

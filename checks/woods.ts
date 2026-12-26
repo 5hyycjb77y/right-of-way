@@ -1,36 +1,64 @@
-// zsh heavy.sh zsh checks/run.sh woods
-// Trees stay past the fences where no truck can go, grass stays off the roads and yards, and the wood is the same every time.
+// zsh checks/run.sh woods. Also run woods-plant --verify to verify the bake.
+import "./xl-globals";
 import assert from "node:assert/strict";
-import {plants,fence} from "../station9/woods";
-import {hillHeight} from "../station9/inlet";
-import {surfaceAt,yard,site} from "../station9/site";
+import {plants,planting,species,forest,treeSolids} from "../station9/tree-solids";
+import {site,surfaceAt} from "../station9/site";
+import {floorAt} from "../station9/footing";
+import {X} from "../station9/creek-grade";
 import {edges,segment} from "../works-xl/track";
-import spec from "../machines/scenery/spec.json";
-const all=plants(),low=plants(true);
-assert.deepEqual(all,plants());assert.deepEqual(low,plants(true));
-const trees=all.filter(p=>p.art.startsWith("tree")),grass=all.filter(p=>p.art.startsWith("grass"));
-assert.equal(trees.length+grass.length,all.length);
-assert(trees.length>200&&trees.length<420,"trees "+trees.length);assert(grass.length>1200&&grass.length<4500,"grass "+grass.length);
-assert(low.length<trees.length&&low.every(p=>p.art.startsWith("tree")));
-const pieces=spec.pieces as Record<string,{size:number[]}>;
-for(const p of trees){
- // The trunk and the whole bank of a wood stand past the fence. Only a single tree's branches may lean over it.
- const wood=p.art.startsWith("treeline"),[w,d]=pieces[wood?"treeline":"tree"].size,c=Math.abs(Math.cos(p.yaw)),s=Math.abs(Math.sin(p.yaw));
- const rx=wood?(w*c+d*s)/2*p.scale:.6,ry=wood?(w*s+d*c)/2*p.scale:.6;
- const past=[p.x-rx-fence.east,fence.west-p.x-rx,p.y-ry-fence.north].some(v=>v>=0);
- assert(past,p.art+" reaches inside the fence at "+[p.x,p.y]);
- assert(p.y>-430&&Math.abs(p.x)<800&&p.y<620,"off the turf at "+[p.x,p.y]);
-}
-const roads=Object.keys(edges).map(id=>segment(id,edges[id].a)),blocks=site().obstacles;
-let nearest=99;
-for(const p of grass){
+import {Flight} from "../station9/climb";
+import {WorldCues} from "../voice/xl-world";
+import {practice} from "../machines/free";
+const roads=Object.keys(edges).map(id=>segment(id,edges[id].a));
+const phone=plants(true),desk=plants(false);
+assert.deepEqual(planting,desk);assert.deepEqual(plants(true),phone);
+assert.equal(new Set(desk.map(p=>p.art)).size,54);
+assert(phone.length<desk.length);
+const solids=new Map(treeSolids.map(t=>[t.id,t])),world=site();
+assert.equal(world.obstacles.filter(o=>o.id.startsWith("Tree ")).length,forest.trucks.length);
+let minimum=Infinity,side=Infinity,bush=0,soft=0,phoneTrees=0;
+const mobile=new Set(phone.map(p=>p.id));
+for(const p of desk){
+ const a=species[p.model],t=solids.get(p.id);
+ const y=surfaceAt(p.x,p.y);
+ assert(y!==null&&Math.abs(y-p.bottom)<.001,"Root height "+p.id);
+ side=Math.min(side,Math.abs(p.x-X)-8-a.extent);
  for(const r of roads){
-  const a=Math.max(0,Math.min(r.len,(p.x-r.x)*r.dx+(p.y-r.y)*r.dy)),gap=Math.hypot(p.x-r.x-r.dx*a,p.y-r.y-r.dy*a)-r.width/2;
-  nearest=Math.min(nearest,gap);assert(gap>1.5,"grass on a road at "+[p.x,p.y]);
+  const u=p.x-r.x,v=p.y-r.y,d=Math.max(0,Math.min(r.len,u*r.dx+v*r.dy));
+  minimum=Math.min(minimum,Math.hypot(u-d*r.dx,v-d*r.dy)-r.width/2-a.extent);
  }
- for(const m of yard.machines){const [l,b,r,t]=m.area;assert(!(p.x>l&&p.x<r&&p.y>b&&p.y<t),"grass in "+m.id)}
- for(const b of blocks)if(b.kind==="box")assert(!(p.x>b.x[0]/1000&&p.x<b.x[1]/1000&&p.y>b.y[0]/1000&&p.y<b.y[1]/1000),"grass in "+b.id);
- // It is planted flat, so it only grows where the ground is flat.
- assert(Math.abs(surfaceAt(p.x,p.y)??hillHeight(p.x,p.y))<.2,"grass off the ground at "+[p.x,p.y]);
+ if(a.kind==="soft"){assert(!t);soft++;continue}
+ assert(t&&t.kind===a.kind);
+ if(a.kind==="bush"){assert(forest.touches("bush",p.x,p.y,y,y+1,.3));bush++;continue}
+ if(mobile.has(p.id))phoneTrees++;
+ assert.equal(floorAt(p.x,p.y),null,p.id);
+ assert(forest.touches("trunk",p.x,p.y,y+.26,y+2.03,.28));
+ assert(forest.touches("trunk",p.x,p.y,t.top-.1,t.top+1,2.3));
+ const box=forest.trucks.find(b=>b.id==="Tree "+t.id);
+ assert(box&&box.x[0]<=1000*(p.x-t.radius)&&box.x[1]>=1000*(p.x+t.radius)&&box.z[1]>=t.top*1000);
 }
-console.log(`Woods: ${trees.length} trees and banks past the fence, ${grass.length} tufts, nearest road edge ${nearest.toFixed(1)} m; light version ${low.length} trees`);
+assert(minimum>3&&side>.6&&phoneTrees<forest.trucks.length);
+console.log({count:desk.length,low:phone.length,wood:forest.trucks.length,phoneTrees,bush,soft,roadEdge:minimum,creekEdge:side});
+// Isolated approach to an actual stem, clear of neighbouring trunks.
+const target=treeSolids.find(t=>t.kind==="trunk"&&t.top>7&&t.x>280&&
+ treeSolids.every(q=>q===t||q.kind!=="trunk"||Math.hypot(q.x-t.x,q.y-t.y)>28+q.radius));
+assert(target);
+const {x,y}=target;
+const flight=new Flight(0);let foot={x:x-9,y,z:5},banks=0;
+assert(flight.ready(foot));
+for(let k=0;k<95;k++){
+ const state=flight.step(foot,0,false,()=>false);foot=state.pos;
+ if(flight.bumped)banks++;
+ assert(Math.hypot(x-foot.x,y-foot.y)>target.radius);
+}
+assert(banks);
+const game=practice(["flatbed","pumper"],world);
+Object.assign(game.units[0].c.pose,{x:Math.round((x-17)*1000),y:Math.round(y*1000),h:0});
+game.units[0].c.v=8100;
+for(let n=0;n<175;n++)game.step([{throttle:1},{}]);
+const notice=game.match.log.find(l=>l.call?.text.includes("Tree "+target.id));
+assert(notice,JSON.stringify([target,game.units[0].notice]));assert(game.units[0].c.pose.x<x*1000);
+const sound=new WorldCues(),loops=new Map();
+sound.tick({x,y,z:0,world:{heavy:false}},loops,()=>{});assert(loops.has("woods"));
+loops.clear();sound.tick({x:70,y:50,z:0,world:{heavy:false}},loops,()=>{});assert(!loops.has("woods"));
+console.log(target.id,x,y,banks,"banks",notice.call?.text,"audio near and away OK");

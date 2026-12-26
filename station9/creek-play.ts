@@ -1,3 +1,4 @@
+import {bridgeY} from "./neon";
 import type {Scene} from "three";
 import type {Unit} from "../machines/free";
 import {barrier,occupied,touches,type BankHost} from "./job-bank";
@@ -13,7 +14,7 @@ type Plan=(cycle:number)=>{start:number;duration:number};
 export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()=>readonly Unit[],plan:Plan,draw:Drawing){
  const c=creek(),s:Settings={soak:25,sea:low,blocked:true,boards:true,large:false};
  const old=scene.userData.bankStops;
- const stops=(x:number,y:number)=>old?.(x,y)||Math.abs(x-X)<8.5&&banks.some(b=>touches(b,x,y));
+ const stops=(x:number,y:number)=>old?.(x,y)||Math.abs(y-bridgeY)>.78&&Math.abs(x-X)<8.5&&banks.some(b=>touches(b,x,y));
  scene.userData.bankStops=stops;
  const panel=root.ownerDocument.createElement("details");
  panel.id="creek";

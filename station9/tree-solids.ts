@@ -1,7 +1,27 @@
 // Dot's placement list. World metres, not model-local coordinates. Include only
 // wood or a slowing bush. A crown, a blade of grass or a painted card is soft.
 export type TreeSolid={id:string;kind:"trunk"|"bush";x:number;y:number;bottom:number;top:number;radius:number};
-export const treeSolids:readonly TreeSolid[]=[];
+import map from "./woodland.json";
+import {isTouchViewport} from "../web/viewport";
+export const lightWoods=typeof location!=="undefined"&&(isTouchViewport()||new URLSearchParams(location.search).get("tier")==="low");
+export const species=map.catalog;
+export type Plant={id:string;model:number;art:string;x:number;y:number;bottom:number;yaw:number};
+export function plants(low=lightWoods):Plant[]{
+ const out:Plant[]=[];
+ map.rows.forEach(([model,x,y,z,a],i)=>{
+  // Reduce density before building any of the three consumers. Retained
+  // plants keep their positions, authored envelopes and stable index.
+  if(low&&i%3===1)return;
+  out.push({id:"dot-"+i,model,art:species[model].art,x:x/1000,y:y/1000,bottom:z/1000,yaw:a/10000});
+ });
+ return out;
+}
+export const planting=plants();
+export const treeSolids:readonly TreeSolid[]=planting.flatMap(({id,x,y,bottom,model}):TreeSolid[]=>{
+ const {kind,height,radius}=species[model];
+ if(kind!=="trunk"&&kind!=="bush")return [];
+ return [{id,kind,x,y,bottom,top:bottom+height,radius}];
+});
 
 export function vegetation(list:readonly TreeSolid[]){
  const buckets=new Map<number,TreeSolid[]>(),key=(x:number,y:number)=>Math.floor(x/8)*4096+Math.floor(y/8);

@@ -53,7 +53,7 @@ function ground(){
    // Concrete abutment visible around the pipe. The central dark recess
    // is inset behind the model's bore. Keep every post outside the deck.
    for(let i=1;i<section.length;i++){
-    const l=section[i-1],r=section[i];if(l< -8||r>8)continue;
+    const l=section[i-1],r=section[i];if(l< -8||r>8||y===245&&s>0&&l>=-4&&r<=4)continue;
     g.quad([l,edge,.035],bank(l,edge),[r,edge,.035],bank(r,edge),0x958f80);
    }
   }
@@ -73,6 +73,8 @@ export function mountCreek(scene:T.Scene){
  planks.name="Lift boards";jam.name="Branches";root.add(planks,jam);
  const timber=new T.MeshLambertMaterial({color:0xab632c}),metal=new T.MeshLambertMaterial({color:0x394955});
  const lamp=new T.MeshStandardMaterial(),cube=new T.BoxGeometry();
+ // The twin portal opens beneath a solid roadway. Close its far end in shadow.
+ box(root,X,248,-1.49,7,.1,3,new T.MeshBasicMaterial({color:0x14212a}));
  function box(parent:T.Group,x:number,y:number,z:number,a:number,b:number,c:number,mat:T.Material){
   const m=new T.Mesh(cube,mat);m.scale.set(a,c,b);m.position.set(x,z,-y);parent.add(m);return m;
  }
@@ -100,6 +102,7 @@ export function mountCreek(scene:T.Scene){
  function fit(){
   ends.forEach((g,i)=>{
    g.updateMatrix();
+   if(roads[i>>1]===245&&i%2)g.matrix.makeTranslation(X,-12,-250); // Twin outlet replaces this portal.
    for(const {mesh,offset} of batches)mesh.setMatrixAt(i,scratch.multiplyMatrices(g.matrix,offset));
   });
   for(const {mesh} of batches)mesh.instanceMatrix.needsUpdate=true;

@@ -156,7 +156,9 @@ export function installWeather({scene,hour}:View,root:HTMLElement,units:()=>read
  };
  let disposed=false;
  installed.add(scene);scene.userData.lotStep=step;hour.tick=show;
- return {get weather(){return weather},dispose(){
+ return {get creek(){return stream?.c},get turning(){return bank?.turning},
+  get placement(){const a=actions.at(-1);return a&&(a.kind==="west"||a.kind==="east")?a:undefined},
+  get weather(){return weather},dispose(){
   if(disposed)return;
   disposed=true;installed.delete(scene);
   if(scene.userData.lotStep===step)scene.userData.lotStep=lot;

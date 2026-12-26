@@ -1,3 +1,4 @@
+import {driver,isHero} from "../family/hero";
 import {mountSolids} from "./solid-view";
 import {solid} from "./solid";
 import {forest} from "./tree-solids";
@@ -125,6 +126,12 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
   // E pressed in the last moment of rolling, with 0 on the dial, opens the door once she is still.
   if(soon){const v=units[follow()].c.v;if(active||tick()>soon||Math.abs(v)>700)soon=0;else if(!v){soon=0;toggle()}}
  };world.userData.lotDraw=lot.draw;
+ const drive=driver();
+ world.userData.drawWorker=(truck:T.Group,camera:T.Camera)=>{
+  if(active||!isHero(who))return;
+  const u=units[follow()];
+  drive(me() as CrewActor,truck,u.t,u.q.tilt||0,camera);
+ };
  const hail=()=>{me().wave();lot.lot.hail()};
  // A chair stops you the way a wall does, but stepping away from one is always allowed.
  const wall=blocked;blocked=(x,y)=>!!wall?.(x,y)||lot.lot.shut(x,y,active?pos:undefined);
@@ -135,7 +142,7 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
  function leave(){
   cut.setComponents(0,1,0,10000);
   drag=null;release();active=!active;
-  if(!me().figure.parent){scene.add(me().figure);fitButtons()}
+  if(me().figure.parent!==scene){scene.add(me().figure);fitButtons()}
   me().figure.visible=lamp.visible=tint.visible=active;
   for(const l of legs)l.shadow.visible=false;
   for(const s of sets)s.pivot.rotation.y=0;
@@ -372,7 +379,7 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
   gait.stop();chair=-1;rising=false;down=0;me().brace(0);
   board(i);leave();return true;
  }
- return {open,enter,get choosing(){return picker.active},get active(){return active},party,person:()=>({id:picker.name(who),x:pos.x,y:pos.y}),step,draw,toggle,key(k:string){
+ return {open,enter,get hoistCar(){return climb.car},get choosing(){return picker.active},get active(){return active},party,person:()=>({id:picker.name(who),x:pos.x,y:pos.y}),step,draw,toggle,key(k:string){
   if(k==="g")hail();else if(k==="v")view();
   else if(k==="f"){angle=heading;pitch=eyes?.05:.25;zoom=1}
   else if(k===" "){if(wheels())rolling.ask();else if(chair<0)gait.ask()}

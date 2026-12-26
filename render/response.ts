@@ -292,6 +292,7 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Fre
         }
       });
     });
+    scene.userData.drawWorker?.(models[follow].group,cams[0]);
     const centre=models[film&&tick>=404&&tick<828?1:follow].group.position;
     sun.target.position.copy(centre);sun.position.copy(centre).addScaledVector(hour?.sun??worksSun,Math.sqrt(965));
     hour?.truck(models[follow].group,game.units[follow]);

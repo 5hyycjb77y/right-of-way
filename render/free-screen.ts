@@ -200,10 +200,18 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   @media(min-width:1080px){#free.single footer{left:18px;right:auto;justify-content:flex-start}
   #free.single footer section{width:min(385px,35vw);padding:12px 14px}
   #free.single .guide{font-size:11px}#free.single .tools button{padding:8px}}
+  @media(max-height:440px) and (orientation:landscape){
+   #free.xl.single footer{bottom:0;left:0;right:auto}
+   #free.xl.single footer section,#free.xl.single #walkUI{max-height:34vh;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:5px;pointer-events:auto}
+   #free.xl.single footer section{width:min(420px,86vw)}
+   #free.xl.single #walkUI{bottom:0}
+   #free.xl.single nav{top:3px;max-width:85%;max-height:42px;overflow:auto}
+   #free.xl.single .guide{display:none}
+  }
   </style>
   <nav><button id="directorFree">${watch?"Follow":"Swap cab"}　V</button><button id="saveFree">Save run</button><button id="openFree">Open run</button><input hidden type="file" accept=".json" id="replayFree"><button id="pauseFree">Pause</button><button id="exitFree">Garage ↗</button></nav>
   ${split?'<div class="divider"></div>':""}<div id="heldFree" class="paused" hidden>Paused</div><footer></footer>`;
-  root.classList.toggle("single",!split);
+  root.classList.toggle("single",!split);root.classList.toggle("xl",!!xl);
   get("lobby").hidden=true;get("hud").hidden=true;root.hidden=press;
   if(!split&&!watch){
     const launch=document.createElement("button");
@@ -391,7 +399,11 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     cutaway=false;
     if(paused)draw(false);
   }
+  // Cab-only sound switches stay outside the simulation, saves and tapes.
+  let signal:"siren"|"pump"|undefined,refreshSignal:(()=>void)|undefined;
+  function signalOff(){if(signal){signal=undefined;refreshSignal?.()}}
   function build(){
+    signal=undefined;refreshSignal=undefined;
     footer.replaceChildren();panels.length=0;lastGates=types.map(()=>"");
     for(const i of split?[0,1]:[follow]){
       const t=types[i],section=document.createElement("section"),spectator=watch||!!playback;
@@ -470,6 +482,20 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
       const focus=section.querySelector<HTMLButtonElement>(".cam-focus");
       if(focus)focus.onclick=()=>focusCamera(i);
       if(spectator||!toolsOf(i).length)continue;
+      if(xl&&(t==="ambulance"||t==="pumper")){
+        const bar=section.querySelector<HTMLElement>(".cam-bar")!,key=t==="ambulance"?"siren":"pump";
+        const button=document.createElement("button");button.type="button";button.id="cabSignal";
+        const paint=()=>{
+          const on=signal===key;
+          button.setAttribute("aria-pressed",String(on));button.classList.toggle("on",on);
+          button.textContent=(key==="siren"?"Siren":"Pump")+(on?" · On":" · Off");
+        };
+        button.onclick=()=>{
+          if(!paused&&!walk?.active&&follow===i){signal=signal===key?undefined:key;paint()}
+          button.blur();
+        };
+        button.style.cssText="grid-column:span 5;min-height:44px";bar.style.flexWrap="wrap";bar.prepend(button);refreshSignal=paint;paint();
+      }
       const fold=document.createElement("button");fold.className="stow";fold.textContent="Stow all";fold.hidden=true;
       fold.onclick=()=>stowAll(i);section.querySelector(".cam-bar")!.prepend(fold);
       const select=section.querySelector("select")!;
@@ -771,7 +797,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   window.addEventListener("keyup",e=>{keys.delete(e.code);walkingKeys.delete(e.key.toLowerCase())});
   const leave=()=>{keys.clear();walkingKeys.clear();camInput.clearAll();if(!test&&!walk?.choosing&&!ring?.active&&!moon?.active&&!night?.active)pause(true)};
   window.addEventListener("blur",leave);document.addEventListener("visibilitychange",()=>{if(document.hidden)leave()});
-  function reset(pace:typeof profile=profile){runPace=pace;legacyCandidate=undefined;stow.fill([]);game=practice(types,world,pace,boost);doors?.load(undefined,game.units);inputs=[];hashes=[];queue.forEach((_,i)=>queue[i]={})}
+  function reset(pace:typeof profile=profile){signalOff();mix?.reset();contacts?.reset();runPace=pace;legacyCandidate=undefined;stow.fill([]);game=practice(types,world,pace,boost);doors?.load(undefined,game.units);inputs=[];hashes=[];queue.forEach((_,i)=>queue[i]={})}
   function controls(i:number):Command{
     if(job?.locked&&i===0)return {};
     if(lift?.locked&&i===0)return {};
@@ -798,6 +824,24 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     ferry.people=walk?.active?[walk.party()]:!split&&follow?[{id:rigName(follow),driver:true,touch:[[x/1000,y/1000]]}]:[];
   }
   function step(bot=watch){
+    advanceWorld(bot);
+      if(mix&&xl&&(fair||yard)&&!paused&&!lab?.active&&!walk?.choosing){
+        const p=walk?.active?walk.draw(false):xl.pose(game.units[follow]);
+        const car=walk?.hoistCar;
+        const heavy=!!(northWeather?.weather.raining||flood?.f.raining||
+          (job?.tooth?.shower.active&&job.tooth.shower.s.generation!==1));
+        const light=(get("light") as HTMLSelectElement).value,u=game.units[follow];
+        const actor="climb" in p?{speed:p.speed,climb:p.climb,chair:p.character==="Sam"}:{ride:u.t,q:u.q,speed:u.c.v/1000};
+        if(walk?.active)signalOff();
+        mix.draw({x:p.x,y:p.y,z:p.z,...actor,siren:signal==="siren",pump:signal==="pump",radio:radio?.state==="on",station:radio?.station,night:light.startsWith("night"),
+          rain:light.includes("rain")||northWeather?.weather.raining||flood?.f.raining||
+            !!(job?.tooth?.shower.active&&job.tooth.shower.s.generation!==1),doors:doors?.doors,earth:job?.tooth?.removedML,bed:job?.bed,
+          ferry:ferry?.shift,world:{heavy,creek:northWeather?.creek,turning:northWeather?.turning,
+            placement:northWeather?.placement,ramp:ferry?.rampSound,
+            car:car&&{gateA:car.gateA,gateB:car.gateB,floor:car.floor}}},game.match.log,u.c.id,contacts?.last);
+      }
+  }
+  function advanceWorld(bot=watch){
     drive?.step();
     if(lab?.active||walk?.choosing)return;
     shoes();
@@ -808,7 +852,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     if(cleanup)cleanup.use=follow===1&&!walk?.active&&keys.has("Space");
     job?.tooth?.shower.tick();
     flood?.f.tick();
-    if(walk?.active){shift?.step();row?.advance();salvage?.advance();yard?.scatter(game.units);ferry?.begin(game.units);doors?.begin(game.units);walk.step();return}
+    if(walk?.active){shift?.step();contacts?.advance();row?.advance();salvage?.advance();yard?.scatter(game.units);ferry?.begin(game.units);doors?.begin(game.units);walk.step();return}
     const tick=game.match.tick;
     if(job?.crawler&&!follow&&!walk?.active){
       const gas=held("KeyW")-held("KeyS"),turn=held("KeyA")-held("KeyD");
@@ -905,14 +949,6 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     doorCard?.draw();radio?.cab(!walk?.active);
     if((fair||yard)&&xl){
       const p=walk?.active?walk.draw(false):xl.pose(game.units[follow]);
-      if(mix){
-        const light=(get("light") as HTMLSelectElement).value,u=game.units[follow];
-        const actor="climb" in p?{speed:p.speed,climb:p.climb,chair:p.character==="Sam"}:{ride:u.t,q:u.q,speed:u.c.v/1000};
-        mix.draw({x:p.x,y:p.y,z:p.z,...actor,radio:radio?.state==="on",station:radio?.station,night:light.startsWith("night"),
-          rain:light.includes("rain")||northWeather?.weather.raining||flood?.f.raining||
-            !!(job?.tooth?.shower.active&&job.tooth.shower.s.generation!==1),doors:doors?.doors,earth:job?.tooth?.removedML,bed:job?.bed,
-          ferry:ferry?.shift},game.match.log,u.c.id,contacts?.last);
-      }
       bench?.near(p.x,p.y,labReady());
       ring?.update(p.x,p.y);
       moon?.update(p.x,p.y);
@@ -1004,6 +1040,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     if(xl&&url.searchParams.get("tier")==="low"&&url.searchParams.get("tiles")==="1"){await view.scene.getObjectByName("Scenery")?.userData.ready;(await import("../station9/frame-tiles")).installFrameTiles(view.scene)}
     view.hour?.refresh();draw(cutaway&&filmOK);tell?.(1);await open?.();
     if(xl)mix=(await import("../voice/xl-audio")).install(root,v=>radio?.level(v));
+    if(xl&&!split)(await import("../station9/storm-layout")).stormLayout(root);
     canvas.focus();if(walk&&!test&&!url.searchParams.has("start"))walk.open();if(atAccess){lab?.open();draw()}
   }catch(err){
     root.remove();
@@ -1029,7 +1066,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
       return {
         loading:loader&&{...loader.record(),active:loader.active,cycle:loader.cycle,bed:job!.bed,bucket:job!.bucket,removed:job!.tooth!.removedML,piles:job!.piles,ready:loader.ready(job!,truck())},
         hollow:job?.tooth?.shower.stats(),apron:flood&&{depth:flood.f.depth,open:flood.f.opened,time:flood.f.s.ms,notice:flood.f.notice},
-        tick:game.match.tick,paused:paused||!!lab?.active,follow,split,watch,cutaway,fairTick,jump:jump?.pose,wrecked:jump?.wrecked,impact:contacts?.last,yard:yard?.snapshot(),cleanup:cleanup&&{carry:cleanup.carry,delivered:cleanup.delivered,ready:cleanup.ready,progress:cleanup.progress},salvage:salvage&&{down:salvage.down,tick:salvage.sim.tick,bays:salvage.bays},freight:row&&{hits:row.hits,falling:row.falling,elapsed:row.elapsed},station:xl&&{parked:!!xl.parked(game.units[follow]),pose:xl.pose(game.units[follow]),walk:walk?.active?walk.draw(false):null},
+        tick:game.match.tick,paused:paused||!!lab?.active,follow,split,watch,cutaway,fairTick,jump:jump?.pose,wrecked:jump?.wrecked,impact:contacts?.last,knock:contacts?.knock(),yard:yard?.snapshot(),cleanup:cleanup&&{carry:cleanup.carry,delivered:cleanup.delivered,ready:cleanup.ready,progress:cleanup.progress},salvage:salvage&&{down:salvage.down,tick:salvage.sim.tick,bays:salvage.bays},freight:row&&{hits:row.hits,falling:row.falling,elapsed:row.elapsed},station:xl&&{parked:!!xl.parked(game.units[follow]),pose:xl.pose(game.units[follow]),walk:walk?.active?walk.draw(false):null},
         doors:doors?.doors.map(d=>({...d})),
         cameras:cameras.map(c=>({...c,pan:[...c.pan]})),
         units:game.units.map(u=>({t:u.t,pose:{...u.c.pose},v:u.c.v,steer:u.c.steer,q:{...u.q},targets:{...u.targets},notice:u.notice,locked:locked(u)})),

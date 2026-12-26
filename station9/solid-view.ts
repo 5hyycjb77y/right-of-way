@@ -1,3 +1,4 @@
+import {neon} from "./site";
 // A metre-scale broad phase. Only the exact triangle, never the bounds of
 // a whole building, can block its entrance. The map uses XYZ up, Three Y up.
 import * as T from "three";
@@ -95,6 +96,7 @@ export function mountSolids(world:T.Scene,units:readonly Unit[]){
  const matrix=new T.Matrix4();
  const cache=new WeakMap<T.InstancedMesh,{version:number;boxes:T.Box3[]}>();
  setSceneHit((x,y,lo,hi,r)=>{
+  if(neon.touches(x,y,lo,hi,r))return true;
   if(map.hit(x,y,lo,hi,r))return true;
   for(const o of props?.children??[]){
    if(!(o instanceof T.InstancedMesh))continue;

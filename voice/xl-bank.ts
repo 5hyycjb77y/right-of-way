@@ -1,5 +1,5 @@
 // Takes (zero for a loop), gain, simultaneous limit. Keep names in sync with SOUNDS.md and RIDE-SOUNDS.md.
-export const bank={
+export const recorded={
  "engine-idle":[0, 0.22, 1],
  "engine-pull":[0, 0.22, 1],
  "engine-start":[1, 0.4, 3],
@@ -70,6 +70,10 @@ export const bank={
  "telehandler-fork":[3, 0.4, 3],
  "mixer-drum":[0, 0.22, 1],
  "mixer-chute":[3, 0.4, 3],
+} as const;
+// These four generated impact types share the effect bus but have no files.
+export const bank={...recorded,
+ "knock-glass":[3,.4,3],"knock-wood":[3,.4,3],"knock-steel":[3,.4,3],"knock-dull":[3,.4,3]
 } as const;
 export type FX=keyof typeof bank;
 export const lines={

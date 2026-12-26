@@ -1,0 +1,2690 @@
+{
+  "douglas-fir": {
+    "center": [
+      0,
+      0
+    ],
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.21,
+    "halfWidthAt1_5m": 0.15,
+    "height": 7.4,
+    "behavior": "solid",
+    "units": "m",
+    "coordinates": "glTF local X,Z, Y up. Radius about ground centre; interpolated to 1.5m; beyond use conservative max ground/1.5m to hit height unless explicit narrower verified profile. Trunk only; crown not a complete body proof.",
+    "source": {
+      "center": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0.21,
+      "halfWidthAt1_5m": 0.15,
+      "height": 7.4,
+      "behavior": "solid",
+      "units": "m",
+      "centerCoordinates": "glTF X,Z; origin same in both LODs",
+      "shape": "conservative radial frustum to 1.5m, then taper (solid trunk only)"
+    }
+  },
+  "douglas-fir-2": {
+    "center": [
+      0,
+      0
+    ],
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.43,
+    "halfWidthAt1_5m": 0.34,
+    "height": 13.7,
+    "behavior": "solid",
+    "units": "m",
+    "coordinates": "glTF local X,Z, Y up. Radius about ground centre; interpolated to 1.5m; beyond use conservative max ground/1.5m to hit height unless explicit narrower verified profile. Trunk only; crown not a complete body proof.",
+    "source": {
+      "center": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0.43,
+      "halfWidthAt1_5m": 0.34,
+      "height": 13.7,
+      "behavior": "solid",
+      "units": "m",
+      "centerCoordinates": "glTF X,Z; origin same in both LODs",
+      "shape": "conservative radial frustum to 1.5m, then taper (solid trunk only)"
+    }
+  },
+  "douglas-fir-3": {
+    "center": [
+      0,
+      0
+    ],
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.66,
+    "halfWidthAt1_5m": 0.52,
+    "height": 18.6,
+    "behavior": "solid",
+    "units": "m",
+    "coordinates": "glTF local X,Z, Y up. Radius about ground centre; interpolated to 1.5m; beyond use conservative max ground/1.5m to hit height unless explicit narrower verified profile. Trunk only; crown not a complete body proof.",
+    "source": {
+      "center": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0.66,
+      "halfWidthAt1_5m": 0.52,
+      "height": 18.6,
+      "behavior": "solid",
+      "units": "m",
+      "centerCoordinates": "glTF X,Z; origin same in both LODs",
+      "shape": "conservative radial frustum to 1.5m, then taper (solid trunk only)"
+    }
+  },
+  "western-red-cedar": {
+    "center": [
+      0,
+      0
+    ],
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.29,
+    "halfWidthAt1_5m": 0.17,
+    "height": 6.6,
+    "behavior": "solid",
+    "units": "m",
+    "coordinates": "glTF local X,Z, Y up. Radius about ground centre; interpolated to 1.5m; beyond use conservative max ground/1.5m to hit height unless explicit narrower verified profile. Trunk only; crown not a complete body proof.",
+    "source": {
+      "center": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0.29,
+      "halfWidthAt1_5m": 0.17,
+      "height": 6.6,
+      "behavior": "solid",
+      "units": "m",
+      "centerCoordinates": "glTF X,Z; origin same in both LODs",
+      "shape": "conservative radial frustum to 1.5m, then taper (solid trunk only)"
+    }
+  },
+  "western-red-cedar-2": {
+    "center": [
+      0,
+      0
+    ],
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.58,
+    "halfWidthAt1_5m": 0.39,
+    "height": 12.2,
+    "behavior": "solid",
+    "units": "m",
+    "coordinates": "glTF local X,Z, Y up. Radius about ground centre; interpolated to 1.5m; beyond use conservative max ground/1.5m to hit height unless explicit narrower verified profile. Trunk only; crown not a complete body proof.",
+    "source": {
+      "center": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0.58,
+      "halfWidthAt1_5m": 0.39,
+      "height": 12.2,
+      "behavior": "solid",
+      "units": "m",
+      "centerCoordinates": "glTF X,Z; origin same in both LODs",
+      "shape": "conservative radial frustum to 1.5m, then taper (solid trunk only)"
+    }
+  },
+  "western-red-cedar-3": {
+    "center": [
+      0,
+      0
+    ],
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.91,
+    "halfWidthAt1_5m": 0.58,
+    "height": 17.8,
+    "behavior": "solid",
+    "units": "m",
+    "coordinates": "glTF local X,Z, Y up. Radius about ground centre; interpolated to 1.5m; beyond use conservative max ground/1.5m to hit height unless explicit narrower verified profile. Trunk only; crown not a complete body proof.",
+    "source": {
+      "center": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0.91,
+      "halfWidthAt1_5m": 0.58,
+      "height": 17.8,
+      "behavior": "solid",
+      "units": "m",
+      "centerCoordinates": "glTF X,Z; origin same in both LODs",
+      "shape": "conservative radial frustum to 1.5m, then taper (solid trunk only)"
+    }
+  },
+  "western-hemlock": {
+    "center": [
+      0,
+      0
+    ],
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.18,
+    "halfWidthAt1_5m": 0.12,
+    "height": 6.2,
+    "behavior": "solid",
+    "units": "m",
+    "coordinates": "glTF local X,Z, Y up. Radius about ground centre; interpolated to 1.5m; beyond use conservative max ground/1.5m to hit height unless explicit narrower verified profile. Trunk only; crown not a complete body proof.",
+    "source": {
+      "center": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0.18,
+      "halfWidthAt1_5m": 0.12,
+      "height": 6.2,
+      "behavior": "solid",
+      "units": "m",
+      "centerCoordinates": "glTF X,Z; origin same in both LODs",
+      "shape": "conservative radial frustum to 1.5m, then taper (solid trunk only)"
+    }
+  },
+  "western-hemlock-2": {
+    "center": [
+      0,
+      0
+    ],
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.33,
+    "halfWidthAt1_5m": 0.24,
+    "height": 11.6,
+    "behavior": "solid",
+    "units": "m",
+    "coordinates": "glTF local X,Z, Y up. Radius about ground centre; interpolated to 1.5m; beyond use conservative max ground/1.5m to hit height unless explicit narrower verified profile. Trunk only; crown not a complete body proof.",
+    "source": {
+      "center": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0.33,
+      "halfWidthAt1_5m": 0.24,
+      "height": 11.6,
+      "behavior": "solid",
+      "units": "m",
+      "centerCoordinates": "glTF X,Z; origin same in both LODs",
+      "shape": "conservative radial frustum to 1.5m, then taper (solid trunk only)"
+    }
+  },
+  "western-hemlock-3": {
+    "center": [
+      0,
+      0
+    ],
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.49,
+    "halfWidthAt1_5m": 0.36,
+    "height": 16.6,
+    "behavior": "solid",
+    "units": "m",
+    "coordinates": "glTF local X,Z, Y up. Radius about ground centre; interpolated to 1.5m; beyond use conservative max ground/1.5m to hit height unless explicit narrower verified profile. Trunk only; crown not a complete body proof.",
+    "source": {
+      "center": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0.49,
+      "halfWidthAt1_5m": 0.36,
+      "height": 16.6,
+      "behavior": "solid",
+      "units": "m",
+      "centerCoordinates": "glTF X,Z; origin same in both LODs",
+      "shape": "conservative radial frustum to 1.5m, then taper (solid trunk only)"
+    }
+  },
+  "bigleaf-maple": {
+    "center": [
+      0,
+      0
+    ],
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.27,
+    "halfWidthAt1_5m": 0.2267,
+    "height": 7.055,
+    "behavior": "solid",
+    "units": "m",
+    "coordinates": "glTF local X,Z, Y up. Radius about ground centre; interpolated to 1.5m; beyond use conservative max ground/1.5m to hit height unless explicit narrower verified profile. Trunk only; crown not a complete body proof.",
+    "source": {
+      "centerXZ": [
+        0,
+        0
+      ],
+      "trunkCentre": [
+        0,
+        0
+      ],
+      "centreAt1_5XZ": [
+        0.0198,
+        -0.022
+      ],
+      "halfWidthGround": 0.27,
+      "halfWidthAt1_5m": 0.2267,
+      "height": 7.055,
+      "behavior": "solid",
+      "note": "Shared conservative near/far proxy around ground centre; excludes aerial crown. Offset at 1.5m included in radius."
+    }
+  },
+  "bigleaf-maple-2": {
+    "center": [
+      0,
+      0
+    ],
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.47,
+    "halfWidthAt1_5m": 0.3727,
+    "height": 10.209,
+    "behavior": "solid",
+    "units": "m",
+    "coordinates": "glTF local X,Z, Y up. Radius about ground centre; interpolated to 1.5m; beyond use conservative max ground/1.5m to hit height unless explicit narrower verified profile. Trunk only; crown not a complete body proof.",
+    "source": {
+      "centerXZ": [
+        0,
+        0
+      ],
+      "trunkCentre": [
+        0,
+        0
+      ],
+      "centreAt1_5XZ": [
+        0.0198,
+        -0.022
+      ],
+      "halfWidthGround": 0.47,
+      "halfWidthAt1_5m": 0.3727,
+      "height": 10.209,
+      "behavior": "solid",
+      "note": "Shared conservative near/far proxy around ground centre; excludes aerial crown. Offset at 1.5m included in radius."
+    }
+  },
+  "bigleaf-maple-3": {
+    "center": [
+      0,
+      0
+    ],
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.72,
+    "halfWidthAt1_5m": 0.5552,
+    "height": 13.031,
+    "behavior": "solid",
+    "units": "m",
+    "coordinates": "glTF local X,Z, Y up. Radius about ground centre; interpolated to 1.5m; beyond use conservative max ground/1.5m to hit height unless explicit narrower verified profile. Trunk only; crown not a complete body proof.",
+    "source": {
+      "centerXZ": [
+        0,
+        0
+      ],
+      "trunkCentre": [
+        0,
+        0
+      ],
+      "centreAt1_5XZ": [
+        0.0198,
+        -0.022
+      ],
+      "halfWidthGround": 0.72,
+      "halfWidthAt1_5m": 0.5552,
+      "height": 13.031,
+      "behavior": "solid",
+      "note": "Shared conservative near/far proxy around ground centre; excludes aerial crown. Offset at 1.5m included in radius."
+    }
+  },
+  "red-alder": {
+    "center": [
+      0,
+      0
+    ],
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.18,
+    "halfWidthAt1_5m": 0.1422,
+    "height": 7.304,
+    "behavior": "solid",
+    "units": "m",
+    "coordinates": "glTF local X,Z, Y up. Radius about ground centre; interpolated to 1.5m; beyond use conservative max ground/1.5m to hit height unless explicit narrower verified profile. Trunk only; crown not a complete body proof.",
+    "source": {
+      "centerXZ": [
+        0,
+        0
+      ],
+      "trunkCentre": [
+        0,
+        0
+      ],
+      "centreAt1_5XZ": [
+        0.0072,
+        -0.008
+      ],
+      "halfWidthGround": 0.18,
+      "halfWidthAt1_5m": 0.1422,
+      "height": 7.304,
+      "behavior": "solid",
+      "note": "Shared conservative near/far proxy around ground centre; excludes aerial crown. Offset at 1.5m included in radius."
+    }
+  },
+  "red-alder-2": {
+    "center": [
+      0,
+      0
+    ],
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.28,
+    "halfWidthAt1_5m": 0.2152,
+    "height": 10.79,
+    "behavior": "solid",
+    "units": "m",
+    "coordinates": "glTF local X,Z, Y up. Radius about ground centre; interpolated to 1.5m; beyond use conservative max ground/1.5m to hit height unless explicit narrower verified profile. Trunk only; crown not a complete body proof.",
+    "source": {
+      "centerXZ": [
+        0,
+        0
+      ],
+      "trunkCentre": [
+        0,
+        0
+      ],
+      "centreAt1_5XZ": [
+        0.0072,
+        -0.008
+      ],
+      "halfWidthGround": 0.28,
+      "halfWidthAt1_5m": 0.2152,
+      "height": 10.79,
+      "behavior": "solid",
+      "note": "Shared conservative near/far proxy around ground centre; excludes aerial crown. Offset at 1.5m included in radius."
+    }
+  },
+  "red-alder-3": {
+    "center": [
+      0,
+      0
+    ],
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.43,
+    "halfWidthAt1_5m": 0.3247,
+    "height": 14.276,
+    "behavior": "solid",
+    "units": "m",
+    "coordinates": "glTF local X,Z, Y up. Radius about ground centre; interpolated to 1.5m; beyond use conservative max ground/1.5m to hit height unless explicit narrower verified profile. Trunk only; crown not a complete body proof.",
+    "source": {
+      "centerXZ": [
+        0,
+        0
+      ],
+      "trunkCentre": [
+        0,
+        0
+      ],
+      "centreAt1_5XZ": [
+        0.0072,
+        -0.008
+      ],
+      "halfWidthGround": 0.43,
+      "halfWidthAt1_5m": 0.3247,
+      "height": 14.276,
+      "behavior": "solid",
+      "note": "Shared conservative near/far proxy around ground centre; excludes aerial crown. Offset at 1.5m included in radius."
+    }
+  },
+  "arbutus": {
+    "center": [
+      0,
+      0
+    ],
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.22,
+    "halfWidthAt1_5m": 0.2951,
+    "height": 5.395,
+    "behavior": "solid",
+    "units": "m",
+    "coordinates": "glTF local X,Z, Y up. Radius about ground centre; interpolated to 1.5m; beyond use conservative max ground/1.5m to hit height unless explicit narrower verified profile. Trunk only; crown not a complete body proof.",
+    "source": {
+      "centerXZ": [
+        0,
+        0
+      ],
+      "trunkCentre": [
+        0,
+        0
+      ],
+      "centreAt1_5XZ": [
+        0.09,
+        -0.1
+      ],
+      "halfWidthGround": 0.22,
+      "halfWidthAt1_5m": 0.2951,
+      "height": 5.395,
+      "behavior": "solid",
+      "note": "Shared conservative near/far proxy around ground centre; excludes aerial crown. Offset at 1.5m included in radius."
+    }
+  },
+  "arbutus-2": {
+    "center": [
+      0,
+      0
+    ],
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.37,
+    "halfWidthAt1_5m": 0.4046,
+    "height": 7.968,
+    "behavior": "solid",
+    "units": "m",
+    "coordinates": "glTF local X,Z, Y up. Radius about ground centre; interpolated to 1.5m; beyond use conservative max ground/1.5m to hit height unless explicit narrower verified profile. Trunk only; crown not a complete body proof.",
+    "source": {
+      "centerXZ": [
+        0,
+        0
+      ],
+      "trunkCentre": [
+        0,
+        0
+      ],
+      "centreAt1_5XZ": [
+        0.09,
+        -0.1
+      ],
+      "halfWidthGround": 0.37,
+      "halfWidthAt1_5m": 0.4046,
+      "height": 7.968,
+      "behavior": "solid",
+      "note": "Shared conservative near/far proxy around ground centre; excludes aerial crown. Offset at 1.5m included in radius."
+    }
+  },
+  "arbutus-3": {
+    "center": [
+      0,
+      0
+    ],
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.52,
+    "halfWidthAt1_5m": 0.5141,
+    "height": 10.79,
+    "behavior": "solid",
+    "units": "m",
+    "coordinates": "glTF local X,Z, Y up. Radius about ground centre; interpolated to 1.5m; beyond use conservative max ground/1.5m to hit height unless explicit narrower verified profile. Trunk only; crown not a complete body proof.",
+    "source": {
+      "centerXZ": [
+        0,
+        0
+      ],
+      "trunkCentre": [
+        0,
+        0
+      ],
+      "centreAt1_5XZ": [
+        0.09,
+        -0.1
+      ],
+      "halfWidthGround": 0.52,
+      "halfWidthAt1_5m": 0.5141,
+      "height": 10.79,
+      "behavior": "solid",
+      "note": "Shared conservative near/far proxy around ground centre; excludes aerial crown. Offset at 1.5m included in radius."
+    }
+  },
+  "willow": {
+    "center": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.2,
+    "halfWidthAt1_5m": 0.15,
+    "height": 4.466,
+    "behavior": "solid",
+    "visualHeight": 5.8,
+    "units": "m",
+    "notes": "Conservative radial main stem envelope at ground and 1.5 m; lateral branches start above 1.5 m; overhanging branches not part of ground collision. Trunk height is main-stem hit height, not canopy.",
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "source": {
+      "center": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0.2,
+      "halfWidthAt1_5m": 0.15,
+      "height": 4.466,
+      "behavior": "solid",
+      "visualHeight": 5.8,
+      "units": "m",
+      "notes": "Conservative radial main stem envelope at ground and 1.5 m; lateral branches start above 1.5 m; overhanging branches not part of ground collision. Trunk height is main-stem hit height, not canopy."
+    }
+  },
+  "willow-2": {
+    "center": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.39,
+    "halfWidthAt1_5m": 0.28,
+    "height": 6.468000000000001,
+    "behavior": "solid",
+    "visualHeight": 8.4,
+    "units": "m",
+    "notes": "Conservative radial main stem envelope at ground and 1.5 m; lateral branches start above 1.5 m; overhanging branches not part of ground collision. Trunk height is main-stem hit height, not canopy.",
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "source": {
+      "center": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0.39,
+      "halfWidthAt1_5m": 0.28,
+      "height": 6.468000000000001,
+      "behavior": "solid",
+      "visualHeight": 8.4,
+      "units": "m",
+      "notes": "Conservative radial main stem envelope at ground and 1.5 m; lateral branches start above 1.5 m; overhanging branches not part of ground collision. Trunk height is main-stem hit height, not canopy."
+    }
+  },
+  "willow-3": {
+    "center": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.59,
+    "halfWidthAt1_5m": 0.41,
+    "height": 8.778,
+    "behavior": "solid",
+    "visualHeight": 11.4,
+    "units": "m",
+    "notes": "Conservative radial main stem envelope at ground and 1.5 m; lateral branches start above 1.5 m; overhanging branches not part of ground collision. Trunk height is main-stem hit height, not canopy.",
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "source": {
+      "center": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0.59,
+      "halfWidthAt1_5m": 0.41,
+      "height": 8.778,
+      "behavior": "solid",
+      "visualHeight": 11.4,
+      "units": "m",
+      "notes": "Conservative radial main stem envelope at ground and 1.5 m; lateral branches start above 1.5 m; overhanging branches not part of ground collision. Trunk height is main-stem hit height, not canopy."
+    }
+  },
+  "bulrush": {
+    "center": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.077,
+    "halfWidthAt1_5m": 0,
+    "height": 0.73,
+    "behavior": "soft",
+    "visualHeight": 0.73,
+    "units": "m",
+    "notes": "Approximate basal stand envelope; not a solid collider. Foliage overhang ignored by ground envelope.",
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "source": {
+      "center": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0.077,
+      "halfWidthAt1_5m": 0,
+      "height": 0.73,
+      "behavior": "soft",
+      "visualHeight": 0.73,
+      "units": "m",
+      "notes": "Approximate basal stand envelope; not a solid collider. Foliage overhang ignored by ground envelope."
+    }
+  },
+  "bulrush-2": {
+    "center": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.127,
+    "halfWidthAt1_5m": 0,
+    "height": 1.02,
+    "behavior": "soft",
+    "visualHeight": 1.02,
+    "units": "m",
+    "notes": "Approximate basal stand envelope; not a solid collider. Foliage overhang ignored by ground envelope.",
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "source": {
+      "center": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0.127,
+      "halfWidthAt1_5m": 0,
+      "height": 1.02,
+      "behavior": "soft",
+      "visualHeight": 1.02,
+      "units": "m",
+      "notes": "Approximate basal stand envelope; not a solid collider. Foliage overhang ignored by ground envelope."
+    }
+  },
+  "bulrush-3": {
+    "center": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.199,
+    "halfWidthAt1_5m": 0,
+    "height": 1.16,
+    "behavior": "soft",
+    "visualHeight": 1.16,
+    "units": "m",
+    "notes": "Approximate basal stand envelope; not a solid collider. Foliage overhang ignored by ground envelope.",
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "source": {
+      "center": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0.199,
+      "halfWidthAt1_5m": 0,
+      "height": 1.16,
+      "behavior": "soft",
+      "visualHeight": 1.16,
+      "units": "m",
+      "notes": "Approximate basal stand envelope; not a solid collider. Foliage overhang ignored by ground envelope."
+    }
+  },
+  "sedge": {
+    "center": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.098,
+    "halfWidthAt1_5m": 0,
+    "height": 0.34,
+    "behavior": "soft",
+    "visualHeight": 0.34,
+    "units": "m",
+    "notes": "Approximate basal stand envelope; not a solid collider. Foliage overhang ignored by ground envelope.",
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "source": {
+      "center": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0.098,
+      "halfWidthAt1_5m": 0,
+      "height": 0.34,
+      "behavior": "soft",
+      "visualHeight": 0.34,
+      "units": "m",
+      "notes": "Approximate basal stand envelope; not a solid collider. Foliage overhang ignored by ground envelope."
+    }
+  },
+  "sedge-2": {
+    "center": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.161,
+    "halfWidthAt1_5m": 0,
+    "height": 0.56,
+    "behavior": "soft",
+    "visualHeight": 0.56,
+    "units": "m",
+    "notes": "Approximate basal stand envelope; not a solid collider. Foliage overhang ignored by ground envelope.",
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "source": {
+      "center": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0.161,
+      "halfWidthAt1_5m": 0,
+      "height": 0.56,
+      "behavior": "soft",
+      "visualHeight": 0.56,
+      "units": "m",
+      "notes": "Approximate basal stand envelope; not a solid collider. Foliage overhang ignored by ground envelope."
+    }
+  },
+  "sedge-3": {
+    "center": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.21,
+    "halfWidthAt1_5m": 0,
+    "height": 0.72,
+    "behavior": "soft",
+    "visualHeight": 0.72,
+    "units": "m",
+    "notes": "Approximate basal stand envelope; not a solid collider. Foliage overhang ignored by ground envelope.",
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "source": {
+      "center": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0.21,
+      "halfWidthAt1_5m": 0,
+      "height": 0.72,
+      "behavior": "soft",
+      "visualHeight": 0.72,
+      "units": "m",
+      "notes": "Approximate basal stand envelope; not a solid collider. Foliage overhang ignored by ground envelope."
+    }
+  },
+  "skunk-cabbage": {
+    "center": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.13999999999999999,
+    "halfWidthAt1_5m": 0,
+    "height": 0.54,
+    "behavior": "slows you",
+    "visualHeight": 0.54,
+    "units": "m",
+    "notes": "Approximate basal stand envelope; not a solid collider. Foliage overhang ignored by ground envelope.",
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "source": {
+      "center": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0.13999999999999999,
+      "halfWidthAt1_5m": 0,
+      "height": 0.54,
+      "behavior": "slows you",
+      "visualHeight": 0.54,
+      "units": "m",
+      "notes": "Approximate basal stand envelope; not a solid collider. Foliage overhang ignored by ground envelope."
+    }
+  },
+  "skunk-cabbage-2": {
+    "center": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.217,
+    "halfWidthAt1_5m": 0,
+    "height": 0.8,
+    "behavior": "slows you",
+    "visualHeight": 0.8,
+    "units": "m",
+    "notes": "Approximate basal stand envelope; not a solid collider. Foliage overhang ignored by ground envelope.",
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "source": {
+      "center": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0.217,
+      "halfWidthAt1_5m": 0,
+      "height": 0.8,
+      "behavior": "slows you",
+      "visualHeight": 0.8,
+      "units": "m",
+      "notes": "Approximate basal stand envelope; not a solid collider. Foliage overhang ignored by ground envelope."
+    }
+  },
+  "skunk-cabbage-3": {
+    "center": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.294,
+    "halfWidthAt1_5m": 0,
+    "height": 1.04,
+    "behavior": "slows you",
+    "visualHeight": 1.04,
+    "units": "m",
+    "notes": "Approximate basal stand envelope; not a solid collider. Foliage overhang ignored by ground envelope.",
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "source": {
+      "center": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0.294,
+      "halfWidthAt1_5m": 0,
+      "height": 1.04,
+      "behavior": "slows you",
+      "visualHeight": 1.04,
+      "units": "m",
+      "notes": "Approximate basal stand envelope; not a solid collider. Foliage overhang ignored by ground envelope."
+    }
+  },
+  "sword-fern": {
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "centreAt1_5XZ": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0,
+    "halfWidthAt1_5m": 0,
+    "height": 0,
+    "behavior": "soft",
+    "note": "No hard trunk collider. Radius is maximum visible woody stem section across near and far, relative to fixed world root; includes spread of multiple stems. Fern has no woody stem. Canopy collision or vehicle interactions unverified.",
+    "center": [
+      0,
+      0
+    ],
+    "units": "m",
+    "source": {
+      "centerXZ": [
+        0,
+        0
+      ],
+      "trunkCentre": [
+        0,
+        0
+      ],
+      "centreAt1_5XZ": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0,
+      "halfWidthAt1_5m": 0,
+      "height": 0,
+      "behavior": "soft",
+      "note": "No hard trunk collider. Radius is maximum visible woody stem section across near and far, relative to fixed world root; includes spread of multiple stems. Fern has no woody stem. Canopy collision or vehicle interactions unverified."
+    }
+  },
+  "sword-fern-2": {
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "centreAt1_5XZ": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0,
+    "halfWidthAt1_5m": 0,
+    "height": 0,
+    "behavior": "soft",
+    "note": "No hard trunk collider. Radius is maximum visible woody stem section across near and far, relative to fixed world root; includes spread of multiple stems. Fern has no woody stem. Canopy collision or vehicle interactions unverified.",
+    "center": [
+      0,
+      0
+    ],
+    "units": "m",
+    "source": {
+      "centerXZ": [
+        0,
+        0
+      ],
+      "trunkCentre": [
+        0,
+        0
+      ],
+      "centreAt1_5XZ": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0,
+      "halfWidthAt1_5m": 0,
+      "height": 0,
+      "behavior": "soft",
+      "note": "No hard trunk collider. Radius is maximum visible woody stem section across near and far, relative to fixed world root; includes spread of multiple stems. Fern has no woody stem. Canopy collision or vehicle interactions unverified."
+    }
+  },
+  "sword-fern-3": {
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "centreAt1_5XZ": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0,
+    "halfWidthAt1_5m": 0,
+    "height": 0,
+    "behavior": "soft",
+    "note": "No hard trunk collider. Radius is maximum visible woody stem section across near and far, relative to fixed world root; includes spread of multiple stems. Fern has no woody stem. Canopy collision or vehicle interactions unverified.",
+    "center": [
+      0,
+      0
+    ],
+    "units": "m",
+    "source": {
+      "centerXZ": [
+        0,
+        0
+      ],
+      "trunkCentre": [
+        0,
+        0
+      ],
+      "centreAt1_5XZ": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0,
+      "halfWidthAt1_5m": 0,
+      "height": 0,
+      "behavior": "soft",
+      "note": "No hard trunk collider. Radius is maximum visible woody stem section across near and far, relative to fixed world root; includes spread of multiple stems. Fern has no woody stem. Canopy collision or vehicle interactions unverified."
+    }
+  },
+  "salal": {
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "centreAt1_5XZ": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.02703,
+    "halfWidthAt1_5m": 0,
+    "height": 0.37716,
+    "behavior": "slows you",
+    "note": "No hard trunk collider. Radius is maximum visible woody stem section across near and far, relative to fixed world root; includes spread of multiple stems. Fern has no woody stem. Canopy collision or vehicle interactions unverified.",
+    "center": [
+      0,
+      0
+    ],
+    "units": "m",
+    "source": {
+      "centerXZ": [
+        0,
+        0
+      ],
+      "trunkCentre": [
+        0,
+        0
+      ],
+      "centreAt1_5XZ": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0.02703,
+      "halfWidthAt1_5m": 0,
+      "height": 0.37716,
+      "behavior": "slows you",
+      "note": "No hard trunk collider. Radius is maximum visible woody stem section across near and far, relative to fixed world root; includes spread of multiple stems. Fern has no woody stem. Canopy collision or vehicle interactions unverified."
+    }
+  },
+  "salal-2": {
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "centreAt1_5XZ": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.03067,
+    "halfWidthAt1_5m": 0,
+    "height": 0.69055,
+    "behavior": "slows you",
+    "note": "No hard trunk collider. Radius is maximum visible woody stem section across near and far, relative to fixed world root; includes spread of multiple stems. Fern has no woody stem. Canopy collision or vehicle interactions unverified.",
+    "center": [
+      0,
+      0
+    ],
+    "units": "m",
+    "source": {
+      "centerXZ": [
+        0,
+        0
+      ],
+      "trunkCentre": [
+        0,
+        0
+      ],
+      "centreAt1_5XZ": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0.03067,
+      "halfWidthAt1_5m": 0,
+      "height": 0.69055,
+      "behavior": "slows you",
+      "note": "No hard trunk collider. Radius is maximum visible woody stem section across near and far, relative to fixed world root; includes spread of multiple stems. Fern has no woody stem. Canopy collision or vehicle interactions unverified."
+    }
+  },
+  "salal-3": {
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "centreAt1_5XZ": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.03996,
+    "halfWidthAt1_5m": 0,
+    "height": 1.02004,
+    "behavior": "slows you",
+    "note": "No hard trunk collider. Radius is maximum visible woody stem section across near and far, relative to fixed world root; includes spread of multiple stems. Fern has no woody stem. Canopy collision or vehicle interactions unverified.",
+    "center": [
+      0,
+      0
+    ],
+    "units": "m",
+    "source": {
+      "centerXZ": [
+        0,
+        0
+      ],
+      "trunkCentre": [
+        0,
+        0
+      ],
+      "centreAt1_5XZ": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0.03996,
+      "halfWidthAt1_5m": 0,
+      "height": 1.02004,
+      "behavior": "slows you",
+      "note": "No hard trunk collider. Radius is maximum visible woody stem section across near and far, relative to fixed world root; includes spread of multiple stems. Fern has no woody stem. Canopy collision or vehicle interactions unverified."
+    }
+  },
+  "salmonberry": {
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "centreAt1_5XZ": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.02683,
+    "halfWidthAt1_5m": 0,
+    "height": 0.60404,
+    "behavior": "slows you",
+    "note": "No hard trunk collider. Radius is maximum visible woody stem section across near and far, relative to fixed world root; includes spread of multiple stems. Fern has no woody stem. Canopy collision or vehicle interactions unverified.",
+    "center": [
+      0,
+      0
+    ],
+    "units": "m",
+    "source": {
+      "centerXZ": [
+        0,
+        0
+      ],
+      "trunkCentre": [
+        0,
+        0
+      ],
+      "centreAt1_5XZ": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0.02683,
+      "halfWidthAt1_5m": 0,
+      "height": 0.60404,
+      "behavior": "slows you",
+      "note": "No hard trunk collider. Radius is maximum visible woody stem section across near and far, relative to fixed world root; includes spread of multiple stems. Fern has no woody stem. Canopy collision or vehicle interactions unverified."
+    }
+  },
+  "salmonberry-2": {
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "centreAt1_5XZ": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.03217,
+    "halfWidthAt1_5m": 0,
+    "height": 1.16035,
+    "behavior": "slows you",
+    "note": "No hard trunk collider. Radius is maximum visible woody stem section across near and far, relative to fixed world root; includes spread of multiple stems. Fern has no woody stem. Canopy collision or vehicle interactions unverified.",
+    "center": [
+      0,
+      0
+    ],
+    "units": "m",
+    "source": {
+      "centerXZ": [
+        0,
+        0
+      ],
+      "trunkCentre": [
+        0,
+        0
+      ],
+      "centreAt1_5XZ": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0.03217,
+      "halfWidthAt1_5m": 0,
+      "height": 1.16035,
+      "behavior": "slows you",
+      "note": "No hard trunk collider. Radius is maximum visible woody stem section across near and far, relative to fixed world root; includes spread of multiple stems. Fern has no woody stem. Canopy collision or vehicle interactions unverified."
+    }
+  },
+  "salmonberry-3": {
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "centreAt1_5XZ": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.04386,
+    "halfWidthAt1_5m": 1.3547,
+    "height": 1.86256,
+    "behavior": "slows you",
+    "note": "No hard trunk collider. Radius is maximum visible woody stem section across near and far, relative to fixed world root; includes spread of multiple stems. Fern has no woody stem. Canopy collision or vehicle interactions unverified.",
+    "center": [
+      0,
+      0
+    ],
+    "units": "m",
+    "source": {
+      "centerXZ": [
+        0,
+        0
+      ],
+      "trunkCentre": [
+        0,
+        0
+      ],
+      "centreAt1_5XZ": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0.04386,
+      "halfWidthAt1_5m": 1.3547,
+      "height": 1.86256,
+      "behavior": "slows you",
+      "note": "No hard trunk collider. Radius is maximum visible woody stem section across near and far, relative to fixed world root; includes spread of multiple stems. Fern has no woody stem. Canopy collision or vehicle interactions unverified."
+    }
+  },
+  "ocean-spray": {
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "centreAt1_5XZ": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.02414,
+    "halfWidthAt1_5m": 0,
+    "height": 0.84564,
+    "behavior": "slows you",
+    "note": "No hard trunk collider. Radius is maximum visible woody stem section across near and far, relative to fixed world root; includes spread of multiple stems. Fern has no woody stem. Canopy collision or vehicle interactions unverified.",
+    "center": [
+      0,
+      0
+    ],
+    "units": "m",
+    "source": {
+      "centerXZ": [
+        0,
+        0
+      ],
+      "trunkCentre": [
+        0,
+        0
+      ],
+      "centreAt1_5XZ": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0.02414,
+      "halfWidthAt1_5m": 0,
+      "height": 0.84564,
+      "behavior": "slows you",
+      "note": "No hard trunk collider. Radius is maximum visible woody stem section across near and far, relative to fixed world root; includes spread of multiple stems. Fern has no woody stem. Canopy collision or vehicle interactions unverified."
+    }
+  },
+  "ocean-spray-2": {
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "centreAt1_5XZ": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.03363,
+    "halfWidthAt1_5m": 0,
+    "height": 1.3803,
+    "behavior": "slows you",
+    "note": "No hard trunk collider. Radius is maximum visible woody stem section across near and far, relative to fixed world root; includes spread of multiple stems. Fern has no woody stem. Canopy collision or vehicle interactions unverified.",
+    "center": [
+      0,
+      0
+    ],
+    "units": "m",
+    "source": {
+      "centerXZ": [
+        0,
+        0
+      ],
+      "trunkCentre": [
+        0,
+        0
+      ],
+      "centreAt1_5XZ": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0.03363,
+      "halfWidthAt1_5m": 0,
+      "height": 1.3803,
+      "behavior": "slows you",
+      "note": "No hard trunk collider. Radius is maximum visible woody stem section across near and far, relative to fixed world root; includes spread of multiple stems. Fern has no woody stem. Canopy collision or vehicle interactions unverified."
+    }
+  },
+  "ocean-spray-3": {
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "centreAt1_5XZ": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.03483,
+    "halfWidthAt1_5m": 0.9571,
+    "height": 2.26772,
+    "behavior": "slows you",
+    "note": "No hard trunk collider. Radius is maximum visible woody stem section across near and far, relative to fixed world root; includes spread of multiple stems. Fern has no woody stem. Canopy collision or vehicle interactions unverified.",
+    "center": [
+      0,
+      0
+    ],
+    "units": "m",
+    "source": {
+      "centerXZ": [
+        0,
+        0
+      ],
+      "trunkCentre": [
+        0,
+        0
+      ],
+      "centreAt1_5XZ": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0.03483,
+      "halfWidthAt1_5m": 0.9571,
+      "height": 2.26772,
+      "behavior": "slows you",
+      "note": "No hard trunk collider. Radius is maximum visible woody stem section across near and far, relative to fixed world root; includes spread of multiple stems. Fern has no woody stem. Canopy collision or vehicle interactions unverified."
+    }
+  },
+  "snag": {
+    "center": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.28,
+    "halfWidthAt1_5m": 0.22000000000000003,
+    "height": 5.8,
+    "behavior": "solid",
+    "units": "m",
+    "centerCoordinates": "glTF X,Z; origin on ground for both LODs",
+    "shape": "conservative axis-aligned XZ box, Y from ground to height",
+    "xzBoundsMeters": [
+      [
+        -0.28,
+        -0.24248711305964285
+      ],
+      [
+        0.964540266408974,
+        0.24248711305964282
+      ]
+    ],
+    "collisionBoxes": [
+      {
+        "min": [
+          -0.28,
+          0,
+          -0.24248711305964285
+        ],
+        "max": [
+          0.964540266408974,
+          5.8,
+          0.24248711305964282
+        ]
+      }
+    ],
+    "maxRadialExtent": 0.9714386717251209,
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "source": {
+      "center": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0.28,
+      "halfWidthAt1_5m": 0.22000000000000003,
+      "height": 5.8,
+      "behavior": "solid",
+      "units": "m",
+      "centerCoordinates": "glTF X,Z; origin on ground for both LODs",
+      "shape": "conservative axis-aligned XZ box, Y from ground to height",
+      "xzBoundsMeters": [
+        [
+          -0.28,
+          -0.24248711305964285
+        ],
+        [
+          0.964540266408974,
+          0.24248711305964282
+        ]
+      ],
+      "collisionBoxes": [
+        {
+          "min": [
+            -0.28,
+            0,
+            -0.24248711305964285
+          ],
+          "max": [
+            0.964540266408974,
+            5.8,
+            0.24248711305964282
+          ]
+        }
+      ],
+      "maxRadialExtent": 0.9714386717251209
+    }
+  },
+  "snag-2": {
+    "center": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.53,
+    "halfWidthAt1_5m": 0.43,
+    "height": 10.4,
+    "behavior": "solid",
+    "units": "m",
+    "centerCoordinates": "glTF X,Z; origin on ground for both LODs",
+    "shape": "conservative axis-aligned XZ box, Y from ground to height",
+    "xzBoundsMeters": [
+      [
+        -0.53,
+        -0.4589934640057525
+      ],
+      [
+        1.9137903949353487,
+        0.45899346400575247
+      ]
+    ],
+    "collisionBoxes": [
+      {
+        "min": [
+          -0.53,
+          0,
+          -0.4589934640057525
+        ],
+        "max": [
+          1.9137903949353487,
+          10.4,
+          0.45899346400575247
+        ]
+      }
+    ],
+    "maxRadialExtent": 1.9321105303133999,
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "source": {
+      "center": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0.53,
+      "halfWidthAt1_5m": 0.43,
+      "height": 10.4,
+      "behavior": "solid",
+      "units": "m",
+      "centerCoordinates": "glTF X,Z; origin on ground for both LODs",
+      "shape": "conservative axis-aligned XZ box, Y from ground to height",
+      "xzBoundsMeters": [
+        [
+          -0.53,
+          -0.4589934640057525
+        ],
+        [
+          1.9137903949353487,
+          0.45899346400575247
+        ]
+      ],
+      "collisionBoxes": [
+        {
+          "min": [
+            -0.53,
+            0,
+            -0.4589934640057525
+          ],
+          "max": [
+            1.9137903949353487,
+            10.4,
+            0.45899346400575247
+          ]
+        }
+      ],
+      "maxRadialExtent": 1.9321105303133999
+    }
+  },
+  "snag-3": {
+    "center": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.72,
+    "halfWidthAt1_5m": 0.59,
+    "height": 16.4,
+    "behavior": "solid",
+    "units": "m",
+    "centerCoordinates": "glTF X,Z; origin on ground for both LODs",
+    "shape": "conservative axis-aligned XZ box, Y from ground to height",
+    "xzBoundsMeters": [
+      [
+        -0.72,
+        -0.6235382907247958
+      ],
+      [
+        2.864128331780007,
+        0.6235382907247957
+      ]
+    ],
+    "collisionBoxes": [
+      {
+        "min": [
+          -0.72,
+          0,
+          -0.6235382907247958
+        ],
+        "max": [
+          2.864128331780007,
+          16.4,
+          0.6235382907247957
+        ]
+      }
+    ],
+    "maxRadialExtent": 2.8941090694432323,
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "source": {
+      "center": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0.72,
+      "halfWidthAt1_5m": 0.59,
+      "height": 16.4,
+      "behavior": "solid",
+      "units": "m",
+      "centerCoordinates": "glTF X,Z; origin on ground for both LODs",
+      "shape": "conservative axis-aligned XZ box, Y from ground to height",
+      "xzBoundsMeters": [
+        [
+          -0.72,
+          -0.6235382907247958
+        ],
+        [
+          2.864128331780007,
+          0.6235382907247957
+        ]
+      ],
+      "collisionBoxes": [
+        {
+          "min": [
+            -0.72,
+            0,
+            -0.6235382907247958
+          ],
+          "max": [
+            2.864128331780007,
+            16.4,
+            0.6235382907247957
+          ]
+        }
+      ],
+      "maxRadialExtent": 2.8941090694432323
+    }
+  },
+  "stump": {
+    "center": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.34,
+    "halfWidthAt1_5m": 0,
+    "height": 0.43,
+    "behavior": "solid",
+    "units": "m",
+    "centerCoordinates": "glTF X,Z; origin on ground for both LODs",
+    "shape": "conservative axis-aligned XZ box, Y from ground to height",
+    "xzBoundsMeters": [
+      [
+        -0.34,
+        -0.29444863728670917
+      ],
+      [
+        0.34,
+        0.29444863728670917
+      ]
+    ],
+    "collisionBoxes": [
+      {
+        "min": [
+          -0.34,
+          0,
+          -0.29444863728670917
+        ],
+        "max": [
+          0.34,
+          0.43,
+          0.29444863728670917
+        ]
+      }
+    ],
+    "maxRadialExtent": 0.34,
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "source": {
+      "center": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0.34,
+      "halfWidthAt1_5m": 0,
+      "height": 0.43,
+      "behavior": "solid",
+      "units": "m",
+      "centerCoordinates": "glTF X,Z; origin on ground for both LODs",
+      "shape": "conservative axis-aligned XZ box, Y from ground to height",
+      "xzBoundsMeters": [
+        [
+          -0.34,
+          -0.29444863728670917
+        ],
+        [
+          0.34,
+          0.29444863728670917
+        ]
+      ],
+      "collisionBoxes": [
+        {
+          "min": [
+            -0.34,
+            0,
+            -0.29444863728670917
+          ],
+          "max": [
+            0.34,
+            0.43,
+            0.29444863728670917
+          ]
+        }
+      ],
+      "maxRadialExtent": 0.34
+    }
+  },
+  "stump-2": {
+    "center": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.62,
+    "halfWidthAt1_5m": 0,
+    "height": 0.82,
+    "behavior": "solid",
+    "units": "m",
+    "centerCoordinates": "glTF X,Z; origin on ground for both LODs",
+    "shape": "conservative axis-aligned XZ box, Y from ground to height",
+    "xzBoundsMeters": [
+      [
+        -0.62,
+        -0.536935750346352
+      ],
+      [
+        0.62,
+        0.5369357503463519
+      ]
+    ],
+    "collisionBoxes": [
+      {
+        "min": [
+          -0.62,
+          0,
+          -0.536935750346352
+        ],
+        "max": [
+          0.62,
+          0.82,
+          0.5369357503463519
+        ]
+      }
+    ],
+    "maxRadialExtent": 0.62,
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "source": {
+      "center": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0.62,
+      "halfWidthAt1_5m": 0,
+      "height": 0.82,
+      "behavior": "solid",
+      "units": "m",
+      "centerCoordinates": "glTF X,Z; origin on ground for both LODs",
+      "shape": "conservative axis-aligned XZ box, Y from ground to height",
+      "xzBoundsMeters": [
+        [
+          -0.62,
+          -0.536935750346352
+        ],
+        [
+          0.62,
+          0.5369357503463519
+        ]
+      ],
+      "collisionBoxes": [
+        {
+          "min": [
+            -0.62,
+            0,
+            -0.536935750346352
+          ],
+          "max": [
+            0.62,
+            0.82,
+            0.5369357503463519
+          ]
+        }
+      ],
+      "maxRadialExtent": 0.62
+    }
+  },
+  "stump-3": {
+    "center": [
+      0,
+      0
+    ],
+    "halfWidthGround": 0.84,
+    "halfWidthAt1_5m": 0,
+    "height": 1.27,
+    "behavior": "solid",
+    "units": "m",
+    "centerCoordinates": "glTF X,Z; origin on ground for both LODs",
+    "shape": "conservative axis-aligned XZ box, Y from ground to height",
+    "xzBoundsMeters": [
+      [
+        -0.84,
+        -0.7274613391789285
+      ],
+      [
+        0.84,
+        0.7274613391789284
+      ]
+    ],
+    "collisionBoxes": [
+      {
+        "min": [
+          -0.84,
+          0,
+          -0.7274613391789285
+        ],
+        "max": [
+          0.84,
+          1.27,
+          0.7274613391789284
+        ]
+      }
+    ],
+    "maxRadialExtent": 0.84,
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "source": {
+      "center": [
+        0,
+        0
+      ],
+      "halfWidthGround": 0.84,
+      "halfWidthAt1_5m": 0,
+      "height": 1.27,
+      "behavior": "solid",
+      "units": "m",
+      "centerCoordinates": "glTF X,Z; origin on ground for both LODs",
+      "shape": "conservative axis-aligned XZ box, Y from ground to height",
+      "xzBoundsMeters": [
+        [
+          -0.84,
+          -0.7274613391789285
+        ],
+        [
+          0.84,
+          0.7274613391789284
+        ]
+      ],
+      "collisionBoxes": [
+        {
+          "min": [
+            -0.84,
+            0,
+            -0.7274613391789285
+          ],
+          "max": [
+            0.84,
+            1.27,
+            0.7274613391789284
+          ]
+        }
+      ],
+      "maxRadialExtent": 0.84
+    }
+  },
+  "nurse-log": {
+    "center": [
+      0,
+      0
+    ],
+    "halfWidthGround": 1.4187670703818862,
+    "halfWidthAt1_5m": 0,
+    "height": 0.46,
+    "behavior": "solid",
+    "units": "m",
+    "centerCoordinates": "glTF X,Z; origin on ground for both LODs",
+    "shape": "conservative axis-aligned XZ box, Y from ground to height",
+    "xzBoundsMeters": [
+      [
+        -1.4,
+        -0.23
+      ],
+      [
+        1.4,
+        0.23
+      ]
+    ],
+    "collisionBoxes": [
+      {
+        "min": [
+          -1.4,
+          0,
+          -0.23
+        ],
+        "max": [
+          1.4,
+          0.46,
+          0.23
+        ]
+      }
+    ],
+    "maxRadialExtent": 1.4187670703818862,
+    "softSeedlings": {
+      "behavior": "soft",
+      "primitiveMaterial": 1,
+      "boundsMeters": [
+        [
+          -0.9545040794031225,
+          0.455,
+          -0.13614480407677285
+        ],
+        [
+          0.9844906283596584,
+          0.905,
+          0.13317087418574128
+        ]
+      ],
+      "windRoot": 0,
+      "windTip": 1
+    },
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "source": {
+      "center": [
+        0,
+        0
+      ],
+      "halfWidthGround": 1.4187670703818862,
+      "halfWidthAt1_5m": 0,
+      "height": 0.46,
+      "behavior": "solid",
+      "units": "m",
+      "centerCoordinates": "glTF X,Z; origin on ground for both LODs",
+      "shape": "conservative axis-aligned XZ box, Y from ground to height",
+      "xzBoundsMeters": [
+        [
+          -1.4,
+          -0.23
+        ],
+        [
+          1.4,
+          0.23
+        ]
+      ],
+      "collisionBoxes": [
+        {
+          "min": [
+            -1.4,
+            0,
+            -0.23
+          ],
+          "max": [
+            1.4,
+            0.46,
+            0.23
+          ]
+        }
+      ],
+      "maxRadialExtent": 1.4187670703818862,
+      "softSeedlings": {
+        "behavior": "soft",
+        "primitiveMaterial": 1,
+        "boundsMeters": [
+          [
+            -0.9545040794031225,
+            0.455,
+            -0.13614480407677285
+          ],
+          [
+            0.9844906283596584,
+            0.905,
+            0.13317087418574128
+          ]
+        ],
+        "windRoot": 0,
+        "windTip": 1
+      }
+    }
+  },
+  "nurse-log-2": {
+    "center": [
+      0,
+      0
+    ],
+    "halfWidthGround": 2.371687163181519,
+    "halfWidthAt1_5m": 0,
+    "height": 0.64,
+    "behavior": "solid",
+    "units": "m",
+    "centerCoordinates": "glTF X,Z; origin on ground for both LODs",
+    "shape": "conservative axis-aligned XZ box, Y from ground to height",
+    "xzBoundsMeters": [
+      [
+        -2.35,
+        -0.32
+      ],
+      [
+        2.35,
+        0.32
+      ]
+    ],
+    "collisionBoxes": [
+      {
+        "min": [
+          -2.35,
+          0,
+          -0.32
+        ],
+        "max": [
+          2.35,
+          0.64,
+          0.32
+        ]
+      }
+    ],
+    "maxRadialExtent": 2.371687163181519,
+    "softSeedlings": {
+      "behavior": "soft",
+      "primitiveMaterial": 1,
+      "boundsMeters": [
+        [
+          -1.5635431940202211,
+          0.635,
+          -0.16626154609317362
+        ],
+        [
+          1.5644601837396015,
+          1.155,
+          0.16707724631800544
+        ]
+      ],
+      "windRoot": 0,
+      "windTip": 1
+    },
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "source": {
+      "center": [
+        0,
+        0
+      ],
+      "halfWidthGround": 2.371687163181519,
+      "halfWidthAt1_5m": 0,
+      "height": 0.64,
+      "behavior": "solid",
+      "units": "m",
+      "centerCoordinates": "glTF X,Z; origin on ground for both LODs",
+      "shape": "conservative axis-aligned XZ box, Y from ground to height",
+      "xzBoundsMeters": [
+        [
+          -2.35,
+          -0.32
+        ],
+        [
+          2.35,
+          0.32
+        ]
+      ],
+      "collisionBoxes": [
+        {
+          "min": [
+            -2.35,
+            0,
+            -0.32
+          ],
+          "max": [
+            2.35,
+            0.64,
+            0.32
+          ]
+        }
+      ],
+      "maxRadialExtent": 2.371687163181519,
+      "softSeedlings": {
+        "behavior": "soft",
+        "primitiveMaterial": 1,
+        "boundsMeters": [
+          [
+            -1.5635431940202211,
+            0.635,
+            -0.16626154609317362
+          ],
+          [
+            1.5644601837396015,
+            1.155,
+            0.16707724631800544
+          ]
+        ],
+        "windRoot": 0,
+        "windTip": 1
+      }
+    }
+  },
+  "nurse-log-3": {
+    "center": [
+      0,
+      0
+    ],
+    "halfWidthGround": 3.373796081567468,
+    "halfWidthAt1_5m": 0,
+    "height": 0.8,
+    "behavior": "solid",
+    "units": "m",
+    "centerCoordinates": "glTF X,Z; origin on ground for both LODs",
+    "shape": "conservative axis-aligned XZ box, Y from ground to height",
+    "xzBoundsMeters": [
+      [
+        -3.35,
+        -0.4
+      ],
+      [
+        3.35,
+        0.4
+      ]
+    ],
+    "collisionBoxes": [
+      {
+        "min": [
+          -3.35,
+          0,
+          -0.4
+        ],
+        "max": [
+          3.35,
+          0.8,
+          0.4
+        ]
+      }
+    ],
+    "maxRadialExtent": 3.373796081567468,
+    "softSeedlings": {
+      "behavior": "soft",
+      "primitiveMaterial": 1,
+      "boundsMeters": [
+        [
+          -2.1751679922177845,
+          0.795,
+          -0.189801936722395
+        ],
+        [
+          2.1998019367223947,
+          1.3850000000000002,
+          0.18817189368718965
+        ]
+      ],
+      "windRoot": 0,
+      "windTip": 1
+    },
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "source": {
+      "center": [
+        0,
+        0
+      ],
+      "halfWidthGround": 3.373796081567468,
+      "halfWidthAt1_5m": 0,
+      "height": 0.8,
+      "behavior": "solid",
+      "units": "m",
+      "centerCoordinates": "glTF X,Z; origin on ground for both LODs",
+      "shape": "conservative axis-aligned XZ box, Y from ground to height",
+      "xzBoundsMeters": [
+        [
+          -3.35,
+          -0.4
+        ],
+        [
+          3.35,
+          0.4
+        ]
+      ],
+      "collisionBoxes": [
+        {
+          "min": [
+            -3.35,
+            0,
+            -0.4
+          ],
+          "max": [
+            3.35,
+            0.8,
+            0.4
+          ]
+        }
+      ],
+      "maxRadialExtent": 3.373796081567468,
+      "softSeedlings": {
+        "behavior": "soft",
+        "primitiveMaterial": 1,
+        "boundsMeters": [
+          [
+            -2.1751679922177845,
+            0.795,
+            -0.189801936722395
+          ],
+          [
+            2.1998019367223947,
+            1.3850000000000002,
+            0.18817189368718965
+          ]
+        ],
+        "windRoot": 0,
+        "windTip": 1
+      }
+    }
+  },
+  "driftwood": {
+    "center": [
+      0,
+      0
+    ],
+    "halfWidthGround": 1.2578155667664477,
+    "halfWidthAt1_5m": 0,
+    "height": 0.30339751987607144,
+    "behavior": "solid",
+    "units": "m",
+    "centerCoordinates": "glTF X,Z; origin on ground for both LODs",
+    "shape": "conservative axis-aligned XZ box, Y from ground to height",
+    "xzBoundsMeters": [
+      [
+        -1.25,
+        -0.14
+      ],
+      [
+        1.25,
+        0.4998453819597418
+      ]
+    ],
+    "collisionBoxes": [
+      {
+        "min": [
+          -1.25,
+          0,
+          -0.14
+        ],
+        "max": [
+          1.25,
+          0.30339751987607144,
+          0.4998453819597418
+        ]
+      }
+    ],
+    "maxRadialExtent": 1.2578155667664477,
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "source": {
+      "center": [
+        0,
+        0
+      ],
+      "halfWidthGround": 1.2578155667664477,
+      "halfWidthAt1_5m": 0,
+      "height": 0.30339751987607144,
+      "behavior": "solid",
+      "units": "m",
+      "centerCoordinates": "glTF X,Z; origin on ground for both LODs",
+      "shape": "conservative axis-aligned XZ box, Y from ground to height",
+      "xzBoundsMeters": [
+        [
+          -1.25,
+          -0.14
+        ],
+        [
+          1.25,
+          0.4998453819597418
+        ]
+      ],
+      "collisionBoxes": [
+        {
+          "min": [
+            -1.25,
+            0,
+            -0.14
+          ],
+          "max": [
+            1.25,
+            0.30339751987607144,
+            0.4998453819597418
+          ]
+        }
+      ],
+      "maxRadialExtent": 1.2578155667664477
+    }
+  },
+  "driftwood-2": {
+    "center": [
+      0,
+      0
+    ],
+    "halfWidthGround": 2.2627637967759693,
+    "halfWidthAt1_5m": 0,
+    "height": 0.48,
+    "behavior": "solid",
+    "units": "m",
+    "centerCoordinates": "glTF X,Z; origin on ground for both LODs",
+    "shape": "conservative axis-aligned XZ box, Y from ground to height",
+    "xzBoundsMeters": [
+      [
+        -2.25,
+        -0.24
+      ],
+      [
+        2.25,
+        0.5979533176239822
+      ]
+    ],
+    "collisionBoxes": [
+      {
+        "min": [
+          -2.25,
+          0,
+          -0.24
+        ],
+        "max": [
+          2.25,
+          0.48,
+          0.5979533176239822
+        ]
+      }
+    ],
+    "maxRadialExtent": 2.2627637967759693,
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "source": {
+      "center": [
+        0,
+        0
+      ],
+      "halfWidthGround": 2.2627637967759693,
+      "halfWidthAt1_5m": 0,
+      "height": 0.48,
+      "behavior": "solid",
+      "units": "m",
+      "centerCoordinates": "glTF X,Z; origin on ground for both LODs",
+      "shape": "conservative axis-aligned XZ box, Y from ground to height",
+      "xzBoundsMeters": [
+        [
+          -2.25,
+          -0.24
+        ],
+        [
+          2.25,
+          0.5979533176239822
+        ]
+      ],
+      "collisionBoxes": [
+        {
+          "min": [
+            -2.25,
+            0,
+            -0.24
+          ],
+          "max": [
+            2.25,
+            0.48,
+            0.5979533176239822
+          ]
+        }
+      ],
+      "maxRadialExtent": 2.2627637967759693
+    }
+  },
+  "driftwood-3": {
+    "center": [
+      0,
+      0
+    ],
+    "halfWidthGround": 3.415977166200032,
+    "halfWidthAt1_5m": 0,
+    "height": 0.66,
+    "behavior": "solid",
+    "units": "m",
+    "centerCoordinates": "glTF X,Z; origin on ground for both LODs",
+    "shape": "conservative axis-aligned XZ box, Y from ground to height",
+    "xzBoundsMeters": [
+      [
+        -3.4,
+        -0.33
+      ],
+      [
+        3.4,
+        0.6942464109227127
+      ]
+    ],
+    "collisionBoxes": [
+      {
+        "min": [
+          -3.4,
+          0,
+          -0.33
+        ],
+        "max": [
+          3.4,
+          0.66,
+          0.6942464109227127
+        ]
+      }
+    ],
+    "maxRadialExtent": 3.415977166200032,
+    "centerXZ": [
+      0,
+      0
+    ],
+    "trunkCentre": [
+      0,
+      0
+    ],
+    "source": {
+      "center": [
+        0,
+        0
+      ],
+      "halfWidthGround": 3.415977166200032,
+      "halfWidthAt1_5m": 0,
+      "height": 0.66,
+      "behavior": "solid",
+      "units": "m",
+      "centerCoordinates": "glTF X,Z; origin on ground for both LODs",
+      "shape": "conservative axis-aligned XZ box, Y from ground to height",
+      "xzBoundsMeters": [
+        [
+          -3.4,
+          -0.33
+        ],
+        [
+          3.4,
+          0.6942464109227127
+        ]
+      ],
+      "collisionBoxes": [
+        {
+          "min": [
+            -3.4,
+            0,
+            -0.33
+          ],
+          "max": [
+            3.4,
+            0.66,
+            0.6942464109227127
+          ]
+        }
+      ],
+      "maxRadialExtent": 3.415977166200032
+    }
+  }
+}
