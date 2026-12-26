@@ -670,6 +670,9 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     const act=camInput.wheel(e,bounds());
     if(act.type==="camera"){cutaway=false;if(paused)draw(false)}
   };
+  // The crew inside this page, with the yard kept as it stands. Asked for by crew=inside until the site lets itself be framed;
+  // without it the Build Day button goes to the site as before.
+  if(xl&&siteAddress&&walk&&url.searchParams.get("crew")==="inside")(await import("../station9/build-day")).installBuildDay({root,walk,pause,ready:labReady,station:()=>radio?.station});
   // Whether the last way of moving round the buttons was Tab or a finger.
   let tabbed=false;window.addEventListener("pointerdown",()=>{tabbed=false},true);
   window.addEventListener("keydown",e=>{
