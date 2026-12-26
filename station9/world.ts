@@ -19,7 +19,7 @@ import {works} from "./ground-look";
 export async function mount(scene:T.Scene,berth?:unknown,low=false){
 const [visibility,asphalt]=await Promise.all([floorLight(),roadMaterial()]);
 const before=new Set(scene.children);
-mountScenery(scene,staticXL(scene,yard,!!work),low);
+mountScenery(scene,staticXL(scene,yard,!!work),low,{"loop-farm--1--154":-82});
 mountWoods(scene,low);
 // Ranked XL draws the same blocks through its own material, so only free drive sees this one.
 const laid=scene.children.find(o=>!before.has(o)&&(o as T.InstancedMesh).isInstancedMesh) as T.InstancedMesh|undefined;

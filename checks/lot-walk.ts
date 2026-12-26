@@ -14,8 +14,8 @@ const stub=(tag="div"):any=>{
  if(tag==="canvas")return Object.assign(canvas.createCanvas(8,8),{style:{},addEventListener(){},setAttribute(){}});
  const kids=new Map<string,any>(),set=new Set<string>();
  return {tag,style:{},dataset:{},hidden:false,open:false,textContent:"",classList:{add:(k:string)=>set.add(k),remove:(k:string)=>set.delete(k),contains:(k:string)=>set.has(k),toggle:(k:string,on?:boolean)=>{(on??!set.has(k))?set.add(k):set.delete(k)}},
-  prepend(){},append(){},appendChild(){},remove(){},setAttribute(){},getAttribute(){return null},addEventListener(){},removeEventListener(){},focus(){},close(){this.open=false},showModal(){this.open=true},setPointerCapture(){},getBoundingClientRect(){return {left:0,top:0,width:1440,height:900}},
-  querySelector(s:string){if(!kids.has(s))kids.set(s,stub());return kids.get(s)},querySelectorAll(){return []}};
+  prepend(){},append(){},appendChild(){},replaceChildren(){},remove(){},setAttribute(){},getAttribute(){return null},addEventListener(){},removeEventListener(){},focus(){},close(){this.open=false},showModal(){this.open=true},setPointerCapture(){},getBoundingClientRect(){return {left:0,top:0,width:1440,height:900}},
+  querySelector(s:string){if(!kids.has(s))kids.set(s,stub());return kids.get(s)},querySelectorAll:()=>[stub(),stub()]};
 };
 const page={createElement:stub,createElementNS:(_:string,t:string)=>stub(t),body:stub(),documentElement:stub(),activeElement:null,addEventListener(){},querySelector(s:string){if(!made.has(s))made.set(s,stub());return made.get(s)},querySelectorAll(){return []},getElementById(s:string){return page.querySelector("#"+s)}};
 Object.assign(globalThis,{document:page,window:globalThis,innerWidth:1440,innerHeight:900,matchMedia:()=>({matches:false,addEventListener(){}}),addEventListener(){},requestAnimationFrame:()=>0,cancelAnimationFrame(){}});

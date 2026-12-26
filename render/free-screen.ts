@@ -181,7 +181,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
   #free #walkUI{position:absolute;bottom:24px;width:min(94vw,460px);left:50%;transform:translateX(-50%);background:#081b29ed;padding:15px;border-radius:10px}
   #free #walkUI small{color:#ffcc70;font:bold 12px monospace}
   #free #rise{float:right}#free #progress{background:#80f0d2;height:3px;margin:10px 0}
-  #free #goWalk:enabled,#free #goDrive{color:#071821;background:#ffcc70}
+  #free #goWalk:enabled,#free #goDrive,#free #climbUp,#free #glide{color:#071821;background:#ffcc70}
   #free .walk-buttons{display:flex;flex-wrap:wrap;gap:5px}
   #free.walking #heldFree{pointer-events:auto}
   #free #rerack{position:absolute;left:18px;top:18px;pointer-events:auto}
@@ -245,7 +245,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     get("rerack").onclick=()=>{if(!paused&&!jump?.active)yard?.request()};
     for(const id of ["saveFree","openFree"])get(id).hidden=true;
     root.insertAdjacentHTML("beforeend",`<div id="walkUI"><small id="stairName"></small><span id="rise"></span><div id="progress"></div>
-    <div class="walk-buttons"><button id="goDrive">E　Board</button><button id="eye">V　Eyes</button><button data-walk="a">A ←</button><button data-walk="w">W ↑</button><button data-walk="s">S ↓</button><button data-walk="d">D →</button><button id="hopFoot">${isTouchViewport()?"":"Space　"}Jump</button><button id="walkMap">M　Map</button></div>
+    <div class="walk-buttons"><button id="climbUp" hidden>${isTouchViewport()?"":"C　"}Climb</button><button id="glide" hidden>${isTouchViewport()?"":"T　"}Glide</button><button id="goDrive">E　Board</button><button id="eye">V　Eyes</button><button data-walk="a">A ←</button><button data-walk="w">W ↑</button><button data-walk="s">S ↓</button><button data-walk="d">D →</button><button id="hopFoot">${isTouchViewport()?"":"Space　"}Jump</button><button id="walkMap">M　Map</button></div>
     <div class="guide">WASD or arrows walk　·　Shift run　·　Space jump　·　Drag to look　·　E board beside a cab</div></div>`);
     root.querySelectorAll<HTMLButtonElement>("[data-walk]").forEach(b=>{
       // A thumb has no Shift. Held for a second, straight ahead becomes a run.
@@ -267,7 +267,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     document.getElementById("towFree")?.remove();
   },view.scene,game.units,()=>follow,i=>{
     follow=i;build();cameras[follow].wide=false;
-  },()=>game.match.tick,(x,y)=>!!(row?.blocked(x,y)||salvage?.blocked(x,y)||doors?.stops(x,y)),rigName,doors&&((a,b)=>doors.clear(a,b))):undefined;
+  },()=>game.match.tick,(x,y)=>!!(row?.blocked(x,y)||salvage?.blocked(x,y)||doors?.stops(x,y)),rigName,doors&&((a,b)=>doors.clear(a,b)),url.searchParams.get("climb")!=="off"):undefined;
   const lab=xl? (await import("../station9/access")).accessLab(view.scene,view.renderer,root,()=>game.units,world.obstacles,()=>{
     keys.clear();walkingKeys.clear();camInput.clearAll();map?.close();
   }):undefined;
@@ -307,7 +307,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     map?.close(); pause(on); get("heldFree").hidden=true;
     if(!on)canvas.focus({preventScroll:true});
   }):undefined;
-  if(walk){root.addEventListener("pointerdown",walk.wake);addEventListener("keydown",()=>{if(walk.active)walk.wake()});get("walkMap").onclick=()=>map?.toggle();get("hopFoot").onpointerdown=()=>{if(!paused)walk.key(" ")}}
+  if(walk){root.addEventListener("pointerdown",walk.wake);addEventListener("keydown",()=>{if(walk.active)walk.wake()});get("walkMap").onclick=()=>map?.toggle();get("hopFoot").onpointerdown=()=>{if(!paused)walk.key(" ")};for(const [id,k] of [["climbUp","c"],["glide","t"]])get(id).onpointerdown=()=>{if(!paused){walk.key(k);walkingKeys.delete(k)}}}
   const doorCard=doors&&!split&&!watch?(await import("../station9/door-panel")).doorPanel(root,doors,()=>{
     if(walk?.choosing||jump?.active||lab?.active)return;
     if(walk?.active){const {x,y}=walk.draw(false);return {x,y,reach:9}}

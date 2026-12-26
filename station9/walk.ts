@@ -7,6 +7,8 @@ import {floorAt,footing,tread,type Foot} from "./footing";
 import {Gait,pace} from "./gait";
 import {push,Roll} from "./roll";
 import {steps,under} from "./steps";
+import {Climb,routes,type Route} from "./climb";
+import {mountClimb} from "./climb-view";
 import {company} from "./lot-view";
 import {chairs,ease,knee,seatHigh,sitAt} from "./lot";
 import type {Unit} from "../machines/free";
@@ -24,7 +26,7 @@ function haze(){
  r.addColorStop(0,"#d9cfae00");r.addColorStop(.6,"#d9cfaecc");r.addColorStop(1,"#d9cfae00");g.fillStyle=r;g.fillRect(0,0,64,64);
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;return map;
 }
-export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release:()=>void,world:T.Scene,units:readonly Unit[],follow:()=>number,board:(i:number)=>void,tick:()=>number,blocked?:(x:number,y:number)=>boolean,label:(i:number)=>string=i=>freeNames[units[i].t],sight?:(a:{x:number;y:number},b:{x:number;y:number})=>number){
+export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release:()=>void,world:T.Scene,units:readonly Unit[],follow:()=>number,board:(i:number)=>void,tick:()=>number,blocked?:(x:number,y:number)=>boolean,label:(i:number)=>string=i=>freeNames[units[i].t],sight?:(a:{x:number;y:number},b:{x:number;y:number})=>number,climbing=true){
  const scene=new T.Group(),offset=new V(49.43,0,-43);scene.position.copy(offset);world.add(scene);
  const camera=new T.PerspectiveCamera(53,1,.04,570);
  // Cut only the benchmark geometry between the camera and the player.
@@ -55,7 +57,7 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
  try{if(/crew\\*":\d/.test(localStorage.getItem("row.xl.drive.1")??""))await picker.hire()}catch{/* The family is always here. */}
  const familyButton=document.createElement("button");familyButton.id="family";familyButton.textContent="People";
  const wave=document.createElement("button");wave.id="sayHi";wave.textContent="Wave";
- const open=()=>{release();picker.open(who)};
+ const open=()=>{if(active&&riding())return tell("Get down first");release();picker.open(who)};
  familyButton.onclick=open;wave.onclick=()=>hail();
  document.querySelector(".walk-buttons")!.prepend(familyButton,wave);
  const castButton=document.createElement("button");castButton.id="pickFamily";castButton.textContent="People";
@@ -124,9 +126,11 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
  const wall=blocked;blocked=(x,y)=>!!wall?.(x,y)||lot.lot.shut(x,y,active?pos:undefined);
  const clear=(p:{x:number;y:number})=>!blocked?.(p.x,p.y)&&floorAt(p.x,p.y)!==null;
  const nearby=()=>pos.y>=-430&&pos.x<236&&pos.z>.35?-1:nearCab(units,pos,clear);
- const status=()=>({character:picker.name(who),...pos,lift:gait.lift,speed:gait.speed,heading:angle,facing:heading,eyes,near:chair<0&&!gait.air?nearby():-1,chair:chair<0?wheels()?-1:lot.lot.chair(pos.x,pos.y):chair,seated:chair<0?0:down,rise:(pos.x>=236||pos.y< -430)?0:Math.max(0,Math.round(pos.z*23/3.962))});
+ const status=()=>({character:picker.name(who),...pos,lift:gait.lift,speed:gait.speed,heading:angle,facing:heading,eyes,climb:climb.phase,near:chair<0&&!gait.air&&!riding()?nearby():-1,chair:chair<0?wheels()||riding()?-1:lot.lot.chair(pos.x,pos.y):chair,seated:chair<0?0:down,rise:riding()||pos.x>=236||pos.y< -430?0:Math.max(0,Math.round(pos.z*23/3.962))});
  function toggle(){
   if(active&&gait.air)return;
+  // A cab door is no use to someone on a ladder, even when the truck is right under it.
+  if(active&&riding())return tell(climb.phase==="wing"?"Land first":"Get down first");
   gait.stop();
   if(active){
    if(chair>=0){rising=true;return}
@@ -173,6 +177,39 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
  canvas.addEventListener("wheel",e=>{if(active){e.preventDefault();e.stopImmediatePropagation();zoom=clamp(zoom*Math.exp(.001*e.deltaY),.45,2)}},{capture:true,passive:false});
  const on=(k:string)=>Number(keys.has(k));
  const stops=(p:Foot)=>!!blocked?.(p.x,p.y)||blocksRig(units,p);
+ // Ladders, cabin stairs, the crane hoist and the tarp wing. While one has them nothing else moves them, and on the ground it does nothing.
+ let climb=new Climb(stops),base:Foot|null=null,tap="",told="",telling=0,lookout=false,peered=false;
+ const drawClimb=climbing?mountClimb(world):undefined;
+ const riding=()=>climb.phase!=="ground";
+ function tell(s:string){told=s;telling=150}
+ /** The way up within a few steps. In a wheelchair that is only ever the hoist. */
+ function wayUp(){
+  let best:{r:Route;d:number}|null=null;
+  if(climbing&&chair<0&&!gait.air&&!riding())for(const r of routes){const d=Math.hypot(r.foot.x-pos.x,r.foot.y-pos.y);if(d<(best?.d??7)&&(r.kind==="hoist"||!wheels()))best={r,d}}
+  return best;
+ }
+ /** One tick on the way up, down or over. False leaves the tick to the walk below. */
+ function ride(){
+  if(!climbing)return false;
+  const old=pos,was=climb.phase,held=tap?new Set([...keys,tap]):keys,asked=held.has("c");tap="";if(telling)telling--;
+  const to=climb.keys(pos,heading,!!wheels(),held,gait.air);
+  if(climb.notice&&(to||asked))tell(climb.notice);
+  if(!to)return false;
+  if(was==="ground")base=old;
+  ({pos,heading}=to);smoothZ=pos.z;walking=false;gait.stop();rolling.stop();puff=0;wide=lerp(wide,0,.1);ferry.stand(pos,true);
+  const now=climb.phase,flying=now==="wing",flat=Math.hypot(pos.x-old.x,pos.y-old.y),person=me();
+  person.brace(0);person.hold(null);wheels()?.roll(flying?0:flat*60,0);
+  // The feet go up the rungs with them. In the car they stand, and under the wing they hang.
+  person.move(flying?0:climb.current?.kind==="hoist"?flat:Math.hypot(flat,pos.z-old.z),{x:pos.x-49.43,y:smoothZ,z:43-pos.y,yaw:heading+Math.PI/2},flying&&!wheels()?-1:undefined);
+  const top=now==="deck"&&climb.progress===1;
+  // From behind, the crane's own steel fills the picture. So its lookout opens through their eyes, once, and V still changes it.
+  if(top&&!lookout&&climb.current!.id.startsWith("T07")){angle=-.67;if(!eyes){view();peered=true}pitch=.42}
+  if(!top&&peered){if(eyes)view();peered=false}
+  lookout=top;
+  if(flying)angle+=.06*Math.atan2(Math.sin(heading-angle),Math.cos(heading-angle));
+  if(!riding()){base=null;if(was==="wing"){puff=wheels()?0:1;sound.play(under(pos),true,1)}}
+  return true;
+ }
  function advance(dx:number,dy:number){
   let to=tread(pos,dx,dy,gait.air?gait.lift:null,stops);
   if(!to&&!gait.air){
@@ -205,6 +242,7 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
   if(carried!==pos){me().carry(carried.x-pos.x,pos.y-carried.y);smoothZ+=carried.z-pos.z;pos=carried}
   angle+=(on("arrowleft")-on("arrowright"))*.034;
   if(chair>=0)return rest();
+  if(ride())return;
   const f=on("w")+on("arrowup")-on("s")-on("arrowdown"),l=on("a")-on("d"),n=Math.hypot(f,l);
   if(wheels())return roll(wheels()!,f,l,n);
   const old=pos;wide=lerp(wide,gait.speed>pace.walk?gait.running:0,.1);puff=puff>.02?puff*.9:0;
@@ -251,7 +289,7 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
    shadow.position.copy(foot);shadow.position.y=support+.008;
    // Higher up, the shadow is wider and fainter. It says where they will come down.
    shadow.scale.setScalar(1+gait.lift);shadow.material.opacity=1-.55*Math.min(1,gait.lift/.66);
-   shadow.visible=!eyes;
+   shadow.visible=!eyes&&(!riding()||climb.phase==="deck");
    return gait.air?0:support-p.y;
   });
   const chairNow=wheels();if(chairNow)for(const [k,{shadow}] of legs.entries()){shadow.position.set(p.x+f.x*(k?.42:.02),p.y+.008,p.z+f.z*(k?.42:.02));shadow.scale.setScalar(k?2.2:3.1);shadow.material.opacity=.8}
@@ -262,7 +300,7 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
   const focus=p.clone().add(offset).addScaledVector(up,person.height*.59-.8*person.low-Math.min(.3,.45*gait.lift)-gait.give).addScaledVector(aim,.24);
   // It trails a stride behind at a run, and they lead the way into the picture.
   if(!quiet){focus.x-=gait.vx*.045;focus.z+=gait.vy*.045}
-  const indoors=pos.y>43&&pos.y<73&&pos.x>49&&pos.x<92;
+  const indoors=!riding()&&pos.y>43&&pos.y<73&&pos.x>49&&pos.x<92;
   const dist=zoom*(indoors?3.25:3.85)*Math.max(1,.65*innerHeight/innerWidth)*(person.height/1.8);
   camera.aspect=innerWidth/innerHeight;camera.fov=(eyes?76:56)+(quiet?0:5*wide);
   me().figure.visible=!eyes;
@@ -287,6 +325,7 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
    if(near<1)camera.position.lerpVectors(focus,camera.position.clone(),Math.max(Math.min(1,.9/dist),near));
    camera.near=indoors?Math.max(.09,dist-1.18):.08;camera.lookAt(focus);
   }
+  drawClimb?.(climb,pos,heading);
   if(who>3)(person as CrewActor).detail(camera);
   camera.updateProjectionMatrix();// Outdoors it hangs well back. Close behind the head it burns the hair and cap white in the follow view.
   lamp.position.copy(p).addScaledVector(up,indoors?1.93:2.7).addScaledVector(f,indoors?-.42:-1.3);
@@ -300,9 +339,11 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
   // Beside the bed there is no door, and a grey button does not say so.
   else{const t=units[follow()].c.pose;if(Math.hypot(t.x/1000-pos.x,t.y/1000-pos.y)<10)el("goDrive").textContent="Board at the cab"}
   const atLot=Math.abs(pos.x-140)<32&&Math.abs(pos.y+590)<35;
-  el("stairName").textContent=picker.name(who)+"　/　"+(indoors?"Station 9":pos.y>= -470?"Works XL":atLot?"519 Chester":pos.y>= -700&&pos.x<465?"Chester hill":decks.get(units[0])?.word(picker.name(who))||(pos.y< -700?"Malahat":"Chester Inlet"));
-  el("rise").textContent=rolling.told&&wheels()?rolling.lip?"Lip "+rolling.lip+" mm · "+(rolling.lip<=75?"Tip up":"Too high"):"Too steep to roll":atLot?chair>=0&&!rising?"Stay as long as you like":"Pull up a chair, or wave":pos.y< -430?"M　Map":pos.x>=236&&pos.z>.05?"+"+pos.z.toFixed(2)+" m":rise===23?"Level 2":rise===12?"Landing":rise?"Step "+rise+" / 23":indoors?"Hall 117":"M　Map";
-  el("progress").style.width=(100*rise/23)+"%";
+  const way=wayUp(),route=climb.current,flying=climb.phase==="wing";
+  el("climbUp").hidden=!way||way.d>=.68;el("glide").hidden=!lookout;el("hopFoot").hidden=familyButton.hidden=riding();
+  el("stairName").textContent=picker.name(who)+"　/　"+(flying?"Tarp wing":route?route.id==="T07"?"Crane ladder":route.kind==="hoist"?"Crane hoist":route.kind==="stairs"?"Cabin stairs":"Silo ladder":indoors?"Station 9":pos.y>= -470?"Works XL":atLot?"519 Chester":pos.y>= -700&&pos.x<465?"Chester hill":decks.get(units[0])?.word(picker.name(who))||(pos.y< -700?"Malahat":"Chester Inlet"));
+  el("rise").textContent=telling?told:riding()?Math.round(pos.z)+" m　·　"+(flying?"A/D steer":lookout?"T glide, S down":"W up, S down"):way?way.d<.68?"C to climb":"Climb at the yellow ring":rolling.told&&wheels()?rolling.lip?"Lip "+rolling.lip+" mm · "+(rolling.lip<=75?"Tip up":"Too high"):"Too steep to roll":atLot?chair>=0&&!rising?"Stay as long as you like":"Pull up a chair, or wave":pos.y< -430?"M　Map":pos.x>=236&&pos.z>.05?"+"+pos.z.toFixed(2)+" m":rise===23?"Level 2":rise===12?"Landing":rise?"Step "+rise+" / 23":indoors?"Hall 117":"M　Map";
+  el("progress").style.width=(route?100*climb.progress:flying?100*pos.z/57:100*rise/23)+"%";
   if(near<0&&state.chair>=0){el("goDrive").hidden=false;el("goDrive").textContent=chair<0?"E　Sit":"E　Stand"}
   return state;
  }
@@ -310,14 +351,15 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
   if(k==="g")hail();else if(k==="v")view();
   else if(k==="f"){angle=heading;pitch=eyes?.05:.25;zoom=1}
   else if(k===" "){if(wheels())rolling.ask();else if(chair<0)gait.ask()}
-  else keys.add(k);
+  else{if(k==="c"||k==="t")tap=k;keys.add(k)}
  },
  /** Any touch on the way out of the cab may switch the footsteps on. */
  wake:sound.wake,
- /** Who you are, and where you stand when you are out of the cab. */
- save:()=>({who:who<4?who:0,...who>3?{crew:who}:{},...active?{foot:[pos.x,pos.y,pos.z,angle,heading]}:{},...active&&chair>=0&&!rising?{chair}:{}}),
+ /** Who you are, and where you stand when you are out of the cab. Off the ground, that is where you left it. */
+ save:()=>({who:who<4?who:0,...who>3?{crew:who}:{},...active?{foot:[...(p=>[p.x,p.y,p.z])(base??pos),angle,heading]}:{},...active&&chair>=0&&!rising?{chair}:{}}),
  /** False if nobody can stand there now. Then you are in the cab. */
  load(a:{who:number;crew?:number;foot?:number[];chair?:number}){
+  climb=new Climb(stops);base=null;telling=0;lookout=peered=false;
   who=a.crew!==undefined&&picker.can(a.crew)?a.crew:a.who;lot.be(who);picker.clear();fitButtons();
   scene.add(me().figure);me().figure.visible=false;
   if(!a.foot)return true;
