@@ -38,7 +38,7 @@ export function inTheWay(x:number,y:number,from?:XY){
 }
 /** Where each of them stands in front of their chair, and how far the hips go back from there. */
 export const knee=[.396,.390,.317,.277];
-export const sitAt=(k:number,i:number):XY=>({x:chairs[k].x+knee[i]*cos(chairs[k].yaw),y:chairs[k].y+knee[i]*sin(chairs[k].yaw)});
+export const sitAt=(k:number,i:number,ahead=knee[i]):XY=>({x:chairs[k].x+ahead*cos(chairs[k].yaw),y:chairs[k].y+ahead*sin(chairs[k].yaw)});
 
 /** A truck as the people on the lot see it, in metres. */
 export type Truck=XY&{h:number;v:number;bend:number;front:number;back:number;side:number;cab:number};

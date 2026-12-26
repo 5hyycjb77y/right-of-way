@@ -29,7 +29,7 @@ if [[ "$test" == ref-lint ]]; then
   # Keep TypeScript's compiler API external so it resolves its own standard libs.
   "$NODE_PATH/.bin/esbuild" "checks/$test.ts" --bundle --platform=node --format=cjs --external:typescript --log-level=error --outfile="checks/out/$test.cjs"
 else
-  "$NODE_PATH/.bin/esbuild" "checks/$test.ts" --bundle --platform=node --format=cjs --log-level=error --outfile="checks/out/$test.cjs"
+  "$NODE_PATH/.bin/esbuild" "checks/$test.ts" --bundle --platform=node --format=cjs --loader:.glb=binary --log-level=error --outfile="checks/out/$test.cjs"
 fi
 if [[ "$test" == integrated || "$test" == event-times ]]; then
  node --expose-gc --max-semi-space-size=32 "checks/out/$test.cjs" "$@"

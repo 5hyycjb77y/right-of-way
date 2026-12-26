@@ -15,6 +15,7 @@ import {eastHeight} from "./east-grade";
 import {shore,solids} from "./far-shore";
 import {paved,bare} from "./paving";
 import {stops} from "./lot";
+import {blocks} from "./props";
 import type {RoofRunPose} from "./ramp-contract";
 export const elevated=new WeakMap<Unit,RoofRunPose>();
 import type {PathObstacle} from "../../../moves-answer/packages/bim-lint/src/geometry/swept-path";
@@ -49,6 +50,8 @@ rails.forEach(([a,b,c,d],i)=>wall("Chester rail "+i,a,b,c-a,d-b));
 wall("north",-650,470,1300,1);
 // The table, the chairs and the timber on Chester's lot. All of them stand well clear of the drive.
 for(const t of stops)obstacles.push({kind:"box",id:t.name,x:span(t.x,t.w),y:span(t.y,t.d),z:[0,Math.round(t.h*1000)],rotDeg:t.yaw*180/Math.PI});
+// The plant yard. Trucks pass under what is high enough and roll over a container's floor.
+for(const b of blocks)if(b.hi>.2)obstacles.push({kind:"box",id:b.id,x:[Math.round(b.l*1000),Math.round(b.r*1000)],y:[Math.round(b.b*1000),Math.round(b.t*1000)],z:[Math.round(b.lo*1000),Math.round(b.hi*1000)]});
 wall("east fence",650,-470,1,940);wall("west fence",-651,-470,1,940);
 import {yardSteel} from "./crane";
 import {activateBowl,bowlHeight,steelFree,type Bowl} from "./bowl";

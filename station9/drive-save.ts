@@ -26,7 +26,7 @@ const settled=20,often=300,retry=600;
 export const most=1500;
 
 type Store=Pick<Storage,"getItem"|"setItem">;
-type Who={who:number;foot?:number[];chair?:number};
+type Who={who:number;/** One of the crew, counted on from the family. An older build reads `who` and sees one of the four. */crew?:number;foot?:number[];chair?:number};
 export interface Drive{
  game:Practice;world:Site;job:Bowl;shift:ReturnType<typeof openShift>;flood:Flood;
  row:ImpactRow;salvage:SalvageDrive;yard:ReturnType<typeof yardRound>;contacts:ReturnType<typeof contactResponse>;
@@ -89,7 +89,7 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
    job.excavating=a.dig.excavating;loader.active=a.dig.excavating&&a.dig.loader;loader.steer=a.dig.steer;
   }
   // A walker whose spot is gone is put back in the cab.
-  if(a.who)walk?.load(kept?a.who:{who:a.who.who});
+  if(a.who)walk?.load(kept?a.who:{who:a.who.who,crew:a.who.crew});
   for(let i=0;shower.frame<a.rain&&i<most;i++)shower.tick();
   for(let i=0;flood.s.ms<a.apron&&flood.running&&i<most;i++)flood.tick();
   return kept;
@@ -139,7 +139,7 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
  function look(){
   const r=berth.run,g=berth.far.gear,foot=walk?.save();
   return [d.world.doors?.doors.map(o=>[o.hold,o.q===o.target]).join(),seat.follow,job.excavating,job.onePress,loader.active,row.hits,row.falling&&row.elapsed,salvage.down,salvage.age<180,yard.rolling,
-   foot?.who,foot?.foot?.map(v=>Math.round(10*v)),
+   foot?.who,foot?.crew,foot?.foot?.map(v=>Math.round(10*v)),
    ...units.flatMap(u=>[Math.round(u.c.pose.x/100),Math.round(u.c.pose.y/100),Math.round(10*u.c.pose.h),!u.c.v,...Object.values(u.q)]),
    ...berth.active?[berth.trip,berth.asked,berth.returned,r.phase,r.gq,r.gd,r.released,g.mode,g.phase,g.q]:[]].join();
  }

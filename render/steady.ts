@@ -26,7 +26,7 @@ const css=`
 #free.steady .walk-buttons{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 #free.steady .walk-buttons button{min-width:0;padding:4px}
 #free.steady #family{grid-area:1/1}#free.steady #sayHi{grid-area:1/2}#free.steady #eye{grid-area:1/3}#free.steady #walkMap{grid-area:1/4}
-#free.steady #goDrive{grid-area:2/1/3/3}#free.steady #accessFoot{grid-area:2/3/3/5}#free.steady #accessFoot[hidden]{display:none!important}
+#free.steady #goDrive{grid-area:2/1/3/3}#free.steady #accessFoot{grid-area:2/3/3/4}#free.steady #hopFoot{grid-area:2/4}#free.steady .walk-buttons:has(#accessFoot[hidden]) #hopFoot{grid-area:2/3/3/5}#free.steady #accessFoot[hidden]{display:none!important}
 #free.steady [data-walk]{grid-row:3;min-height:48px}
 #free.steady [data-walk]:active{background:#80f3d6;color:#071821}
 #free.steady #pedals{gap:8px}
@@ -36,6 +36,15 @@ const css=`
 #free.steady.touchXL nav{left:max(6px,env(safe-area-inset-left));right:max(6px,env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top));grid-template-columns:repeat(4,1fr)}
 #free.steady.touchXL #rerack{left:max(6px,env(safe-area-inset-left));top:calc(116px + env(safe-area-inset-top))}
 #free.steady.touchXL #planXL{margin:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+/* With a mouse and keys the panel is one row, so it does not stand in front of the person's legs. */
+@media(hover:hover) and (pointer:fine) and (min-width:760px){
+ #free.steady #walkUI{width:min(96vw,820px);bottom:10px;padding:7px 12px}
+ #free.steady #walkUI [data-walk],#free.steady #progress{display:none!important}
+ #free.steady .walk-buttons{grid-template-columns:repeat(8,1fr);margin-top:5px}
+ #free.steady .walk-buttons button{min-height:34px}
+ #free.steady #goDrive{grid-area:1/5/2/7}#free.steady #accessFoot{grid-area:1/7}#free.steady #hopFoot{grid-area:1/8}#free.steady .walk-buttons:has(#accessFoot[hidden]) #hopFoot{grid-area:1/7/2/9}
+ #free.steady #walkUI .guide{margin-top:4px;font-size:11px}
+}
 @media(max-height:480px){
  #free.steady nav,#free.steady.touchXL nav{grid-template-columns:repeat(8,1fr);left:max(6px,env(safe-area-inset-left));right:max(6px,env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top))}
  #free.steady #pickFamily{grid-area:1/5}#free.steady #mapXL{grid-area:1/6}#free.steady #directorFree{grid-area:1/7}#free.steady #pauseFree{grid-area:1/8}
@@ -43,7 +52,7 @@ const css=`
  #free.steady>.paused{top:182px}#free.steady>.paused button{display:inline-block;margin:0 0 0 12px;vertical-align:middle}#free.steady .elsewhere{top:190px;left:50%;right:max(6px,env(safe-area-inset-right));width:auto;transform:none}
  #free.steady.touchXL .prompt{display:block;margin-top:3px}#free.steady.touchXL .speedrow strong{font-size:15px}
  #free.steady .walk-buttons{grid-template-columns:repeat(8,1fr)}
- #free.steady #goDrive{grid-area:1/5/2/7}#free.steady #accessFoot{grid-area:1/7/2/9}#free.steady [data-walk]{grid-row:2;grid-column:span 2}
+ #free.steady #goDrive{grid-area:1/5/2/7}#free.steady #accessFoot{grid-area:1/7}#free.steady #hopFoot{grid-area:1/8}#free.steady .walk-buttons:has(#accessFoot[hidden]) #hopFoot{grid-area:1/7/2/9}#free.steady [data-walk]{grid-row:2;grid-column:span 2}
  #free.steady #walkUI{bottom:max(8px,env(safe-area-inset-bottom));padding:8px 12px}
  #free.steady.touchXL footer{left:max(8px,env(safe-area-inset-left))}
  #free.steady.touchXL #apron{right:max(10px,env(safe-area-inset-right))!important}

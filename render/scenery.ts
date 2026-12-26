@@ -2,6 +2,7 @@ import * as T from "three";
 import {GLTFLoader} from "three/examples/jsm/loaders/GLTFLoader.js";
 import {slots,type Place} from "../works-xl/scenery";
 import {hasScenery,sceneryBytes} from "../web/scenery-src";
+import {arch,bits,blocks,gravel,pieces} from "../station9/props";
 
 // Metres from the camera: fetch the close model, show it, and stop drawing the far one. The fog has hidden everything by the last.
 const ask=170,close=110,gone=900;
@@ -65,7 +66,48 @@ export function mountScenery(scene:T.Scene,fold:(id:string,keep:(i:number,count:
   });
   return lod;
  }
+ /** Many copies of a small thing, in one draw for each of its materials. */
+ async function scatter(part:string){
+  const {root}=await open("scenery/yard-bits.glb"),node=root.getObjectByName(part);if(!node)throw Error("no "+part);
+  const mine=bits.filter(b=>b.part===part),up=new T.Vector3(0,1,0),one=new T.Vector3(1,1,1),undo=new T.Matrix4();
+  root.updateMatrixWorld(true);undo.makeTranslation(new T.Vector3().setFromMatrixPosition(node.matrixWorld).negate());
+  const out:T.Object3D[]=[];
+  node.traverse(o=>{
+   if(!(o instanceof T.Mesh))return;
+   const mesh=new T.InstancedMesh(o.geometry.clone().applyMatrix4(new T.Matrix4().multiplyMatrices(undo,o.matrixWorld)),o.material,mine.length);
+   mine.forEach((b,i)=>mesh.setMatrixAt(i,new T.Matrix4().compose(new T.Vector3(b.x,b.z,-b.y),new T.Quaternion().setFromAxisAngle(up,b.yaw),one)));
+   mesh.name=part;mesh.castShadow=mesh.receiveShadow=true;mesh.computeBoundingSphere();out.push(mesh);
+  });
+  return out;
+ }
+ /** The plant yard has no boxes of its own under it. Without its models it shows plain ones, so nothing solid is ever invisible. */
+ function plain(){
+  const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial({color:0xa9a18c}),blocks.length),m=new T.Matrix4();
+  blocks.forEach((b,i)=>mesh.setMatrixAt(i,m.makeScale(b.r-b.l,b.hi-b.lo,b.t-b.b).setPosition((b.l+b.r)/2,(b.lo+b.hi)/2,-(b.b+b.t)/2)));
+  mesh.name="Plant yard";mesh.castShadow=mesh.receiveShadow=true;mesh.computeBoundingSphere();all.add(mesh);
+ }
+ // Worn gravel where the trucks turn at the plant, thinning out into the grass.
+ {const c=document.createElement("canvas");c.width=c.height=512;const g=c.getContext("2d")!;
+  let seed=77;const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  const [l,b,r,t]=gravel,w=r-l,d=t-b,px=(x:number)=>(x-l)/w*512,py=(y:number)=>(t-y)/d*512;
+  for(let i=0;i<420;i++){
+   // Heavy in the middle, ragged at the rim.
+   const a=rand()*6.283,k=Math.sqrt(rand())*.8,x=256+Math.cos(a)*k*200,y=256+Math.sin(a)*k*200,s=40+rand()*46,f=g.createRadialGradient(x,y,0,x,y,s);
+   f.addColorStop(0,"#99928438");f.addColorStop(1,"#99928400");g.fillStyle=f;g.fillRect(0,0,512,512);
+  }
+  g.globalCompositeOperation="source-atop";
+  for(let i=0;i<26000;i++){const v=rand();g.fillStyle=v<.4?"#6f675a66":v<.75?"#c9bfa955":"#8b816f66";g.fillRect(rand()*512,rand()*512,1+rand()*1.6,1+rand()*1.6)}
+  // Two wheel tracks from the road, under the arch and out.
+  for(const s of [-1,1]){g.strokeStyle="#5f584c55";g.lineWidth=.7/w*512;g.beginPath();g.moveTo(px(arch.x+s),py(t));g.lineTo(px(arch.x+s),py(b+5));g.stroke()}
+  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
+  const pad=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshStandardMaterial({map,transparent:true,depthWrite:false,roughness:1,polygonOffset:true,polygonOffsetFactor:-1}));
+  pad.rotation.x=-Math.PI/2;pad.position.set((l+r)/2,.006,-(b+t)/2);pad.receiveShadow=true;pad.name="Plant gravel";scene.add(pad)}
  const ready=(async()=>{
+  try{
+   if(!hasScenery("scenery/yard-bits.glb")||!pieces.every(p=>looks(p.art).length))throw Error("not in this build");
+   const [big,small]=await Promise.all([Promise.all(pieces.map(stand)),Promise.all([...new Set(bits.map(b=>b.part))].map(scatter))]);
+   all.add(...big,...small.flat());
+  }catch{plain()}
   for(const s of slots){
    if(!s.places.every(p=>looks(p.art).length))continue;
    try{

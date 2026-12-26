@@ -9,9 +9,9 @@ import {staticXL} from "../works-xl/scene";
 import {inspect} from "../machines/scenery/inspect.mjs";
 import spec from "../machines/scenery/spec.json";
 const yard=new Yard(),byId=new Map(yard.machines.map(m=>[m.id,m]));
-assert.equal(new Set(slots.map(s=>s.id)).size,slots.length);
+assert.equal(new Set(slots.map(s=>s.id+"/"+s.places[0].art)).size,slots.length);
 const boxes=(id:string)=>{const out:Parameters<Box>[]=[],m=byId.get(id)!;m.build?.((...a)=>{out.push(a)});m.move?.((...a)=>{out.push(a)},0);return out};
-const kept=(id:string)=>{const all=boxes(id),s=slots.find(s=>s.id===id)!;return all.filter((_,i)=>s.keep(i,all.length))};
+const keeps=(s:typeof slots[number])=>{const all=boxes(s.id);return all.filter((_,i)=>s.keep(i,all.length))},kept=(id:string)=>keeps(slots.find(s=>s.id===id)!);
 const sizes:Record<string,{size:number[]}>={...spec.pieces,mixer:{size:[9.97,2.47]}};
 for(const s of slots){
  const m=byId.get(s.id);assert(m,"no machine called "+s.id);assert(m.solids?.length);
@@ -22,7 +22,7 @@ for(const s of slots){
   const k=p.scale??1,turned=Math.abs(Math.sin(p.yaw??0))>.5,[w,d]=turned?[piece.size[1],piece.size[0]]:piece.size,[l,b,r,t]=[Math.min(...m.solids!.map(q=>q[0])),Math.min(...m.solids!.map(q=>q[1])),Math.max(...m.solids!.map(q=>q[2])),Math.max(...m.solids!.map(q=>q[3]))];
   // The mixer's own origin is over its rear axles, so measure it end to end.
   const [x0,x1]=p.art==="mixer"?[p.x-4.98*k,p.x+4.26*k]:[p.x-w*k/2,p.x+w*k/2];
-  const slack=p.art==="plant-silos"?.76:.2; // Its tank solids are checked one by one in the file.
+  const slack=p.art==="plant-silos"?.76:p.art==="shed"?.9:.2; // Its tank solids are checked one by one in the file.
   assert(x0>=l-slack-(/car$/.test(p.art)?.6:0)&&x1<=r+slack+(/car$/.test(p.art)?.6:0)&&p.y-d*k/2>=b-slack&&p.y+d*k/2<=t+slack,s.id+" model leaves its solid: "+[x0,x1,p.y-d*k/2,p.y+d*k/2]+" in "+[l,b,r,t]);
   if(p.art==="mixer")assert(x0>=l&&x1<=r);
  }
@@ -32,6 +32,12 @@ assert.deepEqual(kept("west-berths"),[]);assert.equal(kept("weigh-house").length
 const rails=kept("freight-siding");assert.equal(rails.length,40);assert(rails.every(b=>b[2]<.13));assert.equal(boxes("freight-siding")[40][3],15);
 const ropes=kept("T07");assert.equal(ropes.length,2);assert(ropes.every(b=>b[3]===.13&&b[5]===55),"the crane's two ropes");
 assert.equal(kept("T02").length,0);
+// The train: one slot takes the engine, the other the three flat cars, and between them they take nothing else.
+{const [engine,flats]=slots.filter(s=>s.id==="T05"),all=boxes("T05"),gone=(s:typeof engine)=>all.filter((_,i)=>!s.keep(i,all.length));
+ assert(gone(engine).length>14&&gone(engine).every(b=>Math.abs(b[0]-engine.places[0].x)<=6.5&&Math.abs(b[1]+164)<1.6),"engine");
+ assert.equal(flats.places.length,6);assert(gone(flats).every(b=>flats.places.some(p=>Math.abs(b[0]-p.x)<=8.1)&&Math.abs(b[1]+164)<1.6),"flat cars");
+ assert(all.every((_,i)=>engine.keep(i,all.length)||flats.keep(i,all.length)));
+ assert.equal(all.filter((b,i)=>engine.keep(i,all.length)&&flats.keep(i,all.length)&&b[0]<-215&&Math.abs(b[1]+164)<1.6&&b[2]>.3).length,0,"a piece of the train was left behind")}
 assert.equal(slots.flatMap(s=>s.places).filter(p=>p.art==="hall").length,13+1);
 // Folding moves only the chosen boxes, and never a neighbour's.
 const world=new T.Scene(),fold=staticXL(world,yard,true),meshes=world.children.filter((o):o is T.InstancedMesh=>o instanceof T.InstancedMesh);
@@ -44,7 +50,7 @@ for(const s of slots){
   gone++;const x=before[k][i+12],y=-before[k][i+14];
   if(!all.some(b=>Math.abs(b[0]-x)<.01&&Math.abs(b[1]-y)<.01))strays++;
  }});
- assert.equal(gone,all.length-kept(s.id).length,s.id+" folded the wrong number");assert.equal(strays,0,s.id+" folded a neighbour's box");
+ assert.equal(gone,all.length-keeps(s).length,s.id+" folded the wrong number");assert.equal(strays,0,s.id+" folded a neighbour's box");
  before=after;
 }
 // The file checker, against a small good model and one fault at a time.
@@ -66,6 +72,6 @@ function glb({size=[7.6,7.6,15],material="finish",extra={},nodes=["beacon"],repe
 const faults=(o:Opt,name="cabin.glb")=>inspect(glb(o),name,spec).wrong.join("; ");
 assert.equal(faults({}),"");assert.equal(faults({nodes:["x"]},"cabin-far.glb"),"");assert.equal(faults({},"cabin-3.glb"),"");
 for(const [o,text,name] of [[{size:[9,7,15]},"side to side"],[{size:[7,9,15]},"front to back"],[{size:[7,7,19]},"high"],[{size:[7,7,4]},"only"],[{material:"Material.001"},"not one of"],
- [{nodes:["x"]},"no part named beacon"],[{extra:{extensionsRequired:["KHR_draco_mesh_compression"]}},"add-ons"],[{repeat:700},"triangles, limit"],[{nan:true},"not a number"],[{cut:9},"whole"],[{},"no slot","shed.glb"],[{size:[34,22,33],nodes:["x"]},"where trucks drive","plant-silos.glb"]] as [Opt,string,string?][])
+ [{nodes:["x"]},"no part named beacon"],[{extra:{extensionsRequired:["KHR_draco_mesh_compression"]}},"add-ons"],[{repeat:700},"triangles, limit"],[{nan:true},"not a number"],[{cut:9},"whole"],[{},"no slot","shack.glb"],[{size:[34,22,33],nodes:["x"]},"where trucks drive","plant-silos.glb"]] as [Opt,string,string?][])
  assert(faults(o,name).includes(text),text+" was missed: "+faults(o,name));
 console.log("Scenery:",slots.length,"slots,",slots.flatMap(s=>s.places).length,"places, 12 kinds of bad file caught");

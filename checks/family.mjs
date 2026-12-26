@@ -6,7 +6,7 @@ await withChrome(async({call,evaluate,waitFor,pause,errors})=>{
  const shot=async name=>{await pause(530);writeFileSync("family/"+name+".jpg",Buffer.from((await call("Page.captureScreenshot",{format:"jpeg",quality:93})).data,"base64"))}
  const set=(width,height)=>call("Emulation.setDeviceMetricsOverride",{width,height,mobile:width<500,deviceScaleFactor:1});
  const click=async id=>evaluate("document.querySelector('"+id+"').click()");
- await set(1280,800);await call("Page.navigate",{url:pathToFileURL("Right-of-Way.html").href});
+ await set(1280,800);await call("Page.navigate",{url:pathToFileURL("Right-of-Way.html").href+"?intro=0&map=works-xl&mode=solo&shift=free"});
  await waitFor("document.querySelector('#castHarbour')?.open",26000);
  await shot('group');
  const onFoot=()=>evaluate("document.getElementById('free').classList.contains('walking')");

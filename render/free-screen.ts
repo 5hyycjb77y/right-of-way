@@ -1,4 +1,5 @@
 import {practice,site,botFrame,type Site,type Frame,type Command,locked,stowPrompt,displayNotice,testGate,low,needle,gunBay,practiceTools} from "../machines/free";
+import {isTouchViewport} from "../web/viewport";
 import {isFreeRig,isResponseRig,freeNames,type FreeRig} from "../machines/free-fleet";
 import {profile} from "../shared-driving/pace";
 import {labels,cut} from "../machines/rig";
@@ -244,11 +245,13 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     get("rerack").onclick=()=>{if(!paused&&!jump?.active)yard?.request()};
     for(const id of ["saveFree","openFree"])get(id).hidden=true;
     root.insertAdjacentHTML("beforeend",`<div id="walkUI"><small id="stairName"></small><span id="rise"></span><div id="progress"></div>
-    <div class="walk-buttons"><button id="goDrive">E　Board</button><button id="eye">V　Eyes</button><button data-walk="a">A ←</button><button data-walk="w">W ↑</button><button data-walk="s">S ↓</button><button data-walk="d">D →</button><button id="walkMap">M　Map</button></div>
-    <div class="guide">WASD or arrows walk　·　Shift run　·　Drag to look　·　E board beside a cab</div></div>`);
+    <div class="walk-buttons"><button id="goDrive">E　Board</button><button id="eye">V　Eyes</button><button data-walk="a">A ←</button><button data-walk="w">W ↑</button><button data-walk="s">S ↓</button><button data-walk="d">D →</button><button id="hopFoot">${isTouchViewport()?"":"Space　"}Jump</button><button id="walkMap">M　Map</button></div>
+    <div class="guide">WASD or arrows walk　·　Shift run　·　Space jump　·　Drag to look　·　E board beside a cab</div></div>`);
     root.querySelectorAll<HTMLButtonElement>("[data-walk]").forEach(b=>{
-      b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);walkingKeys.add(b.dataset.walk!)};
-      b.onlostpointercapture=()=>walkingKeys.delete(b.dataset.walk!);
+      // A thumb has no Shift. Held for a second, straight ahead becomes a run.
+      let hurry=0;
+      b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);walkingKeys.add(b.dataset.walk!);if(b.dataset.walk==="w")hurry=window.setTimeout(()=>walkingKeys.add("shift"),900)};
+      b.onlostpointercapture=()=>{clearTimeout(hurry);walkingKeys.delete(b.dataset.walk!);if(b.dataset.walk==="w")walkingKeys.delete("shift")};
     });
   }
   const radio=xl?(await import("../station9/cab-radio")).cabRadio(root):undefined;
@@ -304,7 +307,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     map?.close(); pause(on); get("heldFree").hidden=true;
     if(!on)canvas.focus({preventScroll:true});
   }):undefined;
-  if(walk)get("walkMap").onclick=()=>map?.toggle();
+  if(walk){root.addEventListener("pointerdown",walk.wake);addEventListener("keydown",()=>{if(walk.active)walk.wake()});get("walkMap").onclick=()=>map?.toggle();get("hopFoot").onpointerdown=()=>{if(!paused)walk.key(" ")}}
   const doorCard=doors&&!split&&!watch?(await import("../station9/door-panel")).doorPanel(root,doors,()=>{
     if(walk?.choosing||jump?.active||lab?.active)return;
     if(walk?.active){const {x,y}=walk.draw(false);return {x,y,reach:9}}
@@ -710,7 +713,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     if(yard&&!paused&&e.code==="KeyY"){if(!get("rerack").hidden)yard.request();return}
     if(walk&&!paused&&e.code==="KeyE"){root.classList.remove("clean");walk.toggle();return}
     if(map&&e.code==="KeyM"){map.toggle();draw(false);return}
-    if(walk?.active){if(e.code.startsWith("Arrow"))e.preventDefault();if(!paused)walk.key(e.key.toLowerCase());return}
+    if(walk?.active){if(e.code.startsWith("Arrow")||e.code==="Space")e.preventDefault();if(!paused)walk.key(e.key.toLowerCase());return}
     if(xl&&e.code==="Space")e.preventDefault();
     if(e.code==="KeyV"){switchView();return}
     if(e.code==="KeyR"){resetCamera(split?0:follow);return}

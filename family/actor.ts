@@ -16,6 +16,8 @@ const walks=[
  {step:.80,toe:.02,track:.84,sway:.010,bounce:.026,lean:.090,arm:.74,bend:.86,roll:.022,twist:.10,out:.12,nod:.034}, // Aly: up on her toes
  {step:.86,toe:-.05,track:1.12,sway:.019,bounce:.021,lean:.040,arm:.52,bend:.40,roll:.075,twist:.09,out:.30,nod:.040} // Ethel: a padded-coat trot
 ];
+/** How somebody walks. */
+export type Manner=typeof walks[number];
 const {clamp,lerp,smoothstep:ss}=T.MathUtils,V=T.Vector3,tick=1/60;
 const wrap=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a));
 const hash=(n:number)=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
@@ -34,11 +36,12 @@ export const twin=(a:Actor)=>bindActor(a.i,clone(a.figure.children[0]) as T.Grou
 type Place={x:number;y:number;z:number;yaw:number};
 /** `lap` is a chair on the ground: the boots stay where they were put and the hands rest. Without it, there is a wheel to hold. */
 type Seat={height:number;reach?:number;wheel?:number;lap?:boolean};
-export function bindActor(i:number,body:T.Group){
+/** Anyone with these joints can walk. The family is 0 to 3. Anyone after them brings a name and a manner of walking. */
+export function bindActor(i:number,body:T.Group,name=cast[i].name,g:Manner=walks[i]){
  const figure=new T.Group();figure.add(body);
  body.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=o.receiveShadow=true;o.frustumCulled=false}});
  const part=(n:string)=>{const p=body.getObjectByName(n);if(!p)throw Error("Missing joint "+n);return p};
- const root=part(cast[i].name),height=root.userData.height as number,g=walks[i];
+ const root=part(name),height=root.userData.height as number,beat=i%4;
  const hips=part("Hips"),torso=part("Torso"),chest=part("Chest"),head=part("Head"),brows=part("Brows"),smile=part("Smile"),tail=part("Tail"),hair=part("Hair");
  const eyes=[part("EyeL"),part("EyeR")];
  const limbs=["L","R"].map((s,j)=>{
@@ -55,7 +58,9 @@ export function bindActor(i:number,body:T.Group){
  const feet:Step[]=limbs.map(()=>({x:0,z:0,yaw:0,fx:0,fz:0,fyaw:0,air:false,p0:0,u:0,lift:0,sx:0,sz:0,high:0}));
  const at={x:0,z:0,yaw:0},from={x:0,z:0,yaw:0};
  let phase=0,time=0,weight=0,hello=0,speed=0,turn=0,dirX=0,dirZ=1,idle=0,crouch=0,slopeX=0,slopeZ=0,settled=false,fresh=0;
- let steps:{d:number;p?:Place}[]=[],lastY=0;
+ let steps:{d:number;p?:Place;rise?:number}[]=[],lastY=0;
+ // Off the ground: how much of a leap the body shows, and which leg leads it. `dip` is knees bent by a landing. `tip` is what they lean into.
+ let hang=0,first=0,dip=0,strikes=0;const tip={fore:0,side:0};
  let look:T.Vector3|null=null,lookYaw=0,lookPitch=0,seat:Seat|null=null,sitting=0;
  const swing={a:0,av:0,b:0,bv:0},stride={duty:.6,len:stepLen*2};
  const home=(j:number)=>{const m=limbs[j],w=m.side*m.width*lerp(1.12,g.track,weight),c=Math.cos(at.yaw),s=Math.sin(at.yaw);return {x:at.x+c*w,z:at.z-s*w}};
@@ -64,8 +69,8 @@ export function bindActor(i:number,body:T.Group){
   for(const [j,f] of feet.entries()){const h=home(j);Object.assign(f,{x:h.x,z:h.z,yaw:at.yaw+toeOut(j),air:false,u:0,lift:0,sx:h.x,sz:h.z})}
  }
  /** One tick of the game: how far, and where that left the figure. Without a place, the picture's own is shared out. */
- function move(d:number,p?:Place){steps.push({d,p})}
- function advance(d:number){
+ function move(d:number,p?:Place,rise?:number){steps.push({d,p,rise})}
+ function advance(d:number,rise?:number){
   const vx=(at.x-from.x),vz=(at.z-from.z);
   time+=tick;hello=Math.max(0,hello-tick);
   const v=d/tick,go=v>.05;
@@ -75,6 +80,8 @@ export function bindActor(i:number,body:T.Group){
   turn=lerp(turn,wrap(at.yaw-from.yaw),.2);
   grip=clamp(grip+(holds&&!go&&!hello?tick:-2*tick)/.5,0,1);
   idle=go||hello||grip?0:idle+tick;
+  if(rise!==undefined){leap(rise);return}
+  if(hang>0)hang=hang<.02?0:lerp(hang,0,.22);
   // Faster means longer steps and less time on each foot. Under half is a run.
   const fr=speed/Math.sqrt(9.81*leg);
   stride.duty=clamp(.66-.20*fr,.36,.62);stride.len=2*stepLen*clamp(.62+.42*fr,.55,1.55);
@@ -100,6 +107,7 @@ export function bindActor(i:number,body:T.Group){
      f.x=lerp(f.fx,h.x+dirX*ahead,k);f.z=lerp(f.fz,h.z+dirZ*ahead,k);
      f.yaw=f.fyaw+wrap(at.yaw+toeOut(j)-f.fyaw)*k;
     }else{
+     if(f.air)strikes++;
      f.air=false;f.u=0;
      // A sharp turn pivots on whichever end of the planted boot is down, instead of wringing the leg.
      const e=wrap(at.yaw+toeOut(j)-f.yaw),k=e-clamp(e,-.7,.7),r=p<c*.26?-heel:ball;
@@ -125,6 +133,24 @@ export function bindActor(i:number,body:T.Group){
   swing.av+=(-(swing.a-kick-.10*bob)*90-swing.av*9)*tick;swing.a+=swing.av*tick;
   swing.bv+=(-(swing.b-turn*2.2-.05*Math.sin(phase*2*Math.PI)*weight)*70-swing.bv*7)*tick;swing.b+=swing.bv*tick;
   if(!seat?.lap)sitting=clamp(sitting+(seat?tick:-tick)/.35,0,1);
+ }
+ /** Off the ground the boots go with the body: one leads, one trails, both tuck at the top and reach down again. */
+ function leap(rise:number){
+  if(hang<.02){const b=feet.map(f=>(f.x-at.x)*dirX+(f.z-at.z)*dirZ);first=b[0]>=b[1]?0:1}
+  hang=lerp(hang,1,.3);
+  const tuck=1-.65*Math.min(1,Math.abs(rise)/3.6),split=leg*lerp(.05,.24,Math.min(1,speed/4.5));
+  for(const [j,f] of feet.entries()){
+   const h=home(j),lead=j===first?1:-1;
+   f.x+=at.x-from.x;f.z+=at.z-from.z;f.x=lerp(f.x,h.x+dirX*split*lead,.2);f.z=lerp(f.z,h.z+dirZ*split*lead,.2);
+   f.yaw+=wrap(at.yaw+toeOut(j)-f.yaw)*.25;f.air=true;f.p0=0;f.fx=f.x;f.fz=f.z;f.fyaw=f.yaw;
+   f.u=lerp(f.u,rise>0?.12:.62,.2);f.lift=lerp(f.lift,leg*(lead>0?.26:.13)*tuck,.24);
+  }
+  swing.av+=(-(swing.a+rise*.09)*90-swing.av*9)*tick;swing.a+=swing.av*tick;
+ }
+ /** Down again: both boots are planted where they are, and the leading one takes the next step from there. */
+ function land(y:number){
+  for(const f of feet){f.air=false;f.u=0;f.lift=0;f.sx=f.x;f.sz=f.z;f.high=y}
+  phase=(1.1-first*.5)%1;strikes+=2;
  }
  const q=new T.Quaternion(),q1=new T.Quaternion(),q2=new T.Quaternion(),mat=new T.Matrix4(),X=new V(),Y=new V(),Z=new V(),A=new V(),P=new V();
  const up=new V(0,1,0);
@@ -174,6 +200,13 @@ export function bindActor(i:number,body:T.Group){
    return {smile:.45*s,yaw:-.25*k};
   }}
  ];
+ // Anyone on the crew: hands on hips, a long look up at the work, and a nod.
+ const trade={long:4.6,play(t:number){
+  const k=swell(t,.1,.8,3.6,4.4),n=swell(t,2.7,2.85,2.95,3.1)+swell(t,3.1,3.25,3.35,3.5);
+  for(const j of [0,1])reach(j,limbs[j].side*.19*S,hips.position.y-tall-chest.position.y+.10*S,.05*S,k,.9,.7,-.5,.5);
+  head.rotation.x+=-.30*k*(1-.4*ss(t,2.5,2.8))+.15*n;head.rotation.y+=.22*k*Math.sin(t*1.1);torso.rotation.x-=.04*k;
+  return {smile:.2*n,yaw:0};
+ }};
  let gazeX=0,gazeY=0;
  /** Where to look: a point if there is one, else a few unhurried glances. The eyes get there first. */
  function gaze(rate=.20){
@@ -201,7 +234,7 @@ export function bindActor(i:number,body:T.Group){
   const quiet=still?0:1,w=weight,run=ss(speed,2.6,4.4)*w,a=phase*2*Math.PI,sway=Math.cos(a+.25)*w*quiet,breath=Math.sin(time*1.75+i*1.37)*quiet;
   hips.position.set(quiet*(1-w)*Math.sin(time*.41+i*2)*.013*S+g.sway*sway*S*1.5,tall,.012*w*S);
   hips.rotation.set(0,-g.twist*Math.sin(a)*w*.8,-g.roll*sway*.55);
-  let top=tall-.006*S-(.010+.022*run)*w*S+g.bounce*quiet*w*(run>.5?1.5:1)*Math.cos(2*a+(run>.5?.6:2.4))*S+.0022*breath*S;
+  let top=tall-.006*S-(.010+.022*run)*w*S+g.bounce*quiet*w*(run>.5?1.5:1)*Math.cos(2*a+(run>.5?.6:2.4))*S+.0022*breath*S-dip;
   const contact:Contact[]=under.map((u,j)=>{
    const f=feet[j],p=(phase+j*.5)%1,k=f.air?0:clamp(p/stride.duty,0,1);
    // Weight rolls from heel to ball. In the air the toes trail, then lift for the next heel.
@@ -234,11 +267,12 @@ export function bindActor(i:number,body:T.Group){
   if(n){
    const sx=at.x,sz=at.z,sy=at.yaw,dy=wrap(nyaw-sy),all=steps.reduce((a,b)=>a+b.d,0);let gone=0;
    for(let k=0;k<n;k++){
-    const {d,p}=steps[k];gone+=d;const u=all>1e-9?gone/all:(k+1)/n;
+    const {d,p,rise}=steps[k];gone+=d;const u=all>1e-9?gone/all:(k+1)/n;
     from.x=at.x;from.z=at.z;from.yaw=at.yaw;
-    at.x=p?p.x:lerp(sx,nx,u);at.z=p?p.z:lerp(sz,nz,u);at.yaw=p?p.yaw:sy+dy*(k+1)/n;advance(d);
+    at.x=p?p.x:lerp(sx,nx,u);at.z=p?p.z:lerp(sz,nz,u);at.yaw=p?p.yaw:sy+dy*(k+1)/n;
+    if(rise===undefined&&aloft)land(p?p.y:figure.position.y);aloft=rise!==undefined;advance(d,rise);
     const y=p?p.y:lerp(lastY,figure.position.y,(k+1)/n),cc=Math.cos(at.yaw),cs=Math.sin(at.yaw);
-    const {top}=stance(feet.map(f=>({x:cc*(f.x-at.x)-cs*(f.z-at.z),z:cs*(f.x-at.x)+cc*(f.z-at.z),ground:f.high+slopeX*(f.x-f.sx)+slopeZ*(f.z-f.sz)-y})));
+    const {top}=stance(feet.map(f=>({x:cc*(f.x-at.x)-cs*(f.z-at.z),z:cs*(f.x-at.x)+cc*(f.z-at.z),ground:aloft?0:f.high+slopeX*(f.x-f.sx)+slopeZ*(f.z-f.sz)-y})));
     crouch=crouch?Math.min(crouch+(top-crouch)*.34,top+.03*S):top;gaze();
    }
    steps=[];
@@ -251,14 +285,14 @@ export function bindActor(i:number,body:T.Group){
    const peek=fresh?ball*.8:0,dx=f.x+Math.sin(f.yaw)*peek-nx,dz=f.z+Math.cos(f.yaw)*peek-nz;
    const x=c*dx-s*dz,z=s*dx+c*dz,ground=surface(x,z);
    const px=f.x+Math.sin(f.yaw)*peek,pz=f.z+Math.cos(f.yaw)*peek,high=ground+figure.position.y;
-   if(!fresh)learn(px-f.sx,pz-f.sz,high-f.high,1.1);f.sx=px;f.sz=pz;f.high=high;
+   if(!fresh&&!aloft)learn(px-f.sx,pz-f.sz,high-f.high,1.1);f.sx=px;f.sz=pz;f.high=high;
    return {x:peek?c*(f.x-nx)-s*(f.z-nz):x,z:peek?s*(f.x-nx)+c*(f.z-nz):z,ground};
   });
   if(fresh){
    const [l,r]=feet,ax=l.sx-nx,az=l.sz-nz,bx=r.sx-nx,bz=r.sz-nz,p=l.high-figure.position.y,q=r.high-figure.position.y,d=ax*bz-az*bx,gx=(p*bz-q*az)/d,gz=(ax*q-bx*p)/d;
    if(Math.hypot(gx,gz)<.5){slopeX=gx;slopeZ=gz}
    feet.forEach((f,j)=>{under[j].ground-=ball*.8*(Math.sin(f.yaw)*slopeX+Math.cos(f.yaw)*slopeZ)});fresh=0;
-  }else learn(feet[0].sx-feet[1].sx,feet[0].sz-feet[1].sz,feet[0].high-feet[1].high,.24+Math.hypot(slopeX,slopeZ));
+  }else if(!aloft)learn(feet[0].sx-feet[1].sx,feet[0].sz-feet[1].sz,feet[0].high-feet[1].high,.24+Math.hypot(slopeX,slopeZ));
   const {contact,ank,top}=stance(under);
   if(!crouch||posed)crouch=top;
   hips.position.y=Math.min(crouch,top)+(sitting?((seat?.height??tall*.6)+.09*S-top)*ease(sitting):0);
@@ -266,6 +300,7 @@ export function bindActor(i:number,body:T.Group){
   // Spine and head
   const sit=ease(sitting),wheel=seat?.lap?0:sit,greet=hello?Math.min(1,(1.65-hello)*4,hello*3):0,grade=clamp(slopeX*s+slopeZ*c,-.3,.3);
   torso.rotation.set(g.lean*w*(1+.9*run)+grade*.45*(1-sit)+.010*breath-.10*sit,-hips.rotation.y+g.twist*Math.sin(a)*w*.35,-hips.rotation.z*.7+g.roll*sway*.35-shift*1.4);
+  torso.rotation.x+=tip.fore*(1-sit)+.10*hang;torso.rotation.z-=tip.side*(1-sit);
   chest.rotation.set(.012*breath+.03*greet,g.twist*Math.sin(a)*w*.75,-shift*1.2-.05*greet);
   chest.scale.set(1+.004*breath,1+.005*breath,1+.014*breath);
   if(posed)gaze(1);
@@ -277,6 +312,8 @@ export function bindActor(i:number,body:T.Group){
    m.arm.rotation.set(f*g.arm*(.75+.5*run)-.03+.012*breath-torso.rotation.x*.6,0,m.side*(g.out+.012*breath+.02*w));
    m.elbow.rotation.set(-.16-b*(1-.25*f)-.16*Math.max(0,-f)*(1+2*run),0,0);
    m.hand.rotation.set(.10*w-.06*f,0,m.side*-.05);m.grip.rotation.set(0,0,-m.side*(.42+.75*run+.12*w+.05*breath));m.point.rotation.set(0,0,-m.side*(.26+.85*run+.10*w));
+   // Off the ground the arms come up and out for balance.
+   if(hang){m.arm.rotation.z+=m.side*.62*hang;m.arm.rotation.x-=(j===first?-.25:.55)*hang;m.elbow.rotation.x-=.45*hang}
   }
   if(greet){
    const z=Math.sin(hello*13);
@@ -288,9 +325,9 @@ export function bindActor(i:number,body:T.Group){
    for(const [j,o] of rail.entries()){const p=chest.worldToLocal(figure.localToWorld(new V(o.x,o.y,o.z)));reach(j,p.x,p.y,p.z,k,.75,.6,-.55,.35)}
   }
   let extra={smile:.35*greet,yaw:0};
-  brows.position.y+=.007*S*greet;
+  brows.position.y+=.007*S*greet+.008*S*hang;
   // A habit after a few quiet seconds, then now and again.
-  const hb=habits[i],wait=idle-5.5-i*.8,every=hb.long+10.5+i*1.3;
+  const hb=habits[i]??trade,wait=idle-5.5-beat*.8,every=hb.long+10.5+beat*1.3;
   const turnOf=wait>=0?wait%every:-1;
   const show=posed?forced:forced>=0?forced:turnOf;
   if(quiet&&!greet&&!sitting&&show>=0&&show<hb.long)extra=hb.play(show);
@@ -331,11 +368,11 @@ export function bindActor(i:number,body:T.Group){
   const r=dx*dx+dz*dz;if(r<4e-4||r>.7||Math.abs(dh)>most*Math.sqrt(r))return;
   const e=(dh-slopeX*dx-slopeZ*dz)/r*.45;slopeX+=e*dx;slopeZ+=e*dz;
  }
- let forced=-1,grip=0,holds=false,rail:{x:number;y:number;z:number}[]|null=null;
+ let aloft=false,forced=-1,grip=0,holds=false,rail:{x:number;y:number;z:number}[]|null=null;
  return {i,figure,height,eye,stepLen,move,pose,wave(){hello=1.65},
   /** Start the habit now rather than waiting for a quiet moment. */
-  act(){idle=5.5+i*.8},
-  reset(){grip=0;holds=false;weight=phase=hello=speed=turn=idle=lookYaw=lookPitch=sitting=0;steps=[];seat=null;settled=false;crouch=0;swing.a=swing.av=swing.b=swing.bv=0;pose(()=>0);settled=false},
+  act(){idle=5.5+beat*.8},
+  reset(){aloft=false;hang=dip=tip.fore=tip.side=0;grip=0;holds=false;weight=phase=hello=speed=turn=idle=lookYaw=lookPitch=sitting=0;steps=[];seat=null;settled=false;crouch=0;swing.a=swing.av=swing.b=swing.bv=0;pose(()=>0);settled=false},
   /** A point worth looking at, in the figure's parent space. */
   look(p:{x:number;y:number;z:number}|null){look=p?(look??new V()).set(p.x,p.y,p.z):null},
   /** Something to rest both hands on, left then right, in the figure's own frame: x left, y up, z ahead. Null lets go. */
@@ -350,9 +387,13 @@ export function bindActor(i:number,body:T.Group){
   sit(s:Seat|null,down?:number){seat=s;if(down!==undefined)sitting=down;if(s?.lap&&!sitting)seat=null},
   /** How far the boots stand in front of the hips on a chair, and how much lower the head is just now. */
   knee:m0.upper*.93+.05*S,get low(){return sitting?ease(sitting)*(tall-(seat?.height??tall*.6)-.09*S):0},
+  /** Knees bent by a landing, and what the body leans into: metres, then radians ahead and to the left. */
+  brace(knees:number,fore=0,side=0){dip=knees;tip.fore=fore;tip.side=side},
+  /** Boots that have come down so far. */
+  get strikes(){return strikes},
   /** Not now: put off the next habit. */
   hush(){idle=0},
   /** Play the habit at a chosen second, for pictures and checks. Negative returns to normal. */
-  habit(t:number){forced=t},habitLength:habits[i].long,joints:{hips,head,limbs,eyes},feet};
+  habit(t:number){forced=t},habitLength:(habits[i]??trade).long,joints:{hips,head,limbs,eyes},feet};
 }
 export type Actor=ReturnType<typeof bindActor>;

@@ -1,8 +1,12 @@
 import * as T from "three";
 import {harbour} from "../family/harbour";
-import {cast} from "../family/actor";
+import {calm} from "../family/actor";
+import type {CrewActor} from "../family/crew";
 import {blocksRig,cabCenter,clearRig,exitPoint,nearCab} from "./cabs";
-import {floorAt,footing,type Foot} from "./footing";
+import {floorAt,footing,tread,type Foot} from "./footing";
+import {Gait,pace} from "./gait";
+import {push,Roll} from "./roll";
+import {steps,under} from "./steps";
 import {company} from "./lot-view";
 import {chairs,ease,knee,seatHigh,sitAt} from "./lot";
 import type {Unit} from "../machines/free";
@@ -13,6 +17,13 @@ import {decks,type Party} from "./klitsa/berth";
 
 const V=T.Vector3, up=new V(0,1,0), {clamp,lerp,smoothstep}=T.MathUtils;
 const el=(s:string)=>document.getElementById(s)!;
+/** A soft pale ring for a landing. */
+function haze(){
+ const c=document.createElement("canvas");c.width=c.height=64;
+ const g=c.getContext("2d")!,r=g.createRadialGradient(32,32,8,32,32,32);
+ r.addColorStop(0,"#d9cfae00");r.addColorStop(.6,"#d9cfaecc");r.addColorStop(1,"#d9cfae00");g.fillStyle=r;g.fillRect(0,0,64,64);
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;return map;
+}
 export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release:()=>void,world:T.Scene,units:readonly Unit[],follow:()=>number,board:(i:number)=>void,tick:()=>number,blocked?:(x:number,y:number)=>boolean,label:(i:number)=>string=i=>freeNames[units[i].t],sight?:(a:{x:number;y:number},b:{x:number;y:number})=>number){
  const scene=new T.Group(),offset=new V(49.43,0,-43);scene.position.copy(offset);world.add(scene);
  const camera=new T.PerspectiveCamera(53,1,.04,570);
@@ -26,26 +37,34 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
  const lamp=new T.PointLight(0xfff4d5,3.3,6,2);scene.add(lamp);
  const tint=new T.HemisphereLight(0xd8eef9,0xb9aba0,.65);scene.add(tint);
  let who=0;
+ /** Whoever you are. One of the crew may roll instead of walk. */
+ const me=()=>picker.person(who),wheels=()=>who>3&&(me() as CrewActor).rolls?me() as CrewActor:null,kneeAt=()=>knee[who]??me().knee,rolling=new Roll();
+ const fitButtons=()=>{const b=document.getElementById("hopFoot");if(b)b.textContent=b.textContent!.replace(/Jump|Tip/,wheels()?"Tip":"Jump");
+  const g=b?.parentElement?.parentElement?.querySelector(".guide");if(g)g.textContent=g.textContent!.replace(/Space (jump|tip up)/,wheels()?"Space tip up":"Space jump")};
+ /** Somebody in a wheelchair starts out facing whichever way there is room for it. */
+ const makeRoom=()=>{if(wheels())for(let k=0;k<12;k++){const h=heading+(k%2?-1:1)*Math.ceil(k/2)*Math.PI/6;if(rolling.fits(pos,h,footing,stops)){heading=h;return}}};
  // The chair you are in or getting out of, and how far down you are.
  let chair=-1,down=0,rising=false;
  const picker=await harbour(renderer,i=>{
-   who=i;chair=-1;down=0;rising=false;const person=picker.family[i];
+   who=i;chair=-1;down=0;rising=false;const person=me();
    scene.add(person.figure);person.reset();person.figure.visible=active&&!eyes;
-   release();if(!active)toggle();
+   rolling.stop();gait.stop();fitButtons();release();if(active)makeRoom();else toggle();
    draw();
  });
- const familyButton=document.createElement("button");familyButton.id="family";familyButton.textContent="Family";
+ // Last time you were one of the crew: have them ready before the saved drive opens.
+ try{if(/crew\\*":\d/.test(localStorage.getItem("row.xl.drive.1")??""))await picker.hire()}catch{/* The family is always here. */}
+ const familyButton=document.createElement("button");familyButton.id="family";familyButton.textContent="People";
  const wave=document.createElement("button");wave.id="sayHi";wave.textContent="Wave";
  const open=()=>{release();picker.open(who)};
  familyButton.onclick=open;wave.onclick=()=>hail();
  document.querySelector(".walk-buttons")!.prepend(familyButton,wave);
- const castButton=document.createElement("button");castButton.id="pickFamily";castButton.textContent="Family";
+ const castButton=document.createElement("button");castButton.id="pickFamily";castButton.textContent="People";
  castButton.onclick=()=>{if(!units[follow()].c.v)open()};
  document.querySelector("#free nav")!.prepend(castButton);
  const shadowCanvas=document.createElement("canvas");shadowCanvas.width=shadowCanvas.height=128;
  const paint=shadowCanvas.getContext("2d")!,shade=paint.createRadialGradient(64,64,3,64,64,64);
  shade.addColorStop(0,"#071c29b0");shade.addColorStop(1,"#071c2900");paint.fillStyle=shade;paint.fillRect(0,0,128,128);
- const contact=new T.CanvasTexture(shadowCanvas);
+ const contact=new T.CanvasTexture(shadowCanvas);contact.colorSpace=T.SRGBColorSpace;
  const legs=["l","r"].map(side=>{
 
   const shadow=new T.Mesh(new T.PlaneGeometry(.25,.26),new T.MeshBasicMaterial({map:contact,transparent:true,depthWrite:false}));
@@ -85,27 +104,33 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
   const badge=new T.Mesh(new T.PlaneGeometry(1.24,.31),new T.MeshBasicMaterial({map}));badge.position.set(doorX,2.30,doorZ+.48);group.add(badge);
   return {doorX,doorZ,pivot};
  }
- const sets=stairs.map(build);scene.add(picker.family[0].figure);
+ const sets=stairs.map(build);scene.add(me().figure);
  let active=false,eyes=false,walking=false,soon=0,angle=0,heading=0,pitch=.25,zoom=1,stride=0,perch=0,swing=0;
  let pos:Foot={x:0,y:0,z:0},smoothZ=0,drag:number|null=null;
+ // Run, jump and land. `wide` opens the picture a little at a run, and `puff` is the dust of a landing.
+ const gait=new Gait(),quiet=calm();let wide=0,puff=0;const sound=steps();let heard=0;
+ const dust=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:haze(),transparent:true,depthWrite:false,opacity:0}));
+ dust.rotation.x=-Math.PI/2;dust.visible=false;scene.add(dust);
  const ferry=passenger();
- picker.family[who].figure.visible=lamp.visible=tint.visible=false;legs.forEach(l=>l.shadow.visible=false);
+ me().figure.visible=lamp.visible=tint.visible=false;legs.forEach(l=>l.shadow.visible=false);
  // The family at the lot carries on whether you drive or walk: once a tick, and once a picture.
  const lot=company(world,picker.family,units);world.userData.lotStep=()=>{
   lot.step(follow(),active?pos:null,who);
   // E pressed in the last moment of rolling, with 0 on the dial, opens the door once she is still.
   if(soon){const v=units[follow()].c.v;if(active||tick()>soon||Math.abs(v)>700)soon=0;else if(!v){soon=0;toggle()}}
  };world.userData.lotDraw=lot.draw;
- const hail=()=>{picker.family[who].wave();lot.lot.hail()};
+ const hail=()=>{me().wave();lot.lot.hail()};
  // A chair stops you the way a wall does, but stepping away from one is always allowed.
  const wall=blocked;blocked=(x,y)=>!!wall?.(x,y)||lot.lot.shut(x,y,active?pos:undefined);
  const clear=(p:{x:number;y:number})=>!blocked?.(p.x,p.y)&&floorAt(p.x,p.y)!==null;
  const nearby=()=>pos.y>=-430&&pos.x<236&&pos.z>.35?-1:nearCab(units,pos,clear);
- const status=()=>({character:cast[who].name,...pos,heading:angle,facing:heading,eyes,near:chair<0?nearby():-1,chair:chair<0?lot.lot.chair(pos.x,pos.y):chair,seated:chair<0?0:down,rise:(pos.x>=236||pos.y< -430)?0:Math.max(0,Math.round(pos.z*23/3.962))});
+ const status=()=>({character:picker.name(who),...pos,lift:gait.lift,speed:gait.speed,heading:angle,facing:heading,eyes,near:chair<0&&!gait.air?nearby():-1,chair:chair<0?wheels()?-1:lot.lot.chair(pos.x,pos.y):chair,seated:chair<0?0:down,rise:(pos.x>=236||pos.y< -430)?0:Math.max(0,Math.round(pos.z*23/3.962))});
  function toggle(){
+  if(active&&gait.air)return;
+  gait.stop();
   if(active){
    if(chair>=0){rising=true;return}
-   const i=nearby();if(i<0){chair=lot.lot.chair(pos.x,pos.y);return}
+   const i=nearby();if(i<0){if(!wheels())chair=lot.lot.chair(pos.x,pos.y);return}
    board(i);
   }else{
    const i=follow(),u=units[i],p=exitPoint(units,i,clear);
@@ -113,27 +138,29 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
    if(!p){u.until=tick()+120;u.notice=u.c.v?"Stop to exit":"No clear exit · Reposition the truck";return}
    pos={...p,z:floorAt(p.x,p.y)!};smoothZ=pos.z;ferry.stand(pos,true);
    angle=heading=u.c.pose.h*Math.PI/180;pitch=eyes?.05:.25;zoom=1;stride=0;
-   walking=false;picker.family[who].reset();
+   walking=false;me().reset();rolling.stop();
+   makeRoom();
   }
   cut.setComponents(0,1,0,10000);
   drag=null;release();active=!active;
-  picker.family[who].figure.visible=lamp.visible=tint.visible=active;
+  if(!me().figure.parent){scene.add(me().figure);fitButtons()}
+  me().figure.visible=lamp.visible=tint.visible=active;
   for(const l of legs)l.shadow.visible=false;
   for(const s of sets)s.pivot.rotation.y=0;
   el("free").classList.toggle("walking",active);
  }
  /** Back up to the chair, sit, and look at the water. Getting up is the same the other way. */
  function rest(){
-  const t=chairs[chair],to=sitAt(chair,who),left=Math.hypot(to.x-pos.x,to.y-pos.y),d=Math.min(left,.03),turn=(a:number)=>Math.atan2(Math.sin(t.yaw-a),Math.cos(t.yaw-a));
+  const t=chairs[chair],to=sitAt(chair,who,kneeAt()),left=Math.hypot(to.x-pos.x,to.y-pos.y),d=Math.min(left,.03),turn=(a:number)=>Math.atan2(Math.sin(t.yaw-a),Math.cos(t.yaw-a));
   if(rising)down=Math.max(0,down-1/45);
   else{
    if(d>1e-6)pos={...pos,x:pos.x+(to.x-pos.x)*d/left,y:pos.y+(to.y-pos.y)*d/left};
    heading+=clamp(turn(heading),-.08,.08);if(down<1)angle+=turn(angle)*.05;
    if(left<.001&&Math.abs(turn(heading))<.02)down=Math.min(1,down+1/45);
   }
-  const back=knee[who]*ease(down);
-  picker.family[who].sit({height:seatHigh,lap:true},down);
-  picker.family[who].move(rising?0:d,{x:pos.x-49.43-back*Math.cos(heading),y:smoothZ,z:43-pos.y+back*Math.sin(heading),yaw:heading+Math.PI/2});
+  const back=kneeAt()*ease(down);
+  me().brace(0);me().sit({height:seatHigh,lap:true},down);
+  me().move(rising?0:d,{x:pos.x-49.43-back*Math.cos(heading),y:smoothZ,z:43-pos.y+back*Math.sin(heading),yaw:heading+Math.PI/2});
   if(rising&&!down){chair=-1;rising=false}
  }
  function view(){eyes=!eyes;el("eye").textContent=eyes?"V　Follow":"V　Eyes";pitch=eyes?.05:.25;zoom=1}
@@ -145,29 +172,50 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
  canvas.addEventListener("lostpointercapture",()=>drag=null);
  canvas.addEventListener("wheel",e=>{if(active){e.preventDefault();e.stopImmediatePropagation();zoom=clamp(zoom*Math.exp(.001*e.deltaY),.45,2)}},{capture:true,passive:false});
  const on=(k:string)=>Number(keys.has(k));
+ const stops=(p:Foot)=>!!blocked?.(p.x,p.y)||blocksRig(units,p);
  function advance(dx:number,dy:number){
-  const p={x:pos.x+dx,y:pos.y+dy},z=footing(p,pos);
-  if(z===null||Math.abs(z-pos.z)>.205||blocked?.(p.x,p.y)||blocksRig(units,p))return false;
-  pos={...p,z};return true;
+  let to=tread(pos,dx,dy,gait.air?gait.lift:null,stops);
+  if(!to&&!gait.air){
+   // Off the edge of a kerb or a pallet, and down.
+   to=tread(pos,dx,dy,0,stops);if(!to||pos.z-to.z<=.205)return false;
+   gait.fall();
+  }
+  if(!to)return false;
+  if(gait.air){gait.over(pos.z,to.z);smoothZ+=to.z-pos.z}
+  pos=to;return true;
  }
  /** Heel and toe of both shoes, for anything that must not move while someone is standing on it. */
  function party():Party{
   const c=Math.cos(heading),s=Math.sin(heading);
-  return {id:cast[who].name,driver:true,touch:[[-.14,-.1],[-.14,.1],[.14,-.1],[.14,.1]].map(([f,l])=>[pos.x+c*f-s*l,pos.y+s*f+c*l] as const)};
+  return {id:picker.name(who),driver:true,touch:[[-.14,-.1],[-.14,.1],[.14,-.1],[.14,.1]].map(([f,l])=>[pos.x+c*f-s*l,pos.y+s*f+c*l] as const)};
+ }
+ /** The same keys in a wheelchair. It turns to face the way you ask, then goes. */
+ function roll(person:CrewActor,f:number,l:number,n:number){
+  const old=pos,turned=heading,c=Math.cos(angle)/(n||1),s=Math.sin(angle)/(n||1);
+  const to=rolling.step(pos,heading,c*f-s*l,s*f+c*l,keys.has("shift"),footing,stops);pos=to.pos;heading=to.heading;
+  const moved=Math.hypot(pos.x-old.x,pos.y-old.y),spun=Math.atan2(Math.sin(heading-turned),Math.cos(heading-turned))*60;
+  walking=moved>1e-6;ferry.stand(pos,moved>0);gait.stop();gait.vx=(pos.x-old.x)*60;gait.vy=(pos.y-old.y)*60;puff=0;
+  wide=lerp(wide,Math.max(0,rolling.v-push.easy)*.5,.1);smoothZ=lerp(smoothZ,pos.z,.24);
+  person.roll(rolling.v,spun,rolling.pitch+.17*rolling.tip);
+  person.move(moved,{x:pos.x-49.43,y:smoothZ,z:43-pos.y,yaw:heading+Math.PI/2});
  }
  function step(){
   // A deck that has moved has taken them with it, feet, eyes and all.
   const carried=ferry.ride(pos);
-  if(carried!==pos){picker.family[who].carry(carried.x-pos.x,pos.y-carried.y);smoothZ+=carried.z-pos.z;pos=carried}
+  if(carried!==pos){me().carry(carried.x-pos.x,pos.y-carried.y);smoothZ+=carried.z-pos.z;pos=carried}
   angle+=(on("arrowleft")-on("arrowright"))*.034;
   if(chair>=0)return rest();
   const f=on("w")+on("arrowup")-on("s")-on("arrowdown"),l=on("a")-on("d"),n=Math.hypot(f,l);
-  const old=pos;
-  if(n){
-   const pace=(pos.y>63.4&&pos.y<68&&pos.x>60&&pos.x<92?1.32:keys.has("shift")?4.6:2.25)/60/n;
-   const dx=(Math.cos(angle)*f-Math.sin(angle)*l)*pace,dy=(Math.sin(angle)*f+Math.cos(angle)*l)*pace;
-   if(!advance(dx,dy)){if(Math.abs(dx)>1e-7)advance(dx,0);if(Math.abs(dy)>1e-7)advance(0,dy)}
+  if(wheels())return roll(wheels()!,f,l,n);
+  const old=pos;wide=lerp(wide,gait.speed>pace.walk?gait.running:0,.1);puff=puff>.02?puff*.9:0;
+  const c=Math.cos(angle)/(n||1),s=Math.sin(angle)/(n||1);
+  gait.steer(c*f-s*l,s*f+c*l,keys.has("shift"),pos.y>63.4&&pos.y<68&&pos.x>60&&pos.x<92?pace.stairs:Infinity);
+  const dx=gait.vx/60,dy=gait.vy/60;
+  if((dx||dy)&&!advance(dx,dy)){
+   if(Math.abs(dx)>1e-7)advance(dx,0);if(Math.abs(dy)>1e-7)advance(0,dy);
+   gait.bump(pos.x-old.x,pos.y-old.y);
   }
+  const hit=gait.fly();if(hit){smoothZ=pos.z;puff=hit>2.4?1:0;sound.play(under(pos),true,Math.min(1.4,.5+hit*.12))}
   const moved=Math.hypot(pos.x-old.x,pos.y-old.y);
   walking=moved>1e-6;ferry.stand(pos,moved>0);
   if(walking){
@@ -177,14 +225,20 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
   }
   // Looking out over a rail within reach, they turn to it and rest their hands on it.
   if(!walking&&railBy(pos,angle)){const e=Math.atan2(Math.sin(angle-heading),Math.cos(angle-heading));heading+=clamp(e,-.05,.05)}
-  smoothZ=lerp(smoothZ,pos.z,.24);
-  picker.family[who].move(moved,{x:pos.x-49.43,y:smoothZ,z:43-pos.y,yaw:heading+Math.PI/2});
-  picker.family[who].hold(walking?null:railBy(pos,heading));
+  if(!gait.air)smoothZ=lerp(smoothZ,pos.z,.24);
+  // Bent knees are easier to miss from behind than from inside, so the body shows them more than the eyes do.
+  me().brace(gait.give*1.7,quiet?0:clamp(gait.push*.011,-.17,.13),quiet?0:clamp(gait.bank*.014,-.16,.16));
+  me().move(moved,{x:pos.x-49.43,y:smoothZ+gait.lift,z:43-pos.y,yaw:heading+Math.PI/2},gait.air?gait.rise:undefined);
+  me().hold(walking?null:railBy(pos,heading));
  }
  function draw(paint=true){
   const state=status();if(!paint)return state;
-  const back=chair<0?0:knee[who]*ease(down),p=new V(pos.x-49.43-back*Math.cos(heading),smoothZ,43-pos.y+back*Math.sin(heading)),f=new V(Math.cos(heading),0,-Math.sin(heading)),right=new V(f.z,0,-f.x);
-  const person=picker.family[who];
+  // A boot has come down since the last picture. A landing has its own sound.
+  const now=me().strikes;if(now!==heard){if(!gait.air&&gait.speed>.3&&gait.give<.02)sound.play(under(pos),false,.55+.45*gait.running);heard=now}
+  const back=chair<0?0:kneeAt()*ease(down),p=new V(pos.x-49.43-back*Math.cos(heading),smoothZ+gait.lift,43-pos.y+back*Math.sin(heading)),f=new V(Math.cos(heading),0,-Math.sin(heading)),right=new V(f.z,0,-f.x);
+  const person=me();
+  // A change of kit makes a new body. Closing the picker without choosing again still leaves you standing here in it.
+  if(!person.figure.parent){scene.add(person.figure);person.reset();rolling.stop();fitButtons();makeRoom();if(wheels()&&chair>=0){chair=-1;down=0;rising=false}}
   person.figure.position.copy(p);person.figure.rotation.y=heading+Math.PI/2;
   // Look at the cab within reach, otherwise where the camera is looking.
   const cab=state.near<0?null:cabCenter(units[state.near]);
@@ -195,20 +249,27 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
    const support=footing({x:foot.x+49.43,y:43-foot.z},pos)??pos.z;
    const shadow=legs[j++].shadow;
    shadow.position.copy(foot);shadow.position.y=support+.008;
+   // Higher up, the shadow is wider and fainter. It says where they will come down.
+   shadow.scale.setScalar(1+gait.lift);shadow.material.opacity=1-.55*Math.min(1,gait.lift/.66);
    shadow.visible=!eyes;
-   return support-p.y;
+   return gait.air?0:support-p.y;
   });
+  const chairNow=wheels();if(chairNow)for(const [k,{shadow}] of legs.entries()){shadow.position.set(p.x+f.x*(k?.42:.02),p.y+.008,p.z+f.z*(k?.42:.02));shadow.scale.setScalar(k?2.2:3.1);shadow.material.opacity=.8}
   for(const s of sets)s.pivot.rotation.y=1.57*(1-smoothstep(Math.hypot(p.x-s.doorX,p.z-s.doorZ,p.y),.9,2.15));
   const aim=new V(Math.cos(angle),0,-Math.sin(angle));
-  const focus=p.clone().add(offset).addScaledVector(up,person.height*.59-.8*person.low).addScaledVector(aim,.24);
+  dust.visible=puff>.02&&!quiet;
+  if(dust.visible){dust.position.set(p.x,smoothZ+.012,p.z);dust.scale.setScalar(.5+1.5*(1-puff));dust.material.opacity=.5*puff}
+  const focus=p.clone().add(offset).addScaledVector(up,person.height*.59-.8*person.low-Math.min(.3,.45*gait.lift)-gait.give).addScaledVector(aim,.24);
+  // It trails a stride behind at a run, and they lead the way into the picture.
+  if(!quiet){focus.x-=gait.vx*.045;focus.z+=gait.vy*.045}
   const indoors=pos.y>43&&pos.y<73&&pos.x>49&&pos.x<92;
   const dist=zoom*(indoors?3.25:3.85)*Math.max(1,.65*innerHeight/innerWidth)*(person.height/1.8);
-  camera.aspect=innerWidth/innerHeight;camera.fov=eyes?76:56;
-  picker.family[who].figure.visible=!eyes;
+  camera.aspect=innerWidth/innerHeight;camera.fov=(eyes?76:56)+(quiet?0:5*wide);
+  me().figure.visible=!eyes;
   if(!eyes&&indoors)cut.setFromNormalAndCoplanarPoint(aim,p.clone().add(offset).addScaledVector(aim,-.32));
   else cut.setComponents(0,1,0,10000);
   if(eyes){
-   camera.near=.045;camera.position.copy(p).add(offset).addScaledVector(up,person.eye-person.low);
+   camera.near=.045;camera.position.copy(p).add(offset).addScaledVector(up,person.eye-person.low-gait.give);
    camera.lookAt(camera.position.clone().add(aim).addScaledVector(up,-Math.tan(pitch)));
   }else{
    const beside=new V(-aim.z,0,aim.x);
@@ -226,6 +287,7 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
    if(near<1)camera.position.lerpVectors(focus,camera.position.clone(),Math.max(Math.min(1,.9/dist),near));
    camera.near=indoors?Math.max(.09,dist-1.18):.08;camera.lookAt(focus);
   }
+  if(who>3)(person as CrewActor).detail(camera);
   camera.updateProjectionMatrix();// Outdoors it hangs well back. Close behind the head it burns the hair and cap white in the follow view.
   lamp.position.copy(p).addScaledVector(up,indoors?1.93:2.7).addScaledVector(f,indoors?-.42:-1.3);
   if(renderer.domElement.width!==Math.floor(innerWidth*renderer.getPixelRatio())||renderer.domElement.height!==Math.floor(innerHeight*renderer.getPixelRatio()))renderer.setSize(innerWidth,innerHeight,false);
@@ -238,33 +300,36 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
   // Beside the bed there is no door, and a grey button does not say so.
   else{const t=units[follow()].c.pose;if(Math.hypot(t.x/1000-pos.x,t.y/1000-pos.y)<10)el("goDrive").textContent="Board at the cab"}
   const atLot=Math.abs(pos.x-140)<32&&Math.abs(pos.y+590)<35;
-  el("stairName").textContent=cast[who].name+"　/　"+(indoors?"Station 9":pos.y>= -470?"Works XL":atLot?"519 Chester":pos.y>= -700&&pos.x<465?"Chester hill":decks.get(units[0])?.word(cast[who].name)||(pos.y< -700?"Malahat":"Chester Inlet"));
-  el("rise").textContent=atLot?chair>=0&&!rising?"Stay as long as you like":"Pull up a chair, or wave":pos.y< -430?"M　Map":pos.x>=236&&pos.z>.05?"+"+pos.z.toFixed(2)+" m":rise===23?"Level 2":rise===12?"Landing":rise?"Step "+rise+" / 23":indoors?"Hall 117":"M　Map";
+  el("stairName").textContent=picker.name(who)+"　/　"+(indoors?"Station 9":pos.y>= -470?"Works XL":atLot?"519 Chester":pos.y>= -700&&pos.x<465?"Chester hill":decks.get(units[0])?.word(picker.name(who))||(pos.y< -700?"Malahat":"Chester Inlet"));
+  el("rise").textContent=rolling.told&&wheels()?rolling.lip?"Lip "+rolling.lip+" mm · "+(rolling.lip<=75?"Tip up":"Too high"):"Too steep to roll":atLot?chair>=0&&!rising?"Stay as long as you like":"Pull up a chair, or wave":pos.y< -430?"M　Map":pos.x>=236&&pos.z>.05?"+"+pos.z.toFixed(2)+" m":rise===23?"Level 2":rise===12?"Landing":rise?"Step "+rise+" / 23":indoors?"Hall 117":"M　Map";
   el("progress").style.width=(100*rise/23)+"%";
   if(near<0&&state.chair>=0){el("goDrive").hidden=false;el("goDrive").textContent=chair<0?"E　Sit":"E　Stand"}
   return state;
  }
- return {open,get choosing(){return picker.active},get active(){return active},party,person:()=>({id:cast[who].name,x:pos.x,y:pos.y}),step,draw,toggle,key(k:string){
+ return {open,get choosing(){return picker.active},get active(){return active},party,person:()=>({id:picker.name(who),x:pos.x,y:pos.y}),step,draw,toggle,key(k:string){
   if(k==="g")hail();else if(k==="v")view();
   else if(k==="f"){angle=heading;pitch=eyes?.05:.25;zoom=1}
+  else if(k===" "){if(wheels())rolling.ask();else if(chair<0)gait.ask()}
   else keys.add(k);
  },
+ /** Any touch on the way out of the cab may switch the footsteps on. */
+ wake:sound.wake,
  /** Who you are, and where you stand when you are out of the cab. */
- save:()=>({who,...active?{foot:[pos.x,pos.y,pos.z,angle,heading]}:{},...active&&chair>=0&&!rising?{chair}:{}}),
+ save:()=>({who:who<4?who:0,...who>3?{crew:who}:{},...active?{foot:[pos.x,pos.y,pos.z,angle,heading]}:{},...active&&chair>=0&&!rising?{chair}:{}}),
  /** False if nobody can stand there now. Then you are in the cab. */
- load(a:{who:number;foot?:number[];chair?:number}){
-  who=a.who;lot.be(who);for(const p of picker.family)p.figure.removeFromParent();
-  scene.add(picker.family[who].figure);picker.family[who].figure.visible=false;
+ load(a:{who:number;crew?:number;foot?:number[];chair?:number}){
+  who=a.crew!==undefined&&picker.can(a.crew)?a.crew:a.who;lot.be(who);picker.clear();fitButtons();
+  scene.add(me().figure);me().figure.visible=false;
   if(!a.foot)return true;
   const [x,y,z,turn,facing]=a.foot,at={x,y,z},floor=footing(at,at);
   // Someone in a chair is inside what the chair keeps clear, so the seat is asked for instead.
   const near=lot.lot.chair(x,y),seat=near>=0&&near===a.chair;
   // Someone who has just got up has not stepped clear of it yet either.
-  const up=near>=0&&Math.hypot(sitAt(near,who).x-x,sitAt(near,who).y-y)<.2;
+  const up=near>=0&&Math.hypot(sitAt(near,who,kneeAt()).x-x,sitAt(near,who,kneeAt()).y-y)<.2;
   if(floor===null||(seat||up?wall:blocked)?.(x,y)||blocksRig(units,at))return false;
   if(seat){chair=a.chair!;down=1;rising=false}
-  pos={x,y,z:floor};smoothZ=floor;ferry.stand(pos,true);angle=turn;heading=facing;picker.family[who].reset();
-  active=true;picker.family[who].figure.visible=lamp.visible=tint.visible=true;
+  pos={x,y,z:floor};smoothZ=floor;ferry.stand(pos,true);angle=turn;heading=facing;gait.stop();me().reset();
+  active=true;me().figure.visible=lamp.visible=tint.visible=true;
   el("free").classList.add("walking");return true;
  }};
 }

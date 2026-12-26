@@ -7,6 +7,8 @@ import {eastHeight} from "./east-grade";
 import {paved,bare} from "./paving";
 import {bowlHeight,steelFree,work} from "./bowl";
 import {afoot} from "./klitsa/afoot";
+import {hop} from "./gait";
+import {aloft,standOn} from "./props";
 
 export type Foot={x:number;y:number;z:number};
 const r=.24;
@@ -52,11 +54,21 @@ function height(x:number,y:number,level:number,from?:{x:number;y:number}){
  if(x>49.43-r&&x<91.01+r&&y>43-r&&y<72+r)return stationHeight(x,y,level);
  if(blocksFoot(work?extraContacts.filter(b=>!b.id.startsWith("Astrodome / ")):extraContacts,x,y,r))return null;
  for(const [a,b,c,d] of fixed)if(x>a-r&&x<c+r&&y>b-r&&y<d+r)return null;
- return eastHeight(x,y)??Math.max(ground.heightM(x,y)??hillHeight(x,y)+bare(x,y),paved(x,y));
+ return standOn(x,y,level,eastHeight(x,y)??Math.max(ground.heightM(x,y)??hillHeight(x,y)+bare(x,y),paved(x,y)));
 }
 export function floorAt(x:number,y:number){
  const z=height(x,y,0);
  return z!==null&&(z<=.05||x>=236||y< -430)?z:null;
+}
+/**
+ * One step, or a sixtieth of a second of a leap. `lift` is how far the boots are above the ground under them, or null on it.
+ * On the ground a kerb is the most anyone climbs. Off it they pass over anything lower than their boots, and come down on it
+ * if it is no deeper than a jump back up, or they are up on something they climbed. Null is something in the way.
+ */
+export function tread(from:Foot,dx:number,dy:number,lift:number|null,stops:(p:Foot)=>boolean):Foot|null{
+ const p={x:from.x+dx,y:from.y+dy},z=lift===null?footing(p,from):height(p.x,p.y,from.z,from);
+ if(z===null||(lift===null?Math.abs(z-from.z)>.205:z>from.z+lift+.02||from.z-z>(aloft(from)?3:hop)))return null;
+ const to={...p,z};return stops(to)?null:to;
 }
 export function footing(p:{x:number;y:number},previous:Foot){
  const z=height(p.x,p.y,previous.z,previous);

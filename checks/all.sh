@@ -87,6 +87,9 @@ step xl-foot      zsh heavy.sh zsh checks/run.sh xl-foot
 step xl-ring      zsh heavy.sh zsh checks/run.sh xl-ring
 step scenery      zsh heavy.sh zsh checks/run.sh scenery
 step woods        zsh heavy.sh zsh checks/run.sh woods
+step gait         zsh heavy.sh zsh checks/run.sh gait
+step crew         zsh heavy.sh zsh checks/run.sh crew
+step xl-presses   zsh heavy.sh zsh checks/run.sh xl-presses
 step xl-fleet     zsh heavy.sh zsh checks/run.sh xl-fleet
 step xl-fill      zsh heavy.sh zsh checks/run.sh xl-fill
 step xl-room      zsh heavy.sh zsh checks/run.sh xl-room
