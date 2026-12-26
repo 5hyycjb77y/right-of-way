@@ -40,6 +40,7 @@ step typecheck    zsh -c 'python3 -I checks/typecheck-config.py checks/out/types
 step web          zsh heavy.sh node checks/web.mjs
 step xl-bay       zsh heavy.sh zsh checks/run.sh xl-bay
 step xl-access    zsh heavy.sh node checks/xl-access.mjs
+step xl-film      zsh heavy.sh node checks/xl-film.mjs
 step toys-on      zsh heavy.sh node checks/toys-on.mjs
 step cine-model   zsh heavy.sh zsh checks/run.sh cine-model
 step cine         zsh heavy.sh node checks/cine.mjs

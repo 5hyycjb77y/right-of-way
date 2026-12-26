@@ -15,7 +15,8 @@ import {responseView} from "./response";
 import type {Berth} from "../station9/klitsa/berth";
 
 const get=(id:string)=>document.getElementById(id)!;
-export async function launchFree(mode:string,types:FreeRig[],test:boolean){
+/** tell hears how far the loading is. open is waited for once everything is drawn, just before the clock starts. */
+export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:(part:number)=>void,open?:()=>Promise<void>){
   const split=mode==="split",watch=mode==="watch",canvas=get("scene") as HTMLCanvasElement;
   const url=new URL(location.href),press=test&&url.searchParams.has("press");
   const xl=mode==="solo"&&url.searchParams.get("map")==="works-xl"?await import("../station9/site"):undefined;
@@ -32,6 +33,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     document.addEventListener("visibilitychange",()=>{if(document.hidden)shift.flush()});
   }
   const world:Site=xl?xl.site(types[0]==="flatbed"&&url.searchParams.get("berth")!=="off",!!lift,job,url.searchParams.get("landing")!=="off",url.searchParams.get("shore")!=="off",url.searchParams.get("doors")!=="off"):site(),view=await responseView(canvas,world,types,split,press,xl);
+  tell?.(.45);
   // Station 9's folding doors. doors=off leaves the bays open, as they were.
   const doors=world.doors,drawDoors=doors?(await import("../station9/bay-door-view")).mountBayDoors(view.scene):undefined;
   const loader=job?.tooth?.loader;
@@ -334,6 +336,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
   // North Road's own weather, only when asked for. It waits for the drive's clock, the cab radio and the lot, because it adds itself to all three.
   if(flood&&url.searchParams.get("weather")==="1")(await import("../station9/job-weather")).installWeather(view,root,()=>game.units,()=>fairTick,url.searchParams);
   if(xl)(await import("./steady")).steady(root);
+  tell?.(.75);
   let showPit=[false,false],lastGates=["",""];
   function bounds():CameraViewportBounds{
     const rect=canvas.getBoundingClientRect();
@@ -960,10 +963,10 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
     light.value=hour+(rain?", rain":"");view.hour!.set(hour,rain);
   }
   try{
-    build();draw(cutaway&&filmOK);await view.ready();
+    build();draw(cutaway&&filmOK);tell?.(.9);await view.ready();
     // Only with tier=low&tiles=1: skip the parts of the still scenery behind the camera. It waits for the models, or it would tile the boxes they replace.
     if(xl&&url.searchParams.get("tier")==="low"&&url.searchParams.get("tiles")==="1"){await view.scene.getObjectByName("Scenery")?.userData.ready;(await import("../station9/frame-tiles")).installFrameTiles(view.scene)}
-    view.hour?.refresh();draw(cutaway&&filmOK);canvas.focus();if(walk&&!test&&!url.searchParams.has("start"))walk.open();if(atAccess){lab?.open();draw()}
+    view.hour?.refresh();draw(cutaway&&filmOK);tell?.(1);await open?.();canvas.focus();if(walk&&!test&&!url.searchParams.has("start"))walk.open();if(atAccess){lab?.open();draw()}
   }catch(err){
     root.remove();
     throw err;

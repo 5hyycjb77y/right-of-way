@@ -517,7 +517,7 @@ async function main() {
   const image = art('crew-grid.jpg');
   // A stable social link. Leave the normal garage and room URLs alone.
   // The trip: the dig at the Dome, the hill, the ferry, and a drive that carries on where it was left.
-  const drive = '/?intro=0&map=works-xl&mode=solo&shift=free&pick=flatbed&start=dig-west';
+  const drive = '/?map=works-xl&mode=solo&shift=free&pick=flatbed&start=dig-west';
   const frontDoor=process.env.ROW_XL_FRONT_DOOR==='1';
   // Resolve an unqualified web visit before the game reads the query. Preserve
   // invites, Discord SDK frames, replay links and the explicit garage exit.
@@ -541,6 +541,8 @@ async function main() {
   filesMap['drive.html']={bytes:card.length,sha256:sha256(card),cache:'short'};
   // Silent excerpt of the game's Works camera path, seconds 6–15.
   emitHashedAsset('yard-flight.mp4', 'yard-flight', '.mp4', readFileSync(join(ROOT, 'web/yard-flight.mp4')), assetMap, filesMap);
+  // What plays while the XL Map loads. Filmed in the game; cine/xl-film.ts keeps its shot list.
+  emitHashedAsset('xl-flight.mp4', 'xl-flight', '.mp4', readFileSync(join(ROOT, 'web/xl-flight.mp4')), assetMap, filesMap);
   const description = frontDoor ? 'Start outside Station 9. Dig under the Astrodome, drive up to 519 Chester, or take the ferry.' : 'Race heavy machines through The Works. Share one link with up to eight drivers, or watch from the sidelines.';
   html = html.replace('</title>', `</title>
 <meta name="description" content="${description}">

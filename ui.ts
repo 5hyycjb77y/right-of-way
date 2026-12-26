@@ -466,7 +466,7 @@ const xlPartner=select("xlPartner");
 for(const rig of freeChoices)if(rig.type!=="flatbed")xlPartner.add(new Option(rig.name,rig.type));
 xlPartner.value="pumper";
 $("moreStation").onclick=()=>{
- const params=new URLSearchParams({intro:"0",map:"works-xl",shift:"free",mode:"solo",pick:"flatbed",other:xlPartner.value,tier:select("tier").value});
+ const params=new URLSearchParams({map:"works-xl",shift:"free",mode:"solo",pick:"flatbed",other:xlPartner.value,tier:select("tier").value});
  location.search=params.toString();
 };
 $("moreXL").onclick=()=>{
@@ -670,6 +670,13 @@ function activeCineSlot():CineSlot|undefined{
 let playedIntro=false;
 async function getIntro(map:string,shift:string,preview=false):Promise<CineSlot|undefined>{
  const decision=shouldPlayIntro(query,access.options);
+ // XL free drive has its own opening: the map from the air, playing while the map loads. Not on a slow or metered line.
+ if(!preview&&map==="works"&&shift==="free"&&query.get("map")==="works-xl"){
+  const line=(navigator as Navigator&{connection?:{saveData?:boolean;effectiveType?:string}}).connection;
+  if(!decision.play||playedIntro||!isWebBuild()||line?.saveData||/2g|3g/.test(line?.effectiveType??""))return;
+  playedIntro=true;
+  return (await import("./cine/xl-film")).xlFilm({still:decision.reducedMotion});
+ }
  if(query.has("room")||map==="works-xl"||(!preview&&(!decision.play||playedIntro)))return;
  if(!preview)playedIntro=true;
  showBootProgress("Preparing shift change…",.05);
@@ -784,14 +791,13 @@ export async function startRace(req:RaceRequest){
    return;
   }
   if(req.map==="works"&&req.shift==="free"){
-   setProgress("Loading Works fleet…",0.4);if(web&&!cine)await yieldToPaint();
+   setProgress("Loading Works fleet…",cine?.15:0.4);if(web&&!cine)await yieldToPaint();
    const choices=[req.pick,req.other??select("other").value];
    if(!choices.every(isFreeRig))throw new Error("Choose two Free drive rigs");
    const yard=choices.filter(isYardRig);
    const [,{launchFree}]=await Promise.all([ensureWorksSite(),import("./render/free-screen"),
     yard.length?import("./web/yard-assets").then(({ensureYardRigs})=>ensureYardRigs(yard)):undefined]);
-   await launchFree(req.mode,choices,testing);
-   await endIntro();
+   await launchFree(req.mode,choices,testing,part=>setProgress("Opening the yard…",part),endIntro);
    return;
   }
   if(req.map==="works"&&req.shift==="prix"){
