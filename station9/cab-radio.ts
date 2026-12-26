@@ -52,5 +52,5 @@ export function cabRadio(root:HTMLElement){
   const station=had,stop=new AbortController();
   for(const kind of ["keydown","pointerdown"])window.addEventListener(kind,()=>{stop.abort();if(!radio.station)radio.tune(station)},{capture:true,signal:stop.signal});
  }
- return {toggle,cab:(driving:boolean)=>radio.cab(driving),get station(){return radio.station},get state(){return radio.state},get song(){return radio.song?.id}};
+ return {toggle,level:(v:number)=>radio.level(v),cab:(driving:boolean)=>radio.cab(driving),get station(){return radio.station},get state(){return radio.state},get song(){return radio.song?.id}};
 }

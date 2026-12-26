@@ -1,4 +1,6 @@
 import * as T from "three";
+import {creekEnabled,cutWidth} from "./creek-view";
+import {X,mouth,grade as bank} from "./creek-grade";
 import {worksSun} from "../render/yard-light";
 import {soil,built} from "./ground-look";
 import {grade,hillHeight,quay,rails,road,sea} from "./inlet";
@@ -38,6 +40,9 @@ export function mountInlet(scene:T.Scene,surface?:unknown){
  const xs=[...Array.from({length:62},(_,i)=>-800+i*20),...Array.from({length:81},(_,i)=>440+i*2),...Array.from({length:10},(_,i)=>620+i*20)];
  const ns=[...Array.from({length:71},(_,i)=>-430-2*i),...Array.from({length:60},(_,i)=>-580-i*10)];
  for(let x=60;x<440;x+=2)if(x%20)xs.push(x);
+ const creek=creekEnabled();
+ // Snap five columns instead of adding any, preserving seeded shore decoration.
+ if(creek)xs.splice(xs.indexOf(-160),5,X-cutWidth,X-8,X,X+8,X+cutWidth);
  xs.sort((a,b)=>a-b);
  for(let n=-572;n>=-700;n-=2)if(n%10)ns.push(n);
  ns.sort((a,b)=>b-a);
@@ -50,9 +55,19 @@ export function mountInlet(scene:T.Scene,surface?:unknown){
   ns.sort((a,b)=>b-a);
  }
  for(const [j,n] of ns.entries())for(const [i,x] of xs.entries()){
-  const z=terrain(x,n),c=z<sea+.9?0xa9a499:z<sea+3?0x777d70:0x788557;
+  const r=Math.abs(x-X);
+  // The existing inland ridge continues to the last row of the atlas. Open
+  // its centre to the horizon, flaring the channel south of the tidal sill.
+  const flare=Math.max(0,mouth-n),width=Math.min(95,1+.45*flare);
+  let z=terrain(x,n);
+  if(creek&&n>=mouth&&r<=cutWidth)z=r===cutWidth?.005:bank(x,n)+.015;
+  if(creek&&n<mouth&&r<width+54){
+   const k=T.MathUtils.smoothstep(r,width,width+42);
+   z=T.MathUtils.lerp(-8.8,z,k);
+  }
+  const c=z<sea+.9?0xa9a499:z<sea+3?0x777d70:0x788557;
   // Where the street has its own finer ground, these wide rows come last so they can be left out.
-  if(i&&j)quad(xyz.length/3-xs.length-1,xyz.length/3-1,street&&x>plot.west&&x<=plot.east&&n<plot.north&&n>=plot.south?wide:idx);
+  if(i&&j&&!(creek&&x>X-cutWidth&&x<=X+cutWidth&&n>=mouth))quad(xyz.length/3-xs.length-1,xyz.length/3-1,street&&x>plot.west&&x<=plot.east&&n<plot.north&&n>=plot.south?wide:idx);
   point(x,n,x>=60&&x<=465&&n>=-700?z:z-.015,c,.9+.15*rand());
  }
  // Asphalt ribbon and painted edges. Stations are metres along the road.
@@ -266,7 +281,11 @@ export function mountInlet(scene:T.Scene,surface?:unknown){
   else {tex.minFilter=T.LinearFilter;tex.generateMipmaps=false}
   return tex;
  };
- const water=new T.Mesh(new T.PlaneGeometry(1800,840),new T.ShaderMaterial({
+ // Local tide uses breaklines only in the estuary. No displacement at the ferry.
+ const columns=[-900,X-125,X-36,X,X+36,X+125,900],lines=[430,-mouth+3,554,610,1270];
+ const ocean=creek?new T.PlaneGeometry(1800,840,6,4):new T.PlaneGeometry(1800,840);
+ if(creek)lines.forEach((n,j)=>columns.forEach((x,i)=>ocean.attributes.position.setXYZ(j*7+i,x,850-n,0)));
+ const water=new T.Mesh(ocean,new T.ShaderMaterial({
   uniforms:{t:{value:0},boat:{value:new T.Vector4()},foamMap:{value:on?load(wake,false):null},seaMap:{value:load(waves)},hazeMap:{value:load(mist)}},vertexShader:`varying vec3 p;void main(){vec4 q=modelMatrix*vec4(position,1.);p=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}`,
   fragmentShader:`varying vec3 p;uniform float t;uniform vec4 boat;
   uniform sampler2D foamMap,seaMap,hazeMap;
@@ -293,10 +312,20 @@ export function mountInlet(scene:T.Scene,surface?:unknown){
    gl_FragColor=vec4(c,1.);
    #include <colorspace_fragment>
   }`}));
+ if(creek){
+  // Keep sea fragments out of the tidal channel until the lip of the outlet.
+  water.material.fragmentShader=water.material.fragmentShader.replace("vec2 a=p.xz;",`if(abs(p.x-(${X.toFixed(1)}))<${cutWidth.toFixed(1)} && p.z<${(-mouth+3).toFixed(1)})discard; vec2 a=p.xz;`);
+ }
  water.rotation.x=-Math.PI/2;water.position.set(0,sea,850);port.add(water);
  const quiet=matchMedia("(prefers-reduced-motion: reduce)").matches;
  water.name="Chester water";
+ let tide=sea;
  water.onBeforeRender=()=>{
+  if(creek&&tide!==(scene.userData.creekSea??sea)){
+   tide=scene.userData.creekSea??sea;
+   for(const row of [1,2])for(const col of [2,3,4])ocean.attributes.position.setZ(row*7+col,tide-sea);
+   ocean.attributes.position.needsUpdate=true;
+  }
   const u=water.material.uniforms;
   u.t.value=quiet?0:on?surface.run.tick/60:performance.now()*.001;
   if(on){

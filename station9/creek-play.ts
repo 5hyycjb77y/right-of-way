@@ -1,0 +1,79 @@
+import type {Scene} from "three";
+import type {Unit} from "../machines/free";
+import {barrier,occupied,touches,type BankHost} from "./job-bank";
+import {creek,low,high,type Settings} from "./creek";
+import {X,roads,radius} from "./creek-grade";
+const banks=Array.from({length:9},(_,i)=>{
+ const top=i?roads[i-1]-radius(roads[i-1]):470,bottom=i<8?roads[i]+radius(roads[i]):-470;
+ return {x:X,y:(top+bottom)/2,w:16,d:top-bottom,h:1};
+});
+const pool={x:X,y:10,w:7,d:10,h:.35};
+type Drawing={update(h:number[],d:number[],pipes:number[],jam:boolean,boards:boolean,wet:boolean,sea:number,excavated:boolean):void;dispose():void};
+type Plan=(cycle:number)=>{start:number;duration:number};
+export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()=>readonly Unit[],plan:Plan,draw:Drawing){
+ const c=creek(),s:Settings={soak:25,sea:low,blocked:true,boards:true,large:false};
+ const old=scene.userData.bankStops;
+ const stops=(x:number,y:number)=>old?.(x,y)||Math.abs(x-X)<8.5&&banks.some(b=>touches(b,x,y));
+ scene.userData.bankStops=stops;
+ const panel=root.ownerDocument.createElement("details");
+ panel.id="creek";
+ panel.style.cssText="position:absolute;z-index:5;right:8px;top:24%;border-radius:10px;background:#0a2531ed;color:#effaff;padding:9px;font:14px/1.5 system-ui;max-width:min(290px,85vw);max-height:55%;overflow:auto;pointer-events:auto";
+ panel.innerHTML=`<style>#creek button{position:static;display:inline-block;font:inherit;background:#b6efdc;color:#102d35;padding:8px;border:0;border-radius:6px;margin:3px}#creek summary{cursor:pointer;color:#abf7de}#creek input{width:95%}</style>
+ <summary>The creek</summary>
+ <div>Game only, not a flood forecast</div>
+ <small>10 min at 50.9 mm/h · IDF v3.40, 100-year estimate</small>
+ <label>Soaks in · <output>25%</output> assumed<input type="range" min="0" max="100" value="25"></label>
+ <button>Tide · low</button><button>Lift boards</button>
+ <div>North Road · west of the gate</div>
+ <button>Clear branches</button><button>Dig up pipe</button>
+ <div role="status"></div>
+ <small>Tide swing from supplied usual high minus mean. Low is mirrored. Depths from game storage.</small>`;
+ root.append(panel);
+ const [tide,boards,clear,fit]=Array.from(panel.querySelectorAll("button")),input=panel.querySelector("input")!;
+ input.oninput=()=>{s.soak=Number(input.value);panel.querySelector("output")!.textContent=s.soak+"%"};
+ tide.onclick=()=>{s.sea=s.sea===low?high:low;tide.textContent=s.sea===low?"Tide · low":"Tide · high"};
+ boards.onclick=()=>{s.boards=!s.boards;boards.textContent=s.boards?"Lift boards":"Put boards back"};
+ clear.onclick=()=>{s.blocked=false;clear.disabled=true;clear.textContent="Branches clear"};
+ let excavated=false;
+ fit.onclick=()=>{
+  if(!excavated){
+   const person=host.person();
+   if(occupied(units(),pool)||(person&&touches(pool,person.x,person.y))){
+    fit.textContent="Move off crossing first";return;
+   }
+   excavated=true;clear.disabled=true;fit.textContent="Fit larger pipe and pave";
+  }else{
+   excavated=false;s.large=true;s.blocked=false;clear.textContent="Branches removed";
+   fit.disabled=true;fit.textContent="Larger pipe fitted";
+  }
+ };
+ for(const e of ["pointerdown","keydown","keyup","click"])panel.addEventListener(e,v=>v.stopPropagation());
+ const solids=[...banks,pool].map((p,i)=>barrier(i<9?"Creek bank "+i:"Flooded pipe",p));
+ function toggle(i:number,on:boolean){
+  const b=solids[i],at=host.obstacles.indexOf(b);
+  if(at<0&&on&&!occupied(units(),banks[i]??pool))host.obstacles.push(b);
+  if(at>=0&&!on)host.obstacles.splice(at,1);
+ }
+ let seen=0,last="";
+ function step(tick:number){
+  while(seen+6<=tick){
+   const local=seen%7200,{start,duration}=plan(Math.floor(seen/7200)),t=local-start;
+   const wet=t>=0&&t<duration;
+   const scale=wet?600/duration:1800/(7200-duration);
+   const from=t<0?local:wet?t:local-duration;
+   c.step(Math.floor((from+6)*scale+1e-8)-Math.floor(from*scale+1e-8),wet,s);
+   seen+=6;
+  }
+  for(let i=0;i<9;i++)toggle(i,true);
+  toggle(9,excavated||c.flood());
+  if(tick%6!==0)return;
+  const line=excavated?"The creek · Road dug up":c.flood()?"The creek · Road flooded":s.blocked?"The creek · Pipe blocked":"The creek · Road open";
+  if(last!==line)panel.querySelector("summary")!.textContent=last=line;
+  panel.querySelector("[role]")!.textContent="At pipe "+c.depth[3].toFixed(2)+" m · "+(c.depth[7]>2.1?"Lower bank flooded":"Lower bank clear");
+  draw.update(c.depth,c.ditch,c.diameters,s.blocked,s.boards,c.flood(),s.sea,excavated);
+ }
+ return {step,c,s,dispose(){
+  solids.forEach((_,i)=>toggle(i,false));panel.remove();draw.dispose();
+  if(scene.userData.bankStops===stops)scene.userData.bankStops=old;
+ }};
+}

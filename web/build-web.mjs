@@ -478,6 +478,13 @@ async function main() {
       exportMasters[name] = buf.toString('base64');
     }
   }
+  // The map's own sounds load with the map. Only their list's address enters the shell.
+  const xlDir = join(audioDir, 'xl'), xlSounds = {};
+  if (existsSync(xlDir)) for (const name of readdirSync(xlDir).sort()) {
+    const ext = extname(name);
+    if (ext === '.ogg' || ext === '.m4a') xlSounds[name] = emitHashedAsset(null, `xl-${basename(name, ext)}`, ext, readFileSync(join(xlDir, name)), assetMap, filesMap);
+  }
+  emitHashedAsset('audio/xl.json', 'audio-xl', '.json', Buffer.from(JSON.stringify(xlSounds)), assetMap, filesMap);
   const exportJs = Buffer.from('window.reelMasters=' + JSON.stringify(exportMasters) + ';');
   emitHashedAsset('audio/export.js', 'audio-export', '.js', exportJs, assetMap, filesMap);
 

@@ -30,7 +30,12 @@ export class LiveRadio{
  private catalog?:Promise<Catalog>;
  private files=new Map<string,Promise<string>>();
  private turn=0;private soon=0;
- private sound?:{context:AudioContext;dry:GainNode;cab:GainNode};private driving=true;
+ private volume=1;
+ level(v:number){
+  this.volume=v;this.media.muted=v===0;
+  if(this.sound)this.sound.master.gain.value=v;else this.media.volume=.7*v;
+ }
+ private sound?:{master:GainNode;context:AudioContext;dry:GainNode;cab:GainNode};private driving=true;
  /** list fetches the song list, and the songs' own addresses start from base. small gives the radio the thin sound of a cab. */
  constructor(private list:()=>Promise<Catalog>,private base:string,private changed:()=>void,private small=false){
   this.media.volume=.7;
@@ -59,8 +64,10 @@ export class LiveRadio{
   const low=context.createBiquadFilter(),high=context.createBiquadFilter();
   low.type="highpass";low.frequency.value=155;high.type="lowpass";high.frequency.value=5200;
   dry.gain.value=Number(!this.driving);cab.gain.value=Number(this.driving);
-  source.connect(dry).connect(context.destination);source.connect(low).connect(high).connect(cab).connect(context.destination);
-  this.sound={context,dry,cab};void context.resume();
+  const master=context.createGain();master.gain.value=this.volume;this.media.volume=.7;
+  source.connect(dry).connect(master);source.connect(low).connect(high).connect(cab).connect(master);
+  master.connect(context.destination);
+  this.sound={context,dry,cab,master};void context.resume();
  }
  private async play(turn:number,lead=0){
   const station=this.station;if(!station)return;

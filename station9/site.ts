@@ -1,3 +1,4 @@
+import {forest} from "./tree-solids";
 import {park} from "./rides";
 import {wheelContacts} from "./tracks";
 import {rails,inside,hillHeight,coastHint} from "./inlet";
@@ -62,6 +63,7 @@ export function site(enabled=false,crane=false,job?:Bowl,landing=false,street=fa
  activateBowl(job);
  shore.open=enabled&&landing&&street;
  const list=obstacles.filter(o=>(!enabled||o.id!=="Chester rail 4")&&(!job||!o.id.startsWith("Astrodome / ")));
+ list.push(...forest.trucks);
  if(job)for(const b of steelFree)list.push({kind:"box",id:b.id,x:span(b.x,b.width),y:span(b.y,b.depth),z:[0,Math.round(b.top*1000)]});
  if(crane)for(const b of yardSteel){
   list.push({kind:"box",id:b.id,x:span(b.x,b.width),y:span(b.y,b.depth),z:[0,Math.round(1000*b.top)]});

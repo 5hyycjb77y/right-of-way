@@ -1,3 +1,4 @@
+import {solid} from "./solid";
 import stairs from "./stairs.json";
 import {inside,hillHeight} from "./inlet";
 import doors from "./doors.json";
@@ -37,14 +38,14 @@ function stationHeight(x:number,y:number,level:number):number|null{
   if(x>=turn.lo)return turn.h;
   if(x<first.lo){
    if(level>3.6)return x>first.lo-1.34&&y>=last.south+r&&y<=last.north-r?top:null;
-   return 0;
+   return x>door+.5&&(y<first.south+r||y>first.north-r)?null:0;
   }
   if(x<last.lo&&y>=last.south+r&&y<=last.north-r)return top;
   for(const step of steps)if(x>=step.lo&&x<step.hi&&y>=step.south+r&&y<=step.north-r)return step.h;
  }
  return null;
 }
-function height(x:number,y:number,level:number,from?:{x:number;y:number}){
+function terrain(x:number,y:number,level:number,from?:{x:number;y:number}){
  // The ferry, her ramps and both landings answer for themselves.
  const hers=afoot(x,y,from);
  if(hers!==undefined)return hers;
@@ -55,6 +56,10 @@ function height(x:number,y:number,level:number,from?:{x:number;y:number}){
  if(blocksFoot(work?extraContacts.filter(b=>!b.id.startsWith("Astrodome / ")):extraContacts,x,y,r))return null;
  for(const [a,b,c,d] of fixed)if(x>a-r&&x<c+r&&y>b-r&&y<d+r)return null;
  return standOn(x,y,level,eastHeight(x,y)??Math.max(ground.heightM(x,y)??hillHeight(x,y)+bare(x,y),paved(x,y)));
+}
+function height(x:number,y:number,level:number,from?:{x:number;y:number}){
+ const z=terrain(x,y,level,from);
+ return z===null||solid(x,y,z+.26,z+2.03,.28)?null:z;
 }
 export function floorAt(x:number,y:number){
  const z=height(x,y,0);

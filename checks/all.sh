@@ -99,6 +99,14 @@ step astra-tiles  zsh heavy.sh zsh checks/run.sh astra-tiles
 step xl-presses   zsh heavy.sh zsh checks/run.sh xl-presses
 step xl-fleet     zsh heavy.sh zsh checks/run.sh xl-fleet
 step xl-rides     zsh heavy.sh zsh checks/run.sh xl-rides
+step xl-solid     zsh heavy.sh zsh checks/run.sh xl-solid
+step xl-sound     zsh heavy.sh zsh checks/run.sh xl-sound
+step hold-water   zsh heavy.sh zsh checks/run.sh hold-water
+step creek-off    zsh heavy.sh zsh checks/run.sh creek-off
+step creek-grade  zsh heavy.sh zsh checks/run.sh creek-grade
+step creek        zsh heavy.sh zsh checks/run.sh creek
+step creek-play   zsh heavy.sh zsh checks/run.sh creek-play
+step creek-repair zsh heavy.sh zsh checks/run.sh creek-repair
 step xl-fill      zsh heavy.sh zsh checks/run.sh xl-fill
 step xl-room      zsh heavy.sh zsh checks/run.sh xl-room
 step xl-online    zsh heavy.sh zsh checks/run.sh xl-online

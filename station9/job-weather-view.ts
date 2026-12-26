@@ -31,7 +31,7 @@ export function mountDitches(scene:T.Scene,reaches:readonly Reach[],halfBank:num
    const at=vertices.length/3,end=Math.min(x-west,east-x);
    for(let j=0;j<profile.length;j++){
     const [y,h,k]=profile[j],jitter=Math.abs(y)>1.62?(rand()-.5)*.32:0;
-    point(x,y+jitter,Math.max(h,end<.45?crest:0),k,.77+rand()*.36);
+    point(x,y+jitter,i===0&&Math.abs(x-22)<=1&&y>=3.5?-.02:Math.max(h,end<.45?crest:0),k,.77+rand()*.36);
     if(x>west&&j+1<profile.length)strip(at-profile.length+j,at+j);
    }
   }

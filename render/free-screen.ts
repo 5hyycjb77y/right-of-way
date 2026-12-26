@@ -259,6 +259,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
       b.onlostpointercapture=()=>{clearTimeout(hurry);walkingKeys.delete(b.dataset.walk!);if(b.dataset.walk==="w")walkingKeys.delete("shift")};
     });
   }
+  let mix:ReturnType<typeof import("../voice/xl-audio").install>|undefined;
   const radio=xl?(await import("../station9/cab-radio")).cabRadio(root):undefined;
   const visit=xl?(await import("../station9/visits")).visits(root,keys,
     ()=>!paused&&!walk?.active&&!lab?.active&&!playback,()=>{cameras[follow].wide=false},()=>{
@@ -272,7 +273,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     document.getElementById("towFree")?.remove();
   },view.scene,game.units,()=>follow,i=>{
     follow=i;settle(i);build();
-  },()=>game.match.tick,(x,y)=>!!(row?.blocked(x,y)||salvage?.blocked(x,y)||doors?.stops(x,y)),rigName,doors&&((a,b)=>doors.clear(a,b)),url.searchParams.get("climb")!=="off"):undefined;
+  },()=>game.match.tick,(x,y)=>!!(row?.blocked(x,y)||salvage?.blocked(x,y)||doors?.stops(x,y)||view.scene.userData.bankStops?.(x,y)),rigName,doors&&((a,b)=>doors.clear(a,b)),url.searchParams.get("climb")!=="off"):undefined;
   // Wash, turning deck and boom on the way to the crane, only when asked for. Here and no later: it has to hear P before the page does.
   if(xl&&(startJob==="road-toys"||url.searchParams.get("toys")==="xl-road-toys/1"))(await import("../station9/road-toys-view")).mountRoadToys(game,world,view.scene,root,xl.extraContacts,walk,()=>paused||walk?.active||walk?.choosing||jump?.active||playback?-1:follow,startJob==="road-toys");
   const lab=xl? (await import("../station9/access")).accessLab(view.scene,view.renderer,root,()=>game.units,world.obstacles,()=>{
@@ -356,7 +357,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     cameras[follow].wide=false;cutaway=false;follow=i;settle(i);build();hud();
   }
   // North Road's own weather, only when asked for. It waits for the drive's clock, the cab radio and the lot, because it adds itself to all three.
-  if(flood&&url.searchParams.get("weather")==="1")(await import("../station9/job-weather")).installWeather(view,root,()=>game.units,()=>fairTick,url.searchParams);
+  const northWeather=flood&&url.searchParams.get("weather")==="1"?(await import("../station9/job-weather")).installWeather(view,root,()=>game.units,()=>fairTick,url.searchParams,{obstacles:world.obstacles,person:()=>walk?.active&&!paused&&!walk.choosing?walk.person():undefined}):undefined;
   if(xl)(await import("./steady")).steady(root);
   tell?.(.75);
   let showPit=types.map(()=>false),lastGates=types.map(()=>"");
@@ -592,6 +593,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     }
   }
   function pause(on:boolean,message="Paused"){
+    mix?.pause(on);
     if(on)yard?.cancel();
     paused=on;root.classList.toggle("paused",on);walkingKeys.clear();keys.clear();camInput.clearAll();get("heldFree").hidden=!on;get("heldFree").textContent=message;
     // Reloading opens the drive where it stopped, so a stuck truck needs another way out.
@@ -701,6 +703,8 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   // Whether the last way of moving round the buttons was Tab or a finger.
   let tabbed=false;window.addEventListener("pointerdown",()=>{tabbed=false},true);
   window.addEventListener("keydown",e=>{
+    mix?.wake();
+    if(e.target instanceof Element&&e.target.closest("#xlSound"))return;
     if(e.code==="Tab")tabbed=true;
     if(night?.active||moon?.active||ring?.active||lab?.active||bench?.active||walk?.choosing)return;
     if(e.metaKey||e.altKey||e.ctrlKey)return;
@@ -882,6 +886,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     crew?.draw();
     // The lab measures an open bay, so it is shown one.
     drawDoors?.update(lab?.active?doors!.doors.map(()=>({q:1,target:1,held:null})):doors!.doors);
+    mix?.pause(paused||!!walk?.choosing||!!lab?.active);
     if(walk?.choosing)return;
     if(lab?.active){lab.draw();return}
     if(lab){
@@ -900,6 +905,14 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     doorCard?.draw();radio?.cab(!walk?.active);
     if((fair||yard)&&xl){
       const p=walk?.active?walk.draw(false):xl.pose(game.units[follow]);
+      if(mix){
+        const light=(get("light") as HTMLSelectElement).value,u=game.units[follow];
+        const actor="climb" in p?{speed:p.speed,climb:p.climb,chair:p.character==="Sam"}:{ride:u.t,q:u.q,speed:u.c.v/1000};
+        mix.draw({x:p.x,y:p.y,z:p.z,...actor,radio:radio?.state==="on",station:radio?.station,night:light.startsWith("night"),
+          rain:light.includes("rain")||northWeather?.weather.raining||flood?.f.raining||
+            !!(job?.tooth?.shower.active&&job.tooth.shower.s.generation!==1),doors:doors?.doors,earth:job?.tooth?.removedML,bed:job?.bed,
+          ferry:ferry?.shift},game.match.log,u.c.id,contacts?.last);
+      }
       bench?.near(p.x,p.y,labReady());
       ring?.update(p.x,p.y);
       moon?.update(p.x,p.y);
@@ -989,7 +1002,9 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     build();draw(cutaway&&filmOK);tell?.(.9);await view.ready();
     // Only with tier=low&tiles=1: skip the parts of the still scenery behind the camera. It waits for the models, or it would tile the boxes they replace.
     if(xl&&url.searchParams.get("tier")==="low"&&url.searchParams.get("tiles")==="1"){await view.scene.getObjectByName("Scenery")?.userData.ready;(await import("../station9/frame-tiles")).installFrameTiles(view.scene)}
-    view.hour?.refresh();draw(cutaway&&filmOK);tell?.(1);await open?.();canvas.focus();if(walk&&!test&&!url.searchParams.has("start"))walk.open();if(atAccess){lab?.open();draw()}
+    view.hour?.refresh();draw(cutaway&&filmOK);tell?.(1);await open?.();
+    if(xl)mix=(await import("../voice/xl-audio")).install(root,v=>radio?.level(v));
+    canvas.focus();if(walk&&!test&&!url.searchParams.has("start"))walk.open();if(atAccess){lab?.open();draw()}
   }catch(err){
     root.remove();
     throw err;

@@ -1,3 +1,4 @@
+import {solid} from "./solid";
 // One rider, 60 Hz. This module owns only route motion and returns control to the
 // ordinary walker on a checked floor. Pass walkMode's live stops, never a snapshot.
 import {floorAt,type Foot} from "./footing";
@@ -71,7 +72,7 @@ export function landingAt(x:number,y:number,h:number,wheels:boolean,stops:Stops)
  if(x>49-r&&x<92+r&&y>43-r&&y<73+r||abs(x-107)<1+r&&abs(y-10)<8+r||
     abs(x-hoist.x)<r+2&&abs(y-hoist.y)<r+1.2)return null;
  const p=floor(x,y,h,wheels,stops);
- if(!p||abs(p.z)>.05)return null;
+ if(!p||abs(p.z)>.05||solid(x,y,p.z+.1,p.z+kit.wing.size[2],r))return null;
  for(const [l,b,rgt,t] of fixed)if(x>l-r&&x<rgt+r&&y>b-r&&y<t+r)return null;
  if(blocks.some(b=>x>b.l-r&&x<b.r+r&&y>b.b-r&&y<b.t+r))return null;
  // floorAt checks body height. A tarp needs extra room under conveyors and beams.
@@ -95,7 +96,78 @@ export function landingAt(x:number,y:number,h:number,wheels:boolean,stops:Stops)
 // Survey one ring per tick. Past 36 m an active excavation can still fill
 // the entire search area, so continue beyond it out to the yard diagonal.
 const radii=[0,3,6,9,12,15,18,21,24,27,30,33,36,48,60,72,96,120,144,180,225,280,350,440,550,690,860,1080,1350,1600];
-class Flight {
+export class Flight {
+ bumped=false;
+ private rebound=0;
+ private contacts=0;
+ private lift=0;
+ private launch=-1;
+ get folded(){return this.launch>0}
+ // The handrails and crane jib surround the top decks. Leave with the
+ // tarp furled, on the shortest open line out. Deploy only in free air.
+ private runout(p:Foot){
+  const stride=speed.wing/60;
+  // A deck on a coarse LOD can already touch the rider at the edge.
+  // The centre must be outside the skin on the very first outward step.
+  const edge=solid(p.x,p.y,p.z+.15,p.z+1.85,.24);
+  let best=28,aim=this.heading;
+  for(let k=0;k<24;k++){
+   const h=this.heading+(k%2?-1:1)*Math.ceil(k/2)*PI/12;
+   for(let i=1;i<best;i++){
+    const q={x:p.x+i*stride*cos(h),y:p.y+i*stride*sin(h),z:p.z};
+    if(solid(q.x,q.y,q.z+.15,q.z+1.85,edge&&i===1?.06:.24))break;
+    if(!this.blocked(q)){best=i;aim=h;break}
+   }
+  }
+  if(best===28)return -1;
+  this.heading=wrap(aim);return best;
+ }
+ // A tick covers 21 cm at most. Sweep the body, with the full 4.2 m
+ // span above the shoulders. A gentle bank heads back into open air.
+ private blocked(p:Foot){
+  return solid(p.x,p.y,p.z+.06,p.z+2,.48)||solid(p.x,p.y,p.z+1.85,p.z+3.2,wingRadius);
+ }
+ ready(p:Foot){
+  if(this.launch<0)this.launch=this.blocked(p)?this.runout(p):0;
+  return this.launch>=0;
+ }
+ step(p:Foot,side:number,wheels:boolean,stops:Stops){
+  this.bumped=false;
+  if(!this.ready(p)){this.bumped=true;return {pos:p,landed:false}}
+  if(this.launch>0){
+   const stride=speed.wing/60;
+   this.launch--;
+   return {pos:{x:p.x+stride*cos(this.heading),y:p.y+stride*sin(this.heading),z:p.z},landed:false};
+  }
+  // A roof surrounded by a parapet can leave no descending line.
+  // Catch a brief updraft after repeated contact, checking headroom
+  // every tick. Keep the same speed limit as the ordinary flare.
+  if(this.lift>0){
+   this.lift--;
+   const q={...p,z:p.z+speed.sink/60};
+   if(!this.blocked(q))return {pos:q,landed:false};
+   this.lift=0;
+  }
+  if(!this.rebound)this.contacts=0;
+  const next=this.forward(p,this.rebound?0:side,wheels,stops);
+  if(this.rebound)this.rebound--;
+  if(!this.blocked(next.pos))return next;
+  this.bumped=true;this.target=undefined;this.flare=false;this.rebound=24;
+  if(++this.contacts>=40){this.lift=90;this.contacts=0}
+  const d=speed.wing/60;
+  for(const a of [PI/2,-PI/2,PI,PI/4,-PI/4,3*PI/4,-3*PI/4]){
+   const h=wrap(this.heading+a),q={x:p.x+cos(h)*d,y:p.y+sin(h)*d,z:max(2.5,p.z-speed.sink/60)};
+   if(p.z<2.5)q.z=min(p.z+speed.sink/60,2.5);
+   if(this.blocked(q))continue;
+   this.heading=h;return {pos:q,landed:false};
+  }
+  // Don't sink into a roof. Slide level until a descending line is clear.
+  for(const a of [0,PI/2,-PI/2,PI]){
+   const h=wrap(this.heading+a),q={x:p.x+cos(h)*d,y:p.y+sin(h)*d,z:p.z};
+   if(!this.blocked(q)){this.heading=h;return {pos:q,landed:false}}
+  }
+  return {pos:p,landed:false};
+ }
  target?:Foot;
  private ring=0;
  private flare=false;
@@ -118,7 +190,7 @@ class Flight {
    if(q)return q;
   }
  }
- step(p:Foot,side:number,wheels:boolean,stops:Stops){
+ private forward(p:Foot,side:number,wheels:boolean,stops:Stops){
   if(this.flare){
    // Recover some height before redirecting from a newly occupied patch.
    const z=shift(p.z,2.5,speed.sink);this.flare=z<2.5;
@@ -165,6 +237,7 @@ export class Climb {
  notice="";
  constructor(private stops:Stops){}
  get current(){return this.route}
+ get folded(){return this.flight?.folded??false}
  get target(){return this.flight?.target}
  get progress(){return this.route?this.distance/this.route.top.distance:0}
  get phase():Phase{
@@ -249,6 +322,7 @@ export class Climb {
   }
   if(this.flight){
    const f=this.flight,next=f.step(pos,side,this.wheels,this.stops);
+   if(f.bumped)this.notice="Wing brushed · Banking away";
    if(next.landed)this.flight=undefined;
    return {pos:next.pos,heading:f.heading};
   }
@@ -256,7 +330,9 @@ export class Climb {
   if(!r)return input.grab?this.board(pos,heading,wheels):null;
   if(input.wing&&this.distance===r.top.distance){
    // With the bar level both crane routes reach the Build Day approach.
-   this.flight=new Flight(atan2(10-pos.y,100-pos.x));this.route=undefined;
+   const flight=new Flight(atan2(10-pos.y,100-pos.x));
+   if(!flight.ready(pos)){this.notice="No room for the wing";return {pos,heading}}
+   this.flight=flight;this.route=undefined;
    return {pos,heading:this.flight.heading};
   }
   if(!d)this.paused=false;

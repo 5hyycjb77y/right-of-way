@@ -1,3 +1,6 @@
+import {mountSolids} from "./solid-view";
+import {solid} from "./solid";
+import {forest} from "./tree-solids";
 import * as T from "three";
 import {harbour} from "../family/harbour";
 import {calm} from "../family/actor";
@@ -27,6 +30,7 @@ function haze(){
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;return map;
 }
 export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release:()=>void,world:T.Scene,units:readonly Unit[],follow:()=>number,board:(i:number)=>void,tick:()=>number,blocked?:(x:number,y:number)=>boolean,label:(i:number)=>string=i=>freeNames[units[i].t],sight?:(a:{x:number;y:number},b:{x:number;y:number})=>number,climbing=true){
+ mountSolids(world,units);
  const scene=new T.Group(),offset=new V(49.43,0,-43);scene.position.copy(offset);world.add(scene);
  const camera=new T.PerspectiveCamera(53,1,.04,570);
  // Cut only the benchmark geometry between the camera and the player.
@@ -184,6 +188,7 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
  // Ladders, cabin stairs, the crane hoist and the tarp wing. While one has them nothing else moves them, and on the ground it does nothing.
  let climb=new Climb(stops),base:Foot|null=null,tap="",told="",telling=0,lookout=false,peered=false;
  const drawClimb=climbing?mountClimb(world):undefined;
+ const sail=world.getObjectByName("Tarp wing");
  const riding=()=>climb.phase!=="ground";
  let trail=1;
  // The hoist's cage and mast stop people on the ground. Trucks still ignore them, and anyone already inside may step out.
@@ -225,7 +230,7 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
    to=tread(pos,dx,dy,0,walls);if(!to||pos.z-to.z<=.205)return false;
    gait.fall();
   }
-  if(!to)return false;
+  if(!to||gait.air&&solid(to.x,to.y,pos.z+gait.lift+.2,pos.z+gait.lift+me().height+.14,.32))return false;
   if(gait.air){gait.over(pos.z,to.z);smoothZ+=to.z-pos.z}
   pos=to;return true;
  }
@@ -255,7 +260,7 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
   if(wheels())return roll(wheels()!,f,l,n);
   const old=pos;wide=lerp(wide,gait.speed>pace.walk?gait.running:0,.1);puff=puff>.02?puff*.9:0;
   const c=Math.cos(angle)/(n||1),s=Math.sin(angle)/(n||1);
-  gait.steer(c*f-s*l,s*f+c*l,keys.has("shift"),pos.y>63.4&&pos.y<68&&pos.x>60&&pos.x<92?pace.stairs:Infinity);
+  gait.steer(c*f-s*l,s*f+c*l,keys.has("shift"),pos.y>63.4&&pos.y<68&&pos.x>60&&pos.x<92?pace.stairs:forest.touches("bush",pos.x,pos.y,pos.z,pos.z+1,.3)?pace.walk*.82:Infinity);
   const dx=gait.vx/60,dy=gait.vy/60;
   if((dx||dy)&&!advance(dx,dy)){
    if(Math.abs(dx)>1e-7)advance(dx,0);if(Math.abs(dy)>1e-7)advance(0,dy);
@@ -337,6 +342,7 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
    camera.lookAt(focus);
   }
   drawClimb?.(climb,pos,heading,me().height);
+  if(sail)sail.scale.z=climb.folded?.12:1;
   if(who>3)(person as CrewActor).detail(camera);
   camera.updateProjectionMatrix();// Outdoors it hangs well back. Close behind the head it burns the hair and cap white in the follow view.
   lamp.position.copy(p).addScaledVector(up,indoors?1.93:2.7).addScaledVector(f,indoors?-.42:-1.3);

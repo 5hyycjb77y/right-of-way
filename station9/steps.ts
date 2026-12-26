@@ -40,11 +40,14 @@ export function footfall(on:Under,heavy:boolean,rate:number,seed:number){
  return out;
 }
 /** Waits for somebody to touch a key or the screen, as browsers ask. Without sound the walk is the same. */
+let shared:((on:Under,heavy:boolean,loud:number)=>void)|undefined;
+export function mixSteps(play:NonNullable<typeof shared>){shared=play}
 export function steps(){
  let a:AudioContext|undefined,bus:GainNode|undefined,n=0;const kept=new Map<string,AudioBuffer>();
  return {
-  wake(){try{if(!a&&window.AudioContext){a=new AudioContext();bus=a.createGain();bus.gain.value=.2;bus.connect(a.destination)}void a?.resume().catch(()=>{})}catch{/* No sound here. */}},
+  wake(){if(shared)return;try{if(!a&&window.AudioContext){a=new AudioContext();bus=a.createGain();bus.gain.value=.2;bus.connect(a.destination)}void a?.resume().catch(()=>{})}catch{/* No sound here. */}},
   play(on:Under,heavy:boolean,loud=1){
+   if(shared)return shared(on,heavy,loud);
    if(!a||!bus||a.state!=="running")return;
    const seed=1+n++%4,key=on+heavy+seed;let b=kept.get(key);
    if(!b){const s=footfall(on,heavy,a.sampleRate,seed);b=a.createBuffer(1,s.length,a.sampleRate);b.getChannelData(0).set(s);kept.set(key,b)}

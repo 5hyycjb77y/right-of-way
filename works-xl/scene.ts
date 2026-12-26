@@ -1,4 +1,6 @@
 import * as T from "three";
+import {creekEnabled,cutWidth} from "../station9/creek-view";
+import {X as creekX} from "../station9/creek-grade";
 import {Heat,xl,edges,segment,type Segment} from "./track";
 import {Contraction,closed} from "./contraction";
 import {FilledHeat,FilledContraction} from "./filled";
@@ -53,7 +55,13 @@ export function xlGround(b:Box,low:boolean,yard:Pick<import("./filled").Yard,"ma
   const filled=!!yard;
   if(station){
    // Leave the Station 9 earthwork open all the way down to the trench.
-   const turf=(x:number,y:number,r:number,t:number)=>b((x+r)/2,(y+t)/2,-.26,r-x,t-y,.5,0x96a982);
+   const creek=creekEnabled();
+   const turf=(x:number,y:number,r:number,t:number)=>{
+    const tile=(l:number,s:number,e:number,n:number)=>b((l+e)/2,(s+n)/2,-.26,e-l,n-s,.5,0x96a982);
+    if(!creek||r<=creekX-cutWidth||x>=creekX+cutWidth)return tile(x,y,r,t);
+    tile(x,y,creekX-cutWidth,t);tile(creekX+cutWidth,y,r,t);
+    if(t>470)tile(creekX-cutWidth,470,creekX+cutWidth,t);
+   };
    const north=bowl&&(globalThis as any).ROW_ROAM;
    if(north){
     // Same world extents as the expanded dig mesh. Keep the Station 9 opening.

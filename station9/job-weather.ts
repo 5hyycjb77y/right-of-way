@@ -1,6 +1,9 @@
+import {installCreek} from "./creek-play";
+import {creekEnabled,mountCreek} from "./creek-view";
 // SPDX-License-Identifier: Apache-2.0
 // North Road, Solo XL only. Times, simulated runoff and rolling resistance are game tuning.
 // The apron and the hollow keep their own storms, controls and saves.
+import {installBank,type BankHost} from "./job-bank";
 import type {Scene} from "three";
 import type {Unit} from "../machines/free";
 import type {FreeRig} from "../machines/free-fleet";
@@ -36,7 +39,9 @@ function drains(){
  ditches.forEach((d,i)=>addOutlet(s,{cell:2*i,widthM:1.2,maxM3S:d.outlet,status:"known",invertUm:0}));
  return s;
 }
+export type Action={tick:number;kind:"open"|"close"|"take"|"west"|"east"};
 export type Weather={
+ readonly tailUL?:number;
  readonly raining:boolean;
  readonly depthM:readonly number[];
  readonly nextSeconds:number;
@@ -46,7 +51,8 @@ export type Weather={
 };
 /** Seek with the host's saved 60 Hz fair clock, which keeps running on foot. At most one
  * two-minute cycle is needed. Even the largest shower leaves the surface dry before the next. */
-export function northRoad(seed=5308){
+export function northRoad(seed=5308,actions:readonly Action[]=[]){
+ let tail=0,gate=false,cursor=0;
  let cycle=-1,seen=-1,s=drains(),now:Weather;
  let plan=shower(seed,0),next=0;
  return (tick:number):Weather=>{
@@ -56,21 +62,39 @@ export function northRoad(seed=5308){
   const round=Math.floor(step/period),local=step%period;
   if(round!==cycle||step<seen){
    cycle=round;plan=shower(seed,cycle);next=period+shower(seed,cycle+1).start;
-   s=drains();
+   s=drains();tail=0;gate=false;cursor=0;
+   // Every reach drains through its permanent base outlet between storms.
+   // The wheel routes extra discharge to the receiving swale.
+
   }
   const elapsed=Math.max(0,local-plan.start)*100/6,duration=plan.duration*100/6;
   const run=(until:number,rate:number)=>{
    if(s.ms>=until)return;
    s.rainUmS=rate;
-   if(advance(s,until-s.ms).residual!==0)throw Error("North Road water imbalance");
+   if(!actions.length){
+    if(advance(s,until-s.ms).residual!==0)throw Error("North Road water imbalance");
+    return;
+   }
+   while(s.ms<until){
+    const t=round*period+plan.start+s.ms*.06;
+    while(cursor<actions.length&&actions[cursor].tick<=t){
+     const a=actions[cursor++];if(a.kind==="open"||a.kind==="close")gate=a.kind==="open";
+    }
+    const outlet=s.outlets[0];
+    outlet.maxM3S=gate?.005:ditches[0].outlet;
+    if(advance(s,100).residual!==0)throw Error("North Road water imbalance");
+    // First 130,000 µL per step leaves through the ordinary drain.
+    // The swale has its own 1.8 L/s outfall. Keep its storage in the ledger.
+    tail=Math.max(0,tail+Math.max(0,outlet.lastUl-130000)-180000);
+   }
   };
   run(Math.min(duration,elapsed),plan.rate);
-  if(elapsed>duration&&s.V.some(v=>v>0))run(elapsed,0);
+  if(elapsed>duration&&(tail||s.V.some(v=>v>0)))run(elapsed,0);
   const raining=local>=plan.start&&elapsed<duration;
   const change=local<plan.start?plan.start:raining?plan.start+plan.duration:next;
   seen=step;
   return now={raining,nextSeconds:Math.ceil((change-local)/60),depthM:ditches.map((_,i)=>depthM(s,2*i)),
-   rainUL:s.total.in.rain,drainedUL:allOut(s.total),soakedUL:s.total.moved.soaked};
+   rainUL:s.total.in.rain,drainedUL:allOut(s.total)-tail,...(actions.length?{tailUL:tail}:{}),soakedUL:s.total.moved.soaked};
  };
 }
 
@@ -110,15 +134,17 @@ type View={scene:Scene;hour?:{tick(t:number,storm?:boolean):void}};
 const installed=new WeakSet<Scene>();
 /** Install once after the walk, the cab radio and any saved drive have been mounted.
  * Chain the existing per-tick and sky callbacks on this scene only. No wall clock or timer. */
-export function installWeather({scene,hour}:View,root:HTMLElement,units:()=>readonly Unit[],clock:()=>number,query:URLSearchParams){
+export function installWeather({scene,hour}:View,root:HTMLElement,units:()=>readonly Unit[],clock:()=>number,query:URLSearchParams,host?:BankHost){
  if(query.get("weather")!=="1"||!hour||installed.has(scene))return;
  const value=query.get("seed")??"",seed=/^\d{1,10}$/.test(value)&&+value<=0xffffffff?+value:5308;
- const read=northRoad(seed),draw=mountDitches(scene,ditches,halfBank),radio=weatherRadio(root);
+ const actions:Action[]=[],bank=host&&installBank(scene,root,host,clock,units,actions,seed);
+ const stream=host&&creekEnabled()?installCreek(scene,root,host,units,i=>shower(seed,i),mountCreek(scene)):undefined;
+ const read=northRoad(seed,actions),draw=mountDitches(scene,ditches,halfBank),radio=weatherRadio(root);
  let weather=read(clock());
  const lot=scene.userData.lotStep,sky=hour.tick;
  const step=()=>{
   lot?.();
-  weather=read(clock());
+  weather=read(clock());bank?.step(weather);stream?.step(clock());
   for(const u of units()){
    const loss=rollingLoss(u,weather);
    if(loss)u.c.v-=Math.sign(u.c.v)*loss;
@@ -135,6 +161,6 @@ export function installWeather({scene,hour}:View,root:HTMLElement,units:()=>read
   disposed=true;installed.delete(scene);
   if(scene.userData.lotStep===step)scene.userData.lotStep=lot;
   if(hour.tick===show)hour.tick=sky;
-  draw.dispose();radio.dispose();
+  stream?.dispose();bank?.dispose();draw.dispose();radio.dispose();
  }};
 }
