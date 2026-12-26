@@ -21,6 +21,7 @@ const get=(id:string)=>document.getElementById(id)!;
 export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:(part:number)=>void,open?:()=>Promise<void>){
   const split=mode==="split",watch=mode==="watch",canvas=get("scene") as HTMLCanvasElement;
   const url=new URL(location.href),press=test&&url.searchParams.has("press");
+  let frost:ReturnType<typeof import("../station9/cold-snap").coldSnap>|undefined;
   const xl=mode==="solo"&&url.searchParams.get("map")==="works-xl"?await import("../station9/site"):undefined;
   // Nothing sends the south road, the hill or the ferry to another player, so a room link must never look shared.
   if(xl&&url.searchParams.has("room")){get("load").textContent="Free Drive on Works XL is for one player. Open it without the room link.";return}
@@ -245,12 +246,20 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     for(const b of [gateway,ramp,route,freight,wheel,get("exitFree"),trip])b.className="shortcut";
     if(startJob&&startJob!=="dig-west")root.querySelector("nav")!.prepend(trip);
     const light=document.createElement("select");light.id="light";light.setAttribute("aria-label","Time of day and weather");
-    light.innerHTML=["Day","Dusk","Night","Day, rain","Dusk, rain","Night, rain"].map(t=>`<option value="${t.toLowerCase()}">${t}</option>`).join("");
+    light.innerHTML=["Day","Cold snap","Dusk","Night","Day, rain","Dusk, rain","Night, rain"].map(t=>`<option value="${t.toLowerCase()}">${t}</option>`).join("");
     // The address remembers it, so a reload or a shared link opens at the same hour.
-    light.onchange=()=>{
+    light.onchange=async()=>{
       const [hour,rain]=light.value.split(", ");
       url.searchParams.set("light",hour);if(rain)url.searchParams.set("rain","1");else url.searchParams.delete("rain");
-      history.replaceState(null,"",url);view.hour!.set(hour as "day",!!rain);light.blur();draw(false);
+      history.replaceState(null,"",url);light.blur();
+      if(hour==="cold snap"&&!frost){
+        const mod=await import("../station9/cold-snap");
+        if(light.value!==hour)return;
+        frost??=mod.coldSnap(view.scene,isTouchViewport()||url.searchParams.get("tier")==="low");
+      }
+      frost?.show(hour==="cold snap");
+      if(frost&&hour==="dusk")view.hour!.refresh();
+      view.hour!.set(hour==="cold snap"?"dusk":hour as "day",!!rain);draw(false);
     };
     get("pauseFree").before(light);
     root.querySelector("nav")!.prepend(...siteAddress?[gateway]:[],ramp,route,freight,wheel);
@@ -918,6 +927,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   const draw=(film=false,shot=-1)=>{
     // The hollow opens every game with its own shower. That one stays in the hollow; a storm you start with G brings the sky with it.
     view.hour?.tick(fairTick,!!(flood?.f.raining||job?.tooth?.shower.active&&job.tooth.shower.s.generation!==1));
+    frost?.draw(fairTick,game.units,doors?.doors??[],walk?.active?-1:follow,walk?.active?walk.save().foot:undefined);
     if(film)levels.hidden=true;else drawLevels();
     drawLift?.();
     drawJob?.();
@@ -1038,6 +1048,11 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     build();draw(cutaway&&filmOK);tell?.(.9);await view.ready();
     // Only with tier=low&tiles=1: skip the parts of the still scenery behind the camera. It waits for the models, or it would tile the boxes they replace.
     if(xl&&url.searchParams.get("tier")==="low"&&url.searchParams.get("tiles")==="1"){await view.scene.getObjectByName("Scenery")?.userData.ready;(await import("../station9/frame-tiles")).installFrameTiles(view.scene)}
+    if(xl&&url.searchParams.get("light")==="cold snap"){
+      const light=get("light") as HTMLSelectElement;
+      light.value="cold snap";
+      await light.onchange?.(new Event("change"));
+    }
     view.hour?.refresh();draw(cutaway&&filmOK);tell?.(1);await open?.();
     if(xl)mix=(await import("../voice/xl-audio")).install(root,v=>radio?.level(v));
     if(xl&&!split)(await import("../station9/storm-layout")).stormLayout(root);
