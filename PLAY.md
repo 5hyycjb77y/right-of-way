@@ -71,3 +71,9 @@ For the rail and truck aprons, try the reach stacker. Its standard spreader span
 The rules and measurements describe this game. The provisional 1-in-12 ramp and the synthetic equipment checks do not establish real-world accessibility or site safety.
 
 [Build, test results and remaining limits](RETURN-BIG-3.md) · [Vehicle tuning](BALANCE.md) · [Watch the match](results/Works-watch.mp4)
+
+## Works XL driving
+
+In Seven Yards, hold Gas with one thumb and steer with the other. Slide between Left and Right or Gas and Brake without lifting. Move off a pair to release it. Use a separate tap for Tag. In Royale XL the pairs become Home and Ticket, Move and Brake. Use boards a shuttle where allowed.
+
+On the keyboard use WASD or the arrows. You can swap hands mid-drive by holding the new key before releasing the old one. Space tags a rival. In Royale XL use E to board. Open the map with M. The solo clock pauses while the map is open. A crew race continues.

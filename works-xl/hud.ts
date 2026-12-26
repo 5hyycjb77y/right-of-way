@@ -1,3 +1,4 @@
+import {Presses} from "./drive-input";
 import {xl,Key} from "./track";
 import {traps} from "./traps";
 import type {Phase} from "./machine";
@@ -63,7 +64,7 @@ export function sitePins(g:CanvasRenderingContext2D,sites:readonly Site[],
  return pins;
 }
 
-export function yardGuide(root:HTMLElement,sites:readonly Site[],draw:(g:CanvasRenderingContext2D)=>void){
+export function yardGuide(root:HTMLElement,sites:readonly Site[],draw:(g:CanvasRenderingContext2D)=>void,touch=false){
  const dialog=document.createElement("dialog");dialog.id="xlGuide";dialog.setAttribute("aria-labelledby","xlGuideTitle");
  dialog.innerHTML=`<style>
  #xlGuide{background:#0b202e;border:1px solid #3e5662;color:#fff7df;margin:auto;width:min(1580px,98vw);max-width:none;max-height:96dvh;padding:clamp(14px,1.8vw,32px);border-radius:8px}
@@ -127,7 +128,7 @@ export function yardGuide(root:HTMLElement,sites:readonly Site[],draw:(g:CanvasR
  <header><h2 id="xlGuideTitle">Works <em>XL</em>　/　Yard map</h2>
  <small>${sites.filter(s=>!s.code).length} SITES　/　${xl.districts.length} DISTRICTS</small>
  <select id="xlDistrict" aria-label="Choose a district"><option value="">All districts</option></select>
- <button id="xlClose">Back　M</button></header>
+ <button id="xlClose">${touch?"Back":"Back　M"}</button></header>
  <div class="chart"><div><canvas class="plot" width="1080" height="828" aria-label="Yard plan, numbered by site"></canvas>
  <p class="brief" aria-live="polite"></p></div><div class="directory"></div></div>`;
  root.append(dialog);
@@ -185,11 +186,15 @@ export function yardGuide(root:HTMLElement,sites:readonly Site[],draw:(g:CanvasR
 export function touchPad(root:HTMLElement){
  const pad=document.createElement("nav");pad.id="xlPad";pad.hidden=true;
  root.append(pad);
- const held=new Map<number,number>();
- let taps=0;
- const clear=()=>{taps=0;held.clear()};
+ pad.setAttribute("aria-label","Driving controls");
+ const presses=new Presses<number>();
+ const buttons=new Map<HTMLElement,number>();
+ const paint=()=>{
+  for(const [button,bit] of buttons)button.classList.toggle("held",presses.active(bit));
+ };
+ const clear=()=>{presses.clear();paint()};
  function mount(royale:boolean,watch:boolean){
-  clear();pad.replaceChildren();pad.hidden=watch;
+  clear();buttons.clear();pad.replaceChildren();pad.hidden=watch;
   if(watch)return;
   const commands:[number,string][]=[
    [Key.Left,royale?"Home":"Left"],[Key.Right,royale?"Ticket":"Right"],
@@ -197,19 +202,27 @@ export function touchPad(root:HTMLElement){
   ];
   for(const [bit,label] of commands){
    const b=document.createElement("button");b.textContent=label;
+   buttons.set(b,bit);
    b.onpointerdown=e=>{
+    if(e.button!==0)return;
     e.preventDefault();b.setPointerCapture(e.pointerId);
-    held.set(e.pointerId,bit);taps|=bit;
+    presses.down(e.pointerId,bit);paint();
    };
-   b.onlostpointercapture=e=>held.delete(e.pointerId);
-   b.onclick=e=>{if(!e.detail)taps|=bit};
+   // Slide a thumb between paired controls without lifting it. Leaving the
+   // pair is neutral. Crossing the action button must never fire a tag.
+   const pair=bit===Key.Left||bit===Key.Right?Key.Left|Key.Right:
+     bit===Key.Gas||bit===Key.Brake?Key.Gas|Key.Brake:0;
+   b.onpointermove=e=>{
+    if(!pair||!presses.has(e.pointerId))return;
+    const hit=document.elementFromPoint(e.clientX,e.clientY);
+    const next=hit instanceof HTMLElement?buttons.get(hit):0;
+    presses.down(e.pointerId,pair&(next??0));paint();
+   };
+   b.onpointerup=e=>{presses.up(e.pointerId);paint()};
+   b.onlostpointercapture=b.onpointercancel=e=>{presses.cancel(e.pointerId);paint()};
+   b.onclick=e=>{if(!e.detail)presses.tap(bit)};
    pad.append(b);
   }
  }
- function sample(){
-  let bits=taps;taps=0;
-  for(const bit of held.values())bits|=bit;
-  return bits;
- }
- return {mount,sample,clear,hide(){clear();pad.hidden=true}};
+ return {mount,sample:()=>presses.sample(),clear,hide(){clear();pad.hidden=true}};
 }

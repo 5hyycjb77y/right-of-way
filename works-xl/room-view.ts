@@ -1,13 +1,12 @@
+import {Presses,driveKey} from "./drive-input";
 import type {QualityPreset} from "../render/quality";
 import {isTouchViewport} from "../web/viewport";
 import {chartSites,touchPad,yardGuide} from "./hud";
 import {districtPads} from "./hud-plot";
 import {colors,scene} from "./scene";
-import {edges,points,xl,Key} from "./track";
+import {edges,points,xl} from "./track";
 import type {XLRoom} from "./room";
 
-const bindings:Record<string,number>={KeyW:Key.Gas,KeyS:Key.Brake,KeyA:Key.Left,KeyD:Key.Right,Space:Key.Fire,
- ArrowUp:Key.Gas,ArrowDown:Key.Brake,ArrowLeft:Key.Left,ArrowRight:Key.Right};
 const style=`
 #xl.xlRoom{position:fixed;inset:0;z-index:120;overflow:hidden;background:#081b29;color:#fff7df;font:600 16px/1.35 Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums;
  --t:max(10px,var(--xl-t,env(safe-area-inset-top)));--r:max(10px,var(--xl-r,env(safe-area-inset-right)));
@@ -48,7 +47,7 @@ const style=`
 #xl.xlRoom #xlPad{position:absolute;bottom:var(--b);left:var(--l);right:var(--r);display:grid;gap:6px;grid-template-columns:repeat(5,minmax(0,1fr))}
 #xl.xlRoom #xlPad button{min-height:56px;padding:0;user-select:none;-webkit-user-select:none;touch-action:none}
 #xl.xlRoom #xlPad button:last-child{background:#ffb54d;color:#081b29;border-color:#ffb54d}
-#xl.xlRoom #xlPad button:active{background:#75edce;color:#081b29}
+#xl.xlRoom #xlPad button.held{background:#75edce;color:#081b29;box-shadow:inset 0 -4px #36b89a}
 #xl.xlRoom #xlGuide h2{font-style:italic;letter-spacing:-.04em;text-transform:uppercase}
 #xl.xlRoom #xlGuide em{color:#ffb54d}
 @media(max-width:760px),(max-height:500px){
@@ -82,15 +81,15 @@ export function mountRoom(game:XLRoom,seat:number,tier:QualityPreset|"auto"){
  <div class="deck"><div class="rank"><div><b></b><span>/8</span></div></div>
  <div class="leg"><div class="kicker"><span class="extra">Seven Yards · </span><span class="crew"></span></div>
  <strong></strong><div class="bar"><i></i></div></div>
- <button id="xlFollow" aria-label="Watch next crew">Next<span class="extra"> crew · V</span></button>
- <button id="xlMap" aria-label="Open yard map and guide">Map<span class="extra"> · M</span></button></div>
+ <button id="xlFollow" aria-label="Watch next crew">Next<span class="extra"> crew${touch?"":" · V"}</span></button>
+ <button id="xlMap" aria-label="Open yard map and guide">Map<span class="extra">${touch?"":" · M"}</span></button></div>
  <div class="order" aria-label="Running order"></div>
  <div class="alert" role="status"></div><div class="readout"><strong></strong><span></span><small class="nearby"></small></div>`;
  const $=(q:string)=>root.querySelector<HTMLElement>(q)!;
  const render=scene(root.querySelector("canvas")!,low);
- const sites=chartSites(heat.yard.sites),guide=yardGuide(root,sites,plot);
+ const sites=chartSites(heat.yard.sites),guide=yardGuide(root,sites,plot,touch);
  const pad=touch&&!watch?touchPad(root):undefined;
- let follow=watch?game.plan.seats[0]:seat,held=0,tap=0,lateUntil=0,lastMap=-1;
+ let follow=watch?game.plan.seats[0]:seat,lateUntil=0,lastMap=-1;
  const life=new AbortController(),signal=life.signal;
  pad?.mount(false,false);
  document.body.append(root);
@@ -101,7 +100,8 @@ export function mountRoom(game:XLRoom,seat:number,tier:QualityPreset|"auto"){
   $(".order").append(row);
   return row;
  });
- const clear=()=>{held=tap=0;pad?.clear()};
+ const keys=new Presses<string>();
+ const clear=()=>{keys.clear();pad?.clear()};
  const toggle=()=>{
   clear();
   if(guide.dialog.open)guide.dialog.close();
@@ -116,13 +116,13 @@ export function mountRoom(game:XLRoom,seat:number,tier:QualityPreset|"auto"){
   if(e.code==="KeyM"&&!e.repeat){e.preventDefault();toggle();return}
   if(guide.dialog.open)return;
   if(watch&&e.code==="KeyV"&&!e.repeat){next();return}
-  const key=bindings[e.code];
+  const key=driveKey[e.code];
   if(key&&!watch){
    e.preventDefault();e.stopImmediatePropagation();
-   if(!e.repeat){held|=key;tap|=key}
+   if(!e.repeat)keys.down(e.code,key);
   }
  },{signal,capture:true});
- window.addEventListener("keyup",e=>{held&=~bindings[e.code]},{signal});
+ window.addEventListener("keyup",e=>keys.up(e.code),{signal});
  function plot(g:CanvasRenderingContext2D){
   const w=g.canvas.width,h=g.canvas.height,s=Math.min(w/1330,h/1020),X=(x:number)=>w/2+x*s,Y=(y:number)=>h/2-y*s;
   g.fillStyle="#071a27";g.fillRect(0,0,w,h);
@@ -172,6 +172,6 @@ export function mountRoom(game:XLRoom,seat:number,tier:QualityPreset|"auto"){
   if(cueLabel.textContent!==message)cueLabel.textContent=message;
  }
  return {draw,late(idle:boolean){if(idle)lateUntil=game.tick+30},
-  input(){if(watch||guide.dialog.open)return 0;const bits=held|tap|(pad?.sample()??0);tap=0;return bits},
+  input(){if(watch||guide.dialog.open)return 0;return keys.sample()|(pad?.sample()??0)},
   close(){life.abort();guide.dialog.close();root.remove();render.dispose()}};
 }

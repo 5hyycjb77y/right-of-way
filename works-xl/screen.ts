@@ -1,3 +1,4 @@
+import {Presses,driveKey} from "./drive-input";
 import {Heat,Key,points,edges,segment,line,xl,data,preflight,bits,type Fork} from "./track";
 import {Contraction,radius,closed} from "./contraction";
 import {suite} from "./replay";
@@ -49,7 +50,10 @@ export function launchXL(query:URLSearchParams,test:boolean){
  #xl.touch #xlPad{position:absolute;bottom:var(--bottom);left:var(--left);right:var(--right);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
  #xl.touch #xlPad button{font-size:14px;padding:0;min-height:48px;user-select:none;touch-action:none}
  #xl.touch #xlPad button:last-child{background:#ffb54d;color:#081923}
- #xl.touch #xlPad button:active{background:#75edce;color:#081923}
+ #xl.touch #xlPad button.held{background:#75edce;color:#081923;box-shadow:inset 0 -4px #36b89a}
+ #xl.touch #xlPad button{min-height:54px;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+ #xl.touch.tall #xlTools{gap:4px}
+ #xl.touch.tall #xlTools button{padding-inline:6px;font-size:13px}
  @media(min-aspect-ratio:9/5){
   #xl.touch>canvas{width:min(calc(100vw - var(--left) - var(--right) - 172px),calc((100dvh - var(--top) - var(--bottom))*1.6));left:var(--left);right:var(--right)}
   #xl.touch #xlTools{flex-direction:column;align-items:stretch;gap:4px;width:80px}
@@ -79,11 +83,11 @@ export function launchXL(query:URLSearchParams,test:boolean){
  const pauseButton=root.querySelector<HTMLButtonElement>("#xlPause")!,pad=touch?touchPad(root):undefined;
  if(touch)root.classList.add("touch");
  let index=query.get("shift")==="royale"?3:1,mask=5,role="walker",game:Game|undefined,render:ReturnType<typeof scene>|undefined,prev=0,debt=0,paused=false,watch=false,footPilot=false,chairOnly=false;
- const keys=new Set<string>(),titles=[...data.courses.map(c=>c.name),"Royale XL"];
+ const keys=new Presses<string>(),titles=[...data.courses.map(c=>c.name),"Royale XL"];
  if(filled)titles.push(tourCard.name);
  const course=()=>index===4?tour(state):line(index,mask,state);
  const markers=filled?chartSites(sites):[];
- const guide=filled?yardGuide(root,markers,c=>map(c,0,0,c.canvas.width,c.canvas.height,game,true)):undefined;
+ const guide=filled?yardGuide(root,markers,c=>map(c,0,0,c.canvas.width,c.canvas.height,game,true),touch):undefined;
  const mini=document.createElement("canvas");mini.width=275;mini.height=204;
  const called=new Set<string>();
  let caption="",until=0;
@@ -150,12 +154,12 @@ export function launchXL(query:URLSearchParams,test:boolean){
    ${(Object.keys(bits) as Fork[]).filter(k=>index===2||index!==4&&k==="bridge").map(k=>{
     const f=data.forks[k];return '<label>'+({bridge:"Channel",west:"West gate",gallery:"Pit service"})[k]+'<select data-fork="'+k+'">'+[f.plain,f.controlled].map((name,i)=>'<option value="'+i+'" '+(!!(mask&bits[k])===!!i?"selected":"")+'>'+name.toUpperCase()+'</option>').join("")+'</select></label>'
    }).join("")}
-   <p>${touch?"Hold Gas to accelerate. Hold Left or Right to move across the lane. Tap Tag to slow a rival ahead.":"W to accelerate · S to brake · A/D to move across the lane. Space tags a rival ahead."} Turns are guided. Every pad adds one charge, up to three.</p>`:
+   <p>${touch?"Hold Gas to accelerate. Hold Left or Right to move across the lane. Tap Tag to slow a rival ahead.":"WASD or arrow keys to drive. Up accelerates, down brakes. Space tags a rival ahead."} Turns are guided. Every pad adds one charge, up to three.</p>`:
    `<small>FIVE WAVES　/　5:30</small><h3>Royale XL</h3>
    <label>Near start<select id="role">${["walker","chair","driver"].map(r=>'<option '+(role===r?"selected":"")+'>'+r+'</option>').join("")}</select></label>
    <label>Experimental near starts + kiosk <input type="checkbox" id="footPilot" ${footPilot?"checked":""}></label>
    <label>Chair stays Chair (game rule) <input type="checkbox" id="chairOnly" ${chairOnly?"checked":""}></label>
-   <p><span id="xlPickupHelp">${pickupHelp()}</span> ${footPilot?"On foot, "+use+" at Channel from wave three starts a one-time kiosk service. ":""}Hold ${touch?"Move":"W"} to travel. ${touch?"Ticket":"D"} takes the ticket route for two points. ${touch?"Home":"A"} returns to Channel for one. Each wave offers one scan. Stay on mint roads before the close.</p>`)+
+   <p><span id="xlPickupHelp">${pickupHelp()}</span> ${footPilot?"On foot, "+use+" at Channel from wave three starts a one-time kiosk service. ":""}Hold ${touch?"Move":"W or ↑"} to travel. ${touch?"Ticket":"D or →"} takes the ticket route for two points. ${touch?"Home":"A or ←"} returns to Channel for one. Each wave offers one scan. Stay on mint roads before the close.</p>`)+
    `<nav><button id="go">Drive →</button><button id="watchXL">Watch bots</button></nav>
     <p id="xlStatus">${filled?"Opening the yard map pauses play. Watch for amber warnings before crossings close.":"Original layout · All toys off."} D17 locked off.</p>`;
   choice.querySelectorAll<HTMLSelectElement>("[data-fork]").forEach(el=>el.onchange=()=>{const bit=bits[el.dataset.fork as Fork];mask=el.value==="1"?mask|bit:mask&~bit;menu()});
@@ -267,7 +271,7 @@ export function launchXL(query:URLSearchParams,test:boolean){
   if(m instanceof FilledHeat||m instanceof FilledContraction)yardCues(m);
   if(m.done||paused){box(296,317,688,142);text(332,376,paused?"PAUSED":m instanceof Heat?(m.dnf?"DNF   No progress":"FLAG   "+clock(m.tick)):m.winner<0?"NO SURVIVORS":"CREW "+(m.winner+1)+" WINS",36,gold);text(334,420,paused?(touch?"Tap Resume":"P   Resume"):(touch?"Tap Plan to choose another run":"Esc   Choose another run"),20)}
  }
- function input(){return (pad?.sample()??0)|(keys.has("KeyW")?Key.Gas:0)|(keys.has("KeyS")?Key.Brake:0)|(keys.has("KeyA")?Key.Left:0)|(keys.has("KeyD")?Key.Right:0)|(keys.has("Space")?Key.Fire:0)|(keys.has("KeyE")?Key.Pickup:0)}
+ function input(){return (pad?.sample()??0)|keys.sample()}
  function toggleMap(){
   if(!guide||open.hidden)return;
   keys.clear();pad?.clear();
@@ -285,12 +289,21 @@ export function launchXL(query:URLSearchParams,test:boolean){
   if(e.code==="KeyM"&&guide&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!open.hidden){
    e.stopImmediatePropagation();e.preventDefault();if(!e.repeat)toggleMap();return;
   }
-  if(!game||guide?.dialog.open)return;
+  if(!game||guide?.dialog.open||e.altKey||e.ctrlKey||e.metaKey)return;
   if(e.code==="Tab"||e.target instanceof HTMLButtonElement&&e.code==="Enter")return;
   e.stopImmediatePropagation();e.preventDefault();
-  if(e.code==="Escape")menu();else if(e.code==="KeyP"&&!e.repeat)setPaused(!paused);else keys.add(e.code);
+  if(e.code==="Escape")menu();else if(e.code==="KeyP"&&!e.repeat)setPaused(!paused);else if(!paused&&!watch&&!e.repeat){
+   const bit=e.code==="KeyE"?Key.Pickup:driveKey[e.code];
+   if(bit)keys.down(e.code,bit);
+  }
  },true);
- window.addEventListener("keyup",e=>keys.delete(e.code));window.addEventListener("blur",()=>{keys.clear();pad?.clear();if(game&&!game.done&&!test)setPaused(true)});
+ window.addEventListener("keyup",e=>keys.up(e.code));
+ function interrupt(){
+  keys.clear();pad?.clear();
+  if(game&&!game.done&&!test)setPaused(true);
+ }
+ window.addEventListener("blur",interrupt);
+ document.addEventListener("visibilitychange",()=>{if(document.hidden)interrupt()});
  function frame(now:number){
   if(game&&!game.done&&!paused&&!guide?.dialog.open){debt+=Math.max(0,Math.min(250,now-prev))*.06;while(debt>=1&&!game.done){game.step(input());debt--}draw()}
   prev=now;requestAnimationFrame(frame);
