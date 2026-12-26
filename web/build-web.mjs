@@ -473,7 +473,7 @@ async function main() {
     if (ext !== '.ogg' && ext !== '.m4a') continue;
     const buf = readFileSync(join(audioDir, name));
     const stem = basename(name, ext);
-    emitHashedAsset(`audio/${name}`, `audio-${stem}`, ext, buf, assetMap, filesMap);
+    emitHashedAsset(`audio/${name}`, "a", ext, buf, assetMap, filesMap);
     if (['cue.reel-a.', 'sting.win.take1.', 'sting.lose.take1.', 'sting.blocked.take1.', 'sting.tag.take1.'].some(p => name.startsWith(p))) {
       exportMasters[name] = buf.toString('base64');
     }
