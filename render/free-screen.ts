@@ -268,6 +268,8 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean){
   },view.scene,game.units,()=>follow,i=>{
     follow=i;build();cameras[follow].wide=false;
   },()=>game.match.tick,(x,y)=>!!(row?.blocked(x,y)||salvage?.blocked(x,y)||doors?.stops(x,y)),rigName,doors&&((a,b)=>doors.clear(a,b)),url.searchParams.get("climb")!=="off"):undefined;
+  // Wash, turning deck and boom on the way to the crane, only when asked for. Here and no later: it has to hear P before the page does.
+  if(xl&&(startJob==="road-toys"||url.searchParams.get("toys")==="xl-road-toys/1"))(await import("../station9/road-toys-view")).mountRoadToys(game,world,view.scene,root,xl.extraContacts,walk,()=>paused||walk?.active||walk?.choosing||jump?.active||playback?-1:follow,startJob==="road-toys");
   const lab=xl? (await import("../station9/access")).accessLab(view.scene,view.renderer,root,()=>game.units,world.obstacles,()=>{
     keys.clear();walkingKeys.clear();camInput.clearAll();map?.close();
   }):undefined;

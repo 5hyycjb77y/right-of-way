@@ -1,0 +1,224 @@
+// Solo XL. A tick is 1/60 s. Moves uses millimetres and rear-axle poses.
+// Foot contacts, model sizes and the public site card are in metres.
+import type {Frame,Practice,Site,Unit} from "../machines/free";
+import {locked} from "../machines/free";
+import {crewBoxes,posedVehicle} from "../mech/bodies";
+import type {ToyActionPrompt} from "../toybox/rules";
+import {bounds,plan,toPlan,nearer} from "./bay-door";
+import type {machineContacts} from "./machine-contacts";
+
+export const roadPlan={rules:{toys:"xl-road-toys/1"}} as const;
+export const roadSites={
+ wash:{name:"wash-arch",lane:"lane-service-north",x:0,y:187,size:[9.4,4,6.6],opening:[7.4,5.2]},
+ turn:{name:"turn-deck",lane:"lane-perimeter",x:0,y:245,size:[13,13,.6],diameter:12},
+ boom:{name:"boom-gate",lane:"xl-crane-escape",x:-170,y:215,size:[8.6,1.2,1.6],hinge:[-3.9,1]}
+} as const;
+const {wash,turn,boom}=roadSites;
+const Y=wash.y*1000,T=turn.y*1000,X=boom.x*1000,B=boom.y*1000;
+const radius=turn.diameter*500,margin=60,rad=Math.PI/180;
+const lower=30,hold=180,raise=30,quarter=60;
+type Obstacle=Site["obstacles"][number];
+type Contacts=ReturnType<typeof machineContacts>;
+type Label="DROP"|"SPIN"|"WASH";
+export type Order={seat:number;actionId:string};
+type Prompt=ToyActionPrompt & {label:Label};
+const action=(label:Label):Prompt=>({label,actionId:"xl-road/"+label.toLowerCase(),code:"KeyP"});
+const drop=action("DROP"),spin=action("SPIN"),washNow=action("WASH");
+function box(id:string,x:number,y:number,w:number,d:number,top:number,bottom=0):Obstacle{
+ return {kind:"box",id,x:[x-w/2,x+w/2],y:[y-d/2,y+d/2],z:[bottom,top]};
+}
+const fixed=[
+ // The southbound approach puts the upright arm east of the lane.
+ box("Boom hinge",X+3900,B,210,180,8800,1000),
+ box("Wash lintel",0,Y,9400,4000,6450,5200),
+ ...[-1,1].flatMap(s=>[box("Wash post "+s,s*4200,Y,1000,4000,6450),
+                       box("Boom post "+s,X+s*3900,B,800,1200,1600),
+                       ...[-1,1].map(t=>box("Deck corner "+s+","+t,s*6250,T+t*6250,500,500,450))])
+];
+// Reserve the complete sweep while moving. A player can never stop under a lowering arm.
+const line=box("Boom gate",X,B,8020,500,9000);
+const circle:Obstacle={kind:"post",id:"Turning deck",at:[0,T],radius,z:[0,12000]};
+const near=(u:Unit,x:number,y:number)=>Math.abs(u.c.pose.x-x)<30000&&Math.abs(u.c.pose.y-y)<30000;
+export function envelope(u:Unit){
+ const layers=posedVehicle(u.c).layers;
+ const [a,b,l,r]=bounds(layers.flatMap(({x,y})=>[[x[0],y[0]],[x[1],y[1]]] as const));
+ const length=b-a,width=r-l,height=Math.max(...layers.map(o=>o.z[1]));
+ return {a,b,l,r,length,width,height,centredSpin:Math.hypot(length,width)/2<=radius-margin,
+  wash:Math.max(-l,r)<=3700-margin&&height<=5200-margin,boom:Math.max(-l,r)<=3500-margin};
+}
+function footprint(u:Unit){
+ const {a,b,l,r}=envelope(u),{x,y,h}=u.c.pose;
+ const c=Math.cos(h*rad),s=Math.sin(h*rad);
+ return [[a,l],[a,r],[b,l],[b,r]].map(([f,d])=>[x+f*c-d*s,y+f*s+d*c] as const);
+}
+function fitsDeck(u:Unit){
+ return footprint(u).every(([x,y])=>Math.hypot(x,y-T)<=radius-margin);
+}
+function onDeck(o:Obstacle){
+ if(o.z[0]>=12000)return false;
+ return o.kind==="post"?Math.hypot(o.at[0],o.at[1]-T)<radius+margin+o.radius:
+  toPlan([0,T],plan(o))<radius+margin;
+}
+// Same lifetime convention as the existing brush. Only a live wall ahead on
+// the North Transfer segment expires. The owner of the foam performs removal.
+export type Foam={id:string;x:number;y:number;until:number};
+export function purge(walls:readonly Foam[],tick:number,y:number,sign:number){
+ let n=0;
+ for(const w of walls)if(w.until>tick&&Math.abs(w.x)<=3500&&w.y>=150000&&w.y<=T&&(w.y-y)*sign>0){
+  w.until=tick;n++;
+ }
+ return n;
+}
+const remove=<A>(a:A[],v:A)=>{const i=a.indexOf(v);if(i>=0)a.splice(i,1)};
+type Turn={seat:number;age:number;x:number;y:number;h:number;start:number};
+const fresh=()=>({slow:0,washed:false,inside:false,crossed:0,arm:0});
+export class RoadToys{
+ private readonly rigs;
+ private readonly drive;
+ private readonly owned=new Map<Obstacle,Contacts[number]>();
+ private readonly localFoam=new Map<Foam,Obstacle>();
+ private turn?:Turn;
+ private gate=0;
+ private mist=0;
+ tick=0;
+ degrees=0;
+ cleared=0;
+ constructor(private game:Practice,private world:Site,private feet:Contacts=[]){
+  this.rigs=game.units.map(fresh);
+  this.drive=game.step;
+  for(const o of fixed)this.add(o);
+ }
+ get gateClosed(){return this.gate>0}
+ get armAngle(){
+  const left=this.gate;
+  return 90*Math.max(0,(left-hold-raise)/lower,1-left/raise);
+ }
+ get spinning(){return this.turn?.seat}
+ get spraying(){return this.mist>0}
+ get foam(){return [...this.localFoam.keys()]}
+ drag(seat:number){return this.rigs[seat].slow}
+ private add(o:Obstacle){
+  const [x,y]=o.kind==="box"?[o.x,o.y]:[o.at[0],o.at[1]].map(n=>[n-o.radius,n+o.radius]);
+  const c={id:o.id,x:(x[0]+x[1])/2000,y:(y[0]+y[1])/2000,width:(x[1]-x[0])/1000,depth:(y[1]-y[0])/1000,
+    bottom:o.z[0]/1000,top:o.z[1]/1000,yaw:0};
+  this.owned.set(o,c);this.world.obstacles.push(o);
+  if(c.bottom<1.85)this.feet.push(c);
+ }
+ private release(o:Obstacle){
+  const c=this.owned.get(o);if(!c)return;
+  remove(this.world.obstacles,o);remove(this.feet,c);this.owned.delete(o);
+ }
+ dispose(){for(const o of this.owned.keys())this.release(o);this.localFoam.clear()}
+ // Optional practice obstacles for a fresh demo. Solo XL has no foam item spawner.
+ seedFoam(){
+  if(this.tick||this.localFoam.size)return;
+  for(const y of [207000,222000]){
+   const f={id:"Foam "+y,x:-1650,y,until:this.game.match.tick+1800},o=box(f.id,f.x,y,3600,120,1800);
+   if(this.game.units.some(u=>near(u,0,y)&&crewBoxes(u.c).some(b=>nearer(plan(b),plan(o),margin))))continue;
+   this.localFoam.set(f,o);this.add(o);
+  }
+ }
+ private washZone(u:Unit){
+  if(!near(u,0,Y))return;
+  const [left,right,back,front]=bounds(footprint(u)),v=Math.sin(u.c.pose.h*rad)*(u.c.v<0?-1:1);
+  if(Math.abs(v)<.94||left< -3640||right>3640||envelope(u).height>5140)return;
+  const gap=v>0?Y-2000-front:back-Y-2000;
+  if(gap>10000||gap< -4000-(front-back))return;
+  return {gap,sign:Math.sign(v)};
+ }
+ private deckFree(seat:number){
+  return !this.game.units.some((u,i)=>i!==seat&&near(u,0,T)&&crewBoxes(u.c).some(onDeck))&&
+   !this.world.obstacles.some(o=>o!==circle&&onDeck(o));
+ }
+ prompt(i:number):Prompt|undefined{
+  const u=this.game.units[i],r=this.rigs[i];
+  if(!u||locked(u)||this.turn?.seat===i)return;
+  if(!r.washed&&!r.inside&&this.washZone(u))return washNow;
+  if(!this.turn&&!r.arm&&near(u,0,T)&&envelope(u).centredSpin){
+   const [l,h,b,t]=bounds(footprint(u)),x=(l+h)/2,y=(b+t)/2-T,a=u.c.pose.h*rad;
+   const ahead=-(x*Math.cos(a)+y*Math.sin(a))*Math.sign(u.c.v);
+   if(fitsDeck(u)||(ahead>0&&ahead<=10000&&Math.abs(x*Math.sin(a)-y*Math.cos(a))<1200))return spin;
+  }
+  if(!this.gate&&r.crossed&&near(u,X,B)){
+   const [l,h,b,t]=bounds(footprint(u)),tail=r.crossed>0?b-B:B-t;
+   if(l>=X-3500&&h<=X+3500&&tail>=450&&tail<11000)return drop;
+  }
+ }
+ hint(i:number){
+  const u=this.game.units[i],r=this.rigs[i];
+  if(!u)return "";
+  if(this.turn?.seat===i)return "Turning · Wait for the arrow";
+  if(r.arm)return "Keep straight onto the centre";
+  if(r.slow)return "Foam · Speed reduced 15%";
+  if(r.washed)return "Clean lane · "+this.cleared+" cleared";
+  if(near(u,0,T)&&!envelope(u).centredSpin)return "Long rig · Drive through";
+  if(near(u,X,B)&&this.gate)return "Gate · Clears in "+Math.ceil(this.gate/60)+" s";
+  return "";
+ }
+ private beginTurn(u:Unit,i:number){
+  if(!fitsDeck(u)||!this.deckFree(i))return;
+  const {x,y,h}=u.c.pose;
+  this.turn={seat:i,x,y:y-T,h,age:0,start:this.degrees};
+  this.add(circle);
+ }
+ private carry(){
+  const q=this.turn;if(!q)return;
+  // Every point turns about the deck centre at a fixed radius. Use the
+  // original pose on every tick, with exact endpoints even after four rides.
+  const u=this.game.units[q.seat],f=++q.age/quarter;
+  const a=90*f*f*(3-2*f),c=f===1?0:Math.cos(a*rad),s=f===1?1:Math.sin(a*rad);
+  this.degrees=q.start+a;
+  Object.assign(u.c.pose,{x:(q.x*c-q.y*s)+0,y:T+q.x*s+q.y*c,h:(q.h+a)%360});
+  u.c.v=u.c.steer=0;
+  if(f===1){this.turn=undefined;this.release(circle);this.degrees%=360}
+ }
+ private clock(){
+  this.tick++;
+  if(this.gate>0&&--this.gate===0)this.release(line);
+  if(this.mist)this.mist--;
+  for(const [f,o] of this.localFoam)if(f.until<=this.game.match.tick){this.localFoam.delete(f);this.release(o)}
+ }
+ // Walking freezes the vehicles. The deck remains reserved until the driver returns.
+ foot(){this.clock()}
+ step(frame:Frame,order?:Order){
+  const next=frame.slice();
+  for(const [i,u] of this.game.units.entries()){
+   const r=this.rigs[i],p=order?.seat===i?this.prompt(i):undefined;
+   const use=p&&order?.actionId===p.actionId?p:undefined;
+   const z=this.washZone(u);
+   if(z){
+    if(use===washNow){
+     const t=this.game.match.tick;
+     this.cleared=purge(this.foam,t,u.c.pose.y,z.sign)+purge(this.game.match.state.foam??[],t,u.c.pose.y,z.sign);
+     r.washed=true;this.mist=90;
+    }
+    if(z.gap<=0&&!r.inside){
+     r.inside=true;this.mist=90;
+     if(!r.washed){u.c.v*=.85;r.slow=90}
+    }
+   }else r.inside=r.washed=false;
+   if(r.slow){
+    next[i]={...next[i],throttle:(next[i]?.throttle??0)*.85};r.slow--;
+   }
+   if(near(u,X,B)){
+    const [l,h,b,t]=bounds(footprint(u));
+    if(l>=X-3500&&h<=X+3500&&b<=B&&t>=B)r.crossed=Math.sign(Math.sin(u.c.pose.h*rad)*u.c.v);
+    if(use===drop&&r.crossed&&!this.gate&&!this.game.units.some(v=>near(v,X,B)&&crewBoxes(v.c).some(o=>nearer(plan(o),plan(line),150)))){
+     this.gate=lower+hold+raise;this.add(line);r.crossed=0;
+    }
+   }else r.crossed=0;
+   if(use===spin)r.arm=119;
+   if(r.arm){
+    const [l,h,b,t]=bounds(footprint(u)),a=u.c.pose.h*rad;
+    const centre=Math.abs((l+h)/2*Math.cos(a)+((b+t)/2-T)*Math.sin(a));
+    r.arm--;
+    if(!near(u,0,T)||locked(u)||this.turn)r.arm=0;
+    else if((centre<=300||!u.c.v)&&fitsDeck(u)){
+     r.arm=0;this.beginTurn(u,i);
+    }
+   }
+   if(this.turn?.seat===i){next[i]={};u.c.v=u.c.steer=0}
+  }
+  this.clock();this.carry();this.drive(next);
+ }
+}

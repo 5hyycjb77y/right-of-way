@@ -14,6 +14,8 @@ import {landingAt,routes} from "../station9/climb";
 import {blocksRig} from "../station9/cabs";
 import {Bowl} from "../station9/bowl";
 import {gate} from "../station9/build-day-gate";
+import {RoadToys} from "../station9/road-toys";
+import {extraContacts} from "../station9/site";
 import {winter} from "../station9/winter";
 import {slots} from "../works-xl/scenery";
 import {yard} from "../station9/site";
@@ -130,7 +132,27 @@ for(const [where,make] of Object.entries(worlds)){if(where!=="yard"&&!process.ar
  assert(patches>50000);assert.deepEqual(lost.slice(0,9),[],lost.length+" landing patches are cut off");
  console.log("PASS ",where+":",patches,"landing patches all join up with North Road,",queue.length,"square metres of open yard");
 }
-// 5. Nothing else on these keys is in reach of a ring, and the moved farm's model stands on its own solid.
+// 5. The turning deck holds its door shut for the second it moves, and opens on ground you can walk off. The wing never comes down on the wash or the boom.
+{
+ const h=await open(),u=game.units[0],was={...u.c.pose},toys=new RoadToys(game,world,extraContacts);
+ assert(!h.walk.active);Object.assign(u.c.pose,{x:0,y:241000,h:90});u.c.v=0;
+ for(let k=0;k<9000&&!toys.prompt(0);k+=250)u.c.pose.y=237000+k;
+ assert.equal(toys.prompt(0)?.label,"SPIN");
+ for(let y=237000;y<249000&&toys.spinning===undefined;y+=100){u.c.pose.y=y;const p=toys.prompt(0);if(p)toys.step([{}],{seat:0,actionId:p.actionId})}
+ assert.equal(toys.spinning,0);for(let i=0;i<25;i++)toys.step([{}]);assert.equal(toys.spinning,0);
+ h.walk.toggle();assert(!h.walk.active,"nobody steps off a moving deck");
+ for(let i=0;i<60;i++)toys.step([{}]);assert.equal(toys.spinning,undefined);
+ h.walk.toggle();assert(h.walk.active);h.tick(2);const p=h.look();let far=0;
+ for(const k of ["w","d","s","a"]){h.hold(k,()=>false,240);const q=h.look();far=Math.max(far,Math.hypot(q.x-p.x,q.y-p.y))}
+ assert(far>3,"and walks away, "+far.toFixed(2)+" m");
+ let patches=0;for(const c of extraContacts.filter(c=>/^(Wash post|Boom|Deck corner)/.test(c.id)))for(let x=-3;x<=3;x+=.25)for(let y=-3;y<=3;y+=.25){
+  const q=landingAt(c.x+x,c.y+y,0,false,()=>false);if(!q)continue;patches++;
+  assert(Math.max(Math.abs(q.x-c.x)-c.width/2,Math.abs(q.y-c.y)-c.depth/2)>.3,c.id);
+ }
+ assert(patches>0);toys.dispose();Object.assign(u.c.pose,was);
+ console.log("PASS  the turning deck keeps its door shut while it moves, and the wing keeps clear of the wash and the boom");
+}
+// 6. Nothing else on these keys is in reach of a ring, and the moved farm's model stands on its own solid.
 for(const {foot,id} of routes)assert(Math.hypot(foot.x-winter.x,foot.y-winter.y+35)>13,id+" shares T with the brass moon");
 {const farm=slots.find(s=>s.id==="loop-farm--1--154")!.places[0],[l,b,r,t]=yard.machines.find(m=>m.id==="loop-farm--1--154")!.solids![0];
  assert(Math.abs((l+r)/2-farm.x)<.01&&Math.abs((b+t)/2-(farm.y-82))<.01)}
