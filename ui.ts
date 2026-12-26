@@ -2,7 +2,7 @@ import type {BotPace} from "./bot-pace";
 import {toysEnabled,toyRule} from "./toybox/rules";
 import {readCinePrefs,setCineDisabled,shouldPlayIntro} from "./cine/prefs";
 import {responseTypes,responseName,responseSpec,tuning,type ResponseType} from "./machines/spec";
-import {freeChoices,isFreeRig,isResponseRig,isYardRig} from "./machines/free-fleet";
+import {freeChoices,isFreeRig,isResponseRig} from "./machines/free-fleet";
 import {cupLabel} from "./prix/cup";
 import type {BodyMode} from "./crew-state";
 import {SURF_VERSION} from "./physics/surface";
@@ -672,10 +672,9 @@ async function getIntro(map:string,shift:string,preview=false):Promise<CineSlot|
  const decision=shouldPlayIntro(query,access.options);
  // XL free drive has its own opening: the map from the air, playing while the map loads. Not on a slow or metered line.
  if(!preview&&map==="works"&&shift==="free"&&query.get("map")==="works-xl"){
-  const line=(navigator as Navigator&{connection?:{saveData?:boolean;effectiveType?:string}}).connection;
-  if(!decision.play||playedIntro||!isWebBuild()||line?.saveData||/2g|3g/.test(line?.effectiveType??""))return;
+  if(!decision.play||playedIntro||!isWebBuild())return;
   playedIntro=true;
-  return (await import("./cine/xl-film")).xlFilm({still:decision.reducedMotion});
+  return (await import("./web/free-start")).xlOpening(decision.reducedMotion);
  }
  if(query.has("room")||map==="works-xl"||(!preview&&(!decision.play||playedIntro)))return;
  if(!preview)playedIntro=true;
@@ -792,12 +791,7 @@ export async function startRace(req:RaceRequest){
   }
   if(req.map==="works"&&req.shift==="free"){
    setProgress("Loading Works fleet…",cine?.15:0.4);if(web&&!cine)await yieldToPaint();
-   const choices=[req.pick,req.other??select("other").value];
-   if(!choices.every(isFreeRig))throw new Error("Choose two Free drive rigs");
-   const xlFree=req.mode==="solo"&&query.get("map")==="works-xl",types=xlFree&&query.get("rides")!=="off"?(await import("./station9/rides")).wholeFleet(choices):choices;
-   const yard=types.filter(isYardRig);
-   const [,{launchFree}]=await Promise.all([ensureWorksSite(),import("./render/free-screen"),
-    yard.length?import("./web/yard-assets").then(({ensureYardRigs})=>ensureYardRigs(yard)):undefined]);
+   const {types,launchFree}=await (await import("./web/free-start")).openFree(req.mode,[req.pick,req.other??select("other").value],query);
    await launchFree(req.mode,types,testing,part=>setProgress("Opening the yard…",part),endIntro);
    return;
   }

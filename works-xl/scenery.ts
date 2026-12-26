@@ -14,6 +14,8 @@ const none=()=>false,slab=(i:number)=>i===0;
 const rail=core.find(m=>m.id==="T05")!,drawn:Parameters<Box>[]=[];
 rail.build!((...b)=>{drawn.push(b)});const fixed=drawn.length;rail.move!((...b)=>{drawn.push(b)},0);
 const cars=drawn.flatMap((b,i)=>i>=fixed&&b[2]===1&&b[3]>=13?[{at:i,x:b[0],y:b[1]}]:[]),last=drawn.length;
+// Rail boxes are centred at 0.11 m with a 0.09 m section. Load heights are relative to the railhead.
+const railTop=.11+.09/2;
 const cargo=[0xc05231,0x36bda9,0x346388,0xffb727,0xba3941];
 const rows=[[-252,21,3],[-238,21,2],[-211,22,4],[-197,22,2],[-211,26,3],[-251,-27,2],[-237,-27,3]];
 
@@ -24,9 +26,13 @@ export const slots:Slot[]=[
  // Our own mixer truck, cab to the west. At 85% it is the size of the box truck and inside the same solid.
  {id:"T02",keep:none,places:[{art:"mixer",x:222.36,y:-135,yaw:Math.PI,scale:.85}]},
  {id:"crane-shed",keep:none,places:[{art:"shed",x:-284,y:174.5,accent:0xffb727}]},
- {id:"T05",keep:i=>i<cars[0].at||i>=cars[1].at,places:[{art:"loco",x:cars[0].x,y:cars[0].y,accent:0xba3941}]},
+ // Keep the rooftop equipment after the shell, five window bands and six uprights.
+ {id:"T19",keep:i=>i>=17,places:[{art:"glass-block",x:-196.85,y:195.65}]},
+ // Keep the belt and loader after the base, truss, head house and platforms.
+ {id:"T22",keep:i=>i>=70,places:[{art:"grain-tower",x:253,y:-168.5,accent:0xffb727}]},
+ {id:"T05",keep:i=>i<cars[0].at||i>=cars[1].at,places:[{art:"loco",z:railTop,x:cars[0].x,y:cars[0].y,accent:0xba3941}]},
  {id:"T05",keep:i=>i<cars[1].at||i>=last,places:cars.slice(1).flatMap(({x,y},i):Place[]=>
-  [{art:"flatcar",x,y},{art:"container",x,y,z:1.2,accent:cargo[(i+2)%cargo.length]}])},
+  [{art:"flat-low",x,y,z:railTop,accent:0xba3941},{art:i%2?"steel-load":"pipe-load",x,y,z:railTop+1.2,accent:cargo[(i+2)%cargo.length]}])},
  {id:"dock-stacks",keep:none,places:rows.flatMap(([x,y,n],i)=>
   Array.from({length:n},(_,k):Place=>({art:"container",x,y,z:k*2.6,accent:cargo[(2*i+k)%cargo.length]})))},
  // Rails and ties stay. Cars 1 and 3 carry a container.

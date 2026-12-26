@@ -41,12 +41,30 @@ export function mountScenery(scene:T.Scene,fold:(id:string,keep:(i:number,count:
   if(!file)files.set(name,file=readModel(name,lamp).then(root=>({root,tints:new Map()})));
   return file;
  };
- function copy(model:Model,p:Place,shadow:boolean){
+ // Mounts belong to the replacement, so a failed load leaves the original boxes alone.
+ const steel=new T.MeshStandardMaterial({color:0x49545b,roughness:.8});
+ const link=new T.BoxGeometry(1,.18,.22),roof=new T.BoxGeometry(16,.65,5.6);
+ function copy(model:Model,p:Place,near:boolean){
   const root=model.root.clone();
+  // The faceted wheels stop short of the rail plane. Lower only the bogies on the
+  // detailed flat. Distant cars have baked wheels, so their cargo follows the deck.
+  if(!near){
+   if(p.art==="loco")root.position.y-=.06565;
+   if(p.art==="flat-low"||p.art==="pipe-load"||p.art==="steel-load")root.position.y-=.05828;
+  }
+  // Bridge the metre between adjacent couplers on the positive X end of each low car.
+  if(p.art==="flat-low"){
+   const bar=new T.Mesh(link,steel);bar.name="Drawbar";bar.position.set(8,1,0);root.add(bar);
+  }
+  // The inner roof is at 22.35 m on both models. The cleaner and its rails start at 23 m.
+  if(p.art==="glass-block"){
+   const base=new T.Mesh(roof,steel);base.name="Cleaner support";base.position.set(0,22.675,-.7);root.add(base);
+  }
   root.traverse(o=>{
+   if(near&&p.art==="flat-low"&&(o.name==="bogieA"||o.name==="bogieB"))o.position.y-=.01091;
    const at=p.nodes?.[o.name];if(at)o.position.set(at[0],at[2],-at[1]);
    if(!(o instanceof T.Mesh))return;
-   o.castShadow=shadow;o.receiveShadow=true;
+   o.castShadow=near;o.receiveShadow=true;
    if(o.material.name!=="accent"||p.accent===undefined)return;
    let tint=model.tints.get(p.accent);
    if(!tint){tint=o.material.clone() as T.MeshStandardMaterial;(tint as T.MeshStandardMaterial).color.set(p.accent);model.tints.set(p.accent,tint)}
