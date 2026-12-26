@@ -7,8 +7,8 @@ import {floorAt,footing,tread,type Foot} from "./footing";
 import {Gait,pace} from "./gait";
 import {push,Roll} from "./roll";
 import {steps,under} from "./steps";
-import {Climb,routes,type Route} from "./climb";
-import {mountClimb} from "./climb-view";
+import {Climb,hoist,routes,type Route} from "./climb";
+import {barAt,mountClimb} from "./climb-view";
 import {company} from "./lot-view";
 import {chairs,ease,knee,seatHigh,sitAt} from "./lot";
 import type {Unit} from "../machines/free";
@@ -181,6 +181,10 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
  let climb=new Climb(stops),base:Foot|null=null,tap="",told="",telling=0,lookout=false,peered=false;
  const drawClimb=climbing?mountClimb(world):undefined;
  const riding=()=>climb.phase!=="ground";
+ let trail=1;
+ // The hoist's cage and mast stop people on the ground. Trucks still ignore them, and anyone already inside may step out.
+ const inHoist=(p:Foot)=>{const m=wheels()?.05:.2,dx=Math.abs(p.x-hoist.x),dy=Math.abs(p.y-hoist.y);return p.z<2.5&&(dx<.9+m&&dy<1.2+m||Math.abs(p.x-hoist.mastX)<.4+m&&dy<.4+m)};
+ const walls=(p:Foot)=>stops(p)||climbing&&inHoist(p)&&!inHoist(pos);
  function tell(s:string){told=s;telling=150}
  /** The way up within a few steps. In a wheelchair that is only ever the hoist. */
  function wayUp(){
@@ -198,7 +202,7 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
   if(was==="ground")base=old;
   ({pos,heading}=to);smoothZ=pos.z;walking=false;gait.stop();rolling.stop();puff=0;wide=lerp(wide,0,.1);ferry.stand(pos,true);
   const now=climb.phase,flying=now==="wing",flat=Math.hypot(pos.x-old.x,pos.y-old.y),person=me();
-  person.brace(0);person.hold(null);wheels()?.roll(flying?0:flat*60,0);
+  person.brace(0);person.hold(flying?[.26,-.26].map(x=>({x,y:barAt(person.height),z:.18})):null);wheels()?.roll(flying?0:flat*60,0);
   // The feet go up the rungs with them. In the car they stand, and under the wing they hang.
   person.move(flying?0:climb.current?.kind==="hoist"?flat:Math.hypot(flat,pos.z-old.z),{x:pos.x-49.43,y:smoothZ,z:43-pos.y,yaw:heading+Math.PI/2},flying&&!wheels()?-1:undefined);
   const top=now==="deck"&&climb.progress===1;
@@ -211,10 +215,10 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
   return true;
  }
  function advance(dx:number,dy:number){
-  let to=tread(pos,dx,dy,gait.air?gait.lift:null,stops);
+  let to=tread(pos,dx,dy,gait.air?gait.lift:null,walls);
   if(!to&&!gait.air){
    // Off the edge of a kerb or a pallet, and down.
-   to=tread(pos,dx,dy,0,stops);if(!to||pos.z-to.z<=.205)return false;
+   to=tread(pos,dx,dy,0,walls);if(!to||pos.z-to.z<=.205)return false;
    gait.fall();
   }
   if(!to)return false;
@@ -229,7 +233,7 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
  /** The same keys in a wheelchair. It turns to face the way you ask, then goes. */
  function roll(person:CrewActor,f:number,l:number,n:number){
   const old=pos,turned=heading,c=Math.cos(angle)/(n||1),s=Math.sin(angle)/(n||1);
-  const to=rolling.step(pos,heading,c*f-s*l,s*f+c*l,keys.has("shift"),footing,stops);pos=to.pos;heading=to.heading;
+  const to=rolling.step(pos,heading,c*f-s*l,s*f+c*l,keys.has("shift"),footing,walls);pos=to.pos;heading=to.heading;
   const moved=Math.hypot(pos.x-old.x,pos.y-old.y),spun=Math.atan2(Math.sin(heading-turned),Math.cos(heading-turned))*60;
   walking=moved>1e-6;ferry.stand(pos,moved>0);gait.stop();gait.vx=(pos.x-old.x)*60;gait.vy=(pos.y-old.y)*60;puff=0;
   wide=lerp(wide,Math.max(0,rolling.v-push.easy)*.5,.1);smoothZ=lerp(smoothZ,pos.z,.24);
@@ -301,7 +305,9 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
   // It trails a stride behind at a run, and they lead the way into the picture.
   if(!quiet){focus.x-=gait.vx*.045;focus.z+=gait.vy*.045}
   const indoors=!riding()&&pos.y>43&&pos.y<73&&pos.x>49&&pos.x<92;
-  const dist=zoom*(indoors?3.25:3.85)*Math.max(1,.65*innerHeight/innerWidth)*(person.height/1.8);
+  // Under the wing it hangs back far enough to see the sail.
+  trail=lerp(trail,climb.phase==="wing"?1.9:1,.06);
+  const dist=zoom*trail*(indoors?3.25:3.85)*Math.max(1,.65*innerHeight/innerWidth)*(person.height/1.8);
   camera.aspect=innerWidth/innerHeight;camera.fov=(eyes?76:56)+(quiet?0:5*wide);
   me().figure.visible=!eyes;
   if(!eyes&&indoors)cut.setFromNormalAndCoplanarPoint(aim,p.clone().add(offset).addScaledVector(aim,-.32));
@@ -323,9 +329,10 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
    perch=want||perch>.01?lerp(perch,want,.3):0;
    camera.position.copy(from(perch,swing));const near=open(camera.position);
    if(near<1)camera.position.lerpVectors(focus,camera.position.clone(),Math.max(Math.min(1,.9/dist),near));
-   camera.near=indoors?Math.max(.09,dist-1.18):.08;camera.lookAt(focus);
+   camera.near=indoors?Math.max(.09,dist-1.18):riding()&&pos.z>6?.6:.08; // From high up a longer near end keeps far road edges steady.
+   camera.lookAt(focus);
   }
-  drawClimb?.(climb,pos,heading);
+  drawClimb?.(climb,pos,heading,me().height);
   if(who>3)(person as CrewActor).detail(camera);
   camera.updateProjectionMatrix();// Outdoors it hangs well back. Close behind the head it burns the hair and cap white in the follow view.
   lamp.position.copy(p).addScaledVector(up,indoors?1.93:2.7).addScaledVector(f,indoors?-.42:-1.3);

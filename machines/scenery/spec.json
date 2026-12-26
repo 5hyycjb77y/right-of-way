@@ -25,7 +25,14 @@
     "bush": {"size": [4, 4], "top": 3, "least": 0.4, "near": 150, "far": 24},
     "rock": {"size": [5, 5], "top": 3, "least": 0.3, "near": 150, "far": 24},
     "log": {"size": [8, 2], "top": 1.5, "least": 0.2, "near": 150, "far": 24},
-    "grass": {"size": [2, 2], "top": 1.2, "least": 0.1, "near": 40, "far": 12}
+    "grass": {"size": [2, 2], "top": 1.2, "least": 0.1, "near": 40, "far": 12},
+    "rest-deck": {"size": [2.5, 1.9], "top": 1.4, "near": 1800, "far": 120},
+    "hoist-mast": {"size": [0.9, 0.9], "top": 1.6, "near": 900, "far": 60},
+    "hoist-car": {"size": [1.9, 2.5], "top": 2.7, "near": 3500, "far": 250, "nodes": ["gateA", "gateB"]},
+    "wing": {"size": [4.3, 1.9], "top": 3.3, "near": 1500, "far": 120},
+    "boom-gate": {"size": [8.6, 1.2], "top": 1.7, "near": 2000, "far": 150, "nodes": ["arm"]},
+    "turn-deck": {"size": [13, 13], "top": 0.65, "near": 3000, "far": 250, "nodes": ["deck"]},
+    "wash-arch": {"size": [9.4, 4], "top": 6.7, "near": 4500, "far": 350, "nodes": ["brushA", "brushB"]}
   },
   "limits": {"nearBytes": 600000, "farBytes": 150000, "texture": 1024, "materials": ["finish", "accent", "lamp", "leaf"], "nearDraws": 24, "farDraws": 4}
 }

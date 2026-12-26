@@ -7,6 +7,27 @@ import {arch,bits,blocks,gravel,pieces} from "../station9/props";
 // Metres from the camera: fetch the close model, show it, and stop drawing the far one. The fog has hidden everything by the last.
 const ask=170,close=110,gone=900;
 type Model={root:T.Group;tints:Map<number,T.Material>};
+const loader=new GLTFLoader();
+/** One model from machines/scenery, with its materials set for a yard that has no reflections. */
+export async function readModel(name:string,lamp:T.Material){
+ const bytes=await sceneryBytes(name),{scene:root}=await loader.parseAsync(bytes.slice().buffer,"");
+ root.traverse(o=>{
+  if(!(o instanceof T.Mesh))return;
+  const m=o.material as T.MeshStandardMaterial;
+  if(m.name==="lamp"){m.dispose();o.material=lamp;return}
+  // Bare metal would come out black.
+  m.metalness=Math.min(m.metalness,.12);m.roughness=Math.max(m.roughness,.45);
+  if(m.map)m.map.anisotropy=4;
+  if(m.name==="leaf"){m.alphaTest=.5;m.transparent=false;m.side=T.DoubleSide}
+ });
+ return root;
+}
+/** The same, ready to stand on its own: shadows on, and its accent parts painted. */
+export async function readPainted(art:string,lamp:T.Material,accent:number){
+ const root=await readModel("scenery/"+art+".glb",lamp);root.updateMatrixWorld(true);
+ root.traverse(o=>{if(!(o instanceof T.Mesh))return;o.castShadow=o.receiveShadow=true;if(o.material.name==="accent")o.material.color.set(accent)});
+ return root;
+}
 
 /** Real models over the map's boxes. Files arrive after the world is up, and a missing or broken one leaves its boxes standing. */
 export function mountScenery(scene:T.Scene,fold:(id:string,keep:(i:number,count:number)=>boolean)=>void,low=false,/** Metres north for a machine this map keeps somewhere else than the race does. */ moved:Record<string,number>={}){
@@ -14,22 +35,10 @@ export function mountScenery(scene:T.Scene,fold:(id:string,keep:(i:number,count:
  // Every lamp shares one glass, there from the start so the hour finds it. It warms up at dusk.
  const lamp=new T.MeshStandardMaterial({color:0xe9e2cf,roughness:.4});lamp.name="glass";
  const wick=new T.Mesh(new T.BufferGeometry(),lamp);wick.visible=false;all.add(wick);
- const files=new Map<string,Promise<Model>>(),loader=new GLTFLoader();
+ const files=new Map<string,Promise<Model>>();
  const open=(name:string)=>{
   let file=files.get(name);
-  if(!file)files.set(name,file=sceneryBytes(name).then(async bytes=>{
-   const {scene:root}=await loader.parseAsync(bytes.slice().buffer,"");
-   root.traverse(o=>{
-    if(!(o instanceof T.Mesh))return;
-    const m=o.material as T.MeshStandardMaterial;
-    if(m.name==="lamp"){m.dispose();o.material=lamp;return}
-    // The yard has no reflections, so bare metal would come out black.
-    m.metalness=Math.min(m.metalness,.12);m.roughness=Math.max(m.roughness,.45);
-    if(m.map)m.map.anisotropy=4;
-    if(m.name==="leaf"){m.alphaTest=.5;m.transparent=false;m.side=T.DoubleSide}
-   });
-   return {root,tints:new Map()};
-  }));
+  if(!file)files.set(name,file=readModel(name,lamp).then(root=>({root,tints:new Map()})));
   return file;
  };
  function copy(model:Model,p:Place,shadow:boolean){

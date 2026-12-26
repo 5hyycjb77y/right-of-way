@@ -1,12 +1,16 @@
-// Plain steel for what climb.ts lets you climb, in the kit's own sizes, until there is art for it. Nothing here is solid.
+// What climb.ts lets you climb. Plain steel in the kit's own sizes first, then Neon's models once they arrive. Nothing here is solid.
 import * as T from "three";
 import {mergeGeometries} from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {hoist,kit,routes} from "./climb-routes";
 import type {Climb} from "./climb";
+import {readPainted} from "../render/scenery";
+import {hasScenery} from "../web/scenery-src";
 
 const amber=0xffb727,steel=0x52707b,plate=0x7d8f96;
 /** Middle east, north and up, then width, depth and height. A yaw turns it about its own middle. */
 type Part=[number,number,number,number,number,number,number,number?];
+/** How high the wing's bar hangs for somebody this tall: a full reach overhead. */
+export const barAt=(height:number)=>1.05*height;
 export function mountClimb(scene:T.Scene){
  const all=new T.Group();all.name="Climbing";scene.add(all);
  const block=new T.BoxGeometry(),paint=new T.MeshLambertMaterial();
@@ -19,13 +23,13 @@ export function mountClimb(scene:T.Scene){
  const {mastX,y:my,height}=hoist,mast:Part[]=[];
  for(const a of [-.35,.35])for(const b of [-.35,.35])mast.push([mastX+a,my+b,height/2+.8,.1,.1,height+1.6,amber]);
  for(let z=1.5;z<height+1;z+=3)for(const s of [-.35,.35])mast.push([mastX+s,my,z,.05,.6,.05,steel],[mastX,my+s,z,.6,.05,.05,steel]);
- batch(mast,all,"Hoist mast");
+ const plainMast=batch(mast,all,"Hoist mast");
  // The landings at the top that the models do not have. A ladder comes up through the missing corner.
- const decks:Part[]=[],thick=kit["rest-deck"].floor,rail=kit["rest-deck"].rail;
+ const decks:Part[]=[],landing:Part[]=[],thick=kit["rest-deck"].floor,rail=kit["rest-deck"].rail;
  for(const {decks:[...own],kind} of routes)for(const d of own){
   if(!d.hole&&kind!=="hoist")continue;
   const c=Math.cos(d.yaw),s=Math.sin(d.yaw),w=d.width/2,l=d.depth/2,hole=d.hole??0;
-  const put=(u0:number,u1:number,v0:number,v1:number,z:number,h:number,color:number)=>{const u=(u0+u1)/2,v=(v0+v1)/2;decks.push([d.x+u*c-v*s,d.y+u*s+v*c,d.z+z,u1-u0,v1-v0,h,color,d.yaw])};
+  const put=(u0:number,u1:number,v0:number,v1:number,z:number,h:number,color:number)=>{const u=(u0+u1)/2,v=(v0+v1)/2;(hole?decks:landing).push([d.x+u*c-v*s,d.y+u*s+v*c,d.z+z,u1-u0,v1-v0,h,color,d.yaw])};
   put(-w,w-hole,-l,l,-thick/2-.005,thick,plate);if(hole)put(w-hole,w,-l,l-hole,-thick/2-.005,thick,plate);
   for(const z of [rail/2,rail]){
    put(-w,-w+.05,-l,l,z,.05,amber);put(w-.05,w,-l,l-hole,z,.05,amber);put(-w,w-hole,l-.05,l,z,.05,amber);
@@ -33,7 +37,9 @@ export function mountClimb(scene:T.Scene){
   }
   for(const [u,v] of [[-w,-l],[w-.06,-l],[-w,l-.06],[w-hole-.06,l-.06]])put(u,u+.06,v,v+.06,rail/2,rail,amber);
  }
- batch(decks,all,"Landings");
+ const plainDecks=batch(decks,all,"Landings");
+ // The hoist's landing has no opening in it, so a chair can turn there. It keeps its plain floor.
+ batch(landing,all,"Hoist landing");
  // A yellow ring on the ground says where to press C.
  const rings=new T.InstancedMesh(new T.RingGeometry(.52,.68,32),new T.MeshBasicMaterial({color:0xffd23d}),routes.length),q=new T.Object3D();q.rotation.x=-Math.PI/2;
  routes.forEach(({foot},i)=>{q.position.set(foot.x,foot.z+.045,-foot.y);q.updateMatrix();rings.setMatrixAt(i,q.matrix)});
@@ -42,9 +48,9 @@ export function mountClimb(scene:T.Scene){
  const car=new T.Group(),{size:[w,d,h],floor,clear}=kit["hoist-car"];car.name="Hoist car";car.position.set(hoist.x,0,-hoist.y);all.add(car);
  const cage:Part[]=[[0,0,floor/2-.005,w,d,floor,plate],[0,0,h-.04,w,d,.08,amber]];
  for(const a of [-1,1]){for(const b of [-1,1])cage.push([a*(w/2-.04),b*(d/2-.04),h/2,.08,.08,h,amber]);for(const z of [.6,1.1,1.6])cage.push([a*(w/2-.03),0,z,.04,d-.1,.05,steel])}
- batch(cage,car,"Hoist cage");
+ const plainCage=batch(cage,car,"Hoist cage");
  const slats=[0,1,2,3,4].map((i):Part=>[0,0,floor+.2+i*clear[1]/5,clear[0],.04,.07,steel]);
- const gates=[-1,1].map(s=>{const g=new T.Group();g.position.z=-s*(d/2-.02);car.add(g);batch(slats,g,s<0?"Hoist gate A":"Hoist gate B");return g});
+ let shut=0,gates:T.Object3D[]=[-1,1].map(s=>{const g=new T.Group();g.position.z=-s*(d/2-.02);car.add(g);batch(slats,g,s<0?"Hoist gate A":"Hoist gate B");return g});
  // The wing: a tarp over a bar, nose forward.
  const wing=new T.Group(),[span,,top]=kit.wing.size,bar=kit.wing.bar;wing.name="Tarp wing";wing.visible=false;all.add(wing);
  const nose=[.9,top-.2,0],tail=[-.45,top-.3,0],left=[-.8,top-.65,-span/2],right=[-.8,top-.65,span/2];
@@ -54,10 +60,47 @@ export function mountClimb(scene:T.Scene){
   g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.clone().sub(u).normalize()));return g.translate((u.x+v.x)/2,(u.y+v.y)/2,(u.z+v.z)/2)};
  const hang=[.1,top-.25,0],grip=[[.1,bar,-.45],[.1,bar,.45]];
  wing.add(new T.Mesh(mergeGeometries([tube(nose,tail),tube(nose,left),tube(nose,right),tube(grip[0],grip[1]),tube(grip[0],hang),tube(grip[1],hang)])!,new T.MeshLambertMaterial({color:steel})));
- /** Where the car, its gates and the wing are now. */
- return (climb:Climb,p:{x:number;y:number;z:number},heading:number)=>{
-  car.position.y=climb.car.modelZ;gates[0].position.y=climb.car.gateA;gates[1].position.y=climb.car.gateB;
-  wing.visible=climb.phase==="wing";
-  if(wing.visible){wing.position.set(p.x,p.z,-p.y);wing.rotation.y=heading}
+ const lamp=new T.MeshLambertMaterial({color:0xffe9bf,emissive:0x6b5a36});
+ const model=(art:string,accent:number)=>readPainted(art,lamp,accent);
+ /** One draw for each material, however many there are. */
+ const many=(root:T.Object3D,at:T.Matrix4[],name:string)=>{
+  const out=new T.Group();out.name=name;
+  root.traverse(o=>{
+   if(!(o instanceof T.Mesh))return;
+   const mesh=new T.InstancedMesh(o.geometry,o.material,at.length);at.forEach((m,i)=>mesh.setMatrixAt(i,new T.Matrix4().multiplyMatrices(m,o.matrixWorld)));
+   mesh.castShadow=mesh.receiveShadow=true;mesh.computeBoundingSphere();out.add(mesh);
+  });
+  return out;
  };
+ const place=(x:number,y:number,z:number,yaw:number)=>new T.Matrix4().makeRotationY(yaw).setPosition(x,z,-y);
+ async function dress(){
+  if(!["hoist-mast","rest-deck","hoist-car","wing"].every(n=>hasScenery("scenery/"+n+".glb")))return;
+  const [section,far,deck,cab,tarp]=await Promise.all([model("hoist-mast",amber),model("hoist-mast-far",amber),model("rest-deck",amber),model("hoist-car",amber),model("wing",0xff7a2f)]);
+  // Sections stack every metre and a half with the rack facing the car.
+  const tall=kit["hoist-mast"].size[2],stack=Array.from({length:Math.ceil((height+1.6)/tall)},(_,i)=>place(0,0,i*tall,Math.PI/2));
+  const lod=new T.LOD();lod.name="Hoist mast";lod.position.set(mastX,0,-my);lod.addLevel(many(section,stack,"near"),0);lod.addLevel(many(far,stack,"far"),110);lod.addLevel(new T.Object3D(),900);
+  all.add(lod);plainMast.removeFromParent();
+  all.add(many(deck,routes.flatMap(r=>r.decks).filter(d=>d.hole).map(d=>place(d.x,d.y,d.z-thick,d.yaw)),"Landings"));plainDecks.removeFromParent();
+  const a=cab.getObjectByName("gateA"),b=cab.getObjectByName("gateB");
+  if(a&&b){car.add(cab);plainCage.removeFromParent();gates.forEach(g=>g.removeFromParent());gates=[a,b];shut=a.position.y}
+  // It rests on two ropes tied to blocks. Up here those stay behind.
+  tarp.traverse(o=>{if(o instanceof T.Mesh)o.geometry=above(o.geometry,1)});
+  tarp.rotation.y=Math.PI/2;wing.clear();wing.add(tarp);
+ }
+ all.userData.ready=dress().catch(e=>console.warn("The climb kept its plain steel",e));
+ /** Where the car, its gates and the wing are now. */
+ return (climb:Climb,p:{x:number;y:number;z:number},heading:number,tall:number)=>{
+  car.position.y=climb.car.modelZ;gates[0].position.y=shut+climb.car.gateA;gates[1].position.y=shut+climb.car.gateB;
+  wing.visible=climb.phase==="wing";
+  if(wing.visible){wing.position.set(p.x,p.z+barAt(tall)-kit.wing.bar,-p.y);wing.rotation.y=heading}
+ };
+}
+/** The same shape without any separate piece that reaches below this height. */
+function above(g:T.BufferGeometry,low:number){
+ const p=g.getAttribute("position"),index=g.getIndex()!,ids=new Map<string,number>(),up:number[]=[],floor:number[]=[];
+ const root=(i:number):number=>up[i]===i?i:up[i]=root(up[i]);
+ const id=(i:number)=>{const k=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>v.toFixed(3)).join();let n=ids.get(k);if(n===undefined){ids.set(k,n=up.length);up.push(n);floor.push(p.getY(i))}return n};
+ const at=Array.from(index.array,id);
+ for(let i=0;i<at.length;i++){const a=root(at[i]),b=root(at[i-i%3]);if(a!==b){up[a]=b;floor[b]=Math.min(floor[a],floor[b])}}
+ const out=g.clone();out.setIndex(Array.from(index.array).filter((_,i)=>floor[root(at[i])]>=low));return out;
 }

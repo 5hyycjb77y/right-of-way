@@ -1,8 +1,10 @@
-// Placeholder kit with Neon's named pivots. World east, north, up -> Three x, -z, y.
+// Plain boxes with Neon's named pivots, then Neon's models once they arrive. World east, north, up -> Three x, -z, y.
 import * as T from "three";
 import type {Practice,Site} from "../machines/free";
 import {roadPlan,RoadToys,roadSites,type Order} from "./road-toys";
 import type {machineContacts} from "./machine-contacts";
+import {readPainted} from "../render/scenery";
+import {hasScenery} from "../web/scenery-src";
 
 const ink=0x233d4b,steel=0x52707b,bone=0xe5e8de,amber=0xffb32c,teal=0x008c95;
 const pavement=.026,floor=.15;
@@ -15,7 +17,7 @@ export function buildRoadToys(scene:T.Scene,toys:RoadToys){
  }
  // One draw per independently moving set of boxes.
  type Part=[number,number,number,number,number,number,number,number?];
- function batch(parent:T.Group,boxes:Part[],geo:T.BufferGeometry=block){
+ function batch(parent:T.Object3D,boxes:Part[],geo:T.BufferGeometry=block){
   const m=new T.InstancedMesh(geo,mat,boxes.length),p=new T.Object3D();
   boxes.forEach(([x,y,z,w,d,h,color,yaw=0],i)=>{
    p.position.set(x,z,-y);p.scale.set(w,h,d);p.rotation.y=yaw;p.updateMatrix();
@@ -25,7 +27,7 @@ export function buildRoadToys(scene:T.Scene,toys:RoadToys){
  }
  const {boom,turn,wash}=roadSites;
  const gate=group(boom.name,root,boom.x,boom.y,pavement);gate.rotation.y=Math.PI;
- const arm=group("arm",gate,boom.hinge[0],0,boom.hinge[1]);
+ let arm:T.Object3D=group("arm",gate,boom.hinge[0],0,boom.hinge[1]);
  const posts:Part[]=[],stripes:Part[]=[],arch:Part[]=[];
  for(const side of [-1,1]){
   posts.push([side*3.9,0,.8,.8,1.12,1.6,ink]);
@@ -39,7 +41,7 @@ export function buildRoadToys(scene:T.Scene,toys:RoadToys){
  for(let k=0;k<20;k++)stripes.push([.195+k*.39,0,0,.39,.18,.21,k%2?bone:amber]);
  batch(arm,stripes);
  const base=group(turn.name,root,turn.x,turn.y,pavement-floor);
- const deck=group("deck",base,0,0,floor);
+ let deck:T.Object3D=group("deck",base,0,0,floor);
  batch(base,[[0,0,.074,13,13,.148,ink]],disc);
  batch(deck,[[0,0,-.075,12,12,.15,steel]],disc);
  const arrow:Part[]=[[0,-.5,.006,.52,7.8,.012,amber]];
@@ -56,7 +58,7 @@ export function buildRoadToys(scene:T.Scene,toys:RoadToys){
  const portal=group(wash.name,root,wash.x,wash.y,pavement-floor);
  arch.push([0,0,6.3,9.4,4,.6,bone],[0,0,5.675,9.4,4,.65,teal]);
  batch(portal,arch);
- const brushes=[-1,1].map(s=>{
+ let brushes:T.Object3D[]=[-1,1].map(s=>{
   const g=group(s<0?"brushA":"brushB",portal,4.17*s,0,2.75),blades:Part[]=[];
   for(let i=0;i<12;i++)blades.push([0,0,i*.4-2.2,.81,.26,.4,i%2?teal:bone,i*.43]);
   batch(g,blades);return g;
@@ -68,6 +70,19 @@ export function buildRoadToys(scene:T.Scene,toys:RoadToys){
   const m=batch(root,[[w.x/1000,w.y/1000,pavement+.9,3.6,.12,1.8,bone]]);
   return {w,m};
  });
+ const lamp=new T.MeshLambertMaterial({color:0xffe9bf,emissive:0x6b5a36});let gone=false;
+ /** Each model takes over from its boxes, which stay when a file is missing. */
+ async function dress(){
+  if(![boom.name,turn.name,wash.name].every(n=>hasScenery("scenery/"+n+".glb")))return;
+  const [g,d,w]=await Promise.all([readPainted(boom.name,lamp,amber),readPainted(turn.name,lamp,amber),readPainted(wash.name,lamp,teal)]);
+  const a=g.getObjectByName("arm"),t=d.getObjectByName("deck"),b=[w.getObjectByName("brushA"),w.getObjectByName("brushB")];
+  if(gone||!a||!t||!b[0]||!b[1])return;
+  // The deck lies level with the road, so it wins where they meet.
+  d.traverse(o=>{if(o instanceof T.Mesh)Object.assign(o.material,{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})});
+  d.rotation.y=Math.PI; // The model's arrow faces its own front. Trucks arrive from behind it.
+  gate.clear();gate.add(g);arm=a;base.clear();base.add(d);deck=t;portal.clear();portal.add(w,mist);brushes=b as T.Object3D[];update();
+ }
+ root.userData.ready=dress().catch(e=>console.warn("The road toys kept their plain boxes",e));
  function update(){
   arm.rotation.z=toys.armAngle*Math.PI/180;
   deck.rotation.y=toys.degrees*Math.PI/180;
@@ -77,6 +92,7 @@ export function buildRoadToys(scene:T.Scene,toys:RoadToys){
  }
  update();
  return {root,update,dispose(){
+  gone=true;lamp.dispose();
   root.removeFromParent();for(const p of parts)p.dispose();block.dispose();disc.dispose();mat.dispose();
  }};
 }
