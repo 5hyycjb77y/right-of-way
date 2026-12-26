@@ -38,8 +38,8 @@ export function mountClimb(scene:T.Scene){
   for(const [u,v] of [[-w,-l],[w-.06,-l],[-w,l-.06],[w-hole-.06,l-.06]])put(u,u+.06,v,v+.06,rail/2,rail,amber);
  }
  const plainDecks=batch(decks,all,"Landings");
- // The hoist's landing has no opening in it, so a chair can turn there. It keeps its plain floor.
- batch(landing,all,"Hoist landing");
+ // The hoist's landing has no opening in it, so a chair can turn there.
+ const plainLanding=batch(landing,all,"Hoist landing");
  // A yellow ring on the ground says where to press C.
  const rings=new T.InstancedMesh(new T.RingGeometry(.52,.68,32),new T.MeshBasicMaterial({color:0xffd23d}),routes.length),q=new T.Object3D();q.rotation.x=-Math.PI/2;
  routes.forEach(({foot},i)=>{q.position.set(foot.x,foot.z+.045,-foot.y);q.updateMatrix();rings.setMatrixAt(i,q.matrix)});
@@ -81,6 +81,9 @@ export function mountClimb(scene:T.Scene){
   const lod=new T.LOD();lod.name="Hoist mast";lod.position.set(mastX,0,-my);lod.addLevel(many(section,stack,"near"),0);lod.addLevel(many(far,stack,"far"),110);lod.addLevel(new T.Object3D(),900);
   all.add(lod);plainMast.removeFromParent();
   all.add(many(deck,routes.flatMap(r=>r.decks).filter(d=>d.hole).map(d=>place(d.x,d.y,d.z-thick,d.yaw)),"Landings"));plainDecks.removeFromParent();
+  if(hasScenery("scenery/chair-deck.glb")){
+   all.add(many(await model("chair-deck",amber),routes.filter(r=>r.kind==="hoist").flatMap(r=>r.decks).map(d=>place(d.x,d.y,d.z-thick,d.yaw)),"Hoist landing"));plainLanding.removeFromParent();
+  }
   const a=cab.getObjectByName("gateA"),b=cab.getObjectByName("gateB");
   if(a&&b){car.add(cab);plainCage.removeFromParent();gates.forEach(g=>g.removeFromParent());gates=[a,b];shut=a.position.y}
   // It rests on two ropes tied to blocks. Up here those stay behind.

@@ -27,6 +27,7 @@
     "log": {"size": [8, 2], "top": 1.5, "least": 0.2, "near": 150, "far": 24},
     "grass": {"size": [2, 2], "top": 1.2, "least": 0.1, "near": 40, "far": 12},
     "rest-deck": {"size": [2.5, 1.9], "top": 1.4, "near": 1800, "far": 120},
+    "chair-deck": {"size": [2.5, 1.9], "top": 1.4, "near": 1800, "far": 120},
     "hoist-mast": {"size": [0.9, 0.9], "top": 1.6, "near": 900, "far": 60},
     "hoist-car": {"size": [1.9, 2.5], "top": 2.7, "near": 3500, "far": 250, "nodes": ["gateA", "gateB"]},
     "wing": {"size": [4.3, 1.9], "top": 3.3, "near": 1500, "far": 120},
