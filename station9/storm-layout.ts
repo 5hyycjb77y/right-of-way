@@ -17,7 +17,15 @@ export function stormLayout(root:HTMLElement){
   }
   tray.append(group);
  }
+ // An upright phone starts with the road in view. More brings the other controls back.
+ if(root.classList.contains("touchXL")){
+  const more=document.createElement("button");more.id="driveMore";
+  const set=(slim:boolean)=>{root.classList.toggle("slim",slim);more.textContent=slim?"More":"Less";more.setAttribute("aria-expanded",String(!slim))};
+  more.onclick=()=>set(!root.classList.contains("slim"));set(true);
+  tray.querySelector("#rides")?.after(more);
+ }
  style.textContent=`
+ #free #driveMore{display:none}
  #free:is(.clean,.paused) #xlPanels{display:none!important}
  #free #xlPanels{--edge:max(8px,env(safe-area-inset-left));--far:max(8px,env(safe-area-inset-right));--head:calc(8px + env(safe-area-inset-top));--foot:calc(12px + env(safe-area-inset-bottom))}
  #free #xlPanels :is(#xlWest,#xlEast){position:absolute;display:flex;flex-wrap:wrap;align-content:flex-start;align-items:flex-start;gap:6px;z-index:5;max-width:100%;overflow:auto;overscroll-behavior:contain;pointer-events:auto}
@@ -96,6 +104,13 @@ export function stormLayout(root:HTMLElement){
  @media(max-width:380px),(max-width:699px) and (max-height:480px){
   #free.steady.single #xlPanels #xlEast>#creek:not([open]){flex:1 1 108px;min-width:100px}
   #free.steady.single #xlPanels #creek:not([open]) summary{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ }
+ @media(max-width:480px) and (min-height:481px){
+  #free.single.touchXL:not(.walking,.digging) #xlPanels #driveMore{display:block}
+  #free.steady.single.touchXL.slim:not(.paused,.walking,.digging)>nav>:is(#openBench,#accessLaunch,#radioXL,#light){display:none}
+  #free.steady.single.touchXL.slim:not(.paused,.walking,.digging) #xlPanels{top:calc(var(--head) + 52px)}
+  #free.steady.single.touchXL.slim:not(.paused,.walking,.digging) #xlPanels :is(#apron,#xlSound,#creek){display:none!important}
+  #free.steady.single.touchXL.slim:not(.paused,.walking,.digging) footer :is(.tools,.stow,.cam-focus){display:none!important}
  }
  `;
  root.append(style,tray);

@@ -13,9 +13,10 @@ export function roofDrive(game:Practice,world:Site,shed:SalvageDrive){
  let state:RoofRunResult|undefined,tick=0;
  let crash:ReturnType<typeof wreck>|undefined;
  let refusal="";
- const approach=()=>{
+ // Easing off carries on past the toe at 268 m, or the tick that crosses it comes in too fast.
+ const approach=(from=268000)=>{
   const {x,y,h}=truck.c.pose;
-  return x>=268000&&x<=336000&&Math.abs(y-96000)<4600&&Math.cos(h*Math.PI/180)<-.95;
+  return x>=from&&x<=336000&&Math.abs(y-96000)<4600&&Math.cos(h*Math.PI/180)<-.95;
  };
  const reserved=()=>rest.every(clearOf);
  const clearOf=(partner:Practice["units"][number])=>{
@@ -60,8 +61,13 @@ export function roofDrive(game:Practice,world:Site,shed:SalvageDrive){
     c.v=c.steer=0;game.step([{},...frame.slice(1)]);
    }else{
     // The ramp was drawn for 32 km/h. A quicker truck is eased down to it between the marks.
-    const cap=()=>{if(truck.boost&&approach())c.v=Math.min(c.v,Math.hypot(8960,155*Math.sqrt(Math.max(0,c.pose.x-270000))))};
-    cap();game.step(frame);cap();
+    const cap=()=>{if(truck.boost&&approach(267000))c.v=Math.min(c.v,Math.hypot(8960,155*Math.sqrt(Math.max(0,c.pose.x-270000))))};
+    cap();
+    const {x,y}=c.pose;
+    game.step(frame);
+    const v=c.v;cap();
+    // The jump checks speed against ground covered, so easing off also takes back the extra bit of ground.
+    if(c.v<v){const k=c.v/v;c.pose.x=x+(c.pose.x-x)*k;c.pose.y=y+(c.pose.y-y)*k}
    }
    const p=c.pose,x=p.x/1000,y=p.y/1000;
    const mask=shed.bays.reduce((m,b)=>b.start<0&&!b.removed?m|(1<<b.id):m,0);

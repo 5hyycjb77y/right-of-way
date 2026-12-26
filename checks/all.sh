@@ -99,6 +99,7 @@ step astra-tiles  zsh heavy.sh zsh checks/run.sh astra-tiles
 step xl-presses   zsh heavy.sh zsh checks/run.sh xl-presses
 step xl-fleet     zsh heavy.sh zsh checks/run.sh xl-fleet
 step xl-rides     zsh heavy.sh zsh checks/run.sh xl-rides
+step xl-quick-jump zsh checks/run.sh xl-quick-jump
 step xl-solid     zsh heavy.sh zsh checks/run.sh xl-solid
 step xl-sound     zsh heavy.sh zsh checks/run.sh xl-sound
 step hold-water   zsh heavy.sh zsh checks/run.sh hold-water
