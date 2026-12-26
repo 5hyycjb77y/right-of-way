@@ -1,3 +1,4 @@
+import {park} from "./rides";
 import {wheelContacts} from "./tracks";
 import {rails,inside,hillHeight,coastHint} from "./inlet";
 import {Berth,decks} from "./klitsa/berth";
@@ -73,6 +74,7 @@ export function site(enabled=false,crane=false,job?:Bowl,landing=false,street=fa
 export function spawn(game:ReturnType<typeof practice>){
  Object.assign(game.units[0].c.pose,{x:73000,y:10000,h:90});
  Object.assign(game.units[1].c.pose,{x:87500,y:18000,h:90});
+ park(game.units);
  return game;
 }
 // What the tyres stand on. checks/ground-truth compares it with the drawn scene.

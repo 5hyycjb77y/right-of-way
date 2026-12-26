@@ -98,6 +98,7 @@ step astra-road-toys zsh heavy.sh zsh checks/run.sh astra-road-toys
 step astra-tiles  zsh heavy.sh zsh checks/run.sh astra-tiles
 step xl-presses   zsh heavy.sh zsh checks/run.sh xl-presses
 step xl-fleet     zsh heavy.sh zsh checks/run.sh xl-fleet
+step xl-rides     zsh heavy.sh zsh checks/run.sh xl-rides
 step xl-fill      zsh heavy.sh zsh checks/run.sh xl-fill
 step xl-room      zsh heavy.sh zsh checks/run.sh xl-room
 step xl-online    zsh heavy.sh zsh checks/run.sh xl-online

@@ -13,7 +13,7 @@ for(const t of roster){
   const game=practice([t,"ambulance"],world),other=practice(["pumper",t],world);
   for(const [slot,sim] of [game,other].entries()){
     const u=sim.units[slot],before={...u.c.pose};
-    assert.deepEqual(practiceTools(t),[]);
+    assert(practiceTools(t).length>=2,t+" has no working parts");
     for(let i=0;i<120;i++)sim.step(slot?[{},{throttle:.65,steer:.3}]:[{throttle:.65,steer:.3},{}]);
     const distance=Math.hypot(u.c.pose.x-before.x,u.c.pose.y-before.y);
     assert(distance>500,t+" did not move");

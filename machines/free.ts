@@ -3,7 +3,7 @@ import {courseObstacles} from "../works-drive";
 import {worksSite} from "../works-site";
 import {prefilterSweptObstacles} from "../spatial";
 import {drive,stand} from "../spine/referee";
-import {crewBoxes} from "../mech/bodies";
+import {crewBoxes,posedVehicle} from "../mech/bodies";
 import {digest} from "../spine/history";
 import type {CrewState,Match} from "../spine/contract";
 import {tuning} from "./spec";
@@ -11,6 +11,8 @@ import {isResponseRig,type FreeRig} from "./free-fleet";
 import {X,Y,stowedRig,chassis} from "./chassis";
 import {vehicle,type Joints,tools,labels,isDoor,bays} from "./rig";
 import {requireLink} from "./links";
+import {yardTools,yardLayers,mastTop,toolName} from "./yard-tools";
+import {boosted,wheel,type Boost} from "./boost";
 
 export {origin,X,Y} from "./chassis";
 export function solid(id:string,x:number,y:number,w:number,d:number,h:number,bottom=0):PathObstacle{
@@ -33,9 +35,9 @@ export function testGate(def:CrewState["def"],gate:PathObstacle[]){
   return checkSweptPath({vehicle:def,start,segments:[{kind:"straight",length:23000}],obstacles:gate}).state;
 }
 export type Command={throttle?:number;steer?:number;use?:string[];set?:number};
-export type Unit={t:FreeRig;c:CrewState;q:Joints;targets:Joints;metres:number;notice:string;until:number};
+export type Unit={t:FreeRig;c:CrewState;q:Joints;targets:Joints;metres:number;notice:string;until:number;boost?:Boost};
 export type Frame=Command[];
-export const practiceTools=(t:FreeRig):readonly string[]=>isResponseRig(t)?tools[t]:[];
+export const practiceTools=(t:FreeRig):readonly string[]=>isResponseRig(t)?tools[t]:yardTools[t];
 export function createUnit(t:FreeRig,i:number):Unit{
   if(isResponseRig(t))for(const k of [...tools[t],"steerL","steerR"])requireLink(t,k);
   const c=chassis(isResponseRig(t)?vehicle(t,{}):stowedRig(t),i);
@@ -50,7 +52,7 @@ function range(a:readonly number[],b:readonly number[],gap:number){
 // both ends of each telescoping ram and the nozzle. Slides and winding are
 // monotone in every component. The longer mast also has monotone extrema.
 export function sweepJoint(u:Unit,id:string,next:number,obstacles:readonly PathObstacle[]){
-  if(!isResponseRig(u.t))throw Error("This practice rig has no pit tools");
+  if(!isResponseRig(u.t))return sweepYard(u,id,next,obstacles);
   const before=u.c.def,after=vehicle(u.t,{...u.q,[id]:next});
   const linear=/^(mast|lamp|shutter|slide)/.test(id);
   const gap=linear?0:Math.ceil(9000*Math.abs(next-(u.q[id]||0))/2)+2;
@@ -66,6 +68,16 @@ export function sweepJoint(u:Unit,id:string,next:number,obstacles:readonly PathO
   const result=checkSweptPath({vehicle:v,start,segments,obstacles:near});
   const clash=result.clearance.find(a=>a.lower<60);
   return {after,layers,state:result.state,ok:result.state==="clear"&&!clash,obstacle:result.firstContact?.obstacle??clash?.obstacle??result.touchPossible[0]?.obstacle};
+}
+/** A boom or a set of wings on its way out needs the room of both ends of the move. Everything else moves inside the outline. */
+function sweepYard(u:Unit,id:string,next:number,obstacles:readonly PathObstacle[]){
+  if(isResponseRig(u.t))throw Error("Not a yard rig");
+  const q={...u.q,[id]:next},c=u.c,layers=yardLayers(u.t,q,createUnit(u.t,0).c.def.layers);
+  const after=layers===c.def.layers?c.def:{...c.def,layers};
+  if(id!=="lift"&&id!=="wide"||next<=(u.q[id]||0))return {after,layers,state:"clear" as const,ok:true,obstacle:undefined};
+  const v=posedVehicle({...c,def:after},mastTop(c,q)),start=stand(c),segments=[{kind:"straight" as const,length:0}];
+  const result=checkSweptPath({vehicle:v,start,segments,obstacles:prefilterSweptObstacles(v,start,segments,obstacles,60)});
+  return {after,layers:v.layers,state:result.state,ok:result.state==="clear",obstacle:result.firstContact?.obstacle??result.touchPossible[0]?.obstacle};
 }
 function affected(k:string,id:string){
   if(k===id)return true;
@@ -85,7 +97,7 @@ export function locked(u:Unit){return driveBlocker(u)!==undefined}
 export function stowPrompt(u:Unit){
   const part=driveBlocker(u);
   if(!part)return "";
-  const name=labels[part]+(isDoor(part)&&part!=="entry"?" door":"");
+  const name=isResponseRig(u.t)?labels[part]+(isDoor(part)&&part!=="entry"?" door":""):toolName(u.t,part);
   return name+" · Stow all to drive";
 }
 // Preserve obstacle IDs in simulation and replay logs.
@@ -94,7 +106,7 @@ export function displayNotice(notice:string){
     ({"Bay leg":"Low Bay post","Gun leg":"Gun Bay post","Needle":"Needle barrier","Bollard":"Bollard"} as Record<string,string>)[id]+(side==="1"?" (north)":" (south)"));
 }
 function request(u:Unit,k:string,set:number|undefined){
-  if(!isResponseRig(u.t)||!tools[u.t].includes(k))throw Error("Unknown tool");
+  if(!practiceTools(u.t).includes(k))throw Error("Unknown tool");
   if(u.c.v)return "Stop to operate";
   const value=u.q[k]||0;
   if(k==="cot"&&(!["doorR","doorL"].every(id=>u.q[id]>=1/3&&u.targets[id]===undefined)))return "Open both rear doors first";
@@ -102,15 +114,15 @@ function request(u:Unit,k:string,set:number|undefined){
   if(k==="tilt"&&tools.pumper.some(id=>isDoor(id)&&moving(u,id)))return "Shut all cab doors first";
   if(isDoor(k)&&moving(u,"tilt"))return "Lower the cab first";
   if(k==="depress"&&moving(u,"elevation")||k==="elevation"&&moving(u,"depress"))return "Level the gun first";
-  requireLink(u.t,k);
+  if(isResponseRig(u.t))requireLink(u.t,k);
   const target=u.targets[k]??value;
-  const next=set??(k.startsWith("door")?(target===0?1/3:target===1/3?1:0):
+  const next=set??(k.startsWith("door")&&isResponseRig(u.t)?(target===0?1/3:target===1/3?1:0):
     k==="slew"?(target>=1?0:Math.min(1,target+.25)):target>0?0:1);
   if(!Number.isFinite(next)||next<0||next>1)throw Error("Invalid joint target");
   u.targets[k]=next;
 }
 function duration(k:string){
-  return k.startsWith("door")?90:k==="slew"?200:k==="cot"||k==="tilt"?90:k==="ladder"?100:k==="mast"?180:60;
+  return k==="lift"?240:k==="wide"?120:k==="spin"||k==="fan"||k==="drum"?1:k.startsWith("door")?90:k==="slew"?200:k==="cot"||k==="tilt"?90:k==="ladder"?100:k==="mast"?180:60;
 }
 export function advance(u:Unit,command:Command,obstacles:readonly PathObstacle[],tick:number){
   function say(s:string){u.notice=s;u.until=tick+100}
@@ -124,12 +136,13 @@ export function advance(u:Unit,command:Command,obstacles:readonly PathObstacle[]
     if(Math.abs(target-old)<=1/duration(id)+1e-10)next=target;
     const r=sweepJoint(u,id,next,obstacles);
     if(!r.ok){
-      say(labels[id]+" held · "+(r.obstacle??r.state));delete u.targets[id];continue;
+      say(toolName(u.t,id)+" held · "+(r.obstacle??r.state));delete u.targets[id];continue;
     }
-    u.c.def=r.after;u.q[id]=next;
+    u.c.def=boosted(r.after,u.boost);u.q[id]=next;
+    if(id==="lift")u.c.mast=mastTop(u.c,u.q);
     if(next===target){
       delete u.targets[id];
-      say(labels[id]+" · "+(id.startsWith("door")&&next===1/3?"90° check":next?"deployed":"stowed"));
+      say(toolName(u.t,id)+" · "+(id.startsWith("door")&&next===1/3?"90° check":next?"deployed":"stowed"));
     }
   }
 }
@@ -141,20 +154,29 @@ export type Site=ReturnType<typeof site> & { surface?: {reason?:string;secured?(
   /** Doors that move by themselves. They go first each tick, then the trucks drive against where they are now. */
   doors?: import("../station9/doorkeeper").Doorkeeper };
 import {handling,originalHandling,profile} from "../shared-driving/pace";
-export function practice(types:FreeRig[],world:Site,pace:typeof profile=profile){
+/** boost is only for the big map. Without it every rig keeps the speed it was recorded at. */
+export function practice(types:FreeRig[],world:Site,pace:typeof profile=profile,boost?:Partial<Record<FreeRig,Boost>>){
   // Only legacy replays can opt out of the active build's handling.
   if(pace!=="legacy"&&pace!==profile)throw Error("Run requires a different handling profile");
   const calibration=pace==="legacy"?originalHandling:handling;
-  const units=types.map(createUnit);
+  const units=types.map((t,i)=>{
+    const u=createUnit(t,i),b=boost?.[t];
+    if(b){u.boost=b;u.c.def=boosted(u.c.def,b)}
+    return u;
+  });
+  // Two rigs take turns to go first. More of them start one further along each tick.
+  const near=(a:Unit,b:Unit)=>units.length<3||Math.hypot(a.c.pose.x-b.c.pose.x,a.c.pose.y-b.c.pose.y)<60000;
   const match:Match={state:{options:{map:"works"},blocked:{}},modeState:{mode:"free-drive"},tick:0,crews:units.map(u=>u.c),
     seed:1,model:world.base,log:[],mech:new Map(),scores:[],rng:1,seq:0,workerResults:[],replay:false,last:{},inputs:[],hashes:[]};
   function step(frame:Frame){
     world.surface?.begin(units);
     world.doors?.begin(units,frame);
-    for(const i of match.tick%2?[1,0]:[0,1]){
+    for(let n=0;n<units.length;n++){
+      const i=(n+match.tick)%units.length;
       const u=units[i],cmd=frame[i]??{},c=u.c;
       if(world.surface?.secured?.(u)){c.v=0;c.steer=0;continue}
-      const obstacles=[...world.obstacles,...world.doors?.solids(u)??[],...crewBoxes(units[1-i].c)];
+      if(units.length>2&&!cmd.use?.length&&!cmd.steer&&!cmd.throttle&&!c.steer&&!c.v&&!Object.keys(u.targets).length)continue;
+      const obstacles=[...world.obstacles,...world.doors?.solids(u)??[],...units.flatMap(o=>o!==u&&near(o,u)?crewBoxes(o.c):[])];
       advance(u,cmd,obstacles,match.tick);
       if(locked(u)){
         c.v=0;
@@ -163,7 +185,7 @@ export function practice(types:FreeRig[],world:Site,pace:typeof profile=profile)
       }
       if(!cmd.steer&&!cmd.throttle&&!c.steer&&!c.v)continue;
       const count=match.log.length,from=world.surface?{...c.pose}:null;
-      drive(match,c,{throttle:cmd.throttle??0,steer:cmd.steer??0,buttons:0},c.def,obstacles,isResponseRig(u.t)?tuning[u.t][2][0]*1000:undefined,calibration);
+      drive(match,c,{throttle:cmd.throttle??0,steer:(cmd.steer??0)*(u.boost?wheel(c,u.boost):1),buttons:0},c.def.mast?posedVehicle(c):c.def,obstacles,isResponseRig(u.t)?1000*(u.boost?.stop?u.boost.stop*(cmd.throttle?1:.4):tuning[u.t][2][0]):undefined,calibration);
       if(from&&!world.surface!.accept(u,from)){
         c.pose=from;c.v=0;
         if(match.state.travel)delete match.state.travel[c.id];

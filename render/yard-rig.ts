@@ -3,7 +3,7 @@ import {effect,registerSharedMaterials} from "./provenance";
 import {MACHINE_SPECS,resolveParts,type MachineConfig} from "../machines/spec";
 import {toMesh} from "../machines/mesh";
 import {decode} from "../machines/yard/decode";
-import {actions,pose,requireRig,cuts,radii,type Kind,type Controls,type V} from "../machines/yard/motion";
+import {actions,joints,pose,requireRig,cuts,radii,type Kind,type Controls,type V} from "../machines/yard/motion";
 import type {CrewState} from "../spine/contract";
 
 type BankEntry=[Uint8Array|undefined,Uint8Array|undefined];
@@ -123,7 +123,7 @@ export function mountYard(g:T.Group,c:CrewState,team:number,initial?:MachineConf
  // Read only already resolved state. Service work can contract inside the old
  // clearance. Larger attachments appear only when the drive config changes.
  let previous=-1,turns=0;
- function sync(crew:CrewState,tick:number,lod:number,parts?:MachineConfig,target?:MachineConfig,u=0,foam=false){
+ function sync(crew:CrewState,tick:number,lod:number,parts?:MachineConfig,target?:MachineConfig,u=0,foam=false,own?:Controls){
    const q:Controls=config(parts??{}),mast=crew.def.mast;
    if(!parts&&mast)q.lift=unit((crew.mast-mast.loweredTop)/(mast.raisedTop-mast.loweredTop));
    if(target)q.wide-=unit(q.wide-config(target).wide)*u;
@@ -139,6 +139,16 @@ export function mountYard(g:T.Group,c:CrewState,team:number,initial?:MachineConf
    }
    if(t==="broom"){q.lift=1-speed;q.spin=tick%39/39;q.fan=tick%17/17;q.yaw=steer}
    if(t==="mixer"){q.drum=tick%480/480;q.fold=1}
+   // In Free drive the driver works these. The brush, the blower and the drum are switches, and the stakes and the chute rest at the far end.
+   if(own){
+     for(const k in own)if(k in q||k in joints[t])q[k]=own[k];
+     if(t==="broom"){q.spin=own.spin?tick%39/39:0;q.fan=own.fan?tick%17/17:0;q.yaw=own.yaw||0;q.lift=own.spin?0:1}
+     if(t==="mixer"){q.drum=own.drum?tick%480/480:0;q.fold=1-(own.fold||0)}
+     if(t==="flatbed")q.stake=1-(own.stake||0);
+     if(t==="telehandler"){q.tilt=own.tilt||0;q.level=own.level||0}
+     if(t==="reach"){q.slew=own.slew||0;q.lock=own.lock||0}
+     if(t==="tender")for(const k of ["roofYaw","roofAim","bumperYaw","bumperAim"])q[k]=own[k]||0;
+   }
    rig.update(q,lod);
  }
  g.userData.yard=sync;

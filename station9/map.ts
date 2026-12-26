@@ -18,7 +18,7 @@ import type {Unit} from "../machines/free";
 // The place belongs to the trip, like the rest of its save. Any other start= has its own words for where to go.
 // Storage can be blocked or full. Then the place is only forgotten when the page closes.
 const KEY="row.xl.way.1",trip=()=>{const q=new URLSearchParams(location.search);return q.get("start")==="dig-west"&&q.get("resume")!=="off"},kept={read(){try{return trip()?localStorage.getItem(KEY):null}catch{return null}},write(name:string){if(trip())try{name?localStorage.setItem(KEY,name):localStorage.removeItem(KEY)}catch{}}};
-export function freeMap(root:HTMLElement,label:(u:Unit)=>string=u=>freeNames[u.t]){
+export function freeMap(root:HTMLElement,label:(u:Unit)=>string=u=>freeNames[u.t],number:(u:Unit)=>number=()=>2){
  const box=document.createElement("div"),plan=document.createElement("canvas"),button=document.createElement("button"),locator=document.createElement("div");
  plan.width=1400;plan.height=1040;box.id="planXL";box.hidden=true;
  plan.setAttribute("aria-label","Works XL road map with truck heading and Station 9");
@@ -52,12 +52,12 @@ export function freeMap(root:HTMLElement,label:(u:Unit)=>string=u=>freeNames[u.t
  function toggle(){box.hidden=!box.hidden;button.textContent=box.hidden?"XL map　M":"Close map　M"}
  button.onclick=toggle;
  const g=plan.getContext("2d")!,px=(x:number)=>700+x,py=(y:number)=>460-y*.86;
- function draw(u:Unit,other:Unit,walker?:{x:number;y:number;heading:number}){
+ function draw(u:Unit,rest:readonly Unit[],walker?:{x:number;y:number;heading:number}){
   const walking=!!walker;
   locator.style.display=walking&&!root.classList.contains("clean")&&!root.classList.contains("paused")&&box.hidden?"block":"none";
   if(walking&&locator.style.display==="block"){
    // The way back to the truck you came in. The other rig only while it is close by and you are still beside yours.
-   const far=(v:Unit)=>{const c=cabCenter(v);return Math.hypot(c.x-walker.x,c.y-walker.y)},rig=far(u)<8&&far(other)<120?other:u;
+   const far=(v:Unit)=>{const c=cabCenter(v);return Math.hypot(c.x-walker.x,c.y-walker.y)},other=rest.reduce((a,b)=>far(b)<far(a)?b:a),rig=far(u)<8&&far(other)<120?other:u;
    const cab=cabCenter(rig),dx=cab.x-walker.x,dy=cab.y-walker.y;
    const octant=Math.round((Math.atan2(dy,dx)-walker.heading)*4/Math.PI);
    const arrow=["↑","↖","←","↙","↓","↘","→","↗"][(octant%8+8)%8];
@@ -130,7 +130,13 @@ export function freeMap(root:HTMLElement,label:(u:Unit)=>string=u=>freeNames[u.t
    if(work.bite>=0){const p=centreOf(work.bite);g.fillStyle="#ff8968";g.fillRect(px(dome.x+p.x)-4,py(dome.y+p.y)-4,8,8)}
    g.restore();
   }
-  g.fillStyle="#f3efe3";g.beginPath();g.arc(px(other.c.pose.x/1000),py(other.c.pose.y/1000),11,0,Math.PI*2);g.fill();
+  g.font="bold "+Math.round(17*k)+"px system-ui";g.textAlign="center";
+  for(const other of rest){
+   const x=px(other.c.pose.x/1000),y=py(other.c.pose.y/1000);
+   g.fillStyle="#f3efe3";g.strokeStyle="#071b26";g.lineWidth=3;g.beginPath();g.arc(x,y,9*k,0,Math.PI*2);g.fill();g.stroke();
+   if(rest.length>1&&text){g.fillStyle="#071b26";g.fillText(String(number(other)),x,y+6*k)}
+  }
+  g.textAlign="left";
   const {x,y,h}=u.c.pose;
   g.save();g.translate(px(x/1000),py(y/1000));g.rotate(-h*Math.PI/180);g.scale(k,k);
   g.fillStyle="#79ffdd";g.strokeStyle="#021820";g.lineWidth=5;

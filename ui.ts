@@ -794,10 +794,11 @@ export async function startRace(req:RaceRequest){
    setProgress("Loading Works fleet…",cine?.15:0.4);if(web&&!cine)await yieldToPaint();
    const choices=[req.pick,req.other??select("other").value];
    if(!choices.every(isFreeRig))throw new Error("Choose two Free drive rigs");
-   const yard=choices.filter(isYardRig);
+   const xlFree=req.mode==="solo"&&query.get("map")==="works-xl",types=xlFree&&query.get("rides")!=="off"?(await import("./station9/rides")).wholeFleet(choices):choices;
+   const yard=types.filter(isYardRig);
    const [,{launchFree}]=await Promise.all([ensureWorksSite(),import("./render/free-screen"),
     yard.length?import("./web/yard-assets").then(({ensureYardRigs})=>ensureYardRigs(yard)):undefined]);
-   await launchFree(req.mode,choices,testing,part=>setProgress("Opening the yard…",part),endIntro);
+   await launchFree(req.mode,types,testing,part=>setProgress("Opening the yard…",part),endIntro);
    return;
   }
   if(req.map==="works"&&req.shift==="prix"){

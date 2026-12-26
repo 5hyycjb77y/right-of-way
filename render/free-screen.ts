@@ -3,6 +3,8 @@ import {isTouchViewport} from "../web/viewport";
 import {isFreeRig,isResponseRig,freeNames,type FreeRig} from "../machines/free-fleet";
 import {profile} from "../shared-driving/pace";
 import {labels,cut} from "../machines/rig";
+import {toolName} from "../machines/yard-tools";
+import {quick} from "../machines/boost";
 import {
   FreeCameraInput,
   createFreeCameraState,
@@ -72,11 +74,10 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   const gate=xl&&siteAddress?await import("../station9/build-day-gate"):undefined;
   gate?.mountGate(view.scene);
   const defaultZoom=split?13:9.1;
-  const cameras:[FreeCameraState,FreeCameraState]=[
-    createFreeCameraState({zoom:defaultZoom,wide:!split&&!watch}),
-    createFreeCameraState({zoom:defaultZoom,wide:!split&&!watch}),
-  ];
-  let game=xl?xl.spawn(practice(types,world)):practice(types,world),follow=0,paused=false,cutaway=watch;
+  const cameras=types.map(()=>createFreeCameraState({zoom:defaultZoom,wide:!split&&!watch}));
+  // The whole fleet comes with quicker rides. rides=off is the drive as it was, two rigs and all.
+  const boost=xl&&types.length>2?quick:undefined;
+  let game=xl?xl.spawn(practice(types,world,profile,boost)):practice(types,world),follow=0,paused=false,cutaway=watch;
   const jump=types[0]==="flatbed"&&salvage?(await import("../station9/roof-drive")).roofDrive(game,world,salvage):undefined;
   const atAccess=!!xl&&types[0]==="flatbed"&&url.searchParams.get("start")==="access";
   if(xl&&url.searchParams.get("start")==="chester")game.units[0].c.pose.h=0;
@@ -136,9 +137,11 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   }
   let inputs:Frame[]=[],hashes:string[]=[],playback:{inputs:Frame[],hashes:string[]}|undefined;
   let runPace:typeof profile=profile,legacyCandidate:ReturnType<typeof practice>|undefined;
-  const selected=[0,0],keys=new Set<string>(),queue:Command[]=[{},{}];
+  const selected=types.map(()=>0),keys=new Set<string>(),queue:Command[]=types.map(()=>({}));
+  /** The digger, the crane and the bucket have controls of their own. */
+  const toolsOf=(i:number)=>(job||lift)&&i===0||cleanup&&i===1?[]:practiceTools(types[i]);
   // Emit ordinary recorded tool commands. Retract the cot before the rear doors.
-  const stow:[string[][],string[][]]=[[],[]];
+  const stow:string[][][]=types.map(()=>[]);
   function stowAll(i:number){
     const u=game.units[i];
     if(paused||watch||playback||u.c.v)return;
@@ -262,13 +265,13 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
      Object.assign(cameras[follow],createFreeCameraState({zoom:17,yaw:.09,pitch:-.055}));
      cameras[follow].pan[2]=4;
     },()=>radio?.station):undefined;
-  const map=xl?(await import("../station9/map")).freeMap(root,u=>u===game.units[0]?rigName(0):rigName(1)):undefined;
+  const map=xl?(await import("../station9/map")).freeMap(root,u=>rigName(game.units.indexOf(u)),u=>game.units.indexOf(u)+1):undefined;
   const walk=xl?await (await import("../station9/walk")).walkMode(view.renderer,walkingKeys,()=>{
     keys.clear();walkingKeys.clear();camInput.clearAll();map?.close();
     // Whoever is picked while paused is out of the cab, and a tow would leave them behind.
     document.getElementById("towFree")?.remove();
   },view.scene,game.units,()=>follow,i=>{
-    follow=i;build();cameras[follow].wide=false;
+    follow=i;settle(i);build();
   },()=>game.match.tick,(x,y)=>!!(row?.blocked(x,y)||salvage?.blocked(x,y)||doors?.stops(x,y)),rigName,doors&&((a,b)=>doors.clear(a,b)),url.searchParams.get("climb")!=="off"):undefined;
   // Wash, turning deck and boom on the way to the crane, only when asked for. Here and no later: it has to hear P before the page does.
   if(xl&&(startJob==="road-toys"||url.searchParams.get("toys")==="xl-road-toys/1"))(await import("../station9/road-toys-view")).mountRoadToys(game,world,view.scene,root,xl.extraContacts,walk,()=>paused||walk?.active||walk?.choosing||jump?.active||playback?-1:follow,startJob==="road-toys");
@@ -333,19 +336,36 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     document.addEventListener("visibilitychange",()=>{if(document.hidden)drive.flush()});
   }
   const footer=root.querySelector("footer")!,panels:HTMLElement[]=[];
+  const others=()=>game.units.filter((_,i)=>i!==follow);
+  const garage=xl&&types.length>2?(await import("../station9/rides")).rides(root,()=>game.units,()=>walk?.active?-1:follow,
+    ()=>walk?.active?walk.draw(false):xl.pose(game.units[follow]),rigName,ride):undefined;
+  /** The road view, unless this cab's camera was left somewhere on purpose. */
+  function settle(i:number){if(xl&&cameras[i].mode==="follow")resetFreeCamera(cameras[i],{zoom:12.8,yaw:-.12,pitch:.25});cameras[i].wide=false}
+  /** Straight into another cab. Returns why not. */
+  function ride(i:number){
+    if(watch||playback)return "Not while a run is playing";
+    if(paused)return "Carry on first";
+    if(jump?.active)return "Land first";
+    if(lift?.locked)return "Finish the lift first";
+    if(job?.locked||loader?.cycle)return "Let the bucket finish";
+    if(lab?.active||walk?.choosing||bench?.active||ring?.active||moon?.active||night?.active)return "Close this one first";
+    keys.clear();walkingKeys.clear();camInput.clearAll();
+    if(walk?.active){if(!walk.enter(i))return "Land first";return}
+    if(loader?.active&&job){loader.active=false;job.excavating=false}
+    if(i===follow)return;
+    cameras[follow].wide=false;cutaway=false;follow=i;settle(i);build();hud();
+  }
   // North Road's own weather, only when asked for. It waits for the drive's clock, the cab radio and the lot, because it adds itself to all three.
   if(flood&&url.searchParams.get("weather")==="1")(await import("../station9/job-weather")).installWeather(view,root,()=>game.units,()=>fairTick,url.searchParams);
   if(xl)(await import("./steady")).steady(root);
   tell?.(.75);
-  let showPit=[false,false],lastGates=["",""];
+  let showPit=types.map(()=>false),lastGates=types.map(()=>"");
   function bounds():CameraViewportBounds{
     const rect=canvas.getBoundingClientRect();
     return {left:rect.left,top:rect.top,width:rect.width||innerWidth,height:rect.height||innerHeight,split};
   }
   function queueTool(i:number,id:string|undefined){
-    if(job&&i===0)return;
-    if(lift&&i===0)return;
-    if(id&&!watch&&!playback&&!paused){
+    if(id&&toolsOf(i).includes(id)&&!watch&&!playback&&!paused){
       cameras[i].wide=false;
       stow[i]=[];
       queue[i]={use:[id]};
@@ -371,18 +391,18 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     if(paused)draw(false);
   }
   function build(){
-    footer.replaceChildren();panels.length=0;lastGates=["",""];
+    footer.replaceChildren();panels.length=0;lastGates=types.map(()=>"");
     for(const i of split?[0,1]:[follow]){
       const t=types[i],section=document.createElement("section"),spectator=watch||!!playback;
       const resetKey=i&&split?"\\":"R";
       section.innerHTML=`<div class="speedrow"><strong>${rigName(i)}</strong><b class="readout mono"></b></div>
         <div class="prompt"></div><div class="aloud" role="status"></div>
-        ${spectator?'':!isResponseRig(t)?'':`
-        <div class="tools"><select aria-label="${freeNames[t]} mechanism">${practiceTools(t).map(k=>'<option value="'+k+'">'+labels[k]+'</option>').join("")}</select>
+        ${spectator?'':!toolsOf(i).length?'':`
+        <div class="tools"><select aria-label="${freeNames[t]} mechanism">${practiceTools(t).map(k=>'<option value="'+k+'">'+toolName(t,k)+'</option>').join("")}</select>
         <button class="use">${xl?"Space":i&&split?"/":"E"}　Use</button><button class="pit">Pit stop</button></div>
         <div class="gates" hidden></div>`}
         <div class="cam-bar"><button type="button" class="cam-focus">Focus</button><button type="button" class="cam-reset">Follow　${resetKey}</button></div>
-        ${spectator?'<div class="guide">V　Follow crew　·　Drag orbit · Right/Shift pan · Scroll/pinch zoom</div>':!isResponseRig(t)?`<div class="guide">${i&&split?"Arrows":split?"WASD":"WASD or arrows"}　Drive　·　Drag orbit · Right/Shift pan · Scroll/pinch zoom</div>`:`
+        ${spectator?'<div class="guide">V　Follow crew　·　Drag orbit · Right/Shift pan · Scroll/pinch zoom</div>':!toolsOf(i).length?`<div class="guide">${i&&split?"Arrows":split?"WASD":"WASD or arrows"}　Drive　·　Drag orbit · Right/Shift pan · Scroll/pinch zoom</div>`:`
         <div class="guide">${i&&split?"Arrows　Drive　 ·　 , .　Select":(split?"WASD":"WASD or arrows")+"　Drive　 ·　 [ ]　Select"}　 ·　 Tap a part or select a tool · Drag orbit · Right/Shift pan</div>`}`;
       panels[i]=section;footer.append(section);
       if(job&&i===0){
@@ -429,8 +449,8 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
         bar.style.flexWrap="wrap";bar.prepend(act,pack);
       }
       if(!split)section.querySelector(".guide")!.append("  ·  H hide");
-      if(xl)get("directorFree").textContent="V　"+rigName(1-follow);
-      if(xl&&t!=="flatbed"&&isResponseRig(t))section.querySelector(".guide")!.textContent="WASD or arrows drive　·　Click a part or press Space　·　H hide";
+      if(xl)get("directorFree").textContent="V　"+rigName((follow+1)%types.length);
+      if(xl&&toolsOf(i).length)section.querySelector(".guide")!.textContent="WASD or arrows drive　·　"+(isResponseRig(t)?"Click a part or press Space":"Space works the part shown")+"　·　1 to "+types.length+" rides";
       if(walk){
         const exit=document.createElement("button");exit.id="goWalk";exit.textContent="E　Exit cab";
         exit.onclick=()=>{if(!paused&&!jump?.active&&!lift?.locked&&!job?.locked)walk.toggle()};
@@ -448,7 +468,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
       section.querySelector<HTMLButtonElement>(".cam-reset")!.onclick=()=>resetCamera(i);
       const focus=section.querySelector<HTMLButtonElement>(".cam-focus");
       if(focus)focus.onclick=()=>focusCamera(i);
-      if(spectator||!isResponseRig(t))continue;
+      if(spectator||!toolsOf(i).length)continue;
       const fold=document.createElement("button");fold.className="stow";fold.textContent="Stow all";fold.hidden=true;
       fold.onclick=()=>stowAll(i);section.querySelector(".cam-bar")!.prepend(fold);
       const select=section.querySelector("select")!;
@@ -457,7 +477,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
       const pit=section.querySelector<HTMLButtonElement>(".pit")!,gates=section.querySelector<HTMLElement>(".gates")!;
       pit.onclick=()=>{showPit[i]=!showPit[i];gates.hidden=!showPit[i];pit.classList.toggle("on",showPit[i])};
       for(const k of practiceTools(t)){
-        const b=document.createElement("button");b.textContent=labels[k];b.dataset.tool=k;
+        const b=document.createElement("button");b.textContent=toolName(t,k);b.dataset.tool=k;
         b.onclick=()=>queueTool(i,k);gates.append(b);
       }
       gates.append(document.createElement("span"));
@@ -466,7 +486,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   const words=job?await import("../station9/say"):undefined,say=words?.speaker(words.chosen(url.searchParams));
   function hud(){
     if(press)return;
-    map?.draw(game.units[follow],game.units[1-follow]);
+    map?.draw(game.units[follow],others());garage?.draw();
     const at=game.units[follow].c.pose,going=map?.going.line(at.x/1000,at.y/1000,at.h*Math.PI/180);
     for(const i of split?[0,1]:[follow]){
       const panel=panels[i],u=game.units[i],c=u.c;
@@ -475,7 +495,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
       const side=inner<.05?"":c.steer>0?"L ":"R ";
       const readout=(c.v<0?"REV ":"")+Math.round(Math.abs(c.v)*.0036)+" km/h　·　"+side+inner.toFixed(1)+(isResponseRig(u.t)?"° inside":"° steer");
       if(speed.textContent!==readout)speed.textContent=readout;
-      const active=Object.keys(u.targets)[0],msg=active?labels[active]+"　"+Math.round(100*u.q[active])+"%":
+      const active=Object.keys(u.targets)[0],msg=active?toolName(u.t,active)+"　"+Math.round(100*u.q[active])+"%":
         u.until>game.match.tick?(xl?xl.plain:displayNotice)(u.notice):locked(u)?stowPrompt(u):watch?"Living Yard　/　First aid":"Northwest pad　/　Tap part · Drag orbit · Right/Shift pan · Zoom";
       if(cleanup&&i===1){
         const button=get("bucket");
@@ -568,7 +588,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
       lastGates[i]=key;
       panel.querySelectorAll<HTMLButtonElement>("[data-tool]").forEach(b=>b.classList.toggle("on",!!u.q[b.dataset.tool!]));
       const w=Math.max(...c.def.layers.map(l=>l.y[1]))-Math.min(...c.def.layers.map(l=>l.y[0]));
-      panel.querySelector(".gates span")!.textContent=xl?"Station 9   ·   "+(Math.max(...c.def.layers.map(l=>l.z[1]))/1000).toFixed(2)+" m high   ·   "+(w/1000).toFixed(2)+" m wide   ·   4.27 m square opening":(Math.max(...c.def.layers.map(l=>l.z[1]))/1000).toFixed(2)+" m high　·　"+(w/1000).toFixed(2)+" m wide　·　"+(u.t==="pumper"?"Gun Bay "+testGate(c.def,gunBay):"Low Bay "+testGate(c.def,low))+"　·　Needle "+testGate(c.def,needle);
+      panel.querySelector(".gates span")!.textContent=xl?"Station 9   ·   "+(Math.max(...c.def.layers.map(l=>l.z[1]),c.def.mast?c.mast:0)/1000).toFixed(2)+" m high   ·   "+(w/1000).toFixed(2)+" m wide   ·   4.27 m square opening":(Math.max(...c.def.layers.map(l=>l.z[1]))/1000).toFixed(2)+" m high　·　"+(w/1000).toFixed(2)+" m wide　·　"+(u.t==="pumper"?"Gun Bay "+testGate(c.def,gunBay):"Low Bay "+testGate(c.def,low))+"　·　Needle "+testGate(c.def,needle);
     }
   }
   function pause(on:boolean,message="Paused"){
@@ -599,8 +619,8 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     if(split||walk?.active||jump?.active)return;
     if(xl){keys.clear();camInput.clearAll()}
     cameras[follow].wide=false;
-    if(cutaway)cutaway=false;else follow=1-follow;
-    cameras[follow].wide=false;
+    if(cutaway)cutaway=false;else follow=(follow+1)%types.length;
+    settle(follow);
     get("directorFree").textContent=watch?"Next crew　V":"Swap cab　V";build();
     if(paused)draw(false);
   }
@@ -723,6 +743,9 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     if(yard&&!paused&&e.code==="KeyY"){if(!get("rerack").hidden)yard.request();return}
     if(walk&&!paused&&e.code==="KeyE"){root.classList.remove("clean");walk.toggle();return}
     if(map&&e.code==="KeyM"){map.toggle();draw(false);return}
+    // Any ride, from the cab or on foot.
+    if(garage&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&/^Digit[1-9]$/.test(e.code)){garage.pick(+e.code[5]-1);return}
+    if(garage?.open&&e.code==="Escape"){garage.close();e.preventDefault();return}
     if(walk?.active){if(e.code.startsWith("Arrow")||e.code==="Space")e.preventDefault();if(!paused)walk.key(e.key.toLowerCase());return}
     if(xl&&e.code==="Space")e.preventDefault();
     if(e.code==="KeyV"){switchView();return}
@@ -733,7 +756,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     if(split&&e.code.startsWith("Arrow"))cameras[1].wide=false;
     keys.add(e.code);
     for(const i of split?[0,1]:[follow]){
-      const list=practiceTools(types[i]),p2=i&&split;
+      const list=toolsOf(i),p2=i&&split;
       if(!list.length)continue;
       if(e.code===(xl?"Space":p2?"Slash":"KeyE"))queueTool(i,list[selected[i]]);
       if(e.code===(p2?"Comma":"BracketLeft"))selected[i]=(selected[i]+list.length-1)%list.length;
@@ -744,7 +767,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   window.addEventListener("keyup",e=>{keys.delete(e.code);walkingKeys.delete(e.key.toLowerCase())});
   const leave=()=>{keys.clear();walkingKeys.clear();camInput.clearAll();if(!test&&!walk?.choosing&&!ring?.active&&!moon?.active&&!night?.active)pause(true)};
   window.addEventListener("blur",leave);document.addEventListener("visibilitychange",()=>{if(document.hidden)leave()});
-  function reset(pace:typeof profile=profile){runPace=pace;legacyCandidate=undefined;stow[0]=[];stow[1]=[];game=practice(types,world,pace);doors?.load(undefined,game.units);inputs=[];hashes=[];queue[0]={};queue[1]={}}
+  function reset(pace:typeof profile=profile){runPace=pace;legacyCandidate=undefined;stow.fill([]);game=practice(types,world,pace,boost);doors?.load(undefined,game.units);inputs=[];hashes=[];queue.forEach((_,i)=>queue[i]={})}
   function controls(i:number):Command{
     if(job?.locked&&i===0)return {};
     if(lift?.locked&&i===0)return {};
@@ -760,15 +783,15 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     if(!split&&i!==follow)return {};
     const on=held,p2=split&&i;
     const cmd={...queue[i],throttle:on(p2?"ArrowUp":"KeyW")-on(p2?"ArrowDown":"KeyS"),steer:on(p2?"ArrowLeft":"KeyA")-on(p2?"ArrowRight":"KeyD")};queue[i]={};
-    if(xl&&i===0&&u.t==="flatbed"&&u.c.pose.y< -505000&&(on("ShiftLeft")||on("ShiftRight")))cmd.throttle*=cmd.throttle<0?.4:.18;
+    if(xl&&i===0&&u.t==="flatbed"&&u.c.pose.y< -505000&&(on("ShiftLeft")||on("ShiftRight")))cmd.throttle*=(cmd.throttle<0?.4:.18)*(boost?8/quick.flatbed.top:1);
     return cmd;
   }
   /** The ferry, and who is on foot near her. She waits for shoes as well as tyres, and for a driver who has gone off in the other rig. */
   const ferry=world.surface instanceof Object&&"people" in world.surface?world.surface as Berth:undefined;
   function shoes(){
     if(!ferry)return;
-    const {x,y}=game.units[1].c.pose;
-    ferry.people=walk?.active?[walk.party()]:!split&&follow===1?[{id:rigName(1),driver:true,touch:[[x/1000,y/1000]]}]:[];
+    const {x,y}=game.units[follow].c.pose;
+    ferry.people=walk?.active?[walk.party()]:!split&&follow?[{id:rigName(follow),driver:true,touch:[[x/1000,y/1000]]}]:[];
   }
   function step(bot=watch){
     drive?.step();
@@ -794,7 +817,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     if(playback&&tick>=playback.inputs.length){legacyCandidate=undefined;playback=undefined;pause(true,"Run complete");build();return}
     if(!playback&&bot&&tick===1200)reset();
     if(!xl&&game.match.tick>=72000){pause(true,"Run complete · save or return to the garage");return}
-    const frame=playback?.inputs[tick]??(bot?botFrame(types,game.match.tick):[controls(0),controls(1)]);
+    const frame=playback?.inputs[tick]??(bot?botFrame(types,game.match.tick):types.map((_,i)=>controls(i)));
     if(row){
       const start=game.match.log.length,speeds=game.units.map(u=>u.c.v);
       if(jump)jump.step(frame);else game.step(frame);
@@ -893,54 +916,54 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     }
     // She may have carried the parked truck along since the last picture.
     if(walk?.active&&ferry?.current)view.draw(game,follow,cameras,false,-1,true);
-    if(walk?.active){const p=walk.draw();map?.draw(game.units[follow],game.units[1-follow],p);return}
+    if(walk?.active){const p=walk.draw();map?.draw(game.units[follow],others(),p);garage?.draw();return}
     const cam=cameras[follow],t=row?.elapsed??0;
     const voyage=ferry?.voyage??0;
     // Backing up turns the view round to look past the truck. On the ferry's deck that view goes through her wheelhouse, so there it stays behind the truck.
     const back=!!job&&truck().v< -100;if(back&&!backing)astern=!!ferry?.current?.tyres.some((t:any)=>t.owner==="deck");backing=back;
     if(back&&!astern&&!job!.locked&&follow===0&&cam.mode==="follow"){
-      const pair:[FreeCameraState,FreeCameraState]=[...cameras];
+      const pair:FreeCameraState[]=[...cameras];
       pair[0]={...cam,wide:false,zoom:16,pitch:.35,yaw:Math.PI-.19,pan:[-2.5,0,.5]};
       view.draw(game,follow,pair,film,shot);
     }else if(job?.crawler&&job.excavating&&follow===0){
-      const pair:[FreeCameraState,FreeCameraState]=[...cameras],t=truck(),m=loader?.active?loader:job.crawler;
+      const pair:FreeCameraState[]=[...cameras],t=truck(),m=loader?.active?loader:job.crawler;
       const auto=cam.mode==="follow",dx=m.x-t.x+2*Math.cos(m.heading),dy=m.y-t.y+2*Math.sin(m.heading);
       pair[0]={...cam,wide:false,...(auto?{zoom:Math.max(21,20*canvas.clientHeight/canvas.clientWidth),pitch:.58,yaw:t.h-m.heading+.63}:{}),
        pan:[dx*Math.cos(t.h)+dy*Math.sin(t.h)-1.55+cam.pan[0],dy*Math.cos(t.h)-dx*Math.sin(t.h)+cam.pan[1],.65+cam.pan[2]]};
       if(cab)(pair[0] as any).cab=drawJob?.house;
       view.draw(game,follow,pair,film,shot);
     }else if(job?.locked&&follow===0&&cam.mode==="follow"){
-      const pair:[FreeCameraState,FreeCameraState]=[...cameras];
+      const pair:FreeCameraState[]=[...cameras];
       const h=truck().h,sgn=Math.cos(h)>0?1:-1;
       pair[0]={...cam,wide:false,zoom:job.excavating?Math.max(22,22*canvas.clientHeight/canvas.clientWidth):17,pitch:.48,yaw:job.excavating?h-.36:1.0,pan:job.excavating?[-1,6*sgn,.5]:[-3,0,1]};
       view.draw(game,follow,pair,film,shot);
     }else if(lift?.locked&&follow===0&&cam.mode==="follow"){
-      const pair:[FreeCameraState,FreeCameraState]=[...cameras];
+      const pair:FreeCameraState[]=[...cameras];
       pair[0]={...cam,zoom:Math.max(34,37*canvas.clientHeight/canvas.clientWidth),pitch:.46,yaw:.28,pan:[-1,0,3.4]};
       view.draw(game,follow,pair,film,shot);
     }else if(lift&&follow===0&&cam.mode==="follow"){
-      const pair:[FreeCameraState,FreeCameraState]=[...cameras];
+      const pair:FreeCameraState[]=[...cameras];
       pair[0]={...cam,zoom:17,pitch:.31,yaw:-.32,pan:[0,0,1.3]};
       view.draw(game,follow,pair,film,shot);
     }else if(domeStart&&follow===0&&cam.mode==="follow"&&game.match.tick<360){
       const k=Math.min(1,(360-game.match.tick)/180),s=k*k*(3-2*k);
-      const pair:[FreeCameraState,FreeCameraState]=[...cameras];
+      const pair:FreeCameraState[]=[...cameras];
       pair[0]={...cam,zoom:cam.zoom+(25-cam.zoom)*s,pitch:cam.pitch+(-.105-cam.pitch)*s,pan:[0,0,4*s]};
       view.draw(game,follow,pair,film,shot);
     }else if(voyage>0&&follow===0&&cam.mode==="follow"){
       const k=Math.min(1,voyage/16),s=k*k*(3-2*k);
-      const pair:[FreeCameraState,FreeCameraState]=[...cameras];
+      const pair:FreeCameraState[]=[...cameras];
       pair[0]={...cam,zoom:cam.zoom+(55-cam.zoom)*s,yaw:cam.yaw+(-1.1-cam.yaw)*s,pitch:cam.pitch+(.48-cam.pitch)*s};
       view.draw(game,follow,pair,film,shot);
     }else if(jump?.nearby&&follow===0&&cam.mode==="follow"&&game.units[0].c.pose.x<285000&&game.units[0].c.pose.x>190000){
       const e=game.units[0].c.pose.x/1000;
       const k=Math.min(1,(285-e)/32,(e-190)/22),s=k*k*(3-2*k);
-      const pair:[FreeCameraState,FreeCameraState]=[...cameras];
+      const pair:FreeCameraState[]=[...cameras];
       pair[0]={...cam,zoom:cam.zoom+(24-cam.zoom)*s,yaw:cam.yaw+(-1.24-cam.yaw)*s,pitch:cam.pitch+(.26-cam.pitch)*s,pan:[7*s,0,1.2*s]};
       view.draw(game,follow,pair,film,shot);
     }else if(salvage&&salvage.age<220&&cam.mode==="follow"&&follow===salvage.owner){
       const k=Math.min(1,salvage.age/32,(220-salvage.age)/55),s=k*k*(3-2*k);
-      const pair:[FreeCameraState,FreeCameraState]=[...cameras];
+      const pair:FreeCameraState[]=[...cameras];
       pair[follow]={...cam,zoom:cam.zoom+(22-cam.zoom)*s,yaw:cam.yaw+(.52-cam.yaw)*s,
         pitch:cam.pitch+(.39-cam.pitch)*s,pan:[6*s,-2*s,1.8*s]};
       view.draw(game,follow,pair,film,shot);
@@ -950,7 +973,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
       const k=Math.min(1,t/62,(420-t)/70),s=k*k*(3-2*k);
       const shotCam={...cam,zoom:cam.zoom+(40-cam.zoom)*s,yaw:cam.yaw+(-1.06-cam.yaw)*s,
         pitch:cam.pitch+(.54-cam.pitch)*s,pan:[19*s,0,2.5*s] as [number,number,number]};
-      const pair:[FreeCameraState,FreeCameraState]=[...cameras];pair[follow]=shotCam;
+      const pair:FreeCameraState[]=[...cameras];pair[follow]=shotCam;
       view.draw(game,follow,pair,film,shot);
     }else view.draw(game,follow,cameras,film,shot);
     hud();

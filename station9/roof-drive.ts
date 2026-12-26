@@ -9,7 +9,7 @@ import type {SalvageDrive} from "./salvage-drive";
 // Reserved westbound Solo run. Ground driving stays authoritative up to the toe
 // and resumes at the receiving apron. Only the owned truck uses the 3D solver.
 export function roofDrive(game:Practice,world:Site,shed:SalvageDrive){
- const sim=createRoofRun(),[truck,partner]=game.units;
+ const sim=createRoofRun(),[truck,...rest]=game.units;
  let state:RoofRunResult|undefined,tick=0;
  let crash:ReturnType<typeof wreck>|undefined;
  let refusal="";
@@ -17,7 +17,8 @@ export function roofDrive(game:Practice,world:Site,shed:SalvageDrive){
   const {x,y,h}=truck.c.pose;
   return x>=268000&&x<=336000&&Math.abs(y-96000)<4600&&Math.cos(h*Math.PI/180)<-.95;
  };
- const reserved=()=>{
+ const reserved=()=>rest.every(clearOf);
+ const clearOf=(partner:Practice["units"][number])=>{
   const p=partner.c.pose;
   // Separating axes of each oriented body layer and the reserved strip, in mm.
   const a=p.h*Math.PI/180,u=Math.cos(a),v=Math.sin(a);
@@ -56,8 +57,12 @@ export function roofDrive(game:Practice,world:Site,shed:SalvageDrive){
    const rack=was&&(state?.pose.phase==="ramp"||state?.pose.phase==="roof")?nextRack(c.steer,cmd?.steer??0,c.def.maxSteerDeg,speed/(c.def.maxSpeed*handling.speedScale)):c.steer;
    if(was){
     // The other rig and world clock still use the regular practice loop.
-    c.v=c.steer=0;game.step([{},frame[1]]);
-   }else game.step(frame);
+    c.v=c.steer=0;game.step([{},...frame.slice(1)]);
+   }else{
+    // The ramp was drawn for 32 km/h. A quicker truck is eased down to it between the marks.
+    const cap=()=>{if(truck.boost&&approach())c.v=Math.min(c.v,Math.hypot(8960,155*Math.sqrt(Math.max(0,c.pose.x-270000))))};
+    cap();game.step(frame);cap();
+   }
    const p=c.pose,x=p.x/1000,y=p.y/1000;
    const mask=shed.bays.reduce((m,b)=>b.start<0&&!b.removed?m|(1<<b.id):m,0);
    tick++;

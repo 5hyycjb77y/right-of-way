@@ -127,6 +127,16 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
  const clear=(p:{x:number;y:number})=>!blocked?.(p.x,p.y)&&floorAt(p.x,p.y)!==null;
  const nearby=()=>pos.y>=-430&&pos.x<236&&pos.z>.35?-1:nearCab(units,pos,clear);
  const status=()=>({character:picker.name(who),...pos,lift:gait.lift,speed:gait.speed,heading:angle,facing:heading,eyes,climb:climb.phase,near:chair<0&&!gait.air&&!riding()?nearby():-1,chair:chair<0?wheels()||riding()?-1:lot.lot.chair(pos.x,pos.y):chair,seated:chair<0?0:down,rise:riding()||pos.x>=236||pos.y< -430?0:Math.max(0,Math.round(pos.z*23/3.962))});
+ /** Out of the cab, or back into it. */
+ function leave(){
+  cut.setComponents(0,1,0,10000);
+  drag=null;release();active=!active;
+  if(!me().figure.parent){scene.add(me().figure);fitButtons()}
+  me().figure.visible=lamp.visible=tint.visible=active;
+  for(const l of legs)l.shadow.visible=false;
+  for(const s of sets)s.pivot.rotation.y=0;
+  el("free").classList.toggle("walking",active);
+ }
  function toggle(){
   if(active&&gait.air)return;
   // A cab door is no use to someone on a ladder, even when the truck is right under it.
@@ -145,13 +155,7 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
    walking=false;me().reset();rolling.stop();
    makeRoom();
   }
-  cut.setComponents(0,1,0,10000);
-  drag=null;release();active=!active;
-  if(!me().figure.parent){scene.add(me().figure);fitButtons()}
-  me().figure.visible=lamp.visible=tint.visible=active;
-  for(const l of legs)l.shadow.visible=false;
-  for(const s of sets)s.pivot.rotation.y=0;
-  el("free").classList.toggle("walking",active);
+  leave();
  }
  /** Back up to the chair, sit, and look at the water. Getting up is the same the other way. */
  function rest(){
@@ -356,7 +360,13 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
   if(near<0&&state.chair>=0){el("goDrive").hidden=false;el("goDrive").textContent=chair<0?"E　Sit":"E　Stand"}
   return state;
  }
- return {open,get choosing(){return picker.active},get active(){return active},party,person:()=>({id:picker.name(who),x:pos.x,y:pos.y}),step,draw,toggle,key(k:string){
+ /** Into cab i from anywhere on your feet. Not from a ladder or in the air. */
+ function enter(i:number){
+  if(!active||gait.air||riding())return false;
+  gait.stop();chair=-1;rising=false;down=0;me().brace(0);
+  board(i);leave();return true;
+ }
+ return {open,enter,get choosing(){return picker.active},get active(){return active},party,person:()=>({id:picker.name(who),x:pos.x,y:pos.y}),step,draw,toggle,key(k:string){
   if(k==="g")hail();else if(k==="v")view();
   else if(k==="f"){angle=heading;pitch=eyes?.05:.25;zoom=1}
   else if(k===" "){if(wheels())rolling.ask();else if(chair<0)gait.ask()}

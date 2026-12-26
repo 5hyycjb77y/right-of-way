@@ -5,7 +5,9 @@ import {prefilterSweptObstacles} from "../spatial";
 import {stand} from "../spine/referee";
 import {crewBoxes} from "../mech/bodies";
 import {vehicle} from "../machines/rig";
-import {isResponseRig} from "../machines/free-fleet";
+import {isResponseRig,isYardRig} from "../machines/free-fleet";
+import {yardLayers,mastTop} from "../machines/yard-tools";
+import {boosted} from "../machines/boost";
 import type {Practice,Site,Unit} from "../machines/free";
 import type {Bowl} from "./bowl";
 import type {openShift} from "./shift";
@@ -53,10 +55,10 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
   });
  }
  /** A floor under every wheel, and not inside anything. Fallen freight and sheds come from this same save, so they are left out. */
- function stands(u:Unit,other:Unit){
+ function stands(u:Unit,others:readonly Unit[]){
   const {x,y,h}=u.c.pose,def=u.c.def,start=stand(u.c),segments=[{kind:"straight" as const,length:0}];
   if(![x,y,h,u.c.v,u.c.steer].every(Number.isFinite)||!pose(u).supported)return false;
-  const solid=[...d.world.obstacles.filter(o=>!/^(Freight|Salvage) 0/.test(o.id)),...crewBoxes(other.c)];
+  const solid=[...d.world.obstacles.filter(o=>!/^(Freight|Salvage) 0/.test(o.id)),...others.flatMap(o=>o===u?[]:crewBoxes(o.c))];
   return checkSweptPath({vehicle:def,start,segments,obstacles:prefilterSweptObstacles(def,start,segments,solid,60)}).state==="clear";
  }
  /** Both rigs on their marks at Station 9, and a ferry that has not left. */
@@ -73,19 +75,20 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
    if(a.units[i]?.t!==u.t)return;
    const {c,...rest}=a.units[i];
    Object.assign(u,rest);Object.assign(u.c.pose,c.pose);Object.assign(u.c,{...c,pose:u.c.pose});
-   if(isResponseRig(u.t)&&Object.values(u.q).some(Boolean))u.c.def=vehicle(u.t,u.q);
+   if(isResponseRig(u.t)&&Object.values(u.q).some(Boolean))u.c.def=boosted(vehicle(u.t,u.q),u.boost);
+   if(isYardRig(u.t)){u.c.def={...u.c.def,layers:yardLayers(u.t,u.q,u.c.def.layers)};u.c.mast=mastTop(u.c,u.q)}
   });
   row.load(a.row);salvage.load(a.salvage);contacts.load(a.contacts);
   // A torn crossing is refused, and then there is no deck under the truck.
   if(a.ferry)berth.load(a.ferry,units[0]);
-  const kept=units.every((u,i)=>stands(u,units[1-i]));
+  const kept=units.every(u=>stands(u,units));
   if(!kept)home();
   yard.load(a.yard,units);
   // After the trucks, so a door from an older save opens round one that was left in its way.
   const foot=a.who?.foot;d.world.doors?.load(kept?a.doors:undefined,units,kept&&foot?[{id:"walker",x:foot[0],y:foot[1]}]:[]);
   seat.fair=a.fair;
   if(kept){
-   seat.follow=a.follow;job.onePress=a.dig.onePress;
+   seat.follow=a.follow<units.length?a.follow:0;job.onePress=a.dig.onePress;
    job.excavating=a.dig.excavating;loader.active=a.dig.excavating&&a.dig.loader;loader.steer=a.dig.steer;
   }
   // A walker whose spot is gone is put back in the cab.

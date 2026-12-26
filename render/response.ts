@@ -215,7 +215,7 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Fre
     return {group,versions,contact};
   }));
   const road=xl&&!split?new RoadCamera(sightline(world.obstacles,xl.lookGround)):undefined,calm=matchMedia("(prefers-reduced-motion: reduce)");
-  let driven=-1;
+  let driven=-1,rush=0;
   const cams=Array.from({length:count},()=>new T.PerspectiveCamera(43,1,.07,570));
   let w=0,h=0;
   /** still puts the rigs and the sun where they are now and leaves the picture to whoever is on foot. */
@@ -233,8 +233,11 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Fre
         if(driven!==unitIndex){road.rest();driven=unitIndex}
         camState=road.view(camState,{x:p.x,n:p.y,z:p.z,h:p.h,v:u.c.v/1000,bend:Math.tan(u.c.steer*rad)*1000/u.c.def.wheelbase},tick,xl.openRoad(p.x,p.y),calm.matches);
       }
+      // The eye drops back as the road starts to fly past.
+      rush+=((road&&xl&&!film&&!calm.matches&&camState.mode==="follow"?Math.min(1,Math.max(0,Math.abs(u.c.v)/1000-9)/45):0)-rush)*(still?0:.08);
+      if(rush>.002)camState={...camState,zoom:camState.zoom+4*rush,pitch:camState.pitch*(1-.25*rush)};
       cam.aspect=w/count/h;cam.fov=split?50:39;
-      const pose=computeFreeCameraPose(camState,{split,mastLift:!film&&u.t==="hazmat"?u.q.mast||0:0});
+      const pose=computeFreeCameraPose(camState,{split,mastLift:film?0:u.t==="hazmat"?u.q.mast||0:u.t==="reach"?u.q.lift||0:0});
       let eye=point(u,pose.eye[0],pose.eye[1],pose.eye[2]);
       let target=point(u,pose.target[0],pose.target[1],pose.target[2]);
       if(camState.wide&&!film){eye=v(14,-13.2,6.5);target=v(1.1,0,.5);cam.fov=40}
@@ -254,7 +257,7 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Fre
       }
       if(xl){
         const p=xl.pose(u);
-        cam.fov=50;eye.y+=p.z;target.y+=p.z;
+        cam.fov=50+17*rush;eye.y+=p.z;target.y+=p.z;
         if(camState.mode==="follow")bays(p.x,p.y,eye);
       }
       const cab=(camState as any).cab;
@@ -269,13 +272,16 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Fre
     models.forEach(({group,versions,contact},i)=>{
       const u=game.units[i];group.position.copy(point(u,0,0,0));group.rotation.y=u.c.pose.h*rad;
       if(xl){const p=xl.pose(u);contact.visible=p.supported;group.position.y=p.z-xl.tyreLift(u.t);contact.position.y=.032+xl.tyreLift(u.t);group.rotation.set(p.roll,p.h,p.pitch,"YZX")}
+      // Past the haze nobody can see it, so it is not drawn.
+      group.visible=!xl||i===follow||cams.some(c=>c.position.distanceTo(group.position)<560);
+      if(!group.visible&&(!isYardRig(u.t)||group.userData.yard))return;
       const lod=split||cams.every(c=>c.position.distanceTo(group.position)>10)&&!press?1:0;
       if(isYardRig(u.t)){
         if(!group.userData.yard){
-          try{mountYard(group,u.c,i?0x4edacc:0xffb866,undefined,press?null:i+1)}
+          try{mountYard(group,u.c,i===1?0x4edacc:0xffb866,undefined,press?null:i+1)}
           catch(err){throw launchError("content",u.t,err)}
         }
-        group.userData.yard(u.c,tick,lod);
+        group.userData.yard(u.c,tick,lod,undefined,undefined,0,false,u.q);
         return;
       }
       const matrices=transforms(u.t,u.q,u.c.steer,u.metres*1000);
