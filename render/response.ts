@@ -85,7 +85,7 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Fre
        gl_FragColor=vec4(mix(horizon,zenith,smoothstep(-.085,.29,f)),1.);
        #include <colorspace_fragment>
     }`,side:T.BackSide,depthWrite:false}));
-  scene.add(sky,new T.HemisphereLight(0xe5f2ff,0xa1b0ba,1.74));
+  sky.name="Sky";scene.add(sky,new T.HemisphereLight(0xe5f2ff,0xa1b0ba,1.74));
   const sun=new T.DirectionalLight(0xffebca,2.72);
   sun.castShadow=true;sun.shadow.mapSize.setScalar(press?2048:1024);
   Object.assign(sun.shadow.camera,{left:-15,right:15,bottom:-15,top:15,near:.1,far:95});

@@ -339,6 +339,8 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
   if(renderer.domElement.width!==Math.floor(innerWidth*renderer.getPixelRatio())||renderer.domElement.height!==Math.floor(innerHeight*renderer.getPixelRatio()))renderer.setSize(innerWidth,innerHeight,false);
   renderer.setViewport(0,0,innerWidth,innerHeight);
   renderer.shadowMap.needsUpdate=true;
+  // The truck's view leaves the sky round the truck. Far from it, the far side of the sky is past what this camera sees.
+  world.getObjectByName("Sky")?.position.copy(camera.position);
   renderer.render(world,camera);
   const {near,rise}=state;
   el("goDrive").hidden=near<0;
