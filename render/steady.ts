@@ -12,6 +12,9 @@ const css=`
 #free.steady #openBench{grid-area:2/1}#free.steady #accessLaunch{grid-area:2/2}#free.steady #radioXL{grid-area:2/3}#free.steady #light{grid-area:2/4}
 #free.steady>.paused{top:calc(40% + 32px);transform:translate(-50%,-100%);width:max-content;max-width:94vw}
 #free.steady .elsewhere{position:absolute;top:calc(40% + 40px);left:50%;transform:translateX(-50%);width:min(96vw,560px);display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+/* A ninth way out starts a third row. The block moves up by one, clear of the truck's panel. */
+@media(min-height:481px){#free.steady:has(.elsewhere>:nth-child(9))>.paused{top:calc(40% - 24px)}#free.steady .elsewhere:has(>:nth-child(9)){top:calc(40% - 16px)}}
+@media(max-height:480px){#free.steady .elsewhere:has(>:nth-child(9)){grid-template-columns:repeat(5,1fr)}}
 #free.steady .elsewhere button{padding:4px 5px}#free:is(.walking,.clean)>.elsewhere{display:none!important}
 #free.steady nav:has(#accessLaunch[hidden])>:is(#openBench,#accessLaunch){display:none!important}
 #free.steady footer section{display:flex;flex-direction:column}

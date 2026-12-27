@@ -255,7 +255,11 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     const gateway=document.createElement("button");
     gateway.textContent=atSite?"Restart at the gate":"Build Day";
     gateway.onclick=()=>{url.searchParams.set("start","build-day");url.searchParams.set("pick","flatbed");url.searchParams.delete("other");location.href=url.href};
-    for(const b of [gateway,ramp,route,freight,wheel,get("exitFree"),trip])b.className="shortcut";
+    const {northRoad}=await import("../station9/visits"),{creekEnabled}=await import("../station9/creek-grade");
+    const north=document.createElement("button");
+    north.textContent=crossing?"Restart North Road":"North Road bridge";
+    north.onclick=()=>location.assign(northRoad(url));
+    for(const b of [gateway,north,ramp,route,freight,wheel,get("exitFree"),trip])b.className="shortcut";
     if(startJob&&startJob!=="dig-west")root.querySelector("nav")!.prepend(trip);
     const light=document.createElement("select");light.id="light";light.setAttribute("aria-label","Time of day and weather");
     light.innerHTML=["Day","Cold snap","Dusk","Night","Day, rain","Dusk, rain","Night, rain"].map(t=>`<option value="${t.toLowerCase()}">${t}</option>`).join("");
@@ -274,7 +278,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
       view.hour!.set(hour==="cold snap"?"dusk":hour as "day",!!rain);draw(false);
     };
     get("pauseFree").before(light);
-    root.querySelector("nav")!.prepend(...siteAddress?[gateway]:[],ramp,route,freight,wheel);
+    root.querySelector("nav")!.prepend(...siteAddress?[gateway]:[],...creekEnabled()?[north]:[],ramp,route,freight,wheel);
     root.insertAdjacentHTML("beforeend",'<button id="rerack" hidden>Y · Reset yard</button><div role="status" id="yardNote" hidden></div>');
     get("rerack").onclick=()=>{if(!paused&&!jump?.active)yard?.request()};
     for(const id of ["saveFree","openFree"])get(id).hidden=true;

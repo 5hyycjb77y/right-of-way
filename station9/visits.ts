@@ -3,8 +3,16 @@ import {freight} from "./impact";
 import {salvageSite} from "./salvage-site";
 import {isTouchViewport} from "../web/viewport";
 import {gate} from "./build-day-gate";
+import {creekEnabled,X as creekX} from "./creek-grade";
 import {goToSite,siteAddress,sitePass} from "../web/site-pass";
 
+/** The bridge job, from wherever you are. It needs its own weather and a creek that is running. */
+export function northRoad(from:URL|Location){
+ const to=new URL(from.href);
+ for(const k of ["weather","creek","other","operator"])to.searchParams.delete(k);
+ to.searchParams.set("pick","flatbed");to.searchParams.set("start","crossing");to.hash="";
+ return to.href;
+}
 export function visits(root:HTMLElement,keys:Set<string>,canDrive:()=>boolean,drive:()=>void,look:()=>void,station:()=>string|undefined=()=>undefined){
  const action=document.createElement("button");
  action.id="visitXL";action.hidden=true;
@@ -43,6 +51,7 @@ export function visits(root:HTMLElement,keys:Set<string>,canDrive:()=>boolean,dr
   }
  }
  const stops=[
+  ...creekEnabled()&&new URLSearchParams(location.search).get("start")!=="crossing"?[{name:"North Road · Replace the bridge",x:creekX,y:10,r:16,open:()=>location.assign(northRoad(location))}]:[],
   ...siteAddress?[{name:sitePass()?"Build Day · Walk on site":"Build Day · Invited crews only",x:gate.x,y:gate.y,r:gate.reach,open:()=>{goToSite(station())}}]:[],
   {name:"Freight · Grand Prix",x:freight.x,y:freight.y-30,r:23,open:()=>location.assign("/?intro=0&mode=solo&shift=prix&map=works&pick=flatbed")},
   {name:"Salvage · Demolition Day",x:salvageSite.pad[0],y:58,r:17,open:()=>location.assign("/demo-day.html")},
