@@ -1,3 +1,4 @@
+import {pad,radius,type Heap} from "./hollow-fill";
 import {ToothJob} from "./tooth-job";
 import {Crawler,cells,roaming,tile,inside,centreOf} from "./crawler";
 import {dome} from "./dome";
@@ -55,7 +56,7 @@ export class Bowl {
   if(!this.excavating||this.busy||this.bucket||!this.remaining)return;
   for(let i=0;i<4;i++){this.lane=(this.lane+dir+4)%4;if(this.next!==undefined)return}
  }
- phase="";piles:{x:number;y:number;litres:number;side?:boolean}[]=[];
+ phase="";piles:Heap[]=[];
  // Bucket pivot in local coordinates, relative to bowl floor.
  arm={x:0,y:11.5,z:2,curl:0};
  private animate=(k:number)=>{};
@@ -72,7 +73,9 @@ export class Bowl {
    extent=Math.max(extent,Math.abs(t.x+f*c-l*s),Math.abs(t.y+f*s+l*c));
   return 100-extent;
  }
+ localTip(t:Truck){return pad(this,t)}
  spoil(t:Truck){
+  if(this.localTip(t))return true;
   const bay=haul(t.x,t.y);
   if(bay.s>=121&&bay.s<=134&&Math.abs(bay.t)<=5&&Math.abs(Math.cos(t.h+Math.PI/4))>.86)return this.blueMargin(t)>=0;
   return t.x>=106&&t.x<=(Math.cos(t.h)>0?119:115)&&Math.abs(t.y)<=5&&Math.abs(Math.cos(t.h))>.86}
@@ -139,10 +142,11 @@ export class Bowl {
   const a=this.arm;
   if(!this.excavating){
    const {x,y,h}=t;
+   const local=this.localTip(t);
    this.play("Tipping",144,k=>{
     this.tip=Math.PI/4*(ramp(k,0,.52)-ramp(k,.68,1));
     if(k>=.48&&this.bed){
-     if(this.tooth){this.tooth.pile(this,{x:x-4*Math.cos(h),y:y-4*Math.sin(h)},Math.round(this.bed*1000),false);this.bed=0;return}
+     if(this.tooth){this.tooth.pile(this,local??{x:x-4*Math.cos(h),y:y-4*Math.sin(h)},Math.round(this.bed*1000),false,!!local);this.bed=0;return}
      this.piles.push({x:x-4*Math.cos(h),y:y-4*Math.sin(h),litres:this.bed});
      this.dumped+=this.bed;this.bed=0;
     }
@@ -184,6 +188,7 @@ export class Bowl {
  }
  hint(t:Truck){
   if(this.busy)return (this.phase==="Loading"&&this.side?"Sidecasting":this.phase)+"…";
+  if(this.localTip(t))return t.v?"Stop to tip at the mint ring":"C  Tip here · K  Loader";
   if(this.excavating&&t.v)return "Wait for the truck to stop";
   if(this.crawler&&this.excavating){
    if(this.bucket)return "C  "+this.destination(t);
@@ -219,5 +224,12 @@ export function activateBowl(job?:Bowl){work=job}
 export function bowlHeight(e:number,n:number){
  if(!work)return;
  const x=e-dome.x,y=n-dome.y;
- if(roaming?x>=-180&&x<=140&&y>=-100&&y<=265:Math.abs(x)<=100&&Math.abs(y)<=100)return work.ground(x,y);
+ if(roaming?x>=-180&&x<=140&&y>=-100&&y<=265:Math.abs(x)<=100&&Math.abs(y)<=100){
+  const base=work.ground(x,y);
+  for(const p of work.piles)if(p.pad){
+   const lift=(radius(p.litres,work.swell)-Math.hypot(p.x-x,p.y-y))/2;
+   if(lift>0)return work.ground(p.x,p.y)+lift;
+  }
+  return base;
+ }
 }

@@ -3,7 +3,8 @@ import {guide} from "./detour";
 import {centreOf,width,rows} from "./crawler";
 import {makeWater} from "../wet/play/water";
 import * as T from "three";
-import {Bowl,grade,depth,cell} from "./bowl";
+import {radius,mountFill} from "./hollow-fill";
+import {Bowl,grade,depth,cell,type Truck} from "./bowl";
 import {machines} from "./earth-arm";
 import {drawing} from "./living-drawing";
 import {dome} from "./dome";
@@ -218,7 +219,13 @@ export function breakGround(scene:T.Scene,deck:T.Group,job:Bowl,clay:CanvasImage
  const arrows=keep(new T.InstancedMesh(keep(new T.BoxGeometry(.71,.035,.145)),keep(new T.MeshBasicMaterial({color:mint})),marks.length*2));
  arrows.visible=false;field.add(arrows);
  let lastRevision=-1;
- const draw=()=>{
+ // The footprint follows the rear axle and the loose volume in the bed.
+ const ring=new T.Mesh(keep(new T.RingGeometry(.91,1,40)),keep(new T.MeshBasicMaterial({color:mint,side:T.DoubleSide})));
+ ring.rotation.x=-Math.PI/2;ring.name="Local tip footprint";ring.visible=false;field.add(ring);
+ const draw=(truck?:Truck)=>{
+  const mark=truck&&job.localTip(truck);
+  ring.visible=!!mark&&!job.busy;
+  if(mark){ring.position.set(mark.x,job.ground(mark.x,mark.y)+.085,-mark.y);ring.scale.setScalar(mark.r)}
   arrows.visible=!!job.tooth&&job.bed>0&&!job.excavating;
   if(arrows.visible&&lastRevision!==job.tooth!.removedML){
    lastRevision=job.tooth!.removedML;
@@ -271,6 +278,16 @@ export function breakGround(scene:T.Scene,deck:T.Group,job:Bowl,clay:CanvasImage
   const progress=job.busy?job.time/job.duration:0;
   crumbs.forEach((b,i)=>{
    const u=(progress-.43)*8-i*.033;
+   if(job.phase==="Tipping"&&truck){
+    const t=(progress-.32)*5-i*.024;
+    b.visible=t>=0&&t<=1;
+    if(b.visible){
+     const f=2.18+2.07*t,l=Math.sin(i*5)*.45,c=Math.cos(truck.h),s=Math.sin(truck.h);
+     const x=truck.x-f*c-l*s,y=truck.y-f*s+l*c;
+     b.position.set(x,job.ground(x,y)+1.24*(1-t*t),-y);b.rotation.z=t*7;
+    }
+    return;
+   }
    b.visible=job.phase==="Loading"&&u>=0&&u<=1;
    if(b.visible){b.position.set(lip[0]+Math.sin(i*17)*.3,lip[1]+((job.crawler?job.ground(job.target.x,job.target.y):0)+(job.side ? .12 : 1.53)-lip[1])*u*u,lip[2]-6+Math.cos(i*13)*.26);b.rotation.z=u*5+i}
   });
@@ -287,9 +304,9 @@ export function breakGround(scene:T.Scene,deck:T.Group,job:Bowl,clay:CanvasImage
     piles.push(heap);field.add(heap.mesh);
    }
    heap.litres+=p.litres*job.swell;
-   const r=Math.cbrt(heap.litres/1000*3/(Math.PI*.5));
+   const r=radius(heap.litres,1);
    heap.mesh.scale.setScalar(r);heap.mesh.position.set(heap.x,r*.25+(job.crawler?job.ground(heap.x,heap.y):0),-heap.y);
   }
  };
- return Object.assign(draw,{house:machine.house,inspect,dispose(){inspect?.dispose();machine.dispose();for(const r of resources)r.dispose()}});
+ return Object.assign(draw,{mountFill,house:machine.house,inspect,dispose(){inspect?.dispose();machine.dispose();for(const r of resources)r.dispose()}});
 }

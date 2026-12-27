@@ -57,14 +57,17 @@ export class LoaderDuty {
    this.steer=0;
    if(++this.cycle===54){
     if(this.mode==="Scooping"){
+     let movedFill=false;
      const capacity=Math.floor(1450000/j.swell);
      while(this.held<capacity){
       const p=this.pile(j);if(!p)break;
       const take=Math.min(ml(p.litres),capacity-this.held);
+      if(p.pad)movedFill=true;
       this.held+=take;p.litres=(ml(p.litres)-take)/1000;
       if(!p.litres)j.piles.splice(j.piles.indexOf(p),1);
       j.dumped=(ml(j.dumped)-take)/1000;if(p.side)j.cast=(ml(j.cast)-take)/1000;
      }
+     if(movedFill)j.tooth!.refreshFill(j);
     }else if(this.mode==="Setting down"){
      j.tooth!.pile(j,this.point(4.01),this.held,true);this.held=0;
     }else if(this.tray(j,t)){

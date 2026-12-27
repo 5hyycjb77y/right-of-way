@@ -53,6 +53,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     if(code==="KeyB"){cab=!cab;if(!cab)ink=false}
     else {ink=!ink;if(ink)cab=true}
   }
+  if(job?.tooth)drawJob?.mountFill(job,world);
   if(drawJob)window.addEventListener("pagehide",e=>{if(!e.persisted)drawJob.dispose()});
   const drawLift=lift?(await import("../station9/crane-view")).craneView(view.scene,view.deck,lift):undefined;
   const range=xl?await import("../station9/impact"):undefined;
@@ -570,7 +571,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
         pair.setAttribute("aria-pressed",String(job.onePress));
         pair.textContent=job.onePress?"One press on":"One press off";
         panel.querySelectorAll<HTMLButtonElement>(".track-key").forEach(b=>b.hidden=!dig||!!job.bucket||job.busy);
-        act.textContent=dig?job.bucket?"C　"+job.destination(t):job.onePress?"C　Dig + "+job.destination(t):"C　Dig":"C　Tip";
+        act.textContent=dig?job.bucket?"C　"+job.destination(t):job.onePress?"C　Dig + "+job.destination(t):"C　Dig":job.localTip(t)?"C　Tip here":"C　Tip";
         panel.querySelectorAll<HTMLButtonElement>(".dig-lane").forEach(b=>b.hidden=!dig||job.busy||!!job.bucket||!job.remaining||job.bed===job.capacity);
         const swap=get("directorFree") as HTMLButtonElement;
         swap.textContent=dig?"V　Drive truck":"V　Excavator";
@@ -591,6 +592,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
             swap.disabled=!!loader.cycle||paused;pair.hidden=late.hidden=true;
           }else late.hidden=false;
         }
+        if(!dig&&job.localTip(t))told=t.v?"Stop to tip at the mint ring":"C  Tip at the mint ring · V  Excavator";
         if(crew&&!dig&&!t.v&&!job.locked&&Math.hypot(t.x,t.y)<18)told+=" · E exit for survey · Q stake";
         const first=!dig&&game.units[0].metres<40&&Math.hypot(game.units[0].c.pose.x-73000,game.units[0].c.pose.y-10000)<45000&&!job.tooth?.removedML&&!job.bed;
         // A phone has no small text, except for this one line.
@@ -850,6 +852,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
             car:car&&{gateA:car.gateA,gateB:car.gateB,floor:car.floor}}},game.match.log,u.c.id,contacts?.last);
       }
   }
+  let wetHollow=false;
   function advanceWorld(bot=watch){
     drive?.step();
     if(lab?.active||walk?.choosing)return;
@@ -859,7 +862,11 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     view.scene.userData.lotStep?.();
     yard?.advance(game.units,walk?.active?walk.draw(false):undefined);
     if(cleanup)cleanup.use=follow===1&&!walk?.active&&keys.has("Space");
-    job?.tooth?.shower.tick();
+    if(job?.tooth){
+      const rain=!!(northWeather?.weather.raining||flood?.f.raining||(get("light") as HTMLSelectElement).value.includes("rain"));
+      if(rain&&!wetHollow)job.tooth.shower.restart();
+      wetHollow=rain;job.tooth.shower.tick();
+    }
     flood?.f.tick();
     if(walk?.active){shift?.step();contacts?.advance();row?.advance();salvage?.advance();yard?.scatter(game.units);ferry?.begin(game.units);doors?.begin(game.units);walk.step();return}
     const tick=game.match.tick;
@@ -930,7 +937,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     frost?.draw(fairTick,game.units,doors?.doors??[],walk?.active?-1:follow,walk?.active?walk.save().foot:undefined);
     if(film)levels.hidden=true;else drawLevels();
     drawLift?.();
-    drawJob?.();
+    drawJob?.(truck());
     loaderDraw?.(truck());
     if(flood&&xl){const p=walk?.active?walk.draw(false):xl.pose(game.units[follow]);flood.draw(p.x,p.y)}
     if(drawJob?.inspect){
@@ -1080,7 +1087,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     state(){
       return {
         loading:loader&&{...loader.record(),active:loader.active,cycle:loader.cycle,bed:job!.bed,bucket:job!.bucket,removed:job!.tooth!.removedML,piles:job!.piles,ready:loader.ready(job!,truck())},
-        hollow:job?.tooth?.shower.stats(),apron:flood&&{depth:flood.f.depth,open:flood.f.opened,time:flood.f.s.ms,notice:flood.f.notice},
+        localTip:job?.tooth&&job.localTip(truck()),hollow:job?.tooth?.shower.stats(),apron:flood&&{depth:flood.f.depth,open:flood.f.opened,time:flood.f.s.ms,notice:flood.f.notice},
         tick:game.match.tick,paused:paused||!!lab?.active,follow,split,watch,cutaway,fairTick,jump:jump?.pose,wrecked:jump?.wrecked,impact:contacts?.last,knock:contacts?.knock(),yard:yard?.snapshot(),cleanup:cleanup&&{carry:cleanup.carry,delivered:cleanup.delivered,ready:cleanup.ready,progress:cleanup.progress},salvage:salvage&&{down:salvage.down,tick:salvage.sim.tick,bays:salvage.bays},freight:row&&{hits:row.hits,falling:row.falling,elapsed:row.elapsed},station:xl&&{parked:!!xl.parked(game.units[follow]),pose:xl.pose(game.units[follow]),walk:walk?.active?walk.draw(false):null},
         doors:doors?.doors.map(d=>({...d})),
         cameras:cameras.map(c=>({...c,pan:[...c.pan]})),

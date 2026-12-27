@@ -59,8 +59,13 @@ export class ToothJob {
    c.message="";
   }};
  }
- pile(j:Bowl,at:{x:number,y:number},amount:number,side:boolean){
-  j.piles.push({...at,litres:amount/1000,side});
+ onFill?:()=>void;
+ refreshFill(j:Bowl){
+  this.shower.resurface(this.opened,j.piles,j.swell);this.onFill?.();
+ }
+ pile(j:Bowl,at:{x:number,y:number},amount:number,side:boolean,pad=false){
+  j.piles.push({x:at.x,y:at.y,litres:amount/1000,side,...pad?{pad:true as const}:{}});
+  if(pad)this.refreshFill(j);
   j.dumped=(ml(j.dumped)+amount)/1000;
   if(side)j.cast=(ml(j.cast)+amount)/1000;
  }
@@ -123,8 +128,8 @@ export class ToothJob {
   const opened={revision:a.cut+1,blocks},sum=Math.round(gone(ground,opened).volume*1e6);
   const state={layers,bite:a.bite,cut:a.cut,bed:a.bed,bucket:a.bucket,dumped:a.dumped,cast:a.cast,piles:a.piles};
   const test=new ToothJob();test.loader.restore(a.loader);test.removedML=sum;test.check({...j,...state} as Bowl);
-  test.shower.restore(a.storm,opened);this.shower=test.shower;
+  test.shower.restore(a.storm,opened,state.piles,j.swell);this.shower=test.shower;
   this.opened=opened;this.dirt=dirtOf(ground,opened);this.removedML=sum;
-  this.loader.restore(a.loader);Object.assign(j,state);Object.assign(j.crawler!,{x,y,heading,travel});j.crawler!.sync();
+  this.loader.restore(a.loader);Object.assign(j,state);Object.assign(j.crawler!,{x,y,heading,travel});j.crawler!.sync();this.onFill?.();
  }
 }

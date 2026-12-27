@@ -1,3 +1,4 @@
+import {fillCells,type Heap} from "./hollow-fill";
 import {makeSite,advance,bind} from "./flood-engine/water.mjs";
 import {keep,open} from "./flood-engine/keep.mjs";
 import {layOf} from "../checks/dig08/roam/dirt";
@@ -23,6 +24,11 @@ export class Shower{
  restart(){if(!this.active){this.s.rainUmS=120/3.6;this.s.generation=this.s.ms+360000;bind(this.s)}}
  get stop(){return this.s.generation===1?360:this.s.generation/1000}
  get label(){return (this.active?"Rain":"Hollow")+" · "+Math.round(this.peak)+" mm max · "+Math.round(this.litres)+" L in cuts"}
+ private fill=new Map<number,number>();
+ resurface(opened:any,piles:Heap[],swell:number){
+  this.fill=fillCells(piles,swell,idx);
+  this.s.z=this.elevations(opened);this.s.revision++;bind(this.s);this.read();
+ }
  elevations(opened:any){
   const z=this.initial.slice();
   for(const b of opened.blocks.values()){
@@ -33,6 +39,7 @@ export class Shower{
    for(let q=0;q<100;q++)if(Number.isFinite(b.floor[q])&&Number.isFinite(b.low[q]))
     z[i]-=(l.h[q]-b.floor[q])*400;
   }
+  for(const [i,v] of this.fill)z[i]+=v;
   return z.map(Math.round)
  }
  take(host:any,p:any){
@@ -62,7 +69,8 @@ export class Shower{
  }
  stats(){return {seconds:this.elapsed,peak:this.peak,x:x0+this.wettest%nx+.5,n:n0+Math.floor(this.wettest/nx)+.5,cutL:this.litres,totalL:this.s.V.reduce((a:number,b:number)=>a+b,0)/1e6}}
  save(){return {snapshot:keep(this.s),frame:this.frame}}
- restore(w:any,opened:any){
+ restore(w:any,opened:any,piles:Heap[]=[],swell=1){
+  this.fill=fillCells(piles,swell,idx);
   const r=open(w.snapshot),z=this.elevations(opened);
   if(r.terrainId!==id||r.nx!==nx||r.ny!==ny||r.dx!==1||r.ms!==Math.floor(w.frame/3)*300||
    !Number.isSafeInteger(w.frame)||w.frame<0||r.z.some((h:number,i:number)=>h!==z[i]||r.kind[i]!==this.s.kind[i]))throw Error("Wrong hollow revision");
