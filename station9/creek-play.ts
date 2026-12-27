@@ -9,10 +9,10 @@ const banks=Array.from({length:9},(_,i)=>{
  return {x:X,y:(top+bottom)/2,w:16,d:top-bottom,h:1};
 });
 const pool={x:X,y:10,w:7,d:10,h:.35};
-type Drawing={update(h:number[],d:number[],pipes:number[],jam:boolean,boards:boolean,wet:boolean,sea:number,excavated:boolean):void;dispose():void};
+type Drawing={update(h:number[],d:number[],pipes:number[],jam:boolean,boards:boolean,wet:boolean,sea:number,excavated:boolean,flow:number[],tick:number):void;animate?(tick:number):void;dispose():void};
 type Plan=(cycle:number)=>{start:number;duration:number};
-export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()=>readonly Unit[],plan:Plan,draw:Drawing){
- const c=creek(),s:Settings={soak:25,sea:low,blocked:true,boards:true,large:false};
+export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()=>readonly Unit[],plan:Plan,draw:Drawing,blocked=true){
+ const c=creek(),s:Settings={soak:25,sea:low,blocked,boards:true,large:false};
  const old=scene.userData.bankStops;
  const stops=(x:number,y:number)=>old?.(x,y)||Math.abs(y-bridgeY)>bridge.half&&Math.abs(x-X)<8.5&&banks.some(b=>touches(b,x,y));
  scene.userData.bankStops=stops;
@@ -28,13 +28,14 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
  <div>North Road · west of the gate</div>
  <button>Clear branches</button><button>Dig up pipe</button>
  <div role="status"></div>
- <small>Tide swing from supplied usual high minus mean. Low is mirrored. Depths from game storage.</small>`;
+ <small>Game dimensions and spring flow. Gauge shows rise above the pools.</small>`;
  root.append(panel);
  const [tide,boards,clear,fit]=Array.from(panel.querySelectorAll("button")),input=panel.querySelector("input")!;
  input.oninput=()=>{s.soak=Number(input.value);panel.querySelector("output")!.textContent=s.soak+"%"};
  tide.onclick=()=>{s.sea=s.sea===low?high:low;tide.textContent=s.sea===low?"Tide · low":"Tide · high"};
  boards.onclick=()=>{s.boards=!s.boards;boards.textContent=s.boards?"Lift boards":"Put boards back"};
- clear.onclick=()=>{s.blocked=false;clear.disabled=true;clear.textContent="Branches clear"};
+ if(!blocked)clear.textContent="Jam pipe with branches";
+ clear.onclick=()=>{s.blocked=!s.blocked;clear.disabled=!s.blocked;clear.textContent=s.blocked?"Clear branches":"Branches clear"};
  let excavated=false;
  fit.onclick=()=>{
   if(!excavated){
@@ -67,12 +68,14 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
   }
   for(let i=0;i<9;i++)toggle(i,true);
   toggle(9,excavated||c.flood());
+  draw.animate?.(tick);
   if(tick%6!==0)return;
   const line=excavated?"The creek · Road dug up":c.flood()?"The creek · Road flooded":s.blocked?"The creek · Pipe blocked":"The creek · Road open";
   if(last!==line)panel.querySelector("summary")!.textContent=last=line;
   panel.querySelector("[role]")!.textContent="At pipe "+c.depth[3].toFixed(2)+" m · "+(c.depth[7]>2.1?"Lower bank flooded":"Lower bank clear");
-  draw.update(c.depth,c.ditch,c.diameters,s.blocked,s.boards,c.flood(),s.sea,excavated);
+  draw.update(c.depth,c.ditch,c.diameters,s.blocked,s.boards,c.flood(),s.sea,excavated,c.flow,tick);
  }
+ step(0);
  return {step,c,s,dispose(){
   solids.forEach((_,i)=>toggle(i,false));panel.remove();draw.dispose();
   if(scene.userData.bankStops===stops)scene.userData.bankStops=old;

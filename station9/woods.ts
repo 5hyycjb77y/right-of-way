@@ -3,7 +3,9 @@
 import * as T from "three";
 import {GLTFLoader} from "three/examples/jsm/loaders/GLTFLoader.js";
 import {hasScenery,sceneryBytes} from "../web/scenery-src";
-import {planting,lightWoods,species} from "./tree-solids";
+import {planting as woodland,lightWoods,species} from "./tree-solids";
+import {creekEnabled} from "./creek-grade";
+import {bankPlants} from "./creek-life";
 export {plants,type Plant} from "./tree-solids";
 export const fence={west:-651,east:651,north:471,south:-470};
 const atlasId="57bd2e4ab9ab5956353c1ebbcc37665a1fe6fb2c3154df42f55b76802ecac09a";
@@ -39,7 +41,7 @@ async function picture(){
   t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;return t;
  }finally{URL.revokeObjectURL(url)}
 }
-function batch(models:Part[][],mat:T.Material,name:string){
+function batch(models:Part[][],mat:T.Material,name:string,planting:typeof woodland){
  let vertices=0,total=0;
  for(const p of planting)for(const {shape} of models[p.model]){
   vertices+=shape.attributes.position.count;total+=shape.index!.count;
@@ -84,7 +86,7 @@ function batch(models:Part[][],mat:T.Material,name:string){
 }
 // Plain visible stand-ins only for a disconnected map. Never leave an
 // invisible collider if the web server cannot supply a geometry transport.
-function fallback(root:T.Group){
+function fallback(root:T.Group,planting:typeof woodland){
  const set=planting.filter(p=>species[p.model].kind!=="soft"),m=new T.InstancedMesh(
   new T.CylinderGeometry(.76,1,1,6),new T.MeshLambertMaterial(),set.length);
  const matrix=new T.Matrix4();
@@ -96,8 +98,9 @@ function fallback(root:T.Group){
 export function mountWoods(scene:T.Scene,low=false){
  const all=new T.Group();all.name="Woods";scene.add(all);
  const farOnly=low||lightWoods;
+ const planting=creekEnabled()?woodland.concat(bankPlants(species,farOnly)):woodland;
  all.userData.ready=(async()=>{
-  if(!hasScenery("woods/atlas.png")){fallback(all);return}
+  if(!hasScenery("woods/atlas.png")){fallback(all,planting);return}
   const [map,farParts,nearParts]=await Promise.all([picture(),unpack("far"),farOnly?undefined:unpack("near")]);
   const mat=new T.MeshLambertMaterial({map,side:T.DoubleSide,alphaTest:.5});
   const clock={value:0},still=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -110,7 +113,7 @@ export function mountWoods(scene:T.Scene,low=false){
      transformed.z+=sway*.43*cos(windAt*1.7+phase);
     }`);
   };
-  const far=batch(farParts,mat,"Far coast"),near=nearParts&&batch(nearParts,mat,"Near coast");
+  const far=batch(farParts,mat,"Far coast",planting),near=nearParts&&batch(nearParts,mat,"Near coast",planting);
   all.add(far.mesh);if(near)all.add(near.mesh);
   const close=new Uint8Array(planting.length),prev=scene.onBeforeRender;
   const clip=new T.Matrix4(),f=new T.Frustum(),sphere=new T.Sphere();
@@ -133,6 +136,6 @@ export function mountWoods(scene:T.Scene,low=false){
    far.flush();near?.flush();
   };
   all.userData.count=planting.length;
- })().catch(e=>{console.warn("Offline woods",e);fallback(all)});
+ })().catch(e=>{console.warn("Offline woods",e);fallback(all,planting)});
  return all;
 }

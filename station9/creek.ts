@@ -1,6 +1,6 @@
 // Rain gauge in microlitres per square metre. Lumped routing by reach.
 import {advance,makeSite} from "./flood-engine/water.mjs";
-import {catchments,roads,invert,mouth} from "./creek-grade";
+import {catchments,roads,invert,mouth,channel,radius} from "./creek-grade";
 export const areas=catchments(),ends=[...roads,mouth],bad=3;
 export const rain=50.9,high=-6+1.98,low=-6-1.98;
 // Effective storage per metre of rise. Above the bench, wet an extra 90 m
@@ -11,6 +11,19 @@ function stage(i:number,v:number){
  return i===7&&over>0?2.1+over/(k+612e9):v/k;
 }
 const B=1e9,sum=(a:number[])=>a.reduce((x,y)=>x+y,0);
+// Below the outlet sills the pools retain their opening stock. Integrate
+// the parabolic section at metre midpoints. Report it on both sides of
+// the ledger, separately identifiable from rain and the small spring.
+export const initial=ends.map((n,i)=>{
+ let volume=0;
+ const lower=i<roads.length?n+radius(n):mouth;
+ const upper=i?roads[i-1]-radius(roads[i-1]):470;
+ for(let y=lower+.5;y<upper;y++){
+  const {width,scour}=channel(y);volume+=4/3*width*scour;
+ }
+ return Math.round(B*volume);
+});
+const stock=sum(initial),spring=75_000_000; // game flow, 75 L/s
 export function capacity(d:number){
  const angle=2*Math.acos(-.4),area=d*d*(angle-Math.sin(angle))/8;
  return area*(area/(angle*d/2))**(2/3)*Math.sqrt(.0038)/.013;
@@ -25,14 +38,15 @@ export function creek(){
  const gauge=makeSite({terrainId:"creek",nx:1,ny:1,dx:1,zM:[0],stepMs:1000});
  const water=ends.map(()=>0),ditches=water.slice(),soil=water.slice(),carry=water.slice();
  const flow=water.slice(),depth=water.slice(),ditch=water.slice(),diameters=design.map(p=>p.d);
- let tide=0,out=0,input=0;
- const books=()=>({input,tide,out,soil:sum(soil),channel:sum(water),verge:sum(ditches)});
+ let tide=0,out=0,input=stock;
+ const books=()=>({input,initial:stock,tide,out,soil:sum(soil),channel:stock+sum(water),verge:sum(ditches)});
  function step(seconds:number,wet:boolean,s:Settings){
   diameters[bad]=s.large?design[bad].d:1.8;
   for(let t=0;t<seconds;t++){
    gauge.rainUmS=wet?rain/3.6:0;
    const balance=advance(gauge,1000);
    if(balance.residual)throw Error("Rain imbalance");
+   water[0]+=spring;input+=spring;
    for(let i=0;i<ends.length;i++){
     const amount=balance.in.rain*areas[i],part=amount*s.soak+carry[i],taken=Math.floor(part/100);
     carry[i]=part%100;input+=amount;soil[i]+=taken;ditches[i]+=amount-taken;
@@ -60,7 +74,7 @@ export function creek(){
     if(i<8)water[i+1]+=v;else if(v>0)out+=v;else tide-=v;
    }
    for(let i=0;i<ends.length;i++)depth[i]=stage(i,water[i]);
-   if(input+tide!==out+sum(water)+sum(ditches)+sum(soil)||!Number.isSafeInteger(input+tide))throw Error("Creek imbalance");
+   if(input+tide!==out+stock+sum(water)+sum(ditches)+sum(soil)||!Number.isSafeInteger(input+tide))throw Error("Creek imbalance");
   }
  }
  function flood(){return depth[bad]+invert(roads[bad])>.015}

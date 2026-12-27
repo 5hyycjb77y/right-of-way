@@ -135,24 +135,25 @@ const installed=new WeakSet<Scene>();
 /** Install once after the walk, the cab radio and any saved drive have been mounted.
  * Chain the existing per-tick and sky callbacks on this scene only. No wall clock or timer. */
 export function installWeather({scene,hour}:View,root:HTMLElement,units:()=>readonly Unit[],clock:()=>number,query:URLSearchParams,host?:BankHost){
- if(query.get("weather")!=="1"||!hour||installed.has(scene))return;
+ const jobs=query.get("weather")==="1";
+ if(!hour||installed.has(scene)||(!jobs&&!(host&&creekEnabled())))return;
  const value=query.get("seed")??"",seed=/^\d{1,10}$/.test(value)&&+value<=0xffffffff?+value:5308;
- const actions:Action[]=[],bank=host&&installBank(scene,root,host,clock,units,actions,seed);
- const stream=host&&creekEnabled()?installCreek(scene,root,host,units,i=>shower(seed,i),mountCreek(scene)):undefined;
- const read=northRoad(seed,actions),draw=mountDitches(scene,ditches,halfBank),radio=weatherRadio(root);
+ const actions:Action[]=[],bank=jobs&&host?installBank(scene,root,host,clock,units,actions,seed):undefined;
+ const stream=host&&creekEnabled()?installCreek(scene,root,host,units,i=>shower(seed,i),mountCreek(scene),jobs):undefined;
+ const read=northRoad(seed,actions),draw=jobs?mountDitches(scene,ditches,halfBank):undefined,radio=jobs?weatherRadio(root):undefined;
  let weather=read(clock());
  const lot=scene.userData.lotStep,sky=hour.tick;
  const step=()=>{
   lot?.();
   weather=read(clock());bank?.step(weather);stream?.step(clock());
-  for(const u of units()){
+  if(jobs)for(const u of units()){
    const loss=rollingLoss(u,weather);
    if(loss)u.c.v-=Math.sign(u.c.v)*loss;
   }
  };
  const show=(tick:number,other=false)=>{
   sky(tick,other||weather.raining);
-  draw(tick,weather);radio.update(weather);
+  draw?.(tick,weather);radio?.update(weather);
  };
  let disposed=false;
  installed.add(scene);scene.userData.lotStep=step;hour.tick=show;
@@ -163,6 +164,6 @@ export function installWeather({scene,hour}:View,root:HTMLElement,units:()=>read
   disposed=true;installed.delete(scene);
   if(scene.userData.lotStep===step)scene.userData.lotStep=lot;
   if(hour.tick===show)hour.tick=sky;
-  stream?.dispose();bank?.dispose();draw.dispose();radio.dispose();
+  stream?.dispose();bank?.dispose();draw?.dispose();radio?.dispose();
  }};
 }

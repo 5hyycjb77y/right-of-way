@@ -1,17 +1,25 @@
 // The render mesh samples the same cross sections as the routing grid.
 // World coordinates are east, north, metres up. Three uses Y up.
 import * as T from "three";
-import {bridge,edges,spans,X,boards,mouth,roads,radius,grade,invert,crown} from "./creek-grade";
+import {bridge,edges,spans,X,boards,mouth,roads,radius,grade,invert,crown,channel} from "./creek-grade";
+import {stones,salmon} from "./creek-life";
 export const cutWidth=36;
-export function creekEnabled(){
- if(typeof location==="undefined")return false;
- const q=new URLSearchParams(location.search);
- return q.get("map")==="works-xl"&&q.get("mode")==="solo"&&q.get("shift")==="free"&&q.get("weather")==="1"&&q.get("creek")==="1";
-}
+export {creekEnabled} from "./creek-grade";
 type P=[number,number,number];
 const span=[470,...roads,mouth],w=cutWidth;
 const section=[-w,-34,-8,-7.4,-6,-4,-2,0,2,4,6,7.4,8,34,w];
-const palette=[0x91a17a,0x81915e,0xc2b591,0x988667,0x877557,0x776856,0x695e50];
+// Split at each portal, lip, control structure and end of the tidal shelf.
+const runs=span.slice(1).map((n,i)=>{
+ const a=i?span[i]-radius(span[i]):470,b=n===mouth?n:n+radius(n);
+ const rows=new Set([a,b]);
+ for(let y=a;y>b;y--)rows.add(y);
+ for(const y of [boards,boards-.04,-299.96,-390.04])if(y<a&&y>b)rows.add(y);
+ return Array.from(rows).sort((l,r)=>r-l);
+});
+function profile(y:number){
+ const {centre:c,width:r}=channel(y);
+ return [-w,-34,-8,-7.4,-6,-5,-4,(-4+c-r)/2,c-r,c-.72*r,c-.4*r,c,c+.4*r,c+.72*r,c+r,(4+c+r)/2,4,5,6,7.4,8,34,w];
+}
 function solid(){
  const xyz:number[]=[],rgb:number[]=[],tri:number[]=[];
  function quad(a:P,b:P,c:P,d:P,tint:number){
@@ -29,16 +37,29 @@ function solid(){
  return {quad,mesh};
 }
 function bank(x:number,y:number):P{return [x,y,Math.abs(x)===w?-.01:grade(X+x,y)]}
+// Deterministic world-space noise. Interpolation keeps larger patches soft.
+const noiseGLSL=`
+ float hashBed(vec2 p){
+  vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
+  q+=dot(q,q.yzx+33.33);
+  return fract((q.x+q.y)*q.z);
+ }
+ float field(vec2 p){
+  vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(hashBed(i),hashBed(i+vec2(1,0)),f.x),
+             mix(hashBed(i+vec2(0,1)),hashBed(i+1.),f.x),f.y);
+ }`;
 function ground(){
- const g=solid(),rows=[470,-290,-300,-390,-400,boards,boards-.04,mouth];
- for(const y of roads)for(const s of [-1,1])for(const t of [0,3,6])rows.push(y+s*(radius(y)+t));
- rows.sort((a,b)=>b-a);
- for(let j=1;j<rows.length;j++){
+ const g=solid();
+ const colors=[0x91a17a,0x81915e,0x71834b,0x76834c,0x87834e,0x908350,0xb69f78,0xa79172,0x856e51,0x686255,0x59594e];
+ for(const rows of runs)for(let j=1;j<rows.length;j++){
   const a=rows[j-1],b=rows[j];
-  if(roads.some(y=>a>y&&b<y))continue;
-  for(let k=1;k<section.length;k++){
-   const l=section[k-1],r=section[k];
-   g.quad(bank(l,a),bank(l,b),bank(r,a),bank(r,b),palette[Math.min(k-1,section.length-1-k)]);
+  const u=profile(a),v=profile(b);
+  for(let k=1;k<u.length;k++){
+   const band=Math.min(k-1,u.length-1-k);
+   const tone=band<2?1:.96+.08*Math.sin(a*.83+k)+.11*Math.cos(a*7.71+k*32.3);
+   const tint=new T.Color(colors[band]).multiplyScalar(tone).getHex();
+   g.quad(bank(u[k-1],a),bank(v[k-1],b),bank(u[k],a),bank(v[k],b),tint);
   }
  }
  for(const y of roads){
@@ -59,16 +80,39 @@ function ground(){
   }
   for(let i=-2;i<=2;i++)g.quad([i*6-1,y-.08,.12],[i*6-1,y+.08,.12],[i*6+1,y-.08,.12],[i*6+1,y+.08,.12],0xefe4a3);
  }
- for(let i=1;i<section.length;i++){
-  const l=section[i-1],r=section[i];
+ const head=profile(470);
+ for(let i=1;i<head.length;i++){
+  const l=head[i-1],r=head[i];
   g.quad(bank(l,470),[l,470,0],bank(r,470),[r,470,0],0x796e58);
  }
- return g.mesh("Banks, swales and crowned crossings");
+ const mesh=g.mesh("Banks, swales and crowned crossings");
+ mesh.material.onBeforeCompile=shader=>{
+  shader.vertexShader="varying vec3 bed;\n"+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\n bed=position;");
+  shader.fragmentShader=noiseGLSL+"\nvarying vec3 bed;\n"+shader.fragmentShader.replace("#include <color_fragment>",`#include <color_fragment>
+    vec2 uvBed=bed.xz+bed.y*vec2(.26,.37);
+    float grit=hashBed(floor(uvBed*vec2(18.,23.)));
+    float closeUp=1.-smoothstep(12.,40.,distance(cameraPosition,bed));
+    float offset=abs(bed.x-(${X.toFixed(1)}));
+    if(offset<8. && bed.y<-.06){
+     float patches=field(uvBed*.65)*.62+field(uvBed*2.24)*.27+field(uvBed*7.)*.11;
+     float moss=smoothstep(3.25,5.75,offset+4.9*(patches-.5));
+     vec3 soil=mix(vec3(.203,.155,.098),vec3(.47,.374,.225),patches);
+     vec3 cover=mix(vec3(.055,.105,.035),vec3(.238,.287,.084),patches);
+     vec3 bankColor=mix(soil,cover,moss);
+     float dry=smoothstep(1.45,3.35,offset+patches-.5);
+     diffuseColor.rgb=mix(diffuseColor.rgb,bankColor,.91*dry);
+     diffuseColor.rgb*=.78+.42*patches+closeUp*(grit-.5)*.33;
+    }
+  `);
+ };
+ return mesh;
 }
 
 export function mountCreek(scene:T.Scene){
  const root=new T.Group();root.name="The creek";scene.add(root);
  root.add(ground());
+ stones(root,typeof location!=="undefined"&&new URLSearchParams(location.search).get("tier")==="low");
+ const swim=salmon(root);
  const planks=new T.Group(),jam=new T.Group();
  planks.name="Lift boards";jam.name="Branches";root.add(planks,jam);
  const timber=new T.MeshLambertMaterial({color:0xab632c}),metal=new T.MeshLambertMaterial({color:0x394955});
@@ -184,6 +228,23 @@ export function mountCreek(scene:T.Scene){
   }));
  }).catch(()=>{}); // Offline builds retain the shaped bank and simplified walls.
  root.userData.ready=ready;
+ // Keep independently moving assemblies separate. Bake fixed railings,
+ // stringers and pipe liners into a single draw per lighting model.
+ function pack(parent:T.Group){
+  for(const unlit of [false,true]){
+   const parts=parent.children.filter((o):o is T.Mesh<T.BoxGeometry,T.MeshBasicMaterial|T.MeshLambertMaterial>=>
+    o instanceof T.Mesh&&!(o instanceof T.InstancedMesh)&&o.geometry===cube&&
+    (o.material instanceof T.MeshBasicMaterial)===unlit);
+   if(!parts.length)continue;
+   const batch=new T.InstancedMesh(cube,unlit?new T.MeshBasicMaterial():new T.MeshLambertMaterial(),parts.length);
+   parts.forEach((m,i)=>{
+    m.updateMatrix();batch.setMatrixAt(i,m.matrix);batch.setColorAt(i,m.material.color);
+    parent.remove(m);
+   });
+   parent.add(batch);
+  }
+ }
+ pack(root);pack(planks);
  const water=new T.MeshBasicMaterial({color:0x338990,side:T.DoubleSide});
  const pool=box(root,X,10,.137,7,10,.028,water);
  const works=new T.Group();root.add(works);
@@ -193,26 +254,52 @@ export function mountCreek(scene:T.Scene){
   box(works,X+sign*3.1,10,.38,.65,9,.5,timber);
   for(let i=-4;i<=4;i+=2)box(works,X+sign*3.1,10+i,.65,.7,1,.08,metal);
  }
- works.visible=false;
+ pack(works);works.visible=false;
  pool.name="Overflow";pool.visible=false;
- // Reuse one dynamic surface buffer. Hidden dry reaches cost no triangles.
- const positions=new T.BufferAttribute(new Float32Array(3*6*180),3).setUsage(T.DynamicDrawUsage);
- const sheet=new T.BufferGeometry();sheet.setAttribute("position",positions);sheet.setDrawRange(0,0);
- // A small two-tone ripple in world space, with no normal map or reflection pass.
+ // A single indexed ribbon. Only the shoreline and water attributes
+ // change on the simulation clock. One row per modelled bed section.
+ const capacity=runs.reduce((n,r)=>n+5*r.length,160);
+ const positions=new T.BufferAttribute(new Float32Array(3*capacity),3).setUsage(T.DynamicDrawUsage);
+ const detail=new T.BufferAttribute(new Float32Array(4*capacity),4).setUsage(T.DynamicDrawUsage);
+ const indices=new T.BufferAttribute(new Uint16Array(6*capacity),1);
+ const sheet=new T.BufferGeometry();sheet.setAttribute("position",positions);sheet.setAttribute("sampleData",detail);
+ sheet.setIndex(indices);sheet.setDrawRange(0,0);
+ const clock={value:0};
  const surface=new T.ShaderMaterial({
-  side:T.DoubleSide,
-  vertexShader:`varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`varying vec3 p; void main(){
-   float ripple=sin(p.z*5.7+sin(p.x*3.2))+sin(p.x*1.9+p.z*6.2);
-   float far=smoothstep(25.,110.,distance(cameraPosition,p));
-   vec3 tint=mix(vec3(.016,.16,.18),vec3(.065,.34,.32),.45+.16*ripple*(1.-far));
-   tint+=vec3(.21,.35,.35)*smoothstep(1.85,2.,ripple)*(1.-far);
-   gl_FragColor=vec4(tint,1.);
-   #include <colorspace_fragment>
-  }`
+  side:T.DoubleSide,transparent:true,depthWrite:false,uniforms:{clock},
+  vertexShader:`attribute vec4 sampleData;
+   varying vec3 p; varying vec4 river;
+   void main(){p=position;river=sampleData;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:noiseGLSL+`uniform float clock;
+   varying vec3 p; varying vec4 river;
+   void main(){
+    float depth=river.x, speed=river.y, silt=river.z;
+    float z=p.z-clock*speed;
+    float x=p.x+.14*sin(z*1.63+p.x*.83);
+    vec2 drift=vec2(x,z);
+    float swell=field(drift*vec2(2.,3.));
+    float fine=field(drift*vec2(5.,12.)+swell*2.);
+    float wave=sin(13.*z+swell*8.+x*1.75)+sin(19.4*z-3.7*x+fine*3.);
+    float nearEye=1.-smoothstep(25.,95.,distance(cameraPosition,p));
+    float shine=smoothstep(1.59,2.,wave)*nearEye*(.16+fine*.84);
+    float foam=river.w*smoothstep(.35,1.55,wave+.49*sin(z*31.+x*22.));
+    vec3 jade=mix(vec3(.165,.46,.39),vec3(.008,.124,.142),smoothstep(.0,.84,depth));
+    vec3 mud=mix(vec3(.46,.277,.118),vec3(.178,.078,.032),smoothstep(.1,1.55,depth));
+    vec3 water=mix(jade,mud,silt);
+    float sky=pow(1.-abs(normalize(cameraPosition-p).y),3.);
+    water=mix(water,vec3(.55,.75,.81),sky*(.19+.24*swell));
+    water*=.76+.36*swell;
+    water+=nearEye*(.012*wave+shine*vec3(.32,.41,.46));
+    water=mix(water,vec3(.84,.94,.91),foam);
+    float a=.32+.38*smoothstep(.0,1.05,depth)+.19*sky+.15*shine+.52*silt+.45*foam;
+    gl_FragColor=vec4(water,min(.97,a));
+    #include <colorspace_fragment>
+   }`
  });
+ surface.forceSinglePass=true;
  const stream=new T.Mesh(sheet,surface);stream.frustumCulled=false;stream.name="Water surface";root.add(stream);
- function update(depth:number[],ditch:number[],diameters:number[],blocked:boolean,boardsIn:boolean,flood:boolean,sea:number,excavated=false){
+ function update(depth:number[],ditch:number[],diameters:number[],blocked:boolean,boardsIn:boolean,flood:boolean,sea:number,excavated=false,flow:number[]=[],tick=0){
+  clock.value=tick/60;swim(tick,depth,flow);
   works.visible=excavated;
   jam.visible=blocked;jam.position.y=Math.max(0,depth[3]-.67);
   planks.position.y=boardsIn?0:1.33;pool.visible=flood;
@@ -223,31 +310,41 @@ export function mountCreek(scene:T.Scene){
    if(k!==g.scale.x){resize=true;g.scale.set(k,k,1)}
   });
   if(resize)fit();
-  let count=0;
-  function patch(a:P,b:P,c:P,d:P){
-   for(const [x,y,z] of [a,b,c,c,b,d])positions.setXYZ(count++,X+x,z,-y);
+  let count=0,used=0;
+  function quad(a:number,b:number,c:number,d:number){
+   indices.setX(used++,a);indices.setX(used++,b);indices.setX(used++,c);
+   indices.setX(used++,c);indices.setX(used++,b);indices.setX(used++,d);
   }
-  for(let i=0;i<9;i++){
-   const a=i===0?470:span[i]-radius(span[i]),b=i===8?mouth:span[i+1]+radius(span[i+1]);
-   const rows=[a,b];
-   if(a>boards&&b<boards)rows.push(boards,boards-.04);
-   if(i===7)rows.push(-290,-300,-390,-400);
-   if(i===8)rows.push(-470,-490);
-   rows.sort((x,y)=>y-x);
-   const h=depth[i];
-   if(h>.0001)for(let j=1;j<rows.length;j++){
-    const side=(s:number,y:number):P=>{
-     const z=invert(y)+h;
-     // Intersect water with the actual sloped bank, including the tidal shelf.
-     let left=0,right=8;
+  function patch(a:P,b:P,c:P,d:P){
+   quad(count,count+1,count+2,count+3);
+   for(const [x,y,z] of [a,b,c,d]){
+    detail.setXYZW(count,.18,.24,0,0);positions.setXYZ(count++,X+x,z,-y);
+   }
+  }
+  for(let i=0;i<runs.length;i++){
+   const rows=runs[i],a=rows[0],b=rows[rows.length-1],h=depth[i],q=flow[i]??0;
+   const speed=Math.sign(q||1)*(.27+Math.min(2.4,Math.abs(q)*.5));
+   const silt=Math.min(1,Math.max(0,(Math.abs(q)-.15)*.66,(h-.3)*1.6));
+   for(let j=0;j<rows.length;j++){
+    const y=rows[j],z=invert(y)+h,{centre}=channel(y);
+    function side(s:number){
+     let left=0,right=8-s*centre;
      for(let k=0;k<12;k++){
       const r=(left+right)/2;
-      if(grade(X+s*r,y)>z)right=r;else left=r;
+      if(grade(X+centre+s*r,y)>z)right=r;else left=r;
      }
-     return [s*right,y,z];
-    };
-    const n=rows[j-1],m=rows[j];
-    patch(side(-1,n),side(-1,m),side(1,n),side(1,m));
+     return s*right;
+    }
+    const l=side(-1),r=side(1);
+    const drop=invert(y+1)-invert(y-1);
+    const foam=q>0&&drop>.03?Math.min(1,.28+drop*4+q*.13):0;
+    for(let k=-2;k<=2;k++){
+     const x=centre+(k<0?l:r)*Math.abs(k)*.5;
+     positions.setXYZ(count,X+x,z+.006,-y);
+     detail.setXYZW(count,Math.max(0,z-grade(X+x,y)),speed,silt,foam*(1-.24*Math.abs(k)));
+     if(j&&k>-2)quad(count-6,count-1,count-5,count);
+     count++;
+    }
    }
    for(const sign of [-1,1]){
     if(i===0&&sign<0||i===8&&sign>0)continue;
@@ -265,7 +362,7 @@ export function mountCreek(scene:T.Scene){
   patch(edge(-1,mouth,top,r),edge(-1,mouth-3,sea,8),edge(1,mouth,top,r),edge(1,mouth-3,sea,8));
 
 
-  sheet.setDrawRange(0,count);positions.needsUpdate=true;
+  sheet.setDrawRange(0,used);positions.needsUpdate=detail.needsUpdate=indices.needsUpdate=true;
  }
- return {update,dispose(){dead=true;delete scene.userData.creekSea;root.removeFromParent();free(root);lamp.dispose()}};
+ return {update,animate(tick:number){clock.value=tick/60},dispose(){dead=true;delete scene.userData.creekSea;root.removeFromParent();free(root);lamp.dispose()}};
 }
