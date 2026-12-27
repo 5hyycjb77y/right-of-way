@@ -1,4 +1,6 @@
 import {benchTop} from "./yard-frame";
+import {bridgeFloor} from "./creek-grade";
+import {creekEnabled} from "./creek-view";
 import {solid} from "./solid";
 import stairs from "./stairs.json";
 import {inside,hillHeight} from "./inlet";
@@ -12,6 +14,7 @@ import {afoot} from "./klitsa/afoot";
 import {hop} from "./gait";
 import {aloft,standOn} from "./props";
 
+const crossing=creekEnabled()?bridgeFloor:()=>undefined;
 export type Foot={x:number;y:number;z:number};
 const r=.24;
 import {winterSolids} from "./winter";
@@ -52,6 +55,7 @@ function terrain(x:number,y:number,level:number,from?:{x:number;y:number}){
  if(hers!==undefined)return hers;
  if(!inside(x,y,r))return null;
  const seat=benchTop(x,y);if(seat!==undefined)return seat;
+ const deck=crossing(x,y);if(deck!==undefined)return deck;
  const bowl=bowlHeight(x,y);
  if(bowl!==undefined)return blocksFoot(steelFree,x,y,r)?null:bowl;
  if(x>49.43-r&&x<91.01+r&&y>43-r&&y<72+r)return stationHeight(x,y,level);
@@ -65,7 +69,7 @@ function height(x:number,y:number,level:number,from?:{x:number;y:number}){
 }
 export function floorAt(x:number,y:number){
  const z=height(x,y,0);
- return z!==null&&(z<=.05||x>=236||y< -430)?z:null;
+ return z!==null&&(z<=.05||crossing(x,y)!==undefined||x>=236||y< -430)?z:null;
 }
 /**
  * One step, or a sixtieth of a second of a leap. `lift` is how far the boots are above the ground under them, or null on it.

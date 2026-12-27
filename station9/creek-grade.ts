@@ -39,3 +39,30 @@ export function catchments(){
  }
  return a;
 }
+
+// Both approaches turn north onto the banks. Coordinates are deck centre,
+// half width and approach centreline offset. Sections go downhill.
+export const bridge={north:181,half:1.7,offset:14,rise:1.8};
+export const spans=[0,1,2].flatMap(i=>{
+ const y=bridge.north+bridge.half+i*9.3,z=(3-i)*.6;
+ return [{y,z,length:7.5,drop:.6},{y:y+7.5,z:(2-i)*.6,length:1.8,drop:0}];
+});
+export function bridgeFloor(x:number,y:number){
+ const d=Math.abs(x-X),{north,half,offset,rise}=bridge;
+ if(Math.abs(y-north)<=half&&d<=offset+half)return rise;
+ if(Math.abs(d-offset)<=half)for(const s of spans){
+  if(y>=s.y&&y<=s.y+s.length+1e-9)return s.z-s.drop*(y-s.y)/s.length;
+ }
+ return undefined;
+}
+// Horizontal deck edges, outer corners and both sides of each ramp.
+export function edges(){
+ const {north:y,half:h,offset:d,rise:z}=bridge;
+ const rails=[{x:X,y:y-h,w:2*(d+h),d:.1,z,drop:0},{x:X,y:y+h,w:2*(d-h),d:.1,z,drop:0}];
+ for(const a of [-1,1]){
+  rails.push({x:X+a*(d+h),y,w:.1,d:2*h,z,drop:0});
+  for(const side of [-1,1])for(const s of spans)
+   rails.push({x:X+a*(d+h*side),y:s.y+s.length/2,w:.1,d:s.length,z:s.z-s.drop/2,drop:s.drop});
+ }
+ return rails;
+}

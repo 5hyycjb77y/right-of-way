@@ -3,7 +3,7 @@ import type {Scene} from "three";
 import type {Unit} from "../machines/free";
 import {barrier,occupied,touches,type BankHost} from "./job-bank";
 import {creek,low,high,type Settings} from "./creek";
-import {X,roads,radius} from "./creek-grade";
+import {X,roads,radius,bridge} from "./creek-grade";
 const banks=Array.from({length:9},(_,i)=>{
  const top=i?roads[i-1]-radius(roads[i-1]):470,bottom=i<8?roads[i]+radius(roads[i]):-470;
  return {x:X,y:(top+bottom)/2,w:16,d:top-bottom,h:1};
@@ -14,7 +14,7 @@ type Plan=(cycle:number)=>{start:number;duration:number};
 export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()=>readonly Unit[],plan:Plan,draw:Drawing){
  const c=creek(),s:Settings={soak:25,sea:low,blocked:true,boards:true,large:false};
  const old=scene.userData.bankStops;
- const stops=(x:number,y:number)=>old?.(x,y)||Math.abs(y-bridgeY)>.78&&Math.abs(x-X)<8.5&&banks.some(b=>touches(b,x,y));
+ const stops=(x:number,y:number)=>old?.(x,y)||Math.abs(y-bridgeY)>bridge.half&&Math.abs(x-X)<8.5&&banks.some(b=>touches(b,x,y));
  scene.userData.bankStops=stops;
  const panel=root.ownerDocument.createElement("details");
  panel.id="creek";

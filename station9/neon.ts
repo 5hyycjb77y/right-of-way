@@ -4,9 +4,9 @@ import {benchHit,frame,grand,steps} from "./yard-frame";
 // One layout for Works XL free drive. Dimensions in east, north, up metres.
 // Quarter turns only, so even the open frames have exact axis-aligned stops.
 import {bindLoose,type Loose,type KnockPose} from "./neon-knock";
-import {X,grade,invert} from "./creek-grade";
+import {X,grade,invert,bridge,edges} from "./creek-grade";
 export const impactYards=[[-414,32,"slab"],[286,-169,"gravel"],[-360,-187,"gravel-2"]] as const;
-export const bridgeY=181;
+export const bridgeY=bridge.north;
 export function dressing(creek:boolean){
  type Piece=Loose & {art:string;x:number;y:number;z:number;turn:number;stretch:number;pose?:()=>KnockPose};
  const pieces:Piece[]=[];
@@ -74,13 +74,7 @@ export function dressing(creek:boolean){
  place("spoil-2",-363,-204)(4.77,3.86,1.71);
  place("spoil-3",-356,-201)(7.75,6.08,2.61);
  if(creek){
-  // Put the .600 m plank tops at the walk surface, with 200 mm of
-  // bearing on either bank. Rails stay outside the clear wheel path.
-  const rail=place("footbridge",X,bridgeY,-.6,1,16.4/12);
-  for(const s of [-1,1]){
-   rail(.24,16.4,1.74,s*1.02,0,.6);
-   place("gabion",X+s*9,bridgeY+2,0,1)(2,1,1);
-  }
+  for(const s of [-1,1])place("gabion",X+s*9,bridgeY+3,0,1)(2,1,1);
   // Twin box outlet on the north face of the 245 m crossing.
   const portal=place("culvert",X,250,-3,0);
   for(const u of [-3,0,3])portal(u?.74:.4,4,1.8,u);
@@ -91,6 +85,9 @@ export function dressing(creek:boolean){
    const y=253+i*4;
    place(["riprap","riprap-2","riprap-3"][i],X-6,y,grade(X-6,y)-.32,1)(4.03,2.42,1.09);
   }
+ }
+ if(creek){
+  for(const [i,e] of edges().entries())boxes.push({id:"Bridge rail "+i,x:e.x,y:e.y,w:e.w,d:e.d,lo:0,hi:e.z+e.drop/2+1.16});
  }
  const span=(x:number,w:number):[number,number]=>[Math.round((x-w/2)*1000),Math.round((x+w/2)*1000)];
  const trucks=boxes.map(b=>({kind:"box" as const,id:b.id,x:span(b.x,b.w),y:span(b.y,b.d),z:span((b.lo+b.hi)/2,b.hi-b.lo)}));

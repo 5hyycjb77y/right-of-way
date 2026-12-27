@@ -1,7 +1,7 @@
 // The render mesh samples the same cross sections as the routing grid.
 // World coordinates are east, north, metres up. Three uses Y up.
 import * as T from "three";
-import {X,boards,mouth,roads,radius,grade,invert,crown} from "./creek-grade";
+import {bridge,edges,spans,X,boards,mouth,roads,radius,grade,invert,crown} from "./creek-grade";
 export const cutWidth=36;
 export function creekEnabled(){
  if(typeof location==="undefined")return false;
@@ -73,10 +73,36 @@ export function mountCreek(scene:T.Scene){
  planks.name="Lift boards";jam.name="Branches";root.add(planks,jam);
  const timber=new T.MeshLambertMaterial({color:0xab632c}),metal=new T.MeshLambertMaterial({color:0x394955});
  const lamp=new T.MeshStandardMaterial(),cube=new T.BoxGeometry();
- // The twin portal opens beneath a solid roadway. Close its far end in shadow.
- box(root,X,248,-1.49,7,.1,3,new T.MeshBasicMaterial({color:0x14212a}));
  function box(parent:T.Group,x:number,y:number,z:number,a:number,b:number,c:number,mat:T.Material){
   const m=new T.Mesh(cube,mat);m.scale.set(a,c,b);m.position.set(x,z,-y);parent.add(m);return m;
+ }
+ // Stepped liner, soffit, invert and progressively darker returns inside both bores.
+ for(let i=0;i<4;i++){
+  const mat=new T.MeshBasicMaterial({color:[0x485151,0x30383d,0x1d262c,0x10181d][i]});
+  const y=247-i*2;
+  for(const dx of [-3,0,3])box(root,X+dx,y,-1.52,dx?.74:.4,2,2.98,mat);
+  for(const z of [-.18,-2.95])box(root,X,y,z,6.5,2,.24,mat);
+ }
+ box(root,X,240,-1.5,6.6,.08,3,new T.MeshBasicMaterial({color:0x090f14}));
+ const {north,half,offset,rise}=bridge;
+ box(root,X,north,rise-.11,2*(offset+half),2*half,.22,timber);
+ for(const a of [-1,1]){
+  const x=X+a*offset;
+  for(const s of spans){
+   const angle=Math.atan2(s.drop,s.length),len=Math.hypot(s.drop,s.length);
+   box(root,x,s.y+s.length/2,s.z-s.drop/2-.08/Math.cos(angle),2*half,len,.16,timber).rotation.x=-angle;
+   if(s.drop)for(const side of [-1,1])box(root,x+side*1.36,s.y,s.z/2,.24,.24,s.z,metal);
+  }
+  for(const u of [6.8,11.9])for(const side of [-1,1])box(root,X+a*u,north+side*1.42,.55,.36,.36,2.1,metal);
+ }
+ for(const e of edges()){
+  const angle=Math.atan2(e.drop,e.d);
+  for(const h of [.11,.58,1.1])box(root,e.x,e.y,e.z+h,e.w,Math.hypot(e.d,e.drop),.1,metal).rotation.x=-angle;
+  const n=Math.ceil(Math.max(e.d,e.w)/1.8);
+  for(let i=0;i<=n;i++){
+   const f=i/n-.5;
+   box(root,e.x+(e.w>.1?e.w*f:0),e.y+(e.d>.1?e.d*f:0),e.z-e.drop*f+.53,.105,.105,1.16,metal);
+  }
  }
  for(const s of [-1,1]){
   box(root,X+s*3.25,boards,invert(boards)+.46,.22,.52,3.1,metal);
