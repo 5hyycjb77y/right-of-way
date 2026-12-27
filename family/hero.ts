@@ -11,14 +11,18 @@ export const isHero=(i:number)=>Number.isInteger(i)&&i>=firstHero&&i<firstHero+l
 const manner={step:.82,toe:.08,track:1.02,sway:.013,bounce:.014,lean:.040,arm:.54,bend:.32,roll:.036,twist:.10,out:.15,nod:.015};
 export async function wardrobe(low:boolean){
  const loader=new GLTFLoader();
- const [far,...near]=await Promise.all(["hero-far",...low?[]:looks.map(n=>n.toLowerCase())].map(async name=>
+ // The shared distant model has one face. Keep Mara's own close model
+ // for the picker and walk camera, including the low-detail setting.
+ const names=low?["Mara"]:looks;
+ const [far,...near]=await Promise.all(["hero-far",...names.map(n=>n.toLowerCase())].map(async name=>
   (await loader.parseAsync((await heroFile(name)).slice().buffer,"")).scene));
  return (k:number)=>{
   const distant=clone(far) as T.Group;
-  const body=low?distant:clone(near[k]) as T.Group;
+  const index=names.indexOf(looks[k]);
+  const body=index<0?distant:clone(near[index]) as T.Group;
   const actor=bindActor(firstHero+k,body,body.children[0].name,manner);
   actor.figure.name="Worker · "+looks[k];
-  if(!low){
+  if(index>=0){
    actor.figure.add(distant);distant.visible=false;
   }
   distant.traverse(o=>{
@@ -26,7 +30,7 @@ export async function wardrobe(low:boolean){
    o.frustumCulled=false;o.castShadow=o.receiveShadow=true;
    // The supplied skins have the same rest pose. Drive both from the same
    // live bones, including whichever boot is currently planted.
-   if(!low)o.skeleton.bones=o.skeleton.bones.map(b=>body.getObjectByName(b.name) as T.Bone);
+   if(index>=0)o.skeleton.bones=o.skeleton.bones.map(b=>body.getObjectByName(b.name) as T.Bone);
    if(o.material.name==="accent"&&k){
     o.material=o.material.clone();
     if(k===1)o.material.color.setRGB(.78,.98,.021);
@@ -36,7 +40,7 @@ export async function wardrobe(low:boolean){
   });
   const at=new T.Vector3();
   return Object.assign(actor,{detail(camera:T.Camera){
-   if(low)return;
+   if(index<0)return;
    const far=actor.figure.getWorldPosition(at).distanceTo(camera.position)>(distant.visible?7:8);
    distant.visible=far;body.visible=!far;
   }});

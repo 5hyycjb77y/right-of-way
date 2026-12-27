@@ -1,3 +1,4 @@
+import {phoneLayout} from "./phone-layout";
 // Lay out the existing XL controls together. Retain their own visibility,
 // input handlers and state, including the radio's separate on-foot button.
 export function stormLayout(root:HTMLElement){
@@ -109,9 +110,10 @@ export function stormLayout(root:HTMLElement){
   #free.single.touchXL:not(.walking,.digging) #xlPanels #driveMore{display:block}
   #free.steady.single.touchXL.slim:not(.paused,.walking,.digging)>nav>:is(#openBench,#accessLaunch,#radioXL,#light){display:none}
   #free.steady.single.touchXL.slim:not(.paused,.walking,.digging) #xlPanels{top:calc(var(--head) + 52px)}
-  #free.steady.single.touchXL.slim:not(.paused,.walking,.digging) #xlPanels :is(#apron,#xlSound,#creek){display:none!important}
-  #free.steady.single.touchXL.slim:not(.paused,.walking,.digging) footer :is(.tools,.stow,.cam-focus){display:none!important}
+  #free.steady.single.touchXL.slim:not(.paused,.walking,.digging) #xlPanels :is(#apron,#xlSound){display:none!important}
+  #free.steady.single.touchXL.slim:not(.paused,.walking,.digging) footer .cam-focus{display:none!important}
  }
  `;
  root.append(style,tray);
+ if(root.classList.contains("touchXL"))phoneLayout(root);
 }
