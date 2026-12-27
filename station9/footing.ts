@@ -1,3 +1,4 @@
+import {benchTop} from "./yard-frame";
 import {solid} from "./solid";
 import stairs from "./stairs.json";
 import {inside,hillHeight} from "./inlet";
@@ -50,6 +51,7 @@ function terrain(x:number,y:number,level:number,from?:{x:number;y:number}){
  const hers=afoot(x,y,from);
  if(hers!==undefined)return hers;
  if(!inside(x,y,r))return null;
+ const seat=benchTop(x,y);if(seat!==undefined)return seat;
  const bowl=bowlHeight(x,y);
  if(bowl!==undefined)return blocksFoot(steelFree,x,y,r)?null:bowl;
  if(x>49.43-r&&x<91.01+r&&y>43-r&&y<72+r)return stationHeight(x,y,level);

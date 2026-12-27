@@ -1,6 +1,8 @@
+import {section} from "./section-fit";
+import {refineScenery} from "../spatial";
 // Dot's placement list. World metres, not model-local coordinates. Include only
 // wood or a slowing bush. A crown, a blade of grass or a painted card is soft.
-export type TreeSolid={id:string;kind:"trunk"|"bush";x:number;y:number;bottom:number;top:number;radius:number};
+export type TreeSolid={id:string;kind:"trunk"|"bush";x:number;y:number;bottom:number;top:number;radius:number;shape?:ReturnType<typeof section>};
 import map from "./woodland.json";
 import {isTouchViewport} from "../web/viewport";
 export const lightWoods=typeof location!=="undefined"&&(isTouchViewport()||new URLSearchParams(location.search).get("tier")==="low");
@@ -17,10 +19,11 @@ export function plants(low=lightWoods):Plant[]{
  return out;
 }
 export const planting=plants();
-export const treeSolids:readonly TreeSolid[]=planting.flatMap(({id,x,y,bottom,model}):TreeSolid[]=>{
+export const treeSolids:readonly TreeSolid[]=planting.flatMap(({id,x,y,bottom,model,yaw}):TreeSolid[]=>{
  const {kind,height,radius}=species[model];
  if(kind!=="trunk"&&kind!=="bush")return [];
- return [{id,kind,x,y,bottom,top:bottom+height,radius}];
+ const shape=section(species[model].art,x,y,bottom-.018,yaw);
+ return [{id,kind,x,y,bottom,top:bottom+height,radius,...shape?{shape}:{}}];
 });
 
 export function vegetation(list:readonly TreeSolid[]){
@@ -35,12 +38,17 @@ export function vegetation(list:readonly TreeSolid[]){
    }
   if(t.kind==="trunk"){
    const span=(x:number):[number,number]=>[Math.floor((x-t.radius)*1000),Math.ceil((x+t.radius)*1000)];
-   trucks.push({kind:"box" as const,id:"Tree "+t.id,x:span(t.x),y:span(t.y),z:[Math.floor(t.bottom*1000),Math.ceil(t.top*1000)] as [number,number]});
+   const truck={kind:"box" as const,id:"Tree "+t.id,x:span(t.x),y:span(t.y),z:[Math.floor(t.bottom*1000),Math.ceil(t.top*1000)] as [number,number]};
+   if(t.shape){
+    const parts=t.shape.trucks(truck.id);
+    refineScenery(truck,()=>parts);
+   }
+   trucks.push(truck);
   }
  }
  function touches(kind:TreeSolid["kind"],x:number,y:number,z:number,top:number,r:number){
   const b=buckets.get(key(x,y));if(!b)return false;
-  for(const t of b)if(kind===t.kind&&z<t.top&&top>t.bottom&&(x-t.x)**2+(y-t.y)**2<(r+t.radius)**2)return true;
+  for(const t of b)if(kind===t.kind&&(t.shape?t.shape.touches(x,y,z,top,r):z<t.top&&top>t.bottom&&(x-t.x)**2+(y-t.y)**2<(r+t.radius)**2))return true;
   return false;
  }
  return {touches,trucks};

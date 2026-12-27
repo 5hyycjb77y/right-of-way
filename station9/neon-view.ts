@@ -1,3 +1,4 @@
+import {yardFrame} from "./yard-frame-view";
 import * as T from "three";
 import {readPainted} from "../render/scenery";
 import type {dressing} from "./neon";
@@ -23,6 +24,9 @@ export async function dress(scene:T.Scene,layout:ReturnType<typeof dressing>,low
     lod.rotateY(q.roll);lod.translateY(-half);
    };
    p.draw(p.pose());
+  }
+  if(p.art==="scaffold"||p.art==="bleacher"){
+   lod.addLevel(yardFrame(p.art==="scaffold"),0);lod.addLevel(new T.Group(),600);group.add(lod);return;
   }
   const far=(await get(p.art+"-far")).clone();
   lod.addLevel(far,0);lod.addLevel(new T.Group(),600);group.add(lod);

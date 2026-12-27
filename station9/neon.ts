@@ -1,3 +1,6 @@
+import {refineScenery} from "../spatial";
+import {fit,section} from "./section-fit";
+import {benchHit,frame,grand,steps} from "./yard-frame";
 // One layout for Works XL free drive. Dimensions in east, north, up metres.
 // Quarter turns only, so even the open frames have exact axis-aligned stops.
 import {bindLoose,type Loose,type KnockPose} from "./neon-knock";
@@ -50,7 +53,8 @@ export function dressing(creek:boolean){
  light(.52,.52,9);light(1.86,.52,9,-.67,0,8);
  place("light-tree",179,412,0,1)(.84,.64,3.4);
  place("speed-board",211,428,0,1)(2.88,.68,3.6);
- place("bleacher",197,431)(6,3.24,2.43);
+ const seat=boxes.length;
+ place("bleacher",grand.x,grand.y)(6,3.56,2.43,0,-.16);
  // Keep a straight approach to each impact target.
  for(const [x,y,ground] of impactYards){
   place(ground,x,y,-.009);
@@ -65,9 +69,10 @@ export function dressing(creek:boolean){
  place("trench-box",-360,-195)(3,1.4,2.2);
  place("pipe-length",-364,-195)(2.5,.75,.75);
  place("manhole",-356,-195)(1.3,1.28,1.2);
- place("spoil",-365,-199)(2.81,2.24,1);
- place("spoil-2",-363,-204)(4.5,3.78,1.7);
- place("spoil-3",-356,-201)(7.62,6.05,2.6);
+ const heaps=boxes.length;
+ place("spoil",-365,-199)(2.88,2.32,1.01);
+ place("spoil-2",-363,-204)(4.77,3.86,1.71);
+ place("spoil-3",-356,-201)(7.75,6.08,2.61);
  if(creek){
   // Put the .600 m plank tops at the walk surface, with 200 mm of
   // bearing on either bank. Rails stay outside the clear wheel path.
@@ -89,9 +94,44 @@ export function dressing(creek:boolean){
  }
  const span=(x:number,w:number):[number,number]=>[Math.round((x-w/2)*1000),Math.round((x+w/2)*1000)];
  const trucks=boxes.map(b=>({kind:"box" as const,id:b.id,x:span(b.x,b.w),y:span(b.y,b.d),z:span((b.lo+b.hi)/2,b.hi-b.lo)}));
- for(const [i,p] of loose)p.pose=bindLoose(p,boxes[i],trucks[i]);
+ // The same moving box owns the contact id through impact, fall and reset.
+ type Hit=(x:number,y:number,lo:number,hi:number,r:number)=>boolean;
+ const detail=new Map<typeof boxes[number],Hit>();
+ for(const [i,p] of loose){
+  const b=boxes[i],t=trucks[i];
+  const pose=p.pose=bindLoose(p,b,t);
+  if(p.art==="barrel"){
+   const post={kind:"post" as const,id:t.id,at:[b.x*1000,b.y*1000] as const,radius:290,z:t.z};
+   refineScenery(t,()=>pose().angle===0?[post]:[t]);
+   detail.set(b,(x,y,lo,hi,r)=>pose().angle!==0||(x-b.x)**2+(y-b.y)**2<=(.29+r)**2);
+  }else if(p.art==="scaffold"){
+   // Two aisles either side of the centre spine. Once struck use the swept
+   // envelope again: people must not walk into falling steel.
+   const {half,depth,side,mid,deck}=frame;
+   const mm=(v:number)=>Math.round(v*1000);
+   const rails=[[-half,-half+side],[-mid/2,mid/2],[half-side,half]];
+   const shape=fit([...rails.map(([l,u])=>[mm(l),-mm(depth),0,mm(u),mm(depth),2100]),
+    [-mm(half),-mm(depth),mm(deck-.06),mm(half),mm(depth),7300]],b.x,b.y,0);
+   detail.set(b,(...args)=>pose().angle!==0||shape.touches(...args));
+   // A shared upright assembly must still signal its original knock id.
+   const parts=shape.trucks(t.id).map(q=>({...q,id:t.id}));
+   refineScenery(t,()=>pose().angle===0?parts:[t]);
+  }
+ }
+ for(let i=0;i<3;i++){
+  const b=boxes[heaps+i],t=trucks[heaps+i];
+  const shape=section(["spoil","spoil-2","spoil-3"][i],b.x,b.y,0)!;
+  const parts=shape.trucks(t.id);
+  refineScenery(t,()=>parts);detail.set(b,shape.touches);
+ }
+ detail.set(boxes[seat],benchHit);
+ const benches=fit([...steps.map(s=>{
+  const w=(s.bench?grand.width:grand.aisle)*500;
+  return [-w,Math.round(s.v*1000),0,w,1620,Math.round(s.top*1000)];
+ }),[-3000,1530,0,3000,1620,2430]],grand.x,grand.y,0).trucks(trucks[seat].id);
+ refineScenery(trucks[seat],()=>benches);
  function touches(x:number,y:number,lo:number,hi:number,r:number){
-  for(const b of boxes)if(lo<b.hi&&hi>b.lo&&Math.abs(x-b.x)<r+b.w/2&&Math.abs(y-b.y)<r+b.d/2)return true;
+  for(const b of boxes)if(lo<b.hi&&hi>b.lo&&Math.abs(x-b.x)<r+b.w/2&&Math.abs(y-b.y)<r+b.d/2&&(detail.get(b)?.(x,y,lo,hi,r)??true))return true;
   return false;
  }
  return {pieces,boxes,trucks,touches};

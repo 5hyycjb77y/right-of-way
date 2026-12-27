@@ -223,6 +223,11 @@ export function filterObstaclesByBounds(obstacles: readonly PathObstacle[], boun
   });
 }
 
+// Authoring bounds stay cheap to cull. Only local scenery with registered
+// sections expands into its actual swept geometry after this broad phase.
+const fine=new WeakMap<PathObstacle,()=>readonly PathObstacle[]>();
+export function refineScenery(box:PathObstacle,parts:()=>readonly PathObstacle[]){fine.set(box,parts)}
+
 /** Filter to obstacles that can intersect the body's swept AABB or required clearance margin. */
 export function prefilterSweptObstacles(
   vehicle: Vehicle,
@@ -232,5 +237,7 @@ export function prefilterSweptObstacles(
   marginMm = 0,
 ): readonly PathObstacle[] {
   const bounds = sweptPathBounds(vehicle, start, segments, marginMm);
-  return bounds ? filterObstaclesByBounds(obstacles, bounds) : obstacles;
+  const nearby = bounds ? filterObstaclesByBounds(obstacles, bounds) : obstacles;
+  if (!nearby.some(o=>fine.has(o))) return nearby;
+  return nearby.flatMap(o=>fine.get(o)?.()??[o]);
 }
