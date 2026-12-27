@@ -764,6 +764,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     else if(e.repeat||e.target instanceof HTMLSelectElement){if(e.repeat&&e.code==="Enter"&&e.target instanceof HTMLButtonElement)e.preventDefault();return}
     // Space presses a button that was reached with Tab. After a click it still works the dig.
     if(e.code==="Space"&&e.target instanceof HTMLButtonElement&&tabbed)return;
+    if(garage?.open&&e.code==="Escape"){garage.close();e.preventDefault();return}
     if(e.code==="Escape"){root.classList.remove("clean");pause(!paused);return}
     if(e.code==="KeyH"&&!paused){root.classList.toggle("clean");return}
     if(job&&!follow&&!walk?.active){
@@ -786,7 +787,6 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     if(map&&e.code==="KeyM"){map.toggle();draw(false);return}
     // Any ride, from the cab or on foot.
     if(garage&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&/^Digit[1-9]$/.test(e.code)){garage.pick(+e.code[5]-1);return}
-    if(garage?.open&&e.code==="Escape"){garage.close();e.preventDefault();return}
     if(walk?.active){if(e.code.startsWith("Arrow")||e.code==="Space")e.preventDefault();if(!paused)walk.key(e.key.toLowerCase());return}
     if(xl&&e.code==="Space")e.preventDefault();
     if(e.code==="KeyV"){switchView();return}

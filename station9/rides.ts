@@ -67,7 +67,7 @@ export function rides(root:HTMLElement,units:()=>readonly Unit[],now:()=>number,
   const no=go(i);
   if(no){show(true);note.textContent=no}else show(false);
  }
- open.onclick=()=>{show(box.hidden);open.blur()};
+ open.onclick=()=>{show(!!box.hidden);open.blur()};
  root.append(open,box);
  return {draw,pick,close:()=>show(false),get open(){return !box.hidden}};
 }

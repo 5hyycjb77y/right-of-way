@@ -72,7 +72,7 @@ export function steady(root:HTMLElement){
  const elsewhere=document.createElement("div");elsewhere.className="elsewhere";
  elsewhere.append(...root.querySelectorAll("nav .shortcut"));root.append(elsewhere);
  let swapped=-1e4;
- const look=(b:Element)=>{if(b instanceof HTMLButtonElement&&b.closest("nav,.cam-bar,.walk-buttons")&&b.inert!==b.hidden)b.inert=b.hidden};
+ const look=(b:Element)=>{if(b instanceof HTMLButtonElement&&b.closest("nav,.cam-bar,.walk-buttons")&&b.inert!==!!b.hidden)b.inert=!!b.hidden};
  root.querySelectorAll("button").forEach(look);
  new MutationObserver(list=>{for(const {target,attributeName} of list)if(attributeName==="hidden")look(target as Element);else if(target===root)swapped=performance.now()})
   .observe(root,{subtree:true,attributes:true,attributeFilter:["hidden","class"]});
