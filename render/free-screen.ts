@@ -66,6 +66,8 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   const yard=row&&salvage?(await import("../station9/yard-round")).yardRound(view.scene,row,salvage):undefined;
   const contacts=xl?(await import("../station9/contacts")).contactResponse(world):undefined;
   const atRamp=!!xl&&types[0]==="flatbed"&&["ramp","short"].includes(url.searchParams.get("start")??"");
+  const first=!!xl&&startJob==="first-shift"&&types[0]==="flatbed";
+  let guide:ReturnType<typeof import("../station9/first-shift").firstShift>|undefined;
   const atYard=!!xl&&url.searchParams.get("start")==="yard";
   const run=atYard||!!xl&&url.searchParams.get("start")==="salvage";
   const fair=xl?(await import("../station9/winter-set")).mountWinter(view.scene):undefined;
@@ -85,6 +87,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   if(xl&&url.searchParams.get("start")==="chester")game.units[0].c.pose.h=0;
   const domeStart=xl&&url.searchParams.get("start")==="dome";
   if(xl&&url.searchParams.get("start")==="west")game.units[0].c.pose.h=180;
+  if(first)Object.assign(game.units[0].c.pose,{x:135000,y:10000,h:180});
   if(domeStart)Object.assign(game.units[0].c.pose,{x:-345000,y:-155000,h:180});
   if(xl&&startJob==="ring")Object.assign(game.units[0].c.pose,{x:-466500,y:-155000,h:180});
   if(lift)Object.assign(game.units[0].c.pose,startJob==="crane-pad"?{x:-471550,y:-155000,h:180}:{h:180});
@@ -836,6 +839,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   }
   function step(bot=watch){
     advanceWorld(bot);
+    if(guide&&!walk?.choosing&&!lab?.active)guide.tick(fairTick,game.units[0],follow,walk?.active?walk.draw(false):undefined,northWeather);
       if(mix&&xl&&(fair||yard)&&!paused&&!lab?.active&&!walk?.choosing){
         const p=walk?.active?walk.draw(false):xl.pose(game.units[follow]);
         const car=walk?.hoistCar;
@@ -1063,6 +1067,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     view.hour?.refresh();draw(cutaway&&filmOK);tell?.(1);await open?.();
     if(xl)mix=(await import("../voice/xl-audio")).install(root,v=>radio?.level(v));
     if(xl&&!split)(await import("../station9/storm-layout")).stormLayout(root);
+    if(first&&walk)guide=(await import("../station9/first-shift")).firstShift(root,view.scene);
     canvas.focus();if(walk&&!test&&!url.searchParams.has("start"))walk.open();if(atAccess){lab?.open();draw()}
   }catch(err){
     root.remove();
