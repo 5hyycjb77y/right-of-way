@@ -31,7 +31,7 @@ function haze(){
  r.addColorStop(0,"#d9cfae00");r.addColorStop(.6,"#d9cfaecc");r.addColorStop(1,"#d9cfae00");g.fillStyle=r;g.fillRect(0,0,64,64);
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;return map;
 }
-export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release:()=>void,world:T.Scene,units:readonly Unit[],follow:()=>number,board:(i:number)=>void,tick:()=>number,blocked?:(x:number,y:number)=>boolean,label:(i:number)=>string=i=>freeNames[units[i].t],sight?:(a:{x:number;y:number},b:{x:number;y:number})=>number,climbing=true){
+export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release:()=>void,world:T.Scene,units:readonly Unit[],follow:()=>number,board:(i:number)=>void,tick:()=>number,blocked?:(x:number,y:number)=>boolean,label:(i:number)=>string=i=>freeNames[units[i].t],sight?:(a:{x:number;y:number;z:number},b:{x:number;y:number;z:number})=>number,climbing=true){
  mountSolids(world,units);
  const scene=new T.Group(),offset=new V(49.43,0,-43);scene.position.copy(offset);world.add(scene);
  const camera=new T.PerspectiveCamera(53,1,.04,570);
@@ -149,6 +149,12 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
   for(const s of sets)s.pivot.rotation.y=0;
   el("free").classList.toggle("walking",active);
  }
+ function cabHint(){
+  const u=units[follow()],p=cabCenter(u),dx=p.x-pos.x,dy=p.y-pos.y,d=Math.hypot(dx,dy);
+  if(d>16)return "";
+  const arrow=["↑","↖","←","↙","↓","↘","→","↗"][(Math.round((Math.atan2(dy,dx)-angle)*4/Math.PI)+16)%8];
+  return (u.t==="ambulance"&&d>3?"Rear step · Inspect only · ":"")+arrow+" Cab "+Math.ceil(d)+" m";
+ }
  function toggle(){
   if(active&&gait.air)return;
   // A cab door is no use to someone on a ladder, even when the truck is right under it.
@@ -156,7 +162,7 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
   gait.stop();
   if(active){
    if(chair>=0){rising=true;return}
-   const i=nearby();if(i<0){if(!wheels())chair=lot.lot.chair(pos.x,pos.y);return}
+   const i=nearby();if(i<0){if(!wheels())chair=lot.lot.chair(pos.x,pos.y);if(chair<0)tell(cabHint()||"Move closer to a cab");return}
    board(i);
   }else{
    const i=follow(),u=units[i],p=exitPoint(units,i,clear);
@@ -323,7 +329,7 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
   const focus=p.clone().add(offset).addScaledVector(up,person.height*.59-.8*person.low-Math.min(.3,.45*gait.lift)-gait.give).addScaledVector(aim,.24);
   // It trails a stride behind at a run, and they lead the way into the picture.
   if(!quiet){focus.x-=gait.vx*.045;focus.z+=gait.vy*.045}
-  const indoors=!riding()&&pos.y>43&&pos.y<73&&pos.x>49&&pos.x<92;
+  const indoors=!riding()&&pos.y>43&&pos.y<72&&pos.x>49.43&&pos.x<91.01;
   // Under the wing it hangs back far enough to see the sail.
   trail=lerp(trail,climb.phase==="wing"?1.9:1,.06);
   const dist=zoom*trail*(indoors?3.25:3.85)*Math.max(1,.65*innerHeight/innerWidth)*(person.height/1.8);
@@ -346,9 +352,18 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
    if(most<.45)for(const s of [.6*side,-.6*side,1.2*side,-1.2*side])for(let r=0;r<=1;r+=.25){const n=open(from(r,s));if(n>most+.04){most=n;want=r;round=s}}
    swing=round||Math.abs(swing)>.01?lerp(swing,round,.3):0;
    perch=want||perch>.01?lerp(perch,want,.3):0;
-   camera.position.copy(from(perch,swing));const near=open(camera.position);
-   if(near<1)camera.position.lerpVectors(focus,camera.position.clone(),Math.max(Math.min(1,.9/dist),near));
-   camera.near=indoors?Math.max(.09,dist-1.18):riding()&&pos.z>6?.6:.08; // From high up a longer near end keeps far road edges steady.
+   camera.position.copy(from(perch,swing));let near=open(camera.position);
+   // Never interpolate through the blocking surface while the orbit catches up.
+   if(near<.5&&most>near){camera.position.copy(from(want,round));near=open(camera.position)}
+   if(near<.5){
+    for(const turn of [Math.PI/2,-Math.PI/2,Math.PI]){
+     const q=from(.55,turn),fraction=open(q);
+     if(fraction>near){near=fraction;camera.position.copy(q)}
+     if(near===1)break;
+    }
+   }
+   if(near<1)camera.position.lerpVectors(focus,camera.position.clone(),near*.96);
+   camera.near=indoors?Math.max(.09,camera.position.distanceTo(focus)-1.18):riding()&&pos.z>6?.6:.08; // From high up a longer near end keeps far road edges steady.
    camera.lookAt(focus);
   }
   drawClimb?.(climb,pos,heading,me().height);
@@ -371,7 +386,7 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
   const way=wayUp(),route=climb.current,flying=climb.phase==="wing";
   el("climbUp").hidden=!way||way.d>=.68;el("glide").hidden=!lookout;el("hopFoot").hidden=familyButton.hidden=riding();
   el("stairName").textContent=picker.name(who)+"　/　"+(flying?"Tarp wing":route?route.id==="T07"?"Crane ladder":route.kind==="hoist"?"Crane hoist":route.kind==="stairs"?"Cabin stairs":"Silo ladder":indoors?"Station 9":pos.y>= -470?"Works XL":atLot?"519 Chester":pos.y>= -700&&pos.x<465?"Chester hill":decks.get(units[0])?.word(picker.name(who))||(pos.y< -700?"Malahat":"Chester Inlet"));
-  el("rise").textContent=telling?told:riding()?Math.round(pos.z)+" m　·　"+(flying?"A/D steer":lookout?"T glide, S down":"W up, S down"):way?way.d<.68?"C to climb":"Climb at the yellow ring":rolling.told&&wheels()?rolling.lip?"Lip "+rolling.lip+" mm · "+(rolling.lip<=75?"Tip up":"Too high"):"Too steep to roll":atLot?chair>=0&&!rising?"Stay as long as you like":"Pull up a chair, or wave":pos.y< -430?"M　Map":pos.x>=236&&pos.z>.05?"+"+pos.z.toFixed(2)+" m":rise===23?"Level 2":rise===12?"Landing":rise?"Step "+rise+" / 23":indoors?"Hall 117":"M　Map";
+  el("rise").textContent=telling?told:!riding()&&near<0&&chair<0&&!way&&cabHint()?cabHint():riding()?Math.round(pos.z)+" m　·　"+(flying?"A/D steer":lookout?"T glide, S down":"W up, S down"):way?way.d<.68?"C to climb":"Climb at the yellow ring":rolling.told&&wheels()?rolling.lip?"Lip "+rolling.lip+" mm · "+(rolling.lip<=75?"Tip up":"Too high"):"Too steep to roll":atLot?chair>=0&&!rising?"Stay as long as you like":"Pull up a chair, or wave":pos.y< -430?"M　Map":pos.x>=236&&pos.z>.05?"+"+pos.z.toFixed(2)+" m":rise===23?"Level 2":rise===12?"Landing":rise?"Step "+rise+" / 23":indoors?"Hall 117":"M　Map";
   el("progress").style.width=(route?100*climb.progress:flying?100*pos.z/57:100*rise/23)+"%";
   if(near<0&&state.chair>=0){el("goDrive").hidden=false;el("goDrive").textContent=chair<0?"E　Sit":"E　Stand"}
   return state;

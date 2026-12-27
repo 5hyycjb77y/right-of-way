@@ -294,7 +294,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     document.getElementById("towFree")?.remove();
   },view.scene,game.units,()=>follow,i=>{
     follow=i;settle(i);build();
-  },()=>game.match.tick,(x,y)=>!!(row?.blocked(x,y)||salvage?.blocked(x,y)||doors?.stops(x,y)||view.scene.userData.bankStops?.(x,y)),rigName,doors&&((a,b)=>doors.clear(a,b)),url.searchParams.get("climb")!=="off"):undefined;
+  },()=>game.match.tick,(x,y)=>!!(row?.blocked(x,y)||salvage?.blocked(x,y)||doors?.stops(x,y)||view.scene.userData.bankStops?.(x,y)),rigName,(a,b)=>Math.min(doors?.clear(a,b)??1,xl.eyeClear(world.obstacles,a,b)),url.searchParams.get("climb")!=="off"):undefined;
   // Wash, turning deck and boom on the way to the crane, only when asked for. Here and no later: it has to hear P before the page does.
   if(xl&&(startJob==="road-toys"||url.searchParams.get("toys")==="xl-road-toys/1"))(await import("../station9/road-toys-view")).mountRoadToys(game,world,view.scene,root,xl.extraContacts,walk,()=>paused||walk?.active||walk?.choosing||jump?.active||playback?-1:follow,startJob==="road-toys");
   const lab=xl? (await import("../station9/access")).accessLab(view.scene,view.renderer,root,()=>game.units,world.obstacles,()=>{
@@ -362,7 +362,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   const garage=xl&&types.length>2?(await import("../station9/rides")).rides(root,()=>game.units,()=>walk?.active?-1:follow,
     ()=>walk?.active?walk.draw(false):xl.pose(game.units[follow]),rigName,ride):undefined;
   /** The road view, unless this cab's camera was left somewhere on purpose. */
-  function settle(i:number){if(xl&&cameras[i].mode==="follow")resetFreeCamera(cameras[i],{zoom:12.8,yaw:-.12,pitch:.25});cameras[i].wide=false}
+  function settle(i:number){mix?.changeCab();if(xl&&cameras[i].mode==="follow")resetFreeCamera(cameras[i],{zoom:12.8,yaw:-.12,pitch:.25});cameras[i].wide=false}
   /** Straight into another cab. Returns why not. */
   function ride(i:number){
     if(watch||playback)return "Not while a run is playing";
@@ -1002,7 +1002,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
       const auto=cam.mode==="follow",dx=m.x-t.x+2*Math.cos(m.heading),dy=m.y-t.y+2*Math.sin(m.heading);
       pair[0]={...cam,wide:false,...(auto?{zoom:Math.max(21,20*canvas.clientHeight/canvas.clientWidth),pitch:.58,yaw:t.h-m.heading+.63}:{}),
        pan:[dx*Math.cos(t.h)+dy*Math.sin(t.h)-1.55+cam.pan[0],dy*Math.cos(t.h)-dx*Math.sin(t.h)+cam.pan[1],.65+cam.pan[2]]};
-      if(cab)(pair[0] as any).cab=drawJob?.house;
+      if(cab){Object.assign(pair[0],{cab:drawJob?.house,yaw:cam.yaw,pitch:cam.pitch})}
       view.draw(game,follow,pair,film,shot);
     }else if(job?.locked&&follow===0&&cam.mode==="follow"){
       const pair:FreeCameraState[]=[...cameras];

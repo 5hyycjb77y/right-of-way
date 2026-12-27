@@ -258,12 +258,35 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Fre
       if(xl){
         const p=xl.pose(u);
         cam.fov=50+17*rush;eye.y+=p.z;target.y+=p.z;
-        if(camState.mode==="follow")bays(p.x,p.y,eye);
+        if(camState.mode==="follow"){
+          bays(p.x,p.y,eye);
+          if(!film&&!split&&!camState.wide&&Math.hypot(target.x-p.x,-target.z-p.y)<4){
+            const at={x:p.x,y:p.y,z:p.z+2.2};
+            const test=(v:T.Vector3)=>xl.eyeClear(world.obstacles,at,{x:v.x,y:-v.z,z:v.y});
+            let clear=test(eye);
+            if(clear<1){
+              const pivot=new T.Vector3(at.x,at.z,-at.y),delta=eye.clone().sub(pivot);
+              for(const yaw of [0,.8,-.8,1.57,-1.57,Math.PI]){
+                const q=delta.clone().applyAxisAngle(new T.Vector3(0,1,0),yaw).add(pivot);
+                q.y+=3.5;
+                const room=test(q);
+                if(room>clear){clear=room;eye.copy(q)}
+                if(clear===1)break;
+              }
+              if(clear<1)eye.lerpVectors(pivot,eye.clone(),clear*.95);
+            }
+          }
+        }
       }
       const cab=(camState as any).cab;
       if(cab&&!split&&!film){
         eye=cab.localToWorld(new T.Vector3(-.51,2.42,-.79));
-        target=cab.localToWorld(new T.Vector3(5.4,-.12,-.12));
+        const look=new T.Vector3(5.91,-2.54,.67);
+        if(camState.mode==="manual"){
+          look.applyAxisAngle(new T.Vector3(0,0,1),Math.max(-.78,Math.min(.95,camState.pitch-.25)));
+          look.applyAxisAngle(new T.Vector3(0,1,0),-camState.yaw-.12);
+        }
+        target=cab.localToWorld(look.add(new T.Vector3(-.51,2.42,-.79)));
         cam.fov=cam.aspect<1?82:66;
       }
       cam.near=Math.max(.07,!film&&world.doors?.cutaway(u,[eye.x,-eye.z,eye.y],[target.x,-target.z,target.y])||0);

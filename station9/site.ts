@@ -1,3 +1,4 @@
+export {eyeClear} from "./eye-clear";
 import {dressing} from "./neon";
 import {creekEnabled} from "./creek-view";
 export const neon=dressing(creekEnabled());
@@ -43,7 +44,10 @@ wall("Launch lip",235.96,80.06,.08,31.88);
 import {machineContacts} from "./machine-contacts";
 // The Astrodome stands where the race keeps one farm. Free drive moves that farm 82 m south, and the race map stays as recorded.
 const race=new Yard(),south=([x,y,u,v]:Rect):Rect=>[x,y-82,u,v-82];
-export const yard=Object.assign(race,{machines:race.machines.map((m):Machine=>m.id!=="loop-farm--1--154"?m:{...m,
+export const yard=Object.assign(race,{machines:race.machines.map((m):Machine=>
+ // The race reserves the entire furnace sweep. The static Free Drive model
+ // uses the actual steel and parked load from machineContacts instead.
+ m.id==="T01"?{...m,solids:[]}:m.id!=="loop-farm--1--154"?m:{...m,
  area:south(m.area),solids:m.solids!.map(south),build:box=>m.build!((x,y,...rest)=>box(x,y-82,...rest))})});
 import {supports,dome} from "./dome";
 export const extraContacts=machineContacts(yard.machines).concat(supports);
@@ -122,10 +126,11 @@ export function plain(s:string){
  const hit=/^(?:60 mm buffer|Blocked(?: ahead)?) · (.+)$/.exec(s);if(!hit)return displayNotice(s);
  const id=hit[1],bay=/^(Bay \d door)(, held shut)?$/.exec(id);
  if(bay)return bay[2]?bay[1]+" is held shut · "+(isTouchViewport()?"Let it open first":"O lets it open"):bay[1]+" · Wait for it to fold";
+ if(/^T01(?:\/|$)/.test(id))return "Forge gantry · "+(id.includes("parked")?"Suspended load":id.endsWith("/1")?"Pour bed":"Steel support")+" · Back off";
  const name=/^Chester wing/.test(id)?"the quay fence":/^Chester rail/.test(id)?"the rail":/^(north|south|east|west|rear|beam|pier\d+|Launch lip)$/.test(id)?"the wall":/^D\d+-/.test(id)?"the door":
   displayNotice(id).replace(/^Malahat \/ |\s*\([^)]*\)/g,"").replace(/\/.*$/,"").replace(/[-\s]*-?\d+(\.\d+)?/g,"").replace(/-/g," ").trim();
  // Some steel only has a drawing mark.
- return "Too close to "+(/^the |^Rotary|^Malahat/.test(name)?name:name.length>2?"the "+name.toLowerCase():"something")+" · Back off";
+ return "Too close to "+(/^the |^Rotary|^Malahat/.test(name)?name:name.length>2?"the "+name.toLowerCase():id)+" · Back off";
 }
 export function prompt(u:Unit,inlet=false){
  if(Math.hypot(u.c.pose.x/1000-dome.x,u.c.pose.y/1000-dome.y)<112)return "Open Astrodome  ·  Free Drive";

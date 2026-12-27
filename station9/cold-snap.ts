@@ -124,13 +124,14 @@ export function coldSnap(scene:T.Scene, small:boolean) {
    skyInk?.ember?.value.setHex(0xe8af83);
    used=0;time.value=motion.matches?0:tick/60;
    const t=time.value;
-   fog.color.copy(ice);fog.density=.033;
+   const inside=foot&&foot[0]>49&&foot[0]<92&&foot[1]>43&&foot[1]<73;
+   fog.color.copy(ice);fog.density=inside?.019:.033;
    doors.forEach((d,i)=>{
     const q=open.value[i]=Math.max(0,clearWidth(states[i]?.q??0)/clearWidth(1));
-    puff(d.x,d.y-.24,1.9,5*q,5,.86*q,0xff862f,true);
+    puff(d.x,d.y-.24,1.9,5*q,5,(inside?.15:.86)*q,0xff862f,true);
     for(let j=0;j<(small?5:11);j++){
      const f=(t*.36+j*.618)%1;
-     puff(d.x+Math.sin(j*3.7)*1.45*q+f*1.75,d.y-.7-6*f,.4+f*1.3,2+f*3,1.8+f*2.2,q*.62*(1-f),0xffecd6)
+     puff(d.x+Math.sin(j*3.7)*1.45*q+f*1.75,d.y-.7-6*f,.4+f*1.3,2+f*3,1.8+f*2.2,q*(inside?.12:.62)*(1-f),0xffecd6)
     }
    });
    for(const u of units){
