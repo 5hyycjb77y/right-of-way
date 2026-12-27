@@ -3,6 +3,7 @@ import {salvageSite} from "../station9/salvage-site";
 import * as T from "three";
 import {creekEnabled,cutWidth} from "../station9/creek-view";
 import {X as creekX} from "../station9/creek-grade";
+import {draped,turf as hillTurf,low as hillStart} from "../station9/hill-road";
 import {Heat,xl,edges,segment,type Segment} from "./track";
 import {Contraction,closed} from "./contraction";
 import {FilledHeat,FilledContraction} from "./filled";
@@ -59,8 +60,9 @@ export function xlGround(b:Box,low:boolean,yard:Pick<import("./filled").Yard,"ma
    // Leave the Station 9 earthwork open all the way down to the trench.
    const creek=creekEnabled();
    const turf=(x:number,y:number,r:number,t:number)=>{
-    // The hills north of the fence bring their own ground.
-    if(creek)t=Math.min(t,470);
+    // The hills bring their own ground.
+    if(creek)t=Math.min(t,hillStart);
+    if(y>=t)return;
     const tile=(l:number,s:number,e:number,n:number)=>b((l+e)/2,(s+n)/2,-.26,e-l,n-s,.5,0x96a982);
     if(!creek||r<=creekX-cutWidth||x>=creekX+cutWidth)return tile(x,y,r,t);
     tile(x,y,creekX-cutWidth,t);tile(creekX+cutWidth,y,r,t);
@@ -173,7 +175,7 @@ export function staticXL(world:T.Scene,yard:import("./filled").Yard,bowl=false){
   owner=laid.get(id);draw();owner=undefined;
  };
  const machines=yard.machines.map(m=>({...m,build:(b:Box)=>owned(m.id,()=>m.build?.(b))}));
- xlGround(box,false,{machines},true,bowl);
+ xlGround(draped(box),false,{machines},true,bowl);
  for(const m of yard.machines)owned(m.id,()=>m.move?.(box,0));
  // T23 rotary bender in the free-drive yard. Keep the rollers, service
  // panels and pendant on the original plinth. The live draw head stays clear.
@@ -215,6 +217,13 @@ export function staticXL(world:T.Scene,yard:import("./filled").Yard,bowl=false){
  }
  box(hx,hy-3.38,.063,.055,.71,.022,0xfff5dc);
  blocks.flush();poles.flush();
+ if(creekEnabled()){
+  // The rolling grass wears the same material as the flat, so the seam does not show.
+  const {xyz,idx}=hillTurf([creekX-cutWidth,creekX+cutWidth]),g=new T.BufferGeometry();
+  g.setAttribute("position",new T.Float32BufferAttribute(xyz,3));g.setIndex(idx);g.computeVertexNormals();
+  const hills=new T.InstancedMesh(g,mat,1);hills.setMatrixAt(0,new T.Matrix4());hills.setColorAt(0,new T.Color(0x96a982));
+  hills.name="Rolling grass";hills.frustumCulled=false;hills.receiveShadow=true;world.add(hills);
+ }
  return (id:string,keep:(i:number,count:number)=>boolean)=>{
   const mine=laid.get(id)??[];
   for(const to of [blocks,poles]){

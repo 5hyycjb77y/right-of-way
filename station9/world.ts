@@ -17,6 +17,7 @@ import {mountScenery} from "../render/scenery";
 import {mountWoods} from "./woods";
 import {mountHeadwaters} from "./headwaters-view";
 import {headwaters,gate} from "./headwaters";
+import {along as hillAlong} from "./hill-road";
 import {X as creekX} from "./creek-grade";
 import {roadMaterial,addRoad} from "./pavement";
 import {floorLight,projectFloor} from "./floor-light";
@@ -81,7 +82,12 @@ frontage(scene,bays);
 for(const x of [-650,650])box(x,0,.4,.4,940,.8,0x899794);
 // The north wall stops at the creek and at the gate to the hills. Trucks still meet the whole wall.
 const breaks=headwaters()?[-650,creekX-7,creekX+7,gate.x-gate.half,gate.x+gate.half,650]:[-650,650];
-for(let i=0;i<breaks.length;i+=2)box((breaks[i]+breaks[i+1])/2,470,.4,breaks[i+1]-breaks[i],.4,.8,0x899794);
+for(let i=0;i<breaks.length;i+=2){
+ // One wall, following the hills in 6 m lengths.
+ const [a,b]=[breaks[i],breaks[i+1]],n=headwaters()?Math.ceil((b-a)/6):1,s=(b-a)/n,wall=new T.InstancedMesh(geo,new T.MeshStandardMaterial({color:0x899794}),n);
+ for(let k=0;k<n;k++){const x=a+(k+.5)*s,l=headwaters()?hillAlong(x-s/2):0,r=headwaters()?hillAlong(x+s/2):0;wall.setMatrixAt(k,new T.Matrix4().makeRotationZ(Math.atan2(r-l,s)).scale(new T.Vector3(Math.hypot(s,r-l)+.03,n>1?1:.8,.4)).setPosition(x,(l+r)/2+(n>1?.3:.4),-470))}
+ wall.castShadow=wall.receiveShadow=true;wall.frustumCulled=false;scene.add(wall);
+}
 mountInlet(scene,berth);
 mountPath(scene);
 mountLot(scene);

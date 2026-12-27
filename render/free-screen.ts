@@ -88,6 +88,8 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   if(xl&&url.searchParams.get("start")==="west")game.units[0].c.pose.h=180;
   if(first)Object.assign(game.units[0].c.pose,{x:135000,y:10000,h:180});
   if(domeStart)Object.assign(game.units[0].c.pose,{x:-345000,y:-155000,h:180});
+  // The foot of the first hill on the north loop, facing east.
+  if(xl&&startJob==="hills")Object.assign(game.units[0].c.pose,{x:-585000,y:417400,h:0});
   if(xl&&startJob==="ring")Object.assign(game.units[0].c.pose,{x:-466500,y:-155000,h:180});
   if(lift)Object.assign(game.units[0].c.pose,startJob==="crane-pad"?{x:-471550,y:-155000,h:180}:{h:180});
   if(job){

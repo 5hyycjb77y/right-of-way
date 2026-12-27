@@ -2,6 +2,7 @@
 // turned so it drains south into the creek at the fence. Metres east, north and up. The streets and every race stay as they were.
 import data from "./headwaters.json";
 import {X,creekEnabled} from "./creek-grade";
+import {beyond} from "./hill-road";
 export const {x:west,y:south,step,nx,z:cells,stream,trail}=data as unknown as {x:number;y:number;step:number;nx:number;z:number[];stream:number[][];trail:number[][]};
 export const ny=cells.length/nx,east=west+(nx-1)*step,north=south+(ny-1)*step;
 export const headwaters=creekEnabled;
@@ -11,7 +12,7 @@ const smooth=(a:number,b:number,t:number)=>{const q=Math.max(0,Math.min(1,(t-a)/
 /** The land before the stream cut it, in the same triangles the hills are drawn with. */
 export function land(x:number,y:number){
  const i=Math.max(0,Math.min(nx-2,Math.floor((x-west)/step))),j=Math.max(0,Math.min(ny-2,Math.floor((y-south)/step)));
- const u=(x-west)/step-i,v=(y-south)/step-j,at=(a:number,b:number)=>cells[(j+b)*nx+i+a]/100;
+ const u=(x-west)/step-i,v=(y-south)/step-j,at=(a:number,b:number)=>cells[(j+b)*nx+i+a]/100+(j+b<15?beyond(west+(i+a)*step,south+(j+b)*step):0);
  return u+v<=1?at(0,0)*(1-u-v)+at(1,0)*u+at(0,1)*v:at(1,1)*(u+v-1)+at(1,0)*(1-v)+at(0,1)*(1-u);
 }
 /** Distance to a line of points, and the height of the line there. Segments are filed by 24 m squares. */

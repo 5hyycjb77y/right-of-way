@@ -3,6 +3,7 @@ import {bridgeFloor} from "./creek-grade";
 import {creekEnabled} from "./creek-view";
 import {trailFoot} from "./headwaters";
 import {trunkAt} from "./headwaters-trees";
+import {roll} from "./hill-road";
 import {solid} from "./solid";
 import stairs from "./stairs.json";
 import {inside,hillHeight} from "./inlet";
@@ -64,7 +65,7 @@ function terrain(x:number,y:number,level:number,from?:{x:number;y:number}){
  if(x>49.43-r&&x<91.01+r&&y>43-r&&y<72+r)return stationHeight(x,y,level);
  if(blocksFoot(work?extraContacts.filter(b=>!b.id.startsWith("Astrodome / ")):extraContacts,x,y,r))return null;
  for(const [a,b,c,d] of fixed)if(x>a-r&&x<c+r&&y>b-r&&y<d+r)return null;
- return standOn(x,y,level,eastHeight(x,y)??Math.max(ground.heightM(x,y)??hillHeight(x,y)+bare(x,y),paved(x,y)));
+ return standOn(x,y,level,eastHeight(x,y)??Math.max(ground.heightM(x,y)??hillHeight(x,y)+bare(x,y),paved(x,y))+roll(x,y));
 }
 function height(x:number,y:number,level:number,from?:{x:number;y:number}){
  const z=terrain(x,y,level,from);
@@ -72,7 +73,7 @@ function height(x:number,y:number,level:number,from?:{x:number;y:number}){
 }
 export function floorAt(x:number,y:number){
  const z=height(x,y,0);
- return z!==null&&(z<=.05||crossing(x,y)!==undefined||x>=236||y< -430||y>470)?z:null;
+ return z!==null&&(z<=.05||crossing(x,y)!==undefined||x>=236||y< -430||y>330)?z:null;
 }
 /**
  * One step, or a sixtieth of a second of a leap. `lift` is how far the boots are above the ground under them, or null on it.

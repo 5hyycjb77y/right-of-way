@@ -2,6 +2,7 @@ import {trimVenue} from "./terrace";
 import * as T from "three";
 import {GLTFLoader} from "three/examples/jsm/loaders/GLTFLoader.js";
 import {slots,type Place} from "../works-xl/scenery";
+import {roll} from "../station9/hill-road";
 import {hasScenery,sceneryBytes} from "../web/scenery-src";
 import {arch,bits,blocks,gravel,pieces} from "../station9/props";
 
@@ -140,7 +141,7 @@ export function mountScenery(scene:T.Scene,fold:(id:string,keep:(i:number,count:
   for(const s of slots){
    if(!s.places.every(p=>looks(p.art).length))continue;
    try{
-    const models=await Promise.all(s.places.map(p=>stand({...p,y:p.y+(moved[s.id]??0)})));
+    const models=await Promise.all(s.places.map(p=>stand({...p,y:p.y+(moved[s.id]??0),z:(p.z??0)+roll(p.x,p.y)})));
     all.add(...models);fold(s.id,s.keep);
    }catch(e){console.warn("Scenery "+s.id+" kept its boxes",e)}
   }

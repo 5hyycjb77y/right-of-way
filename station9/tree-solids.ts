@@ -4,6 +4,7 @@ import {refineScenery} from "../spatial";
 // wood or a slowing bush. A crown, a blade of grass or a painted card is soft.
 export type TreeSolid={id:string;kind:"trunk"|"bush";x:number;y:number;bottom:number;top:number;radius:number;shape?:ReturnType<typeof section>};
 import map from "./woodland.json";
+import {roll} from "./hill-road";
 import {isTouchViewport} from "../web/viewport";
 export const lightWoods=typeof location!=="undefined"&&(isTouchViewport()||new URLSearchParams(location.search).get("tier")==="low");
 export const species=map.catalog;
@@ -14,12 +15,12 @@ export function plants(low=lightWoods):Plant[]{
   // Reduce density before building any of the three consumers. Retained
   // plants keep their positions, authored envelopes and stable index.
   if(low&&i%3===1)return;
-  out.push({id:"dot-"+i,model,art:species[model].art,x:x/1000,y:y/1000,bottom:z/1000,yaw:a/10000});
+  out.push({id:"dot-"+i,model,art:species[model].art,x:x/1000,y:y/1000,bottom:z/1000+roll(x/1000,y/1000),yaw:a/10000});
  });
  return out;
 }
 export const planting=plants();
-export const treeSolids:readonly TreeSolid[]=planting.flatMap(({id,x,y,bottom,model,yaw}):TreeSolid[]=>{
+const solids=(list:readonly Plant[]):TreeSolid[]=>list.flatMap(({id,x,y,bottom,model,yaw}):TreeSolid[]=>{
  const {kind,height,radius}=species[model];
  if(kind!=="trunk"&&kind!=="bush")return [];
  const shape=section(species[model].art,x,y,bottom-.018,yaw);
@@ -53,4 +54,7 @@ export function vegetation(list:readonly TreeSolid[]){
  }
  return {touches,trucks};
 }
-export const forest=vegetation(treeSolids);
+export const treeSolids:readonly TreeSolid[]=solids(planting);
+// People meet a tree where it stands. Trucks meet it on the flat, which is where the driving is worked out.
+const lifted=planting.some(p=>roll(p.x,p.y));
+export const forest={touches:vegetation(treeSolids).touches,trucks:vegetation(lifted?solids(planting.map(p=>({...p,bottom:p.bottom-roll(p.x,p.y)}))):treeSolids).trucks};

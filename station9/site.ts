@@ -18,6 +18,7 @@ import {worksSite} from "../works-site";
 import {station9Grade,station9} from "../works-xl/station-9-grade";
 import {support} from "./support";
 import {headwaters,height as hills} from "./headwaters";
+import {roll} from "./hill-road";
 import {eastHeight} from "./east-grade";
 import {shore,solids} from "./far-shore";
 import {paved,bare} from "./paving";
@@ -93,7 +94,7 @@ export function spawn(game:ReturnType<typeof practice>){
 // What the tyres stand on. checks/ground-truth compares it with the drawn scene.
 export function surfaceAt(x:number,y:number){
  if(!inside(x,y,0))return null;
- return bowlHeight(x,y)??eastHeight(x,y)??Math.max(ground.heightM(x,y)??hillHeight(x,y)+bare(x,y),paved(x,y));
+ return bowlHeight(x,y)??eastHeight(x,y)??Math.max(ground.heightM(x,y)??hillHeight(x,y)+bare(x,y),paved(x,y))+roll(x,y);
 }
 /** The ground a camera must stay above, on or off the road. */
 export const lookGround=(x:number,y:number)=>y>470&&headwaters()?hills(x,y):Math.max(surfaceAt(x,y)??-6,y<-430?hillHeight(x,y):-6);
