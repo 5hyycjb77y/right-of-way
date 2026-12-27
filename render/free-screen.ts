@@ -281,6 +281,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   }
   const fair=xl?(await import("../station9/winter-set")).mountWinter(view.scene,root,()=>mix?.ding(2)):undefined;
   let mix:ReturnType<typeof import("../voice/xl-audio").install>|undefined;
+  const midway=xl&&!watch&&!split&&!press?(await import("../station9/tide-play")).midway(root,view.scene,doors,id=>mix?.toyFX(id),()=>northWeather?.creek):undefined;
   const radio=xl?(await import("../station9/cab-radio")).cabRadio(root):undefined;
   const visit=xl?(await import("../station9/visits")).visits(root,keys,
     ()=>!paused&&!walk?.active&&!lab?.active&&!playback,()=>{cameras[follow].wide=false},()=>{
@@ -886,6 +887,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     if(lab?.active||walk?.choosing)return;
     shoes();
     if(doors)doors.people=walk?.active?[walk.person()]:[];
+    if(midway&&xl)midway.step(walk?.active?walk.person():xl.pose(game.units[follow]),!playback&&!paused&&!fair?.riding);
     if(fair){fairTick++;fair.step();if(fair.riding&&walk?.active)return}
     view.scene.userData.lotStep?.();
     yard?.advance(game.units,walk?.active?walk.draw(false):undefined);

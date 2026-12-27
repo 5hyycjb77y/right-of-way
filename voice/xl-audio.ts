@@ -181,6 +181,7 @@ export function install(root:HTMLElement,music:(volume:number)=>void){
  document.addEventListener("visibilitychange",()=>{if(document.hidden)quiet(true)});
  return {
   wake,reset:quiet,changeCab(){if(caption.textContent===lines["spotter.call.drive-blocked.engineer.02"][0])hush()},
+  toyFX(id:FX){if(listener)play(id,listener,1)},
   pause(on:boolean){if(paused===on)return;paused=on;if(on)quiet(true)},
   draw(f:Frame,log:LogEntry[],crew:string,last?:Impact){
    if(!a||a.state!=="running"||document.hidden||paused)return;
