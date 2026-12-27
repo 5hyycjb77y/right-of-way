@@ -203,6 +203,85 @@ export function breakGround(scene:T.Scene,deck:T.Group,job:Bowl,clay:CanvasImage
  const keep=(v:any)=>{resources.push(v);return v};
  const inspect=job.tooth?drawing(base,job,keep):null;
  const water=job.tooth?makeWater(keep,{patch:m=>m,uniforms:{uTime:time}}):null;
+ // The metre grid averages the trench into the surrounding bank. Its
+ // water sheet can dip under the uncut lip. Continue the rain sheen on
+ // the actual surface triangles without laying a lid over the hole.
+ const skin=water?new T.Mesh(keep(new T.BufferGeometry()),water.mesh.material):null;
+ let skinCut=-1,wetness=-1;
+ const weights=new Map<number,number>();
+ const edge=water?.mesh.material.clone();
+ if(edge&&water&&skin){
+  edge.onBeforeCompile=water.mesh.material.onBeforeCompile;
+  edge.customProgramCacheKey=water.mesh.material.customProgramCacheKey;
+  edge.color.setHex(0x148aae);
+  edge.depthFunc=T.EqualDepth;
+  skin.material=keep(edge);
+ }
+ function wetLip(){
+  if(!skin||!water||!job.tooth)return;
+  const storm=job.tooth.shower;
+  skin.visible=water.mesh.visible&&fine.size>0&&storm.litres>0;
+  if(!skin.visible)return;
+  const sheen=Math.min(.0078,storm.elapsed*.000059);
+  function damp(){
+   if(wetness===sheen)return;
+   wetness=sheen;
+   const g=skin!.geometry,a=g.attributes.deep;
+   for(let i=0;i<a.count;i++)a.setX(i,g.attributes.rim.getX(i)*sheen);
+   a.needsUpdate=true;
+  }
+  // Match opacity on both sides where the pool crosses the bank.
+  function match(){
+   const d=water!.mesh.geometry.attributes.deep;
+   for(const [i,w] of weights)d.setX(i,Math.max(d.getX(i),w*sheen));
+   d.needsUpdate=true;
+  }
+  if(skinCut===job.cut){damp();match();return}
+  skinCut=job.cut;
+  const points:number[]=[],film:number[]=[],indices:number[]=[],up:number[]=[];
+  const cells=new Map<number,number>();
+  for(const i of fine.keys())for(let y=-4;y<=4;y++)for(let x=-4;x<=4;x++){
+   const k=i+x+y*width,r=Math.hypot(x,y);
+   cells.set(k,Math.max(cells.get(k)??0,Math.min(1,(4-r)/3)));
+  }
+  weights.clear();
+  const p=storm.pool;
+  for(const i of cells.keys()){
+   const {x,y}=centreOf(i),part=fine.get(i)?.geometry;
+   const offset=film.length;
+   function add(u:number,h:number,v:number,weight=1){
+    points.push(u,h,-v);up.push(0,1,0);
+    film.push(grade(u,v)-h>.004?0:weight);
+   }
+   if(part){
+    const pos=part.attributes.position;
+    for(let k=0;k<pos.count;k++)add(pos.getX(k),pos.getY(k),-pos.getZ(k));
+    const a=part.index!;
+    for(let k=0;k<a.count;k++)indices.push(offset+a.getX(k));
+   }else{
+    // Share the radial falloff across neighbouring corners.
+    for(const dy of [-1,1])for(const dx of [-1,1]){
+     const u=x+dx*.5,v=y+dy*.5;
+     const w=Math.max(...[i,i+dx,i+dy*width,i+dx+dy*width].map(k=>cells.get(k)??0));
+     add(u,grade(u,v),v,w);
+     if(u>=p.x0&&u<=p.x0+p.nx&&v>=p.n0&&v<=p.n0+p.ny)
+      weights.set(u-p.x0+(v-p.n0)*(p.nx+1),w);
+    }
+    indices.push(offset,offset+1,offset+3,offset,offset+3,offset+2);
+   }
+  }
+  const g=skin.geometry;g.dispose();
+  g.setAttribute("position",new T.Float32BufferAttribute(points,3));
+  g.setAttribute("normal",new T.Float32BufferAttribute(up,3));
+  g.setAttribute("deep",new T.Float32BufferAttribute(film,1));
+  g.setAttribute("rim",new T.Float32BufferAttribute(film,1));
+  g.setIndex(indices);g.computeBoundingSphere();wetness=-1;damp();match();
+ }
+ if(skin&&water){
+  // Original water writes depth first. No double tint where it covers the bank.
+  water.mesh.material.depthWrite=true;
+  skin.renderOrder=7;skin.visible=false;skin.name="Damp rim";field.add(skin);
+ }
  const streaks=new Float32Array(6*780);
  // Separate the three axes so the drops don't form bands when seen from the cab.
  let seed=76543;
@@ -266,6 +345,7 @@ export function breakGround(scene:T.Scene,deck:T.Group,job:Bowl,clay:CanvasImage
     lastCut=job.cut;
     for(const heap of piles)heap.mesh.position.y=heap.mesh.scale.y*.25+job.ground(heap.x,heap.y);
    }
+   wetLip();
    const aim=job.crawler.aim,{x,y}=centreOf(aim);
    const canDeepen=job.tooth?job.crawler.depth(aim)>0:job.layers[aim]<2&&job.crawler.depth(aim)>=(job.layers[aim]+1)*.3;
    for(const piece of cursor.children)(piece as T.Mesh).material=materials.get(canDeepen?mint:red)!;
