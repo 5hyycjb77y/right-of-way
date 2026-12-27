@@ -515,7 +515,12 @@ export class CrewAvatar {
         this.root.localToWorld(_ikPole.set(sx * 0.7, 0.9, -0.4));
         // the wheels turn with the push
         const spin = (this.time * (this.action === "chair_turn" ? 1.4 : 2.0)) % (Math.PI * 2);
-        this.chair?.traverse((o) => { if (o.name === "wheelchair-tyres" || o.name === "wheelchair-rims") o.rotation.x = spin; });
+        // Both wheel meshes are authored from the floor. Keep the axle fixed as they spin.
+        this.chair?.traverse((o) => {
+          if (o.name !== "wheelchair-tyres" && o.name !== "wheelchair-rims") return;
+          o.rotation.x = spin;
+          o.position.set(0, axleY * (1 - Math.cos(spin)), -axleY * Math.sin(spin));
+        });
       }
       twoBoneIK(B(`upperarm_${side}`), B(`lowerarm_${side}`), B(`hand_${side}`), _ikTarget, _ikPole);
     }
