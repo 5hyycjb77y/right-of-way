@@ -152,12 +152,12 @@ export function installWeather({scene,hour}:View,root:HTMLElement,units:()=>read
   }
  };
  const show=(tick:number,other=false)=>{
-  sky(tick,other||weather.raining);
+  sky(tick,other||(stream?.works?.raining??weather.raining));
   draw?.(tick,weather);radio?.update(weather);
  };
  let disposed=false;
  installed.add(scene);scene.userData.lotStep=step;hour.tick=show;
- return {get creek(){return stream?.c},get turning(){return bank?.turning},
+ return {stream,get creek(){return stream?.c},get turning(){return bank?.turning},
   get placement(){const a=actions.at(-1);return a&&(a.kind==="west"||a.kind==="east")?a:undefined},
   get weather(){return weather},dispose(){
   if(disposed)return;

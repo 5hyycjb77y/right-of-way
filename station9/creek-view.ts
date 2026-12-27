@@ -49,7 +49,7 @@ const noiseGLSL=`
   return mix(mix(hashBed(i),hashBed(i+vec2(1,0)),f.x),
              mix(hashBed(i+vec2(0,1)),hashBed(i+1.),f.x),f.y);
  }`;
-function ground(){
+function ground(crossing=false){
  const g=solid();
  const colors=[0x91a17a,0x81915e,0x71834b,0x76834c,0x87834e,0x908350,0xb69f78,0xa79172,0x856e51,0x686255,0x59594e];
  for(const rows of runs)for(let j=1;j<rows.length;j++){
@@ -67,18 +67,19 @@ function ground(){
   for(const s of [-1,1]){
    const edge=y+s*R;
    const top=(x:number,n:number):P=>[x,n,.035+crown(n)*Math.max(0,1-Math.max(0,Math.abs(x)-8)/26)];
-   for(const [a,b] of [[-34,-8],[-8,8],[8,34]]){
+   const cut=crossing&&y===10;
+   for(const [a,b] of cut?[[-34,-8],[-8,-3.5],[3.5,8],[8,34]]:[[-34,-8],[-8,8],[8,34]]){
     g.quad(top(a,y),top(a,edge),top(b,y),top(b,edge),0x47545b);
     g.quad([a,edge,.039],[a,edge-s*.18,.044],[b,edge,.039],[b,edge-s*.18,.044],0xfff8d9);
    }
    // Concrete abutment visible around the pipe. The central dark recess
    // is inset behind the model's bore. Keep every post outside the deck.
    for(let i=1;i<section.length;i++){
-    const l=section[i-1],r=section[i];if(l< -8||r>8||y===245&&s>0&&l>=-4&&r<=4)continue;
+    const l=section[i-1],r=section[i];if(l< -8||r>8||(y===245&&s>0||cut)&&l>=-4&&r<=4)continue;
     g.quad([l,edge,.035],bank(l,edge),[r,edge,.035],bank(r,edge),0x958f80);
    }
   }
-  for(let i=-2;i<=2;i++)g.quad([i*6-1,y-.08,.12],[i*6-1,y+.08,.12],[i*6+1,y-.08,.12],[i*6+1,y+.08,.12],0xefe4a3);
+  for(let i=-2;i<=2;i++)if(!crossing||y!==10||i)g.quad([i*6-1,y-.08,.12],[i*6-1,y+.08,.12],[i*6+1,y-.08,.12],[i*6+1,y+.08,.12],0xefe4a3);
  }
  const mesh=g.mesh("Banks, swales and crowned crossings");
  mesh.material.onBeforeCompile=shader=>{
@@ -105,7 +106,7 @@ function ground(){
 
 export function mountCreek(scene:T.Scene){
  const root=new T.Group();root.name="The creek";scene.add(root);
- root.add(ground());
+ let opening=false,land=ground();root.add(land);
  stones(root,typeof location!=="undefined"&&new URLSearchParams(location.search).get("tier")==="low");
  const swim=salmon(root);
  const planks=new T.Group(),jam=new T.Group();
@@ -168,6 +169,7 @@ export function mountCreek(scene:T.Scene){
   ends.forEach((g,i)=>{
    g.updateMatrix();
    if(roads[i>>1]===245&&i%2)g.matrix.makeTranslation(X,-12,-250); // Twin outlet replaces this portal.
+   if(opening&&roads[i>>1]===10)g.matrix.makeTranslation(X,-12,-10);
    for(const {mesh,offset} of batches)mesh.setMatrixAt(i,scratch.multiplyMatrices(g.matrix,offset));
   });
   for(const {mesh} of batches)mesh.instanceMatrix.needsUpdate=true;
@@ -359,5 +361,9 @@ export function mountCreek(scene:T.Scene){
 
   sheet.setDrawRange(0,used);positions.needsUpdate=detail.needsUpdate=indices.needsUpdate=true;
  }
- return {update,animate(tick:number){clock.value=tick/60},dispose(){dead=true;delete scene.userData.creekSea;root.removeFromParent();free(root);lamp.dispose()}};
+ function openSpan(){
+  opening=true;land.removeFromParent();land.geometry.dispose();land.material.dispose();
+  land=ground(true);root.add(land);fit();
+ }
+ return {update,openSpan,animate(tick:number){clock.value=tick/60},dispose(){dead=true;delete scene.userData.creekSea;root.removeFromParent();free(root);lamp.dispose()}};
 }

@@ -119,7 +119,10 @@ export function xlGround(b:Box,low:boolean,yard:Pick<import("./filled").Yard,"ma
    }
    if(station&&p.lane==="lane-north-bridge"){
     // The TIN supplies the road surface across the approach.
-    for(const [from,to] of [[Math.min(p.x,p.x+p.dx*p.len),15],[140,Math.max(p.x,p.x+p.dx*p.len)]])
+    const west=Math.min(p.x,p.x+p.dx*p.len),east=Math.max(p.x,p.x+p.dx*p.len);
+    // The removable deck at North Road must have a real opening beneath it.
+    const work=creekEnabled()&&new URLSearchParams(location.search).get("start")==="crossing";
+    for(const [from,to] of work?[[west,creekX-3.5],[creekX+3.5,15],[140,east]]:[[west,15],[140,east]])
      if(to>from)b((from+to)/2,10,-.01,to-from,10,.02,0x47545b);
     continue;
    }

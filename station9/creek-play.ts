@@ -9,12 +9,14 @@ const banks=Array.from({length:9},(_,i)=>{
  return {x:X,y:(top+bottom)/2,w:16,d:top-bottom,h:1};
 });
 const pool={x:X,y:10,w:7,d:10,h:.35};
-type Drawing={update(h:number[],d:number[],pipes:number[],jam:boolean,boards:boolean,wet:boolean,sea:number,excavated:boolean,flow:number[],tick:number):void;animate?(tick:number):void;dispose():void};
+type Drawing={update(h:number[],d:number[],pipes:number[],jam:boolean,boards:boolean,wet:boolean,sea:number,excavated:boolean,flow:number[],tick:number):void;animate?(tick:number):void;openSpan?():void;dispose():void};
 type Plan=(cycle:number)=>{start:number;duration:number};
 export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()=>readonly Unit[],plan:Plan,draw:Drawing,blocked=true){
  const c=creek(),s:Settings={soak:25,sea:low,blocked,boards:true,large:false};
  const old=scene.userData.bankStops;
- const stops=(x:number,y:number)=>old?.(x,y)||Math.abs(y-bridgeY)>bridge.half&&Math.abs(x-X)<8.5&&banks.some(b=>touches(b,x,y));
+ type Works={closed:boolean;raining:boolean;tick:(t:number)=>void;dispose:()=>void};
+ let works:Works|undefined;
+ const stops=(x:number,y:number)=>old?.(x,y)||works?.closed&&touches(pool,x,y)||Math.abs(y-bridgeY)>bridge.half&&Math.abs(x-X)<8.5&&banks.some(b=>touches(b,x,y));
  scene.userData.bankStops=stops;
  const panel=root.ownerDocument.createElement("details");
  panel.id="creek";
@@ -58,7 +60,8 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
  }
  let seen=0,last="";
  function step(tick:number){
-  while(seen+6<=tick){
+  works?.tick(tick);
+  while(!works&&seen+6<=tick){
    const local=seen%7200,{start,duration}=plan(Math.floor(seen/7200)),t=local-start;
    const wet=t>=0&&t<duration;
    const scale=wet?600/duration:1800/(7200-duration);
@@ -67,7 +70,7 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
    seen+=6;
   }
   for(let i=0;i<9;i++)toggle(i,true);
-  toggle(9,excavated||c.flood());
+  toggle(9,!!works?.closed||excavated||c.flood());
   draw.animate?.(tick);
   if(tick%6!==0)return;
   const line=excavated?"The creek · Road dug up":c.flood()?"The creek · Road flooded":s.blocked?"The creek · Pipe blocked":"The creek · Road open";
@@ -76,7 +79,12 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
   draw.update(c.depth,c.ditch,c.diameters,s.blocked,s.boards,c.flood(),s.sea,excavated,c.flow,tick);
  }
  step(0);
- return {step,c,s,dispose(){
+ return {step,c,s,get works(){return works},take(w:Works){
+  const person=host.person();
+  if(works||occupied(units(),pool)||(person&&touches(pool,person.x,person.y)))return false;
+  works=w;panel.hidden=true;draw.openSpan?.();toggle(9,true);return true;
+ },dispose(){
+  works?.dispose();
   solids.forEach((_,i)=>toggle(i,false));panel.remove();draw.dispose();
   if(scene.userData.bankStops===stops)scene.userData.bankStops=old;
  }};

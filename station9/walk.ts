@@ -369,6 +369,7 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
   drawClimb?.(climb,pos,heading,me().height);
   if(sail)sail.scale.z=climb.folded?.12:1;
   if(who>3)(person as CrewActor).detail(camera);
+  world.userData.northLens?.(camera);
   if(world.userData.wheelView?.(camera)){me().figure.visible=false;for(const l of legs)l.shadow.visible=false}
   camera.updateProjectionMatrix();// Outdoors it hangs well back. Close behind the head it burns the hair and cap white in the follow view.
   lamp.position.copy(p).addScaledVector(up,indoors?1.93:2.7).addScaledVector(f,indoors?-.42:-1.3);
@@ -398,7 +399,7 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
   gait.stop();chair=-1;rising=false;down=0;me().brace(0);
   board(i);leave();return true;
  }
- return {open,enter,lookFromEyes(down:number){
+ return {open,enter,hireCrew:picker.hire,lookFromEyes(down:number){
   if(!eyes)view();
   pitch=clamp(down,-.55,1.25);
  },facePoint(x:number,y:number){

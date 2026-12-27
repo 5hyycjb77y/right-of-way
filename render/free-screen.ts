@@ -67,6 +67,8 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   const contacts=xl?(await import("../station9/contacts")).contactResponse(world):undefined;
   const atRamp=!!xl&&types[0]==="flatbed"&&["ramp","short"].includes(url.searchParams.get("start")??"");
   const first=!!xl&&startJob==="first-shift"&&types[0]==="flatbed";
+  const crossing=!!xl&&startJob==="crossing"&&types[0]==="flatbed"&&!split&&!watch&&
+    !url.searchParams.has("weather")&&!url.searchParams.has("creek");
   let guide:ReturnType<typeof import("../station9/first-shift").firstShift>|undefined;
   const atYard=!!xl&&url.searchParams.get("start")==="yard";
   const run=atYard||!!xl&&url.searchParams.get("start")==="salvage";
@@ -87,6 +89,11 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   const domeStart=xl&&url.searchParams.get("start")==="dome";
   if(xl&&url.searchParams.get("start")==="west")game.units[0].c.pose.h=180;
   if(first)Object.assign(game.units[0].c.pose,{x:135000,y:10000,h:180});
+  if(crossing){
+    Object.assign(game.units[0].c.pose,{x:-103000,y:10000,h:0});
+    const pump=game.units.find(u=>u.t==="pumper");
+    if(pump)Object.assign(pump.c.pose,{x:-128800,y:12700,h:0});
+  }
   if(domeStart)Object.assign(game.units[0].c.pose,{x:-345000,y:-155000,h:180});
   // The foot of the first hill on the north loop, facing east.
   if(xl&&startJob==="hills")Object.assign(game.units[0].c.pose,{x:-585000,y:417400,h:0});
@@ -759,6 +766,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   let tabbed=false;window.addEventListener("pointerdown",()=>{tabbed=false},true);
   window.addEventListener("keydown",e=>{
     mix?.wake();
+    if(crossing&&root.classList.contains("northWork"))return;
     if(e.target instanceof Element&&e.target.closest("#xlSound"))return;
     if(e.code==="Tab")tabbed=true;
     if(night?.active||moon?.active||ring?.active||lab?.active||bench?.active||walk?.choosing)return;
@@ -825,7 +833,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     if(e.code.startsWith("Arrow"))e.preventDefault();
   },true);
   window.addEventListener("keyup",e=>{keys.delete(e.code);walkingKeys.delete(e.key.toLowerCase())});
-  const leave=()=>{keys.clear();walkingKeys.clear();camInput.clearAll();if(!test&&(!pair||document.hidden)&&!walk?.choosing&&!ring?.active&&!moon?.active&&!night?.active)pause(true)};
+  const leave=()=>{keys.clear();walkingKeys.clear();camInput.clearAll();if(crossing&&root.classList.contains("northWork"))return;if(!test&&(!pair||document.hidden)&&!walk?.choosing&&!ring?.active&&!moon?.active&&!night?.active)pause(true)};
   window.addEventListener("blur",leave);document.addEventListener("visibilitychange",()=>{if(document.hidden)leave()});
   function reset(pace:typeof profile=profile){signalOff();mix?.reset();contacts?.reset();runPace=pace;legacyCandidate=undefined;stow.fill([]);game=practice(types,world,pace,boost);doors?.load(undefined,game.units);inputs=[];hashes=[];queue.forEach((_,i)=>queue[i]={})}
   let pair:Awaited<ReturnType<typeof import("../station9/together").together>>|undefined;
@@ -1086,6 +1094,14 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   }
   try{
     build();draw(cutaway&&filmOK);tell?.(.9);await view.ready();
+    if(crossing&&walk&&northWeather?.stream){
+      const {crossingPlay}=await import("../station9/crossing-play");
+      const sam=url.searchParams.get("operator")!=="walk";
+      if(sam)await walk.hireCrew();
+      if(!walk.load({who:0,crew:sam?6:undefined,foot:[-123.8,7,0,.18,.18]}))throw Error("North Road approach obstructed");
+      const work=crossingPlay(view.scene,view.deck,root,northWeather.stream,fairTick,sam?"Sam · wheelchair":"On foot");
+      window.addEventListener("pagehide",e=>{if(!e.persisted)work.dispose()});
+    }
     if(walk&&startJob==="creek"&&!drive){
       const {creekEnabled,bridge,X}=await import("../station9/creek-grade");
       const north=Math.PI/2+.035;

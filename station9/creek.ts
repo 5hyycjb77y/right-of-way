@@ -33,7 +33,10 @@ export const design=roads.map((y,i)=>{
  let mm=400;while(capacity(mm/1000)<q)mm+=100;
  return {y,m2,q,d:mm/1000,flow:capacity(mm/1000)};
 });
-export type Settings={soak:number;sea:number;blocked:boolean;boards:boolean;large:boolean};
+// Crossing plant. Rates are game m³/s. A bypass is an internal transfer,
+// never rainfall, a sink, or a second credit at the downstream reach.
+export type Diversion={gate:number;pump:number;crest:number;failed:boolean;pumped:number;rate:number};
+export type Settings={soak:number;sea:number;blocked:boolean;boards:boolean;large:boolean;diversion?:Diversion};
 export function creek(){
  const gauge=makeSite({terrainId:"creek",nx:1,ny:1,dx:1,zM:[0],stepMs:1000});
  const water=ends.map(()=>0),ditches=water.slice(),soil=water.slice(),carry=water.slice();
@@ -62,12 +65,30 @@ export function creek(){
     if(head>0){
      const d=diameters[i]??3;
      let q=capacity(d)*Math.min(1.35,(h/(.7*d))**1.5)*Math.min(1,Math.sqrt(head/.32));
+     // After the shell is seated, integrate strips under its half-round soffit.
+     // A rough open bed replaces the old smooth barrel (game dimensions).
+     if(i===bad&&s.diversion&&s.large){
+      const r=2.58,base=.35;
+      const area=(y:number)=>{const a=Math.max(0,Math.min(1,y/r));return r*r*(Math.asin(a)+a*Math.sqrt(1-a*a))};
+      const wet=area(h-base)+2*r*Math.min(h,base);
+      const perimeter=2*r+2*Math.min(h,base)+2*r*Math.asin(Math.max(0,Math.min(1,(h-base)/r)));
+      q=wet*(wet/perimeter)**(2/3)*Math.sqrt(.0038)/.038*Math.min(1,Math.sqrt(head/.32));
+     }
      if(i===bad&&s.blocked&&!s.large)q*=.025;
      if(i===6&&s.boards)q=Math.min(q,7*Math.max(0,h-1.1)**1.5);
      q+=5*Math.max(0,bed+h)**1.5;
      v=Math.min(water[i],Math.round(q*B),Math.ceil(head*store*.3));
     }else if(i>=6){
      v=-Math.min(i===8?Infinity:water[i+1],Math.round(-head*store*.08),20*B);
+    }
+    const dam=s.diversion;
+    if(i===bad&&dam){
+     if(h>=dam.crest&&dam.gate<1)dam.failed=true;
+     if(!dam.failed){
+      const natural=Math.floor(v*dam.gate);
+      const lift=Math.min(Math.floor((water[i]-natural)*(1-dam.gate)),Math.round(dam.pump*B));
+      v=natural+lift;dam.rate=lift/B;dam.pumped+=lift;
+     }else dam.rate=0;
     }
     flow[i]=v/B; // signed cubic metres per simulated second
     water[i]-=v;
