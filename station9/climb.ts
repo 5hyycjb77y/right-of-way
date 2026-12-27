@@ -1,3 +1,4 @@
+import {onFlight} from "./climb-routes";
 import {solid} from "./solid";
 // One rider, 60 Hz. This module owns only route motion and returns control to the
 // ordinary walker on a checked floor. Pass walkMode's live stops, never a snapshot.
@@ -374,6 +375,8 @@ export class Climb {
   const a=path[this.index],b=path[this.index+1],q=this.distance===a.distance?entry(a):this.slide(a,b);
   if(this.resting&&this.atDeck()){this.resting=false;this.paused=true;this.notice="Rest deck"}
   if(q.x!==pos.x||q.y!==pos.y)heading=r.kind==="hoist"?PI/2:atan2(q.y-pos.y,q.x-pos.x);
+  const flight=r.id==="T07"&&onFlight(q);
+  if(flight)heading=flight.sign===1?0:PI;
   return {pos:q,heading};
  }
  /** Walk mode adapter. C catches the route. W/S travel, T launches, A/D steer. */

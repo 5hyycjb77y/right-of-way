@@ -109,3 +109,17 @@ function localRoutes(){
  return routes;
 }
 export const routes:readonly Route[]=localRoutes();
+
+// T07 changes sides at the rest decks. Derive both the steel and the
+// rider's datum from each vertical leg, including the short final step.
+const tower=routes.find(r=>r.id==="T07")!;
+export const flights=tower.path.flatMap((a,i)=>{
+ const b=tower.path[i+1];
+ if(!b||a.x!==b.x||a.y!==b.y||b.z<=a.z)return [];
+ const sign=tower.path[i+2]?.x>a.x?-1:1;
+ const pitch=kit.ladder.pitch,reach=.43;
+ return [{a,b,sign,reach,pitch,count:Math.ceil((b.z-a.z)/pitch)+6}];
+});
+export function onFlight(p:Foot){
+ return flights.find(({a,b})=>p.x===a.x&&p.y===a.y&&p.z>=a.z&&p.z<=b.z);
+}

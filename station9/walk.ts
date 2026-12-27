@@ -1,3 +1,4 @@
+import {onFlight} from "./climb-routes";
 import {driver,isHero} from "../family/hero";
 import {mountSolids} from "./solid-view";
 import {solid} from "./solid";
@@ -302,6 +303,8 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
   const cab=state.near<0?null:cabCenter(units[state.near]);
   person.look(cab?{x:cab.x-49.43,y:p.y+1.9,z:43-cab.y}:{x:p.x+Math.cos(angle)*8,y:p.y+person.eye-8*Math.tan(pitch-.25),z:p.z-Math.sin(angle)*8});
   let j=0;
+  const flight=climb.current?.id==="T07"&&onFlight(pos);
+  person.ladder(flight?{rise:pos.z-flight.a.z,pitch:flight.pitch,reach:flight.reach}:null);
   person.pose((side,ahead)=>{
    const foot=p.clone().addScaledVector(right,side).addScaledVector(f,ahead);
    const support=footing({x:foot.x+49.43,y:43-foot.z},pos)??pos.z;

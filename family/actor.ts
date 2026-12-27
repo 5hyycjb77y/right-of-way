@@ -360,7 +360,33 @@ export function bindActor(i:number,body:T.Group,name=cast[i].name,g:Manner=walks
    q1.copy(m.shin.quaternion).premultiply(m.hip.quaternion).premultiply(hips.quaternion).invert();
    m.foot.quaternion.copy(q1.multiply(q));m.toe.rotation.x=-o.bend;
   }
+  if(ladderPose)climbRungs(ladderPose);
   return feet.map((f,j)=>({f:under[j].z,air:f.air?f.lift:0,ground:under[j].ground}));
+ }
+ type Ladder={rise:number;pitch:number;reach:number};
+ let ladderPose:Ladder|null=null;
+ // Height drives the cycle in both directions. One boot and the opposite
+ // hand stay on fixed world rungs while the free pair clears the steel.
+ function climbRungs({rise,pitch,reach:depth}:Ladder){
+  const n=Math.floor(rise/pitch),t=rise/pitch-n,u=t*t*(3-2*t);
+  hips.position.set(0,tall-.065,.025);
+  hips.rotation.set(0,0,0);torso.rotation.set(0,0,0);chest.rotation.set(0,0,0);
+  head.rotation.set(-.21,0,0);
+  const shoulder=hips.position.clone().add(torso.position).add(chest.position);
+  const hands=Math.round((shoulder.y-.08)/pitch);
+  for(const [j,m] of limbs.entries()){
+   const step=n%2===j;
+   const lift=.12*Math.sin(Math.PI*t);
+   const foot=(n+(step?2*u:1))*pitch-rise;
+   const hand=(n+hands+(step?1:2*u))*pitch-rise;
+   const target=new V(m.side*m.width,foot+ankle+.026,depth-ball-(step?lift:0)).sub(hips.position);
+   bones(m.hip,m.shin,m.upper,m.lower,target,pole.set(m.side*.22,0,1),1);
+   m.foot.quaternion.copy(m.hip.quaternion).multiply(m.shin.quaternion).invert();
+   m.toe.rotation.x=0;
+   reach(j,m.side*.233,hand-shoulder.y,depth-shoulder.z-Math.abs(m.grip.position.y)-(step?0:lift),1,1,1);
+   m.hand.quaternion.copy(m.arm.quaternion).multiply(m.elbow.quaternion).invert()
+    .multiply(q.setFromAxisAngle(X.set(1,0,0),-Math.PI/2));
+  }
  }
  const euler=new T.Euler();
  /** Nudge the slope toward what two nearby samples say. A stair riser is not a slope. */
@@ -369,10 +395,10 @@ export function bindActor(i:number,body:T.Group,name=cast[i].name,g:Manner=walks
   const e=(dh-slopeX*dx-slopeZ*dz)/r*.45;slopeX+=e*dx;slopeZ+=e*dz;
  }
  let aloft=false,forced=-1,grip=0,holds=false,rail:{x:number;y:number;z:number}[]|null=null;
- return {i,figure,height,eye,stepLen,move,pose,wave(){hello=1.65},
+ return {i,figure,height,eye,stepLen,move,pose,ladder(p:Ladder|null){ladderPose=p},wave(){hello=1.65},
   /** Start the habit now rather than waiting for a quiet moment. */
   act(){idle=5.5+beat*.8},
-  reset(){aloft=false;hang=dip=tip.fore=tip.side=0;grip=0;holds=false;weight=phase=hello=speed=turn=idle=lookYaw=lookPitch=sitting=0;steps=[];seat=null;settled=false;crouch=0;swing.a=swing.av=swing.b=swing.bv=0;pose(()=>0);settled=false},
+  reset(){ladderPose=null;aloft=false;hang=dip=tip.fore=tip.side=0;grip=0;holds=false;weight=phase=hello=speed=turn=idle=lookYaw=lookPitch=sitting=0;steps=[];seat=null;settled=false;crouch=0;swing.a=swing.av=swing.b=swing.bv=0;pose(()=>0);settled=false},
   /** A point worth looking at, in the figure's parent space. */
   look(p:{x:number;y:number;z:number}|null){look=p?(look??new V()).set(p.x,p.y,p.z):null},
   /** Something to rest both hands on, left then right, in the figure's own frame: x left, y up, z ahead. Null lets go. */

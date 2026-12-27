@@ -1,7 +1,7 @@
 // What climb.ts lets you climb. Plain steel in the kit's own sizes first, then Neon's models once they arrive. Nothing here is solid.
 import * as T from "three";
 import {mergeGeometries} from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import {hoist,kit,routes} from "./climb-routes";
+import {flights,hoist,kit,routes} from "./climb-routes";
 import type {Climb} from "./climb";
 import {readPainted} from "../render/scenery";
 import {hasScenery} from "../web/scenery-src";
@@ -19,6 +19,21 @@ export function mountClimb(scene:T.Scene){
   parts.forEach(([x,y,z,w,d,h,color,yaw=0],i)=>{p.position.set(x,z,-y);p.scale.set(w,h,d);p.rotation.y=yaw;p.updateMatrix();mesh.setMatrixAt(i,p.matrix);mesh.setColorAt(i,new T.Color(color))});
   mesh.name=name;mesh.computeBoundingSphere();to.add(mesh);return mesh;
  }
+ // Keep the climbing surface independent of scenery swaps and LOD.
+ const ladder:Part[]=[];
+ for(const {a,sign,reach,pitch,count} of flights){
+  const x=a.x+sign*reach,h=count*pitch;
+  for(const side of [-1,1]){
+   const y=a.y+side*.37;
+   ladder.push([x,y,a.z+h/2,.065,.065,h+.08,steel]);
+   for(const z of [a.z,a.z+h-1.5]){
+    const post=-224+sign*1.6;
+    ladder.push([(x+post)/2,y,z,.04+Math.abs(post-x),.06,.065,steel]);
+   }
+  }
+  for(let n=0;n<=count;n++)ladder.push([x,a.y,a.z+n*pitch,.08,.74,.052,0xffce46]);
+ }
+ batch(ladder,all,"T07 ladder");
  // The hoist's mast, with a cross tie every three metres.
  const {mastX,y:my,height}=hoist,mast:Part[]=[];
  for(const a of [-.35,.35])for(const b of [-.35,.35])mast.push([mastX+a,my+b,height/2+.8,.1,.1,height+1.6,amber]);
