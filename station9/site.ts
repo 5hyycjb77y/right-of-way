@@ -120,17 +120,18 @@ export function nearby(u:Unit){
  const line=prompt(u,true);
  return d>48&&!homeward&&line.startsWith("Station 9")?"":line;
 }
+const machineNames:Record<string,string>={T02:"mixer",T03:"digger",T04:"lift bridge",T05:"freight line",T06:"scissor lift",T07:"tower crane",T08:"big door",T09:"conveyor",T10:"loading dock",T11:"valve bench",T12:"cam organ",T13:"hinged wall",T14:"angled bay",T15:"service yard",T16:"link bridge",T17:"yard lift",T18:"roof vent",T19:"glass block",T20:"rolling bridge",T21:"plant room",T22:"grain tower",T23:"bending machine",T24:"creek paddle"};
 /** What stopped you, by a name you can see from the cab. The game names what it hit by its part number. */
 export function plain(s:string){
  if(s.startsWith("No support"))return "No road there · Go back the way you came";
  const hit=/^(?:60 mm buffer|Blocked(?: ahead)?) · (.+)$/.exec(s);if(!hit)return displayNotice(s);
  const id=hit[1],bay=/^(Bay \d door)(, held shut)?$/.exec(id);
  if(bay)return bay[2]?bay[1]+" is held shut · "+(isTouchViewport()?"Let it open first":"O lets it open"):bay[1]+" · Wait for it to fold";
- if(/^T01(?:\/|$)/.test(id))return "Forge gantry · "+(id.includes("parked")?"Suspended load":id.endsWith("/1")?"Pour bed":"Steel support")+" · Back off";
+ if(/^T01(?:\/|$)/.test(id))return "Too close to the forge gantry's "+(id.includes("parked")?"hanging load":id.endsWith("/1")?"pour bed":"steel legs")+" · Back off";
  const name=/^Chester wing/.test(id)?"the quay fence":/^Chester rail/.test(id)?"the rail":/^(north|south|east|west|rear|beam|pier\d+|Launch lip)$/.test(id)?"the wall":/^D\d+-/.test(id)?"the door":
   displayNotice(id).replace(/^Malahat \/ |\s*\([^)]*\)/g,"").replace(/\/.*$/,"").replace(/[-\s]*-?\d+(\.\d+)?/g,"").replace(/-/g," ").trim();
  // Some steel only has a drawing mark.
- return "Too close to "+(/^the |^Rotary|^Malahat/.test(name)?name:name.length>2?"the "+name.toLowerCase():id)+" · Back off";
+ return "Too close to "+(/^the |^Rotary|^Malahat/.test(name)?name:"the "+(machineNames[id.slice(0,3)]??(name.length>2?name.toLowerCase():"steelwork")))+" · Back off";
 }
 export function prompt(u:Unit,inlet=false){
  if(Math.hypot(u.c.pose.x/1000-dome.x,u.c.pose.y/1000-dome.y)<112)return "Open Astrodome  ·  Free Drive";
