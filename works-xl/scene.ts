@@ -1,3 +1,4 @@
+import {hoist} from "../station9/climb-routes";
 import {salvageSite} from "../station9/salvage-site";
 import * as T from "three";
 import {creekEnabled,cutWidth} from "../station9/creek-view";
@@ -173,6 +174,45 @@ export function staticXL(world:T.Scene,yard:import("./filled").Yard,bowl=false){
  const machines=yard.machines.map(m=>({...m,build:(b:Box)=>owned(m.id,()=>m.build?.(b))}));
  xlGround(box,false,{machines},true,bowl);
  for(const m of yard.machines)owned(m.id,()=>m.move?.(box,0));
+ // T23 rotary bender in the free-drive yard. Keep the rollers, service
+ // panels and pendant on the original plinth. The live draw head stays clear.
+ if(yard.machines.some(m=>m.id==="T23")){
+  const ink=0x203847,alloy=0xb1c7c8,amber=0xf6ab27;
+  for(const s of [-1,1]){
+   const face=32+3.04*s;
+   for(const x of [201.61,204.61,207.61,210.61,213.63]){
+    box(x,face,.85,2.71,.108,.948,ink);
+    box(x,face+s*.068,.85,2.59,.048,.832,0x177880);
+    for(const a of [-1,1])box(x+a*1.096,face+s*.105,1.08,.163,.04,.09,alloy);
+    for(let j=0;j<4;j++)box(x,face+s*.105,.575+j*.089,1.31,.061,.047,ink);
+   }
+   box(207.5,face,1.402,15,.135,.086,amber);
+   box(210.56,face+s*.194,1.616,1.479,.347,.802,ink);
+   box(210.32,face+s*.382,1.71,.706,.047,.298,0x44dcbe);
+   for(let j=0;j<3;j++)box(210.836,face+s*.382,1.39+j*.171,.264,.06,.088,[0xff4326,amber,alloy][j]);
+  }
+  for(const x of [202.5,205.5,208.5]){
+   box(x,31.16,1.682,.613,1.179,.47,ink);
+   for(const s of [-1,1]){
+    const y=31.16+s*.313;
+    box(x,y,1.982,.46,.46,.5,alloy,0,0,"cylinder");
+    box(x,y,2.236,.293,.293,.06,ink,0,0,"cylinder");
+   }
+  }
+  box(209.5,32,2.311,1.017,1.017,.06,alloy,0,0,"cylinder");
+  box(209.5,32,2.385,.388,.388,.089,ink,0,0,"cylinder");
+ }
+ // Follow the crane base to the ring. These paint strips share the
+ // static map batch so looking down never wakes the vertical ladder mesh.
+ const hx=hoist.x,hy=hoist.y,orange=0xff6520,amber=0xffb727;
+ for(const s of [-1,1]){
+  const x=s<0?-1.521:2.18;
+  box(hx+x,hy-.56,.04,.207,3,.021,amber);
+  box(hx+s*(s<0?1.27:1.67),hy-2.04,.04,s<0?.638:1.25,.23,.021,amber);
+  for(const q of [-1,1])box(hx+s*1.18,hy-2.04+q*.143,.045,.586,.17,.026,amber,s*q*.697);
+  for(let j=0;j<8;j++)box(hx+s*(j+.5)*.114,hy-3.32-j*.052,.051,.118,.49-j*.049,.02,orange);
+ }
+ box(hx,hy-3.38,.063,.055,.71,.022,0xfff5dc);
  blocks.flush();poles.flush();
  return (id:string,keep:(i:number,count:number)=>boolean)=>{
   const mine=laid.get(id)??[];

@@ -56,8 +56,10 @@ function batch(models:Part[][],mat:T.Material,name:string){
    const {position:a,normal:n,uv,color}=shape.attributes,idx=shape.index!;
    for(let k=0;k<idx.count;k++)full[t++]=v+idx.getX(k);
    for(let k=0;k<a.count;k++,v++){
-    xyz[v*3]=p.x+c*a.getX(k)+s*a.getZ(k);xyz[v*3+1]=p.bottom+a.getY(k)-.018;
-    xyz[v*3+2]=-p.y-s*a.getX(k)+c*a.getZ(k);
+    // Fold the flat crown cards very slightly around the trunk.
+    const curl=leaf?.075*Math.sin(a.getY(k)*3.65+a.getX(k)*4.1+a.getZ(k)*3.4):0;
+    xyz[v*3]=p.x+c*a.getX(k)+s*a.getZ(k)+curl*n.getX(k);xyz[v*3+1]=p.bottom+a.getY(k)-.018;
+    xyz[v*3+2]=-p.y-s*a.getX(k)+c*a.getZ(k)+curl*n.getZ(k);
     normals[v*3]=c*n.getX(k)+s*n.getZ(k);normals[v*3+1]=n.getY(k);
     normals[v*3+2]=c*n.getZ(k)-s*n.getX(k);
     tex[v*2]=uv.getX(k);tex[v*2+1]=uv.getY(k);

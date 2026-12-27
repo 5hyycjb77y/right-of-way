@@ -45,6 +45,26 @@ export function mountDome(scene:T.Scene){
    part(p[3][0]*2,d-2*f,0,base,top,0x245468);
   }else part(w,d,0,base,top,0xe4d9bd);
  }
+ // Gate canopies span pairs of existing uprights. Maintain vehicle clearance.
+ for(const side of [-1,1])for(const a of [0,.6981317,1.3962634]){
+  if(a===0&&side<0)continue;
+  const m=new T.Matrix4().makeRotationY(a*side);
+  function panel(x:number,y:number,h:number,d:number,w:number,t:number,col:number){
+   add(m.clone().multiply(new T.Matrix4().makeTranslation(x,h,-y)).scale(new T.Vector3(d,t,w)),col);
+  }
+  const rust=0xcd4826,ink=0x143541,gold=0xffb42b;
+  for(const s of [-1,1]){
+   panel(-108.3,s*4.73,4.4,1.02,.96,8.8,ink);
+   for(const z of [.61,1.1,5.85,6.34])panel(-108.3,s*4.73,z,1.08,1.02,.259,gold);
+   panel(-108.3,s*5.04,8.21,5.88,.36,.94,rust);
+  }
+  panel(-108.3,0,8.41,5.9,10.4,.51,rust);
+  for(const x of [-111.1,-105.5]){
+   panel(x,0,8.03,.27,9.83,1.41,ink);
+   for(let k=-3;k<=3;k++)panel(x,0+k*1.176,8.08,.32,.61,.66,k===0?gold:0xffedd1);
+  }
+  for(const y of [-3,0,3])panel(-108.3,y,8.1,4.71,.19,.28,0xfff1b4);
+ }
  const frame=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial({roughness:.72}),matrices.length);
  matrices.forEach((m,i)=>{frame.setMatrixAt(i,m);frame.setColorAt(i,new T.Color(colors[i]))});root.add(frame);
  const canvas=document.createElement("canvas");canvas.width=canvas.height=2048;field(canvas.getContext("2d")!);

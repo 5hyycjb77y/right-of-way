@@ -572,7 +572,26 @@ for (const k of [1, -1]) {
     if (door) {
       p.box([m - .52, m + .52], Y(LANE + .04, IN), [.09, 2.2], K.white, { shade: [.8, 1] }).box([m - .42, m + .42], Y(LANE + .02, IN), [.2, 2.1], K.line, { shade: [.82, 1] }).box([m - .5, m + .5], Y(LANE, IN), [.09, .19], K.line);
       p.rod([m, k * (LANE + .005), 1.58], [m, k * (LANE + .05), 1.58], .18, K.silver, { mat: 'steel', sides: 14 }).rod([m, k * (LANE + .001), 1.58], [m, k * (LANE + .02), 1.58], .13, K.glass, { mat: 'glass', sides: 14 }).box([m + .3, m + .34], Y(LANE, LANE + .03), [.95, 1.22], K.dark, { mat: 'matte' });
-    } else if (what === 'glass') p.box([m - 1.02, m + 1.02], Y(LANE + .05, IN), [1.3, 2.2], K.silver, { mat: 'steel' }).box([m - .95, m - .03], Y(LANE + .04, IN), [1.37, 2.13], K.glass, { mat: 'glass' }).box([m + .03, m + .95], Y(LANE + .04, IN), [1.37, 2.13], K.glass, { mat: 'glass' });
+      // Heavy jambs, hinges and a return grip on the deck side.
+      for(const side of [-1,1]){
+        const u=m+side*.49;
+        p.box([u-.035,u+.035],Y(LANE,IN),[.16,2.23],K.trim);
+      }
+      p.box([m-.52,m+.52],Y(LANE,IN),[2.15,2.24],K.trim);
+      for(const z of [.39,1.84])p.box([m-.461,m-.366],Y(LANE,LANE+.04),[z,z+.094],K.silver,{mat:'steel'});
+      p.box([m+.16,m+.34],Y(LANE-.011,LANE+.011),[1.06,1.102],K.silver,{mat:'steel'});
+    } else if (what === 'glass') {
+      p.box([m-1.02,m+1.02],Y(LANE+.084,IN),[1.3,2.2],K.dark);
+      for(const u of [m-.998,m,m+.998])p.box([u-.037,u+.037],Y(LANE,IN),[1.3,2.2],K.silver,{mat:'steel'});
+      for(const z of [1.3,2.137])p.box([m-1.03,m+1.03],Y(LANE,IN),[z,z+.063],K.silver,{mat:'steel'});
+      for(const u of [m-.50,m+.50]){
+        p.box([u-.436,u+.436],Y(LANE+.073,IN),[1.387,2.111],0x336276);
+        p.box([u-.436,u+.436],Y(LANE+.07,IN),[1.714,2.111],0x71aabb);
+        p.box([u-.436,u+.436],Y(LANE+.05,IN),[1.913,1.945],K.trimDark);
+        p.box([u-.365,u-.301],Y(LANE+.067,IN),[1.466,2.09],0xc5e3e0);
+        p.box([u-.246,u-.223],Y(LANE+.067,IN),[1.717,2.09],K.white);
+      }
+    }
     else if (what === 'ring') { p.ring([m, k * (LANE + .06), 1.72], .3, 'y'); decal(same, 'deck2', [m, k * (IN - .013), .77], read, U, 1.35, .46); }
     else if (what === 'hose') { p.box([m - .4, m + .4], Y(LANE + .01, IN), [1.2, 2.0], C.red, { mat: 'paint' }).box([m - .33, m + .33], Y(LANE + .005, IN), [1.27, 1.93], 0xc9342f, { mat: 'paint' }); decal(same, 'fire', [m, k * (LANE + .006), 1.6], read, U, .46, .46); }
     else if (what === 'slow') decal(same, 'slow', [m, k * IN, 1.72], read, U, 2.1, .65);

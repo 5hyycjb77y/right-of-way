@@ -198,7 +198,12 @@ export function mountFarShore(port:T.Group,surface:Pick<Berth,"shift">){
  const wood=(x:number,n:number,h:number,cone=fir)=>{
   const g=x>=land.west&&x<=land.east&&n<=land.north&&n>=land.south?height(x,n):coast(x,n);if(g<sea+.6)return;
   put(x,n,g+h*.2,h*.06,h*.06,h*.5,0x584c3d,plain,trunk);
-  for(let k=0;k<3;k++)put(x,n,g+h*(.43+k*.17),h*(.46-.09*k),h*(.46-.09*k),h*.56,[0x133f3a,0x1b5048,0x2b6451][k],plain,cone,grow()*3);
+  const broad=cone===fir&&Math.floor(x*13+n*17)%3===0;
+  for(let k=0;k<3;k++){
+   const a=grow()*3,w=h*(broad?.49:.46-.09*k);
+   put(x+(broad?Math.cos(a)*w*.22:0),n,g+h*(.43+k*.17),w,w,h*.56,
+     (broad?[0x325c3c,0x497939,0x728b45]:[0x133f3a,0x1b5048,0x2b6451])[k],plain,broad?leaf:cone,a);
+  }
  };
  for(let i=0;i<46;i++)wood(371+grow()*15,-792-i*2.5,11+grow()*6,far);
  for(let i=0;i<36;i++)wood(371+i*1.75+grow()*2,-761+grow()*20,12+grow()*6,far);

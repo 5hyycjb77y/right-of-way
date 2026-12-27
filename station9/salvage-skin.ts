@@ -227,16 +227,18 @@ function buildWallAtlas(): TextureBuildResult {
     }
     ctx.restore();
 
-    // Giant stencil typography across bays 0-3
-    ctx.fillStyle = "#f4eed8";
-    ctx.font = "900 72px 'Arial Black', Impact, sans-serif";
+    // Each panel carries a complete word and its own material line.
     ctx.textBaseline = "middle";
     ctx.textAlign = "center";
-    ctx.fillText("RECLAIM YARD 09", w * 0.51, 228);
-
-    ctx.fillStyle = "#f0b429";
-    ctx.font = "800 32px Arial, Helvetica, sans-serif";
-    ctx.fillText("ROW SALVAGE  •  BAY 01 – 04  •  STEEL & TIMBER", w * 0.51, 286);
+    ["ROW", "RECLAIM", "YARD", "09"].forEach((word, i) => {
+      const x = (i + .5) * w / 4;
+      ctx.fillStyle = "#f4eed8";
+      ctx.font = "900 62px Arial, Helvetica, sans-serif";
+      ctx.fillText(word, x, 226, w * (i === 0 || i === 3 ? .094 : .186));
+      ctx.fillStyle = "#f0b429";
+      ctx.font = "800 27px Arial, Helvetica, sans-serif";
+      ctx.fillText(["SALVAGE","STEEL","TIMBER","01–04"][i], x, 283, w * .093);
+    });
 
     // Re-stamp faint corrugation grooves over the paint so the mural sits ON the steel ribs
     for (let x = 0; x < w; x += ribStep) {

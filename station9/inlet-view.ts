@@ -24,6 +24,14 @@ export function mountInlet(scene:T.Scene,surface?:unknown){
  let seed=519;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  const batches=new Map<T.BufferGeometry,Array<[T.Matrix4,number]>>();
  const cube=new T.BoxGeometry(),rock=new T.DodecahedronGeometry(.5),fir=new T.ConeGeometry(.5,1,8),drum=new T.CylinderGeometry(.5,.5,1,16);
+ // Uneven, fractured stone. Compute the offset by position, keeping
+ // duplicate face corners together on this non-indexed mesh.
+ const rim=rock.attributes.position;
+ for(let i=0;i<rim.count;i++){
+  const x=rim.getX(i),y=rim.getY(i),z=rim.getZ(i),r=.94+.22*Math.sin(41*x+19*y-17*z);
+  rim.setXYZ(i,x*r+.19*y,Math.min(.364,y*r+.14*x),z*r);
+ }
+ rock.computeVertexNormals();
  function put(x:number,n:number,z:number,w:number,d:number,h:number,color:number,geo:T.BufferGeometry=cube,angle=0,tilt=0){
   if(!batches.has(geo))batches.set(geo,[]);
   const q=new T.Quaternion().setFromEuler(new T.Euler(0,angle,tilt,"YZX"));
@@ -147,7 +155,19 @@ export function mountInlet(scene:T.Scene,surface?:unknown){
  function tree(x:number,n:number,z:number,h:number){
   shadow(x,n,h);
   put(x,n,z+h*.23,h*.059,h*.059,h*.54,0x584c3d,drum);
-  for(let k=0;k<3;k++)put(x,n,z+h*(.43+k*.17),h*(.46-.09*k),h*(.46-.09*k),h*.56,[0x133f3a,0x1b5048,0x2b6451][k],fir,rand());
+  // Use the same three random draws and instance slots for each tree.
+  const form=Math.abs(Math.floor(x*13+n*19))%5;
+  for(let k=0;k<3;k++){
+   const a=rand()*6.28;
+   if(form<2){
+    const w=h*(form===0?.413:.328);
+    put(x+Math.cos(a)*w*.22,n+Math.sin(a)*w*.22,z+h*(.46+k*.134),w,w*.9,w*1.23,
+      (form===0?[0x42713e,0x608a46,0x7b9941]:[0x355f4c,0x498462,0x69965b])[k],rock,a,.19*k);
+   }else{
+    const w=h*(.45-.083*k)*(form===2?.68:1);
+    put(x,n,z+h*(.43+k*.17),w,w,h*(form===4?.439:.56),[0x133f3a,0x1b5048,0x2b6451][k],fir,a);
+   }
+  }
  }
  for(let j=0;j<255;j++){
   const x=205+rand()*470,n=-483-rand()*280,z=coast(x,n);

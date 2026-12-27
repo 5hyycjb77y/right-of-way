@@ -1,3 +1,4 @@
+import {trimVenue} from "./terrace";
 import * as T from "three";
 import {GLTFLoader} from "three/examples/jsm/loaders/GLTFLoader.js";
 import {slots,type Place} from "../works-xl/scenery";
@@ -20,6 +21,7 @@ export async function readModel(name:string,lamp:T.Material){
   if(m.map)m.map.anisotropy=4;
   if(m.name==="leaf"){m.alphaTest=.5;m.transparent=false;m.side=T.DoubleSide}
  });
+ if(/^scenery\/(stand|hall)(-|\.)/.test(name))trimVenue(root,name.startsWith("scenery/stand"),lamp);
  return root;
 }
 /** The same, ready to stand on its own: shadows on, and its accent parts painted. */

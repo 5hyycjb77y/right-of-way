@@ -33,7 +33,7 @@ export function mountClimb(scene:T.Scene){
   }
   for(let n=0;n<=count;n++)ladder.push([x,a.y,a.z+n*pitch,.08,.74,.052,0xffce46]);
  }
- batch(ladder,all,"T07 ladder");
+
  // The hoist's mast, with a cross tie every three metres.
  const {mastX,y:my,height}=hoist,mast:Part[]=[];
  for(const a of [-.35,.35])for(const b of [-.35,.35])mast.push([mastX+a,my+b,height/2+.8,.1,.1,height+1.6,amber]);
@@ -55,10 +55,25 @@ export function mountClimb(scene:T.Scene){
  const plainDecks=batch(decks,all,"Landings");
  // The hoist's landing has no opening in it, so a chair can turn there.
  const plainLanding=batch(landing,all,"Hoist landing");
- // A yellow ring on the ground says where to press C.
- const rings=new T.InstancedMesh(new T.RingGeometry(.52,.68,32),new T.MeshBasicMaterial({color:0xffd23d}),routes.length),q=new T.Object3D();q.rotation.x=-Math.PI/2;
- routes.forEach(({foot},i)=>{q.position.set(foot.x,foot.z+.045,-foot.y);q.updateMatrix();rings.setMatrixAt(i,q.matrix)});
- rings.name="Climb here";rings.computeBoundingSphere();all.add(rings);
+ // The ring and the fixed ladder never move. Merge their indexed shapes
+ // once, retaining the exact rung pitch and the original 32-sided rings.
+ const fixed:T.BufferGeometry[]=[];
+ function tint(g:T.BufferGeometry,c:number){
+  const rgb=new T.Color(c),data=new Float32Array(g.attributes.position.count*3);
+  for(let i=0;i<data.length;i+=3)rgb.toArray(data,i);
+  g.setAttribute("color",new T.BufferAttribute(data,3));fixed.push(g)
+ }
+ for(const [x,y,z,w,d,h,c] of ladder)tint(new T.BoxGeometry(w,h,d).translate(x,z,-y),c);
+ for(const {foot} of routes)tint(new T.RingGeometry(.52,.68,32).rotateX(-Math.PI/2)
+  .translate(foot.x,foot.z+.045,-foot.y),0xffd23d);
+ const paintAndSteel=new T.MeshLambertMaterial({vertexColors:true});
+ // Preserve unlit yellow paint at night. Rungs and posts stay fully shaded.
+ paintAndSteel.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace("#include <opaque_fragment>",
+   "if(vColor.r>.99 && vColor.g>.625)outgoingLight=vColor.rgb;\n#include <opaque_fragment>");
+ };
+ const rings=new T.Mesh(mergeGeometries(fixed),paintAndSteel);
+ rings.name="Climb here";all.add(rings);fixed.forEach(g=>g.dispose());
  // The car. Its floor sits in a pit, level with the ground. Both gates lift out of the way.
  const car=new T.Group(),{size:[w,d,h],floor,clear}=kit["hoist-car"];car.name="Hoist car";car.position.set(hoist.x,0,-hoist.y);all.add(car);
  const cage:Part[]=[[0,0,floor/2-.005,w,d,floor,plate],[0,0,h-.04,w,d,.08,amber]];

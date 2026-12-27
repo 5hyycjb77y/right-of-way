@@ -994,6 +994,29 @@ export function mountRamp(parent: THREE.Group, survey: RampSurvey): MountedRamp 
       roughness: 0.94,
       metalness: 0.02,
     });
+    // Use survey coordinates so courses meet around the west corners.
+    // Derivative filtering keeps the joints and weep holes quiet at distance.
+    earthMat.onBeforeCompile = shader => {
+      shader.vertexShader = "varying vec3 batter;\n" + shader.vertexShader.replace(
+        "#include <begin_vertex>", "#include <begin_vertex>\n batter=position;");
+      shader.fragmentShader = "varying vec3 batter;\n" + shader.fragmentShader.replace(
+        "#include <color_fragment>", `
+        #include <color_fragment>
+        float level=batter.y*1.45;
+        float run=abs(batter.x-236.)<.001 ? batter.z : batter.x;
+        vec2 uvCourse=vec2(run*.58,level);
+        vec2 pixel=max(fwidth(uvCourse),vec2(.001));
+        uvCourse.x+=.5*mod(floor(level),2.);
+        vec2 edge=abs(fract(uvCourse+.5)-.5);
+        vec2 seam=1.-smoothstep(vec2(.009),vec2(.024)+pixel,edge);
+        float hole=length((fract(uvCourse)-vec2(.5,.32))*vec2(2.5,1.));
+        float drain=(1.-smoothstep(.067,.088+pixel.y,hole))*step(.5,mod(floor(level),3.));
+        float closeUp=1.-smoothstep(.09,.54,max(pixel.x,pixel.y));
+        float grain=fract(dot(floor(uvCourse),vec2(.327,.719)));
+        diffuseColor.rgb*=mix(vec3(.92),vec3(.92,.97,1.08)*(.82+.24*grain)
+          *(1.-.53*max(seam.x,seam.y))*(1.-.83*drain),closeUp);
+        `);
+    };
     const earthMesh = new THREE.Mesh(earthGeo, earthMat);
     earthMesh.name = "ramp-earth-shoulders";
     earthMesh.castShadow = false;

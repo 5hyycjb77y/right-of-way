@@ -72,7 +72,14 @@ function market(g:T.Group) {
     }
     for(const dx of [-2.65,2.65])box(g,.45,8.35,.45,0xb86145,x+dx,4.1,front+.13);
     box(g,6,.2,7.6,snow,x,8.2,front-3.42);
-    box(g,6,.16,1.6,pine,x,4,front+.65).rotation.x=.19;
+    const door=x%4?1.45:-1.45;
+    box(g,1.36,3.68,.25,ink,x+door,1.84,front+.16);
+    box(g,1.16,3.36,.11,pine,x+door,1.68,front+.28);
+    box(g,.89,2.09,.04,ink,x+door,2,front+.356);
+    box(g,.78,1.91,.024,0x387486,x+door,2,front+.392,true);
+    box(g,.09,.52,.101,snow,x+door+.476,1.31,front+.39);
+    box(g,3.14,.166,.46,snow,x-door*.5,.817,front+.257);
+    box(g,6,.16,1.6,x%4?pine:0x73392d,x,4,front+.65).rotation.x=.19;
     for(let i=0;i<12;i++)bulb(g,x-2.75+i*.5,3.87,front+1.48);
   }
   const tower=group(g,cx,0,front+1.8);
@@ -126,8 +133,35 @@ function fair(g:T.Group){
     bulb(g,x,h*1.02,z,cream,.18);
   }
   for(const [x,z] of stalls){
-    box(g,3.3,2.6,2.3,0x73392d,x,1.3,z);
-    box(g,2.9,1.33,.05,0xffae52,x,1.59,z+1.17,true);
+    // A recessed hatch, with crockery and stock behind the counter.
+    box(g,3.3,2.6,1.03,0x73392d,x,1.3,z-.635);
+    box(g,3.3,.91,1.26,0x73392d,x,.455,z+.52);
+    box(g,3.3,.36,1.28,0x73392d,x,2.42,z+.5);
+    for(const s of [-1,1])box(g,.22,1.35,1.31,0x73392d,x+s*1.54,1.57,z+.5);
+    box(g,2.96,1.31,.05,0xffae52,x,1.57,z-.09,true);
+    box(g,3.32,.09,1.41,snow,x,.92,z+.54);
+    for(const h of [1.33,1.81]){
+      box(g,2.88,.053,.38,ink,x,h,z+.11);
+      for(let i=-3;i<=3;i++){
+        box(g,.233,.214,.21,i%2?pine:0x73392d,x+i*.35,h+.136,z+.13);
+        box(g,.246,.039,.213,snow,x+i*.35,h+.241,z+.13);
+      }
+    }
+    for(let i=-1;i<=1;i++){
+      const px=x+i*.45;
+      if(x<0){
+        mesh(g,new T.CylinderGeometry(.106,.083,.206,12),pine,px,1.068,z+.881);
+        mesh(g,new T.TorusGeometry(.06,.015,6,12),snow,px+.099,1.082,z+.881);
+      }else{
+        box(g,.367,.024,.375,ink,px,.978,z+.9);
+        for(let k=0;k<3;k++)mesh(g,new T.CylinderGeometry(.137,.14,.031,10),0x73392d,px,1.008+k*.039,z+.9);
+      }
+    }
+    for(const s of [-1,1]){
+      box(g,.49,.35,.36,ink,x+s*.991,1.145,z+.83);
+      box(g,.46,.29,.031,pine,x+s*.991,1.145,z+1.015);
+      for(let j=0;j<3;j++)box(g,.31-.035*j,.018,.023,snow,x+s*.991,1.203-j*.069,z+1.038);
+    }
     for(const s of [-1,1]) box(g,2.2,.2,3,snow,x+s*.96,3,z).rotation.z=-s*.49;
     label(g,x<0?"HOT COCOA":"GINGERBREAD",3.1,.47,x,2.42,z+1.27);
   }
