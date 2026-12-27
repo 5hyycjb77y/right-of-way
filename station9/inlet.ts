@@ -69,9 +69,9 @@ export function hillHeight(x:number,n:number,walk=true){
   at(2,2)*(u+v-1)+at(2,0)*(1-v)+at(0,2)*(1-u);
 }
 export const rails=[
- // The west rail stops 2.1 m short of the corner. That gap is the gate to the walking path.
+ // The west rail stops 4 m short of the corner. That gap is the gate to the walking path.
  [-650,-471,440,-470],[534,-471,650,-470],
- [465,-546.9,466,-470],[534,-550,535,-470],[466,-550,534,-549]
+ [465,-545,466,-470],[534,-550,535,-470],[466,-550,534,-549]
 ];
 export const road=[[73,10],[145,10],[145,-90],[345,-90],[345,-245]];
 for(let j=1;j<=48;j++){
@@ -81,7 +81,7 @@ road.push([500,-420],[500,-529]);
 export function inside(x:number,n:number,r:number){
  // It is the same land as the hill. Nothing joins them, so the ferry is the only way over.
  if(n< -700)return reach(x,n,r);
- if(x>465-r&&x<466+r&&n>=-549+r&&n<=-546.9-r)return true;
+ if(x>465-r&&x<466+r&&n>=-549+r&&n<=-545-r)return true;
  if(x>=60+r&&x<=465-r&&n>=-700+r&&n< -470+r){
   if(n> -471-r&&x<440+r)return false;
   return hillHeight(x,n)>sea+.05;

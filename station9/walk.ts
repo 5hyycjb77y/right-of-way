@@ -260,7 +260,7 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
   const moved=Math.hypot(pos.x-old.x,pos.y-old.y),spun=Math.atan2(Math.sin(heading-turned),Math.cos(heading-turned))*60;
   walking=moved>1e-6;ferry.stand(pos,moved>0);gait.stop();gait.vx=(pos.x-old.x)*60;gait.vy=(pos.y-old.y)*60;puff=0;
   wide=lerp(wide,Math.max(0,rolling.v-push.easy)*.5,.1);smoothZ=lerp(smoothZ,pos.z,.24);
-  person.roll(rolling.v,spun,rolling.pitch+.17*rolling.tip);
+  person.roll(rolling.v,spun,rolling.pitch+.17*rolling.tip,rolling.tip);
   person.move(moved,{x:pos.x-49.43,y:smoothZ,z:43-pos.y,yaw:heading+Math.PI/2});
  }
  function step(){

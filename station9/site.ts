@@ -56,6 +56,8 @@ for(const b of extraContacts)obstacles.push({kind:"box",id:b.id,x:span(b.x,b.wid
  z:[Math.floor(b.bottom*1000),Math.ceil(b.top*1000)],rotDeg:b.yaw*180/Math.PI});
 for(const m of yard.machines)for(const [x,y,r,t] of m.solids??[])wall(m.id,x,y,r-x,t-y);
 rails.forEach(([a,b,c,d],i)=>wall("Chester rail "+i,a,b,c-a,d-b));
+// The wider walking gate still has a low overhead sign, not a truck lane.
+obstacles.push({kind:"box",id:"Walking path sign",x:span(465.46,.16),y:span(-547,4.46),z:[2410,3490]});
 wall("north",-650,470,1300,1);
 // The table, the chairs and the timber on Chester's lot. All of them stand well clear of the drive.
 for(const t of stops)obstacles.push({kind:"box",id:t.name,x:span(t.x,t.w),y:span(t.y,t.d),z:[0,Math.round(t.h*1000)],rotDeg:t.yaw*180/Math.PI});

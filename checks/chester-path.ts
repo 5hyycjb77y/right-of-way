@@ -181,11 +181,13 @@ for(const [name,s,o,far] of [["left verge on the steepest metre",steepS,1,2.6],[
  check(ok&&big.slope<=.02&&along(r.c.pose.x/1000,r.c.pose.y/1000).distance<half,"chair rolls off the level lot onto the path: steepest "+pct(big.slope)+", one wheel light by "+(1000*big.rock).toFixed(1)+" mm");
 }
 // 6. The gate lets people through the quay rail and nothing wider.
-check(inside(465.5,-547.95,.35)&&!inside(465.5,-540,.24)&&!inside(465.5,-546.8,.24),"gate open at N -547.95, rail shut either side");
+check(inside(465.5,-547.95,.35)&&!inside(465.5,-540,.24)&&inside(465.5,-546.8,.35)&&!inside(465.5,-544.9,.24)&&!inside(465.5,-549.1,.24),"gate open at N -547.95 and -546.8, rail shut either side");
 {
- const truck=practice(["flatbed","pumper"],site(true));Object.assign(truck.units[0].c.pose,{x:478000,y:-547950,h:180});
- const r=checkSweptPath({vehicle:truck.units[0].c.def,start:{x:478000,y:-547950,headingDeg:180},segments:[{kind:"straight",length:14000}],obstacles:site(true).obstacles});
+ for(const y of [-547950,-547000]){
+ const truck=practice(["flatbed","pumper"],site(true));Object.assign(truck.units[0].c.pose,{x:478000,y,h:180});
+ const r=checkSweptPath({vehicle:truck.units[0].c.def,start:{x:478000,y,headingDeg:180},segments:[{kind:"straight",length:14000}],obstacles:site(true).obstacles});
  check(r.state!=="clear","a truck does not fit the gate: "+(r.firstContact?.obstacle??r.state));
+}
 }
 const rise=path.at(-1)![2]-path[0][2];
 console.log("      "+length.toFixed(1)+" m long, "+rise.toFixed(2)+" m up, "+rests.length+" rests, "+pct(rise/length)+" overall");

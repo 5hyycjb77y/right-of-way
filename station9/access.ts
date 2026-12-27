@@ -33,7 +33,7 @@ export function accessLab(scene:T.Scene,renderer:T.WebGLRenderer,root:HTMLElemen
  #bayLab output{display:block;border-left:3px solid #ffb53e;padding:5px 9px;background:#233f49}#bayLab input{accent-color:#82efd0}
  @media(max-width:680px){#bayLab{inset:auto 0 0;margin:0;width:100%;max-width:none;max-height:51dvh;padding:10px;font-size:14px}#bayLab .pairs{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}#bayLab p{margin:4px 0}}
  </style><strong>STATION 9 / BAY C · XL PAUSED</strong>
- <p>Try the aisle beside your parked rigs.</p><div class="pairs">
+ <p>Preview fixtures only · no extra housing in live Bay C.</p><div class="pairs">
  <label>Example<select id="bayProfile">${profiles.map(p=>"<option>"+p.name+"</option>").join("")}</select></label>
  <label>Housing<select id="bayHousing"><option>120 mm</option><option>35 mm</option><option>1 mm</option></select></label>
  <label>Cart<select id="bayCart"><option>Absent</option><option>In aisle</option><option>200 mm west</option></select></label>
@@ -81,7 +81,7 @@ export function accessLab(scene:T.Scene,renderer:T.WebGLRenderer,root:HTMLElemen
   for(const l of layers??[])box(body,l.id==="controller"?0xffbf22:l.z[1]>1100?0x095960:l.z[1]<400?0x7ff9db:0x17af9b,-(l.y[0]+l.y[1])/2000,(l.x[0]+l.x[1])/2000,(l.z[0]+l.z[1])/2000,(l.y[1]-l.y[0])/1000,(l.x[1]-l.x[0])/1000,(l.z[1]-l.z[0])/1000);
   if(hit&&hit.obstacle==="housing")box(group,0xff5140,left/1000,45.9,1.9,.07,.23,.03);
   const obstacle=hit?.obstacle.startsWith("[")?"parked rig":hit?.obstacle;
-  out.textContent=!result?"No geometry supplied. Choose an example.":hit?"Blocked · "+hit.layer.split(" · ").pop()+" / "+obstacle+" at "+(stop/1000).toFixed(2)+" m":result.state==="clear"?"Straight path clear · "+Math.floor(Math.min(...result.clearance.map(c=>c.lower))+1e-6)+" mm minimum gap":"Path unproven";
+  out.textContent=(dir.selectedIndex?"Reverse · ":"Approach · ")+(!result?"No geometry supplied. Choose an example.":hit?"Blocked · "+hit.layer.split(" · ").pop()+" / "+obstacle+" at "+(stop/1000).toFixed(2)+" m":result.state==="clear"?"Straight path clear · "+Math.floor(Math.min(...result.clearance.map(c=>c.lower))+1e-6)+" mm minimum gap":"Path unproven");
   clear=result?.state==="clear";reach();
   slider.disabled=!stop;slider.value="100";position();
  }

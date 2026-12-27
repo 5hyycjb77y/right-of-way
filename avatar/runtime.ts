@@ -483,7 +483,17 @@ export class CrewAvatar {
     }
     this.mixer.update(dt);
     if (this.emoteAction && this.emoteAction.loop === THREE.LoopOnce && !this.emoteAction.isRunning()) this.setAction(this.action);
-    if (!this.emoteAction && this.lodLevel < 2 && (this.action === "drive" || this.action === "chair_push" || this.action === "chair_turn")) this.handsIK();
+    if (!this.emoteAction && this.lodLevel < 2 && (this.action === "drive" || !!this.chair && SEATED_ACTIONS.has(this.action) || this.action === "chair_push" || this.action === "chair_turn")) this.handsIK();
+  }
+
+  private tip = 0;
+  /** Tilt about the axle of this fitted chair, keeping its hub fixed in the parent frame. */
+  balance(tilt: number, tip: number) {
+    if (!this.chair) return;
+    const y = CHAIR.chair.driveWheelDiameter / 2000, z = this.chair.position.z;
+    this.root.rotation.x = -tilt;
+    this.root.position.set(0, y*(1-Math.cos(tilt))-z*Math.sin(tilt), z*(1-Math.cos(tilt))+y*Math.sin(tilt));
+    this.tip = tip;
   }
 
   private handsIK() {
@@ -509,18 +519,24 @@ export class CrewAvatar {
         const a0 = 110, a1 = 35; // degrees from the forward horizontal, about the axle
         let ang = pushing ? a0 + (a1 - a0) * u : a1 + (a0 - a1) * u;
         if (dir < 0) ang = 180 - ang + 0; // pulling back: mirror the sweep
-        const lift = pushing ? 0 : Math.sin(Math.PI * u) * 0.09;
+        // The same arc reverses as the casters come down. Both hands stay
+        // planted through the balance pose. Park the wrists over the rims.
+        const planted = this.tip > .008 || this.action === "sit";
+        if (planted) ang = 98 - 36*this.tip;
+        const lift = planted ? .047 : pushing ? .036 : .036 + Math.sin(Math.PI * u) * .09;
         const z = (this.chair?.position.z ?? 0) + Math.cos((ang * Math.PI) / 180) * R, y = axleY + Math.sin((ang * Math.PI) / 180) * R + lift;
         this.root.localToWorld(_ikTarget.set(rimX, y, z));
         this.root.localToWorld(_ikPole.set(sx * 0.7, 0.9, -0.4));
         // the wheels turn with the push
-        const spin = (this.time * (this.action === "chair_turn" ? 1.4 : 2.0)) % (Math.PI * 2);
-        // Both wheel meshes are authored from the floor. Keep the axle fixed as they spin.
-        this.chair?.traverse((o) => {
-          if (o.name !== "wheelchair-tyres" && o.name !== "wheelchair-rims") return;
-          o.rotation.x = spin;
-          o.position.set(0, axleY * (1 - Math.cos(spin)), -axleY * Math.sin(spin));
-        });
+        if (!planted && side === "l") {
+          const spin = (this.time * (this.action === "chair_turn" ? 1.4 : 2.0)) % (Math.PI * 2);
+          // Both wheel meshes are authored from the floor. Keep the axle fixed as they spin.
+          this.chair?.traverse((o) => {
+            if (o.name !== "wheelchair-tyres" && o.name !== "wheelchair-rims") return;
+            o.rotation.x = spin;
+            o.position.set(0, axleY * (1 - Math.cos(spin)), -axleY * Math.sin(spin));
+          });
+        }
       }
       twoBoneIK(B(`upperarm_${side}`), B(`lowerarm_${side}`), B(`hand_${side}`), _ikTarget, _ikPole);
     }

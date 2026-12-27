@@ -46,7 +46,7 @@ function frame(a:T.Vector3,b:T.Vector3,to:T.Vector3,side:T.Vector3){
 }
 
 /** One of the crew as something the walker, the picker and the camera can all use. */
-export type CrewActor=Actor&{spec:AvatarSpec;hash:string;rolls:boolean;roll(speed:number,turn:number,tilt?:number):void;detail(camera:T.Camera):void;dispose():void};
+export type CrewActor=Actor&{spec:AvatarSpec;hash:string;rolls:boolean;roll(speed:number,turn:number,tilt?:number,tip?:number):void;detail(camera:T.Camera):void;dispose():void};
 
 export function crewActor(kit:CrewKit,wanted:AvatarSpec,i:number):CrewActor{
  const spec=normalizeSpec(wanted),chair=rolls(spec),body=new CrewAvatar(kit,spec),name=crewName(spec);
@@ -121,7 +121,7 @@ export function crewActor(kit:CrewKit,wanted:AvatarSpec,i:number):CrewActor{
  };
  return {...actor,get low(){return chair?0:actor.low},get strikes(){return chair?0:actor.strikes},
   height:chair?1.32:actor.height,eye:chair?1.22:actor.eye,
-  pose,spec,hash:body.hash,rolls:chair,roll(v:number,w:number,tilt=0){speed=v;turn=w;body.root.rotation.x=-tilt},
+  pose,spec,hash:body.hash,rolls:chair,roll(v:number,w:number,tilt=0,tip=0){speed=v;turn=w;body.balance(tilt,tip)},
   /** Nearer the camera, the finer body. */
   detail(camera:T.Camera){const d=camera.getWorldPosition(eye).distanceTo(figure.getWorldPosition(place)),n=d<LOD_DISTANCES_M[0]?0:d<LOD_DISTANCES_M[1]?1:2;if(n!==body.lodLevel)body.setLod(n)},
   dispose(){figure.removeFromParent();body.dispose()}} as CrewActor;

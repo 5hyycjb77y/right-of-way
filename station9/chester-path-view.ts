@@ -1,6 +1,7 @@
 import * as T from "three";
 import {hillHeight} from "./inlet";
-import {path,rests,half} from "./chester-path";
+import {rests,half} from "./chester-path";
+import {wheelway as path,gateWidth} from "./wheelway";
 // Paving laid on the same ground the wheels use, flush at both edges, with a level bay, a bench and a marker at every rest.
 export function mountPath(scene:T.Scene){
  const group=new T.Group();group.name="Chester path";scene.add(group);
@@ -12,7 +13,7 @@ export function mountPath(scene:T.Scene){
   return [a+t*(c-a),b+t*(d-b)];
  }
  const heading=(s:number)=>{const [a,b]=at(s-.7),[c,d]=at(s+.7);return Math.atan2(d-b,c-a)};
- const stops=rests.map(r=>S[Math.floor(r.i)]+(r.i%1)*(S[Math.floor(r.i)+1]-S[Math.floor(r.i)]));
+ const stops=rests.map(r=>S[Math.floor(r.i+1)]+(r.i%1)*(S[Math.floor(r.i+1)+1]-S[Math.floor(r.i+1)]));
  const ease=(k:number)=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k)};
  // Fine bound gravel. One texture tile covers 2 m.
  const canvas=document.createElement("canvas");canvas.width=canvas.height=256;
@@ -24,7 +25,7 @@ export function mountPath(scene:T.Scene){
  const plain=new T.Color(0xffffff),bay=new T.Color(0xf4ead0),edge=new T.Color(0x8c7a5c);
  for(let i=0;i<=steps;i++){
   const s=total*i/steps,[x,n]=at(s),h=heading(s),near=Math.min(...stops.map(q=>Math.abs(q-s)));
-  const open=ease((3.6-near)/1.1),w=half+(1.9-half)*open;
+  const open=ease((3.6-near)/1.1),w=Math.max(gateWidth(s),half+(1.9-half)*open);
   for(let j=0;j<cols;j++){
    const o=[-w,-w+.09,-w+.09,-w/2,0,w/2,w-.09,w-.09,w][j],X=x-o*Math.sin(h),N=n+o*Math.cos(h);
    xyz.push(X,hillHeight(X,N)+.006,-N);uv.push(o/2,s/2);
@@ -67,9 +68,9 @@ export function mountPath(scene:T.Scene){
  });
  // The gate in the quay's west rail.
  const z=hillHeight(465.5,-547.95);
- for(const n of [-549.12,-546.78]){box(465.5,n,z+1.2,.16,.16,2.4,0x423e37,0);box(465.5,n,z+2.46,.24,.24,.14,0xffb440,0)}
- plate(["519 CHESTER","The gentle way up · "+Math.round(total/10)*10+" m"],465.5,-547.95,z+2.88,2.5,.62,Math.PI/2,true);
- plate(["TO THE FERRY"],465.42,-547.95,z+2.88,2.5,.62,-Math.PI/2);
+ for(const n of [-549.12,-544.88]){box(465.5,n,z+1.2,.16,.16,2.4,0x423e37,0);box(465.5,n,z+2.46,.24,.24,.14,0xffb440,0)}
+ plate(["519 CHESTER","The gentle way up · "+Math.round(total/10)*10+" m"],465.5,-547,z+2.95,4.4,1.02,Math.PI/2,true);
+ plate(["TO THE FERRY"],465.42,-547,z+2.95,4.4,1.02,-Math.PI/2);
  const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),parts.length);
  parts.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,new T.Color(c))});mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);
 }
