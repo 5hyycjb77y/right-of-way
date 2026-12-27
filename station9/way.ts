@@ -17,12 +17,15 @@ function lay(from:number,line:readonly (readonly number[])[],hill=false){
 }
 // The amber road leaves in a curve for trucks from the north. Square it off, so coming down the hill has a left and a right too.
 const fork=lay(0,[...road.slice(1,-1),[road.at(-1)![0],chesterRoad[12][1]]]);
+const asked=typeof location==="undefined"?undefined:new URLSearchParams(location.search),toys=asked?.get("start")==="road-toys"||asked?.get("toys")==="xl-road-toys/1";
 /** What you can press on the map, where its name goes, and the end of the road there. */
 export const places:readonly Place[]=[
  {name:"Station 9",x:73,y:10,at:0,side:"-44%,8px",reach:30},
  {name:"Astrodome",x:-472.5,y:-155,at:lay(0,domeRoute.slice(1)),side:"-42%,-50%",reach:30},
  {name:"519 Chester",x:140,y:-590,at:lay(fork,chesterRoad.slice(12),true),side:"-100%,-50%",reach:45},
  {name:"Ferry",x:500,y:-529,at:lay(fork,road.slice(-1)),side:"-42%,-50%",reach:30},
+ // The wash, the turning deck and the boom are only there when the trip asked for them.
+ ...toys?[{name:"Road toys",x:0,y:187,at:lay(0,[[145,10],[145,150],[0,150],[0,187]]),side:"-50%,-90%",reach:30}]:[],
  // Only on a build that was told where the Build Day site is.
  ...siteAddress?[{name:"Build Day",x:gate.x,y:gate.y,at:lay(0,[[gate.x,gate.y]]),side:"-6px,-86%",reach:14}]:[],
 ];

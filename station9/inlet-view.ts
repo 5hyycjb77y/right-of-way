@@ -171,7 +171,11 @@ export function mountInlet(scene:T.Scene,surface?:unknown){
  }
  for(let j=0;j<255;j++){
   const x=205+rand()*470,n=-483-rand()*280,z=coast(x,n);
-  if(grade(x,n).distance>9&&before(x,n)>sea+1.7&&(x<460||x>540))tree(x,n,z,5+rand()*16);
+  if(!(grade(x,n).distance>9&&before(x,n)>sea+1.7&&(x<460||x>540)))continue;
+  const h=5+rand()*16;
+  // Keep the trunk off the walking path and its wide rests. The draws still count, so no other tree moves.
+  if(along(x,n).distance<2.4+h*.03){rand();rand();rand();continue}
+  tree(x,n,z,h);
  }
  // Forested headlands beyond the charted approach.
  const hills:T.Mesh[]=[];
