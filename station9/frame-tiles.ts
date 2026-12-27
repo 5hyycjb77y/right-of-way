@@ -26,7 +26,7 @@ function blocks(src:Batch){
  src.geometry.computeBoundingBox();
  const matrix=src.instanceMatrix,color=src.instanceColor;
  const version=[src.instanceMatrix.version,src.instanceColor!.version];
- const spans=ranges(n,12,(bounds,i)=>{
+ const spans=ranges(n,4,(bounds,i)=>{
   src.getMatrixAt(i,mat);
   box.copy(src.geometry.boundingBox!).applyMatrix4(mat);bounds.union(box);
  });
@@ -47,7 +47,7 @@ function blocks(src:Batch){
 function terrain(src:T.Mesh){
  const g=src.geometry,idx=g.index!,p=g.getAttribute("position"),v=new T.Vector3();
  const version=idx.version,positionVersion=(p as T.BufferAttribute).version;
- const spans=ranges(idx.count,3*256,(bounds,i)=>bounds.expandByPoint(v.fromBufferAttribute(p,idx.getX(i))));
+ const spans=ranges(idx.count,3*32,(bounds,i)=>bounds.expandByPoint(v.fromBufferAttribute(p,idx.getX(i))));
  const geo=new T.BufferGeometry();
  for(const key in g.attributes)geo.setAttribute(key,g.attributes[key]);
  geo.setIndex(idx.clone());const out=new T.Mesh(geo,src.material);
@@ -78,7 +78,7 @@ export function installFrameTiles(scene:T.Scene){
   if(parent?.name==="Chester Inlet"&&g.index&&g.attributes.lane&&g.index.count>300000&&!g.groups.length&&
      g.drawRange.start===0&&g.drawRange.count>=g.index.count)proxy=terrain(src);
   else if(src instanceof T.InstancedMesh&&g.type==="BoxGeometry"&&src.instanceColor&&
-    (parent===scene&&!src.frustumCulled&&src.count>=5000||parent?.name==="Open Astrodome"&&src.count>=1500))proxy=blocks(src as Batch);
+    (parent===scene&&!src.frustumCulled&&src.count>=5000||parent?.name==="Open Astrodome"&&src.count>=1500||parent?.name==="Chester Inlet"&&src.count>=512))proxy=blocks(src as Batch);
   if(!proxy)continue;
   const {out}=proxy;
   out.name="XL visible ranges";out.visible=false;out.frustumCulled=false;out.renderOrder=src.renderOrder;

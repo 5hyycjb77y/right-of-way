@@ -1,5 +1,6 @@
 // SURF/1: pure fixed-step movement for the synthetic yard, not vehicle/slope certification.
-export const SURF_VERSION = "surface/1" as const;
+import {SURF_VERSION} from "./surface-version";
+export {SURF_VERSION};
 export const CLASSIC_REPLAY = "right-of-way/4" as const;
 export const SURF_REPLAY = "right-of-way/4-surface-1" as const;
 export const LEGACY_REPLAY = "right-of-way/3" as const;

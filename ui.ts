@@ -5,7 +5,7 @@ import {responseTypes,responseName,responseSpec,tuning,type ResponseType} from "
 import {freeChoices,isFreeRig,isResponseRig} from "./machines/free-fleet";
 import {cupLabel} from "./prix/cup";
 import type {BodyMode} from "./crew-state";
-import {SURF_VERSION} from "./physics/surface";
+import {SURF_VERSION} from "./physics/surface-version";
 import {garage,machine,walker} from "./garage";
 import {laserReachMm} from "./balance";
 import {CHAIR_LAYERS} from "./avatar/chair-layers";

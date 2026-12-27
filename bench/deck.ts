@@ -15,7 +15,13 @@ export function railDeck({deck,scene,renderer}:{deck:T.Group,scene:T.Scene,rende
  // Decorative mounting plate and supports stay outside the scoped tray/post test.
  add(.16,.025,0,.56,.4,.05,0x173440);
  add(.16,.054,0,.54,.38,.008,0xbfc6bd);
- for(let i=0;i<=32;i++)add(i*.01,.059,-.166,.002,i%4?.012:.025,.002,0x203940);
+ // All ruler marks move with the bed, never relative to one another.
+ const marks=new T.InstancedMesh(cube,paint(0x203940),33),stamp=new T.Matrix4();
+ for(let i=0;i<marks.count;i++){
+  stamp.makeScale(.002,.002,i%4?.012:.025).setPosition(i*.01,.059,.166);
+  marks.setMatrixAt(i,stamp);
+ }
+ base.add(marks);
  for(const x of [-.09,.41])for(const y of [-.17,.17])add(x,.061,y,.016,.016,.007,0x405963);
  const screwGeometry=new T.CylinderGeometry(.008,.008,.006,6);
  for(const x of [-.09,.41])for(const y of [-.17,.17]){

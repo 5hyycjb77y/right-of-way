@@ -1046,8 +1046,8 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   }
   try{
     build();draw(cutaway&&filmOK);tell?.(.9);await view.ready();
-    // Only with tier=low&tiles=1: skip the parts of the still scenery behind the camera. It waits for the models, or it would tile the boxes they replace.
-    if(xl&&url.searchParams.get("tier")==="low"&&url.searchParams.get("tiles")==="1"){await view.scene.getObjectByName("Scenery")?.userData.ready;(await import("../station9/frame-tiles")).installFrameTiles(view.scene)}
+    // On low tier unless explicitly disabled: skip the parts of the still scenery behind the camera. It waits for the models, or it would tile the boxes they replace.
+    if(xl&&url.searchParams.get("tier")==="low"&&url.searchParams.get("tiles")!=="0"){await view.scene.getObjectByName("Scenery")?.userData.ready;(await import("../station9/frame-tiles")).installFrameTiles(view.scene)}
     if(xl&&url.searchParams.get("light")==="cold snap"){
       const light=get("light") as HTMLSelectElement;
       light.value="cold snap";
