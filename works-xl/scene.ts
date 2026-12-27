@@ -59,10 +59,11 @@ export function xlGround(b:Box,low:boolean,yard:Pick<import("./filled").Yard,"ma
    // Leave the Station 9 earthwork open all the way down to the trench.
    const creek=creekEnabled();
    const turf=(x:number,y:number,r:number,t:number)=>{
+    // The hills north of the fence bring their own ground.
+    if(creek)t=Math.min(t,470);
     const tile=(l:number,s:number,e:number,n:number)=>b((l+e)/2,(s+n)/2,-.26,e-l,n-s,.5,0x96a982);
     if(!creek||r<=creekX-cutWidth||x>=creekX+cutWidth)return tile(x,y,r,t);
     tile(x,y,creekX-cutWidth,t);tile(creekX+cutWidth,y,r,t);
-    if(t>470)tile(creekX-cutWidth,470,creekX+cutWidth,t);
    };
    const north=bowl&&(globalThis as any).ROW_ROAM;
    if(north){
@@ -79,7 +80,7 @@ export function xlGround(b:Box,low:boolean,yard:Pick<import("./filled").Yard,"ma
   }else b(0,0,-.36,1600,1240,.5,0x9aa88e);
   // A distant port skyline. Only outside the playable fence.
   for(const s of [-1,1])for(let i=0;i<38;i++){
-   if(station&&s<0)continue;
+   if(station&&(s<0||creekEnabled()))continue;
    const h=7+(i*37%23);
    b(-740+i*40,s*532,h/2,31,38,h,i%3?0x889ba4:0x72868e);
    b(-740+i*40,s*532,h+.2,32,39,.62,0xe6e3d2);

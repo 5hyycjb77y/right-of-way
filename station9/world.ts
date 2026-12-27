@@ -15,6 +15,9 @@ import {ground,bays,yard} from "./site";
 import {staticXL} from "../works-xl/scene";
 import {mountScenery} from "../render/scenery";
 import {mountWoods} from "./woods";
+import {mountHeadwaters} from "./headwaters-view";
+import {headwaters,gate} from "./headwaters";
+import {X as creekX} from "./creek-grade";
 import {roadMaterial,addRoad} from "./pavement";
 import {floorLight,projectFloor} from "./floor-light";
 import {works} from "./ground-look";
@@ -23,6 +26,7 @@ const [visibility,asphalt]=await Promise.all([floorLight(),roadMaterial()]);
 const before=new Set(scene.children);
 mountScenery(scene,staticXL(scene,yard,!!work),low,{"loop-farm--1--154":-82});
 const woods=mountWoods(scene,low);
+mountHeadwaters(scene);
 scene.userData.neon=dress(scene,neon,low);
 // Ranked XL draws the same blocks through its own material, so only free drive sees this one.
 const laid=scene.children.find(o=>!before.has(o)&&(o as T.InstancedMesh).isInstancedMesh) as T.InstancedMesh|undefined;
@@ -75,7 +79,9 @@ for(const x of bays.slice(1,4))for(const side of [-1,1])box(x+side*1.62,53,.012,
 scene.add(new T.AmbientLight(0xfff8e9,.42));
 frontage(scene,bays);
 for(const x of [-650,650])box(x,0,.4,.4,940,.8,0x899794);
-box(0,470,.4,1300,.4,.8,0x899794);
+// The north wall stops at the creek and at the gate to the hills. Trucks still meet the whole wall.
+const breaks=headwaters()?[-650,creekX-7,creekX+7,gate.x-gate.half,gate.x+gate.half,650]:[-650,650];
+for(let i=0;i<breaks.length;i+=2)box((breaks[i]+breaks[i+1])/2,470,.4,breaks[i+1]-breaks[i],.4,.8,0x899794);
 mountInlet(scene,berth);
 mountPath(scene);
 mountLot(scene);

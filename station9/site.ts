@@ -17,6 +17,7 @@ import type {Machine,Rect} from "../works-xl/machine";
 import {worksSite} from "../works-site";
 import {station9Grade,station9} from "../works-xl/station-9-grade";
 import {support} from "./support";
+import {headwaters,height as hills} from "./headwaters";
 import {eastHeight} from "./east-grade";
 import {shore,solids} from "./far-shore";
 import {paved,bare} from "./paving";
@@ -95,7 +96,7 @@ export function surfaceAt(x:number,y:number){
  return bowlHeight(x,y)??eastHeight(x,y)??Math.max(ground.heightM(x,y)??hillHeight(x,y)+bare(x,y),paved(x,y));
 }
 /** The ground a camera must stay above, on or off the road. */
-export const lookGround=(x:number,y:number)=>Math.max(surfaceAt(x,y)??-6,y<-430?hillHeight(x,y):-6);
+export const lookGround=(x:number,y:number)=>y>470&&headwaters()?hills(x,y):Math.max(surfaceAt(x,y)??-6,y<-430?hillHeight(x,y):-6);
 /** Not in the bays or aboard the ferry, where the view has its own framing. */
 export const openRoad=(x:number,y:number)=>!(x>58&&x<88&&y>30&&y<68)&&!(x>480&&x<520&&y<-546&&y>-772);
 // The yard rigs are modelled inside their swept envelopes, clear of the floor. Draw them down onto their tyres.

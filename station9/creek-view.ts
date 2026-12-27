@@ -80,11 +80,6 @@ function ground(){
   }
   for(let i=-2;i<=2;i++)g.quad([i*6-1,y-.08,.12],[i*6-1,y+.08,.12],[i*6+1,y-.08,.12],[i*6+1,y+.08,.12],0xefe4a3);
  }
- const head=profile(470);
- for(let i=1;i<head.length;i++){
-  const l=head[i-1],r=head[i];
-  g.quad(bank(l,470),[l,470,0],bank(r,470),[r,470,0],0x796e58);
- }
  const mesh=g.mesh("Banks, swales and crowned crossings");
  mesh.material.onBeforeCompile=shader=>{
   shader.vertexShader="varying vec3 bed;\n"+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\n bed=position;");

@@ -6,6 +6,7 @@ import {hasScenery,sceneryBytes} from "../web/scenery-src";
 import {planting as woodland,lightWoods,species} from "./tree-solids";
 import {creekEnabled} from "./creek-grade";
 import {bankPlants} from "./creek-life";
+import {hillPlants} from "./headwaters-trees";
 export {plants,type Plant} from "./tree-solids";
 export const fence={west:-651,east:651,north:471,south:-470};
 const atlasId="57bd2e4ab9ab5956353c1ebbcc37665a1fe6fb2c3154df42f55b76802ecac09a";
@@ -98,7 +99,7 @@ function fallback(root:T.Group,planting:typeof woodland){
 export function mountWoods(scene:T.Scene,low=false){
  const all=new T.Group();all.name="Woods";scene.add(all);
  const farOnly=low||lightWoods;
- const planting=creekEnabled()?woodland.concat(bankPlants(species,farOnly)):woodland;
+ const planting=creekEnabled()?woodland.concat(bankPlants(species,farOnly),hillPlants(farOnly)):woodland;
  all.userData.ready=(async()=>{
   if(!hasScenery("woods/atlas.png")){fallback(all,planting);return}
   const [map,farParts,nearParts]=await Promise.all([picture(),unpack("far"),farOnly?undefined:unpack("near")]);

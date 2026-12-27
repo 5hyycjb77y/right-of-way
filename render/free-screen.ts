@@ -1090,6 +1090,12 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
       if(creekEnabled()&&walk.load({who:0,foot:[X+.45,bridge.north+bridge.half-.33,bridge.rise,north,north]}))
         walk.lookFromEyes(.41);
     }
+    // Start on foot at the gate to the hills, or up at the lookout facing back down the valley.
+    if(walk&&(startJob==="headwaters"||startJob==="lookout")&&!drive){
+      const {headwaters,gate,end,height}=await import("../station9/headwaters");
+      const top=startJob==="lookout",h=top?-Math.PI/2:Math.PI/2,at=top?[end[0],end[1],height(end[0],end[1])]:[gate.x,464,0];
+      if(headwaters())walk.load({who:0,foot:[at[0],at[1],at[2],h,h]});
+    }
     // On low tier unless explicitly disabled: skip the parts of the still scenery behind the camera. It waits for the models, or it would tile the boxes they replace.
     if(xl&&url.searchParams.get("tier")==="low"&&url.searchParams.get("tiles")!=="0"){await view.scene.getObjectByName("Scenery")?.userData.ready;(await import("../station9/frame-tiles")).installFrameTiles(view.scene)}
     if(xl&&url.searchParams.get("light")==="cold snap"){

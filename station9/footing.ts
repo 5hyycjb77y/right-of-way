@@ -1,6 +1,8 @@
 import {benchTop} from "./yard-frame";
 import {bridgeFloor} from "./creek-grade";
 import {creekEnabled} from "./creek-view";
+import {trailFoot} from "./headwaters";
+import {trunkAt} from "./headwaters-trees";
 import {solid} from "./solid";
 import stairs from "./stairs.json";
 import {inside,hillHeight} from "./inlet";
@@ -53,6 +55,7 @@ function terrain(x:number,y:number,level:number,from?:{x:number;y:number}){
  // The ferry, her ramps and both landings answer for themselves.
  const hers=afoot(x,y,from);
  if(hers!==undefined)return hers;
+ if(y>470-r)return trailFoot(x,y,r,trunkAt);
  if(!inside(x,y,r))return null;
  const seat=benchTop(x,y);if(seat!==undefined)return seat;
  const deck=crossing(x,y);if(deck!==undefined)return deck;
@@ -69,7 +72,7 @@ function height(x:number,y:number,level:number,from?:{x:number;y:number}){
 }
 export function floorAt(x:number,y:number){
  const z=height(x,y,0);
- return z!==null&&(z<=.05||crossing(x,y)!==undefined||x>=236||y< -430)?z:null;
+ return z!==null&&(z<=.05||crossing(x,y)!==undefined||x>=236||y< -430||y>470)?z:null;
 }
 /**
  * One step, or a sixtieth of a second of a leap. `lift` is how far the boots are above the ground under them, or null on it.

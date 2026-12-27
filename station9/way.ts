@@ -3,6 +3,7 @@ import {road,chesterRoad} from "./inlet";
 import {domeRoute} from "./dome";
 import {gate} from "./build-day-gate";
 import {siteAddress} from "../web/site-pass";
+import {headwaters,gate as trailGate} from "./headwaters";
 
 type Place={name:string;x:number;y:number;at:number;side:string;reach:number};
 type Spot={x:number;y:number;up:number;s:number;hill:boolean};
@@ -24,6 +25,8 @@ export const places:readonly Place[]=[
  {name:"Astrodome",x:-472.5,y:-155,at:lay(0,domeRoute.slice(1)),side:"-42%,-50%",reach:30},
  {name:"519 Chester",x:140,y:-590,at:lay(fork,chesterRoad.slice(12),true),side:"-100%,-50%",reach:45},
  {name:"Ferry",x:500,y:-529,at:lay(fork,road.slice(-1)),side:"-42%,-50%",reach:30},
+ // The gate to the hills. The road goes as far as the north loop, and the trail starts across the grass.
+ ...headwaters()?[{name:"Headwaters",x:trailGate.x,y:460,at:lay(0,[[145,10],[145,150],[0,150],[0,420],[trailGate.x,420]]),side:"-50%,-60%",reach:45}]:[],
  // The wash, the turning deck and the boom are only there when the trip asked for them.
  ...toys?[{name:"Road toys",x:0,y:187,at:lay(0,[[145,10],[145,150],[0,150],[0,187]]),side:"-50%,-90%",reach:30}]:[],
  // Only on a build that was told where the Build Day site is.
