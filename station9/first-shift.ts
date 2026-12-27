@@ -62,7 +62,7 @@ export function firstShift(root:HTMLElement,scene:T.Scene){
   setLoad(true);pallet?.removeFromParent();
  }
  end.onclick=finish;
- for(const event of ["keydown","keyup"])end.addEventListener(event,e=>{
+ for(const event of ["keydown","keyup"] as const)end.addEventListener(event,e=>{
   if(e.key===" "||e.key==="Enter")e.stopPropagation();
  });
  setLoad(false);
