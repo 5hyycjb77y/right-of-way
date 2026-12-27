@@ -27,6 +27,8 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   if(xl&&url.searchParams.has("room")){get("load").textContent="Free Drive on Works XL is for one player. Open it without the room link.";return}
   get("load").textContent=xl?"Opening North Road…":"Opening the Northwest pad…";
   const startJob=url.searchParams.get("start");
+  const layout=xl?await import("../station9/plant"):undefined;
+  const plant=layout?.plantEnabled()?layout:undefined;
   const lift=xl&&types[0]==="flatbed"&&(startJob==="crane"||startJob==="crane-pad")?new (await import("../station9/crane")).Lift():undefined;
   const earth=xl&&types[0]==="flatbed"&&["dig","dig-west"].includes(startJob??"")?await import("../station9/bowl"):undefined;
   const job=earth?new earth.Bowl():undefined;
@@ -36,6 +38,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     document.addEventListener("visibilitychange",()=>{if(document.hidden)shift.flush()});
   }
   const world:Site=xl?xl.site(types[0]==="flatbed"&&url.searchParams.get("berth")!=="off",!!lift,job,url.searchParams.get("landing")!=="off",url.searchParams.get("shore")!=="off",url.searchParams.get("doors")!=="off"):site(),view=await responseView(canvas,world,types,split,press,xl);
+  if(plant)world.obstacles.push(...plant.plantContacts());
   tell?.(.45);
   // Station 9's folding doors. doors=off leaves the bays open, as they were.
   const doors=world.doors,drawDoors=doors?(await import("../station9/bay-door-view")).mountBayDoors(view.scene):undefined;
@@ -259,7 +262,9 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     const north=document.createElement("button");
     north.textContent=crossing?"Restart North Road":"North Road bridge";
     north.onclick=()=>location.assign(northRoad(url));
-    for(const b of [gateway,north,ramp,route,freight,wheel,get("exitFree"),trip])b.className="shortcut";
+    const works=document.createElement("button");
+    works.textContent=layout?.siteName??"";works.onclick=()=>location.assign(northRoad(url,"plant"));
+    for(const b of [gateway,north,works,ramp,route,freight,wheel,get("exitFree"),trip])b.className="shortcut";
     if(startJob&&startJob!=="dig-west")root.querySelector("nav")!.prepend(trip);
     const light=document.createElement("select");light.id="light";light.setAttribute("aria-label","Time of day and weather");
     light.innerHTML=["Day","Cold snap","Dusk","Night","Day, rain","Dusk, rain","Night, rain"].map(t=>`<option value="${t.toLowerCase()}">${t}</option>`).join("");
@@ -278,7 +283,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
       view.hour!.set(hour==="cold snap"?"dusk":hour as "day",!!rain);draw(false);
     };
     get("pauseFree").before(light);
-    root.querySelector("nav")!.prepend(...siteAddress?[gateway]:[],...creekEnabled()?[north]:[],ramp,route,freight,wheel);
+    root.querySelector("nav")!.prepend(...siteAddress?[gateway]:[],...creekEnabled()?[north,works]:[],ramp,route,freight,wheel);
     root.insertAdjacentHTML("beforeend",'<button id="rerack" hidden>Y · Reset yard</button><div role="status" id="yardNote" hidden></div>');
     get("rerack").onclick=()=>{if(!paused&&!jump?.active)yard?.request()};
     for(const id of ["saveFree","openFree"])get(id).hidden=true;
@@ -308,7 +313,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     document.getElementById("towFree")?.remove();
   },view.scene,game.units,()=>follow,i=>{
     follow=i;settle(i);build();
-  },()=>game.match.tick,(x,y)=>!!(row?.blocked(x,y)||salvage?.blocked(x,y)||doors?.stops(x,y)||view.scene.userData.bankStops?.(x,y)),rigName,(a,b)=>Math.min(doors?.clear(a,b)??1,xl.eyeClear(world.obstacles,a,b)),url.searchParams.get("climb")!=="off"):undefined;
+  },()=>game.match.tick,(x,y)=>!!(plant?.plantHit(x,y)||row?.blocked(x,y)||salvage?.blocked(x,y)||doors?.stops(x,y)||view.scene.userData.bankStops?.(x,y)),rigName,(a,b)=>Math.min(doors?.clear(a,b)??1,xl.eyeClear(world.obstacles,a,b)),url.searchParams.get("climb")!=="off"):undefined;
   // Wash, turning deck and boom on the way to the crane, only when asked for. Here and no later: it has to hear P before the page does.
   if(xl&&(startJob==="road-toys"||url.searchParams.get("toys")==="xl-road-toys/1"))(await import("../station9/road-toys-view")).mountRoadToys(game,world,view.scene,root,xl.extraContacts,walk,()=>paused||walk?.active||walk?.choosing||jump?.active||playback?-1:follow,startJob==="road-toys",()=>mix?.ding(),()=>!paused&&!walk?.choosing&&!playback);
   const lab=xl? (await import("../station9/access")).accessLab(view.scene,view.renderer,root,()=>game.units,world.obstacles,()=>{
@@ -770,6 +775,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   let tabbed=false;window.addEventListener("pointerdown",()=>{tabbed=false},true);
   window.addEventListener("keydown",e=>{
     mix?.wake();
+    if(plant&&root.classList.contains("plantSurvey"))return;
     if(crossing&&root.classList.contains("northWork"))return;
     if(e.target instanceof Element&&e.target.closest("#xlSound"))return;
     if(e.code==="Tab")tabbed=true;
@@ -837,7 +843,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     if(e.code.startsWith("Arrow"))e.preventDefault();
   },true);
   window.addEventListener("keyup",e=>{keys.delete(e.code);walkingKeys.delete(e.key.toLowerCase())});
-  const leave=()=>{keys.clear();walkingKeys.clear();camInput.clearAll();if(crossing&&root.classList.contains("northWork"))return;if(!test&&(!pair||document.hidden)&&!walk?.choosing&&!ring?.active&&!moon?.active&&!night?.active)pause(true)};
+  const leave=()=>{keys.clear();walkingKeys.clear();camInput.clearAll();if(plant&&root.classList.contains("plantSurvey"))return;if(crossing&&root.classList.contains("northWork"))return;if(!test&&(!pair||document.hidden)&&!walk?.choosing&&!ring?.active&&!moon?.active&&!night?.active)pause(true)};
   window.addEventListener("blur",leave);document.addEventListener("visibilitychange",()=>{if(document.hidden)leave()});
   function reset(pace:typeof profile=profile){signalOff();mix?.reset();contacts?.reset();runPace=pace;legacyCandidate=undefined;stow.fill([]);game=practice(types,world,pace,boost);doors?.load(undefined,game.units);inputs=[];hashes=[];queue.forEach((_,i)=>queue[i]={})}
   let pair:Awaited<ReturnType<typeof import("../station9/together").together>>|undefined;
@@ -1098,6 +1104,16 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   }
   try{
     build();draw(cutaway&&filmOK);tell?.(.9);await view.ready();
+    if(plant&&walk){
+      const visiting=startJob==="plant";
+      if(visiting){
+        const sam=url.searchParams.get("operator")!=="walk";
+        if(sam)await walk.hireCrew();
+        if(!walk.load({who:0,crew:sam?6:undefined,foot:plant.spawn.slice()}))throw Error("Plant entrance obstructed");
+      }
+      const yard=(await import("../station9/plant-tour")).plantTour(view.scene,root,walk,visiting);
+      window.addEventListener("pagehide",e=>{if(!e.persisted)yard.dispose()});
+    }
     if(crossing&&walk&&northWeather?.stream){
       const {crossingPlay}=await import("../station9/crossing-play");
       const sam=url.searchParams.get("operator")!=="walk";

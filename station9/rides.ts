@@ -9,7 +9,7 @@ export const marks:Record<FreeRig,{x:number;y:number;h:number;at:string}>={
  ambulance:{x:575,y:253,h:180,at:"the long straight"},
  pumper:{x:510,y:-440,h:90,at:"the ferry road"},
  hazmat:{x:-357,y:-134,h:0,at:"the Dome"},
- flatbed:{x:-120,y:20,h:0,at:"North Road"},
+ flatbed:{x:-176,y:22,h:0,at:"North Road"},
  tender:{x:-205,y:170,h:0,at:"the crane"},
  broom:{x:389,y:65,h:0,at:"the Winter Wheel"},
  reach:{x:161,y:50,h:0,at:"the freight yard"},

@@ -6,15 +6,18 @@ export type TreeSolid={id:string;kind:"trunk"|"bush";x:number;y:number;bottom:nu
 import map from "./woodland.json";
 import {roll} from "./hill-road";
 import {isTouchViewport} from "../web/viewport";
+import {plantEnabled,paved} from "./plant";
 export const lightWoods=typeof location!=="undefined"&&(isTouchViewport()||new URLSearchParams(location.search).get("tier")==="low");
 export const species=map.catalog;
 export type Plant={id:string;model:number;art:string;x:number;y:number;bottom:number;yaw:number};
 export function plants(low=lightWoods):Plant[]{
  const out:Plant[]=[];
+ const yard=plantEnabled();
  map.rows.forEach(([model,x,y,z,a],i)=>{
   // Reduce density before building any of the three consumers. Retained
   // plants keep their positions, authored envelopes and stable index.
   if(low&&i%3===1)return;
+  if(yard&&species[model].kind!=="trunk"&&paved(x/1000,y/1000))return;
   out.push({id:"dot-"+i,model,art:species[model].art,x:x/1000,y:y/1000,bottom:z/1000+roll(x/1000,y/1000),yaw:a/10000});
  });
  return out;

@@ -6,11 +6,11 @@ import {gate} from "./build-day-gate";
 import {creekEnabled,X as creekX} from "./creek-grade";
 import {goToSite,siteAddress,sitePass} from "../web/site-pass";
 
-/** The bridge job, from wherever you are. It needs its own weather and a creek that is running. */
-export function northRoad(from:URL|Location){
+/** The bridge job or the plant, from wherever you are. Both need a creek that is running. */
+export function northRoad(from:URL|Location,start="crossing"){
  const to=new URL(from.href);
- for(const k of ["weather","creek","other","operator"])to.searchParams.delete(k);
- to.searchParams.set("pick","flatbed");to.searchParams.set("start","crossing");to.hash="";
+ for(const k of ["weather","creek","plant","other","operator"])to.searchParams.delete(k);
+ to.searchParams.set("pick","flatbed");to.searchParams.set("start",start);to.hash="";
  return to.href;
 }
 export function visits(root:HTMLElement,keys:Set<string>,canDrive:()=>boolean,drive:()=>void,look:()=>void,station:()=>string|undefined=()=>undefined){

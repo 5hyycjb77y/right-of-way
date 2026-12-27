@@ -4,6 +4,7 @@ import {domeRoute} from "./dome";
 import {gate} from "./build-day-gate";
 import {siteAddress} from "../web/site-pass";
 import {headwaters,gate as trailGate} from "./headwaters";
+import {plantEnabled,siteName} from "./plant";
 
 type Place={name:string;x:number;y:number;at:number;side:string;reach:number};
 type Spot={x:number;y:number;up:number;s:number;hill:boolean};
@@ -27,6 +28,8 @@ export const places:readonly Place[]=[
  {name:"Ferry",x:500,y:-529,at:lay(fork,road.slice(-1)),side:"-42%,-50%",reach:30},
  // The gate to the hills. The road goes as far as the north loop, and the trail starts across the grass.
  ...headwaters()?[{name:"Headwaters",x:trailGate.x,y:460,at:lay(0,[[145,10],[145,150],[0,150],[0,420],[trailGate.x,420]]),side:"-50%,-60%",reach:45}]:[],
+ // The gate on North Road, east of the creek.
+ ...plantEnabled()?[{name:siteName,x:-60,y:15,at:lay(0,[[-60,10]]),side:"-78%,-92%",reach:22}]:[],
  // The wash, the turning deck and the boom are only there when the trip asked for them.
  ...toys?[{name:"Road toys",x:0,y:187,at:lay(0,[[145,10],[145,150],[0,150],[0,187]]),side:"-50%,-90%",reach:30}]:[],
  // Only on a build that was told where the Build Day site is.
