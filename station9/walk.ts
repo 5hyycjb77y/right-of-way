@@ -382,7 +382,9 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
   gait.stop();chair=-1;rising=false;down=0;me().brace(0);
   board(i);leave();return true;
  }
- return {open,enter,get hoistCar(){return climb.car},get choosing(){return picker.active},get active(){return active},party,person:()=>({id:picker.name(who),x:pos.x,y:pos.y}),step,draw,toggle,key(k:string){
+ return {open,enter,facePoint(x:number,y:number){
+  if(active&&!riding()&&chair<0)angle=heading=Math.atan2(y-pos.y,x-pos.x);
+ },get hoistCar(){return climb.car},get choosing(){return picker.active},get active(){return active},party,person:()=>({id:picker.name(who),x:pos.x,y:pos.y}),step,draw,toggle,key(k:string){
   if(k==="g")hail();else if(k==="v")view();
   else if(k==="f"){angle=heading;pitch=eyes?.05:.25;zoom=1}
   else if(k===" "){if(wheels())rolling.ask();else if(chair<0)gait.ask()}

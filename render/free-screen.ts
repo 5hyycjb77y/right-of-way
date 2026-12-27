@@ -809,9 +809,10 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     if(e.code.startsWith("Arrow"))e.preventDefault();
   },true);
   window.addEventListener("keyup",e=>{keys.delete(e.code);walkingKeys.delete(e.key.toLowerCase())});
-  const leave=()=>{keys.clear();walkingKeys.clear();camInput.clearAll();if(!test&&!walk?.choosing&&!ring?.active&&!moon?.active&&!night?.active)pause(true)};
+  const leave=()=>{keys.clear();walkingKeys.clear();camInput.clearAll();if(!test&&(!pair||document.hidden)&&!walk?.choosing&&!ring?.active&&!moon?.active&&!night?.active)pause(true)};
   window.addEventListener("blur",leave);document.addEventListener("visibilitychange",()=>{if(document.hidden)leave()});
   function reset(pace:typeof profile=profile){signalOff();mix?.reset();contacts?.reset();runPace=pace;legacyCandidate=undefined;stow.fill([]);game=practice(types,world,pace,boost);doors?.load(undefined,game.units);inputs=[];hashes=[];queue.forEach((_,i)=>queue[i]={})}
+  let pair:Awaited<ReturnType<typeof import("../station9/together").together>>|undefined;
   function controls(i:number):Command{
     if(job?.locked&&i===0)return {};
     if(lift?.locked&&i===0)return {};
@@ -828,6 +829,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     const on=held,p2=split&&i;
     const cmd={...queue[i],throttle:on(p2?"ArrowUp":"KeyW")-on(p2?"ArrowDown":"KeyS"),steer:on(p2?"ArrowLeft":"KeyA")-on(p2?"ArrowRight":"KeyD")};queue[i]={};
     if(xl&&i===0&&u.t==="flatbed"&&u.c.pose.y< -505000&&(on("ShiftLeft")||on("ShiftRight")))cmd.throttle*=(cmd.throttle<0?.4:.18)*(boost?8/quick.flatbed.top:1);
+    if(pair&&i===0)cmd.throttle=pair.throttle(cmd.throttle);
     return cmd;
   }
   /** The ferry, and who is on foot near her. She waits for shoes as well as tyres, and for a driver who has gone off in the other rig. */
@@ -985,7 +987,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
       }
     }
     // She may have carried the parked truck along since the last picture.
-    if(walk?.active&&ferry?.current)view.draw(game,follow,cameras,false,-1,true);
+    if(walk?.active&&(ferry?.current||pair))view.draw(game,follow,cameras,false,-1,true);
     if(walk?.active){const p=walk.draw();map?.draw(game.units[follow],others(),p);garage?.draw();return}
     const cam=cameras[follow],t=row?.elapsed??0;
     const voyage=ferry?.voyage??0;
@@ -1068,6 +1070,9 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     if(xl)mix=(await import("../voice/xl-audio")).install(root,v=>radio?.level(v));
     if(xl&&!split)(await import("../station9/storm-layout")).stormLayout(root);
     if(first&&walk)guide=(await import("../station9/first-shift")).firstShift(root,view.scene);
+    const seat=url.searchParams.get("pair");
+    if(xl&&walk&&url.origin==="http://127.0.0.1:8979"&&startJob==="west"&&types[0]==="flatbed"&&types.length===2&&(seat==="guide"||seat==="driver"))
+      pair=await (await import("../station9/together")).together(seat,view.scene,root,()=>game.units[0],walk,()=>!follow&&!paused&&!walk.choosing&&!playback);
     canvas.focus();if(walk&&!test&&!url.searchParams.has("start"))walk.open();if(atAccess){lab?.open();draw()}
   }catch(err){
     root.remove();
