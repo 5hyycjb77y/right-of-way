@@ -201,6 +201,16 @@ export function install(root:HTMLElement,music:(volume:number)=>void){
     if(s.id==="reverse-beep"&&s.node instanceof OscillatorNode)s.scale=t%1<.25?.04:0;
     volume(s);
    }
-  }
+  },
+  ding(count=1){
+    if(!a||paused||document.hidden)return;
+    const ctx=a;
+    for(let i=0;i<count;i++){
+      const start=ctx.currentTime+.23*i,env=ctx.createGain(),bell=ctx.createOscillator();
+      bell.type="sine";bell.frequency.value=920;
+      env.gain.setValueAtTime(.001,start);env.gain.exponentialRampToValueAtTime(.13,start+.006);env.gain.exponentialRampToValueAtTime(.0001,start+.43);
+      bell.connect(env).connect(fx);bell.start(start);bell.stop(start+.45);
+    }
+  },
  };
 }

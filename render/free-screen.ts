@@ -70,7 +70,6 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   let guide:ReturnType<typeof import("../station9/first-shift").firstShift>|undefined;
   const atYard=!!xl&&url.searchParams.get("start")==="yard";
   const run=atYard||!!xl&&url.searchParams.get("start")==="salvage";
-  const fair=xl?(await import("../station9/winter-set")).mountWinter(view.scene):undefined;
   const atWinter=!!xl&&url.searchParams.get("start")==="winter";
   let fairTick=0;
   const atFreight=!!xl&&url.searchParams.get("start")==="freight";
@@ -280,6 +279,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
       b.onlostpointercapture=()=>{clearTimeout(hurry);walkingKeys.delete(b.dataset.walk!);if(b.dataset.walk==="w")walkingKeys.delete("shift")};
     });
   }
+  const fair=xl?(await import("../station9/winter-set")).mountWinter(view.scene,root,()=>mix?.ding(2)):undefined;
   let mix:ReturnType<typeof import("../voice/xl-audio").install>|undefined;
   const radio=xl?(await import("../station9/cab-radio")).cabRadio(root):undefined;
   const visit=xl?(await import("../station9/visits")).visits(root,keys,
@@ -296,7 +296,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     follow=i;settle(i);build();
   },()=>game.match.tick,(x,y)=>!!(row?.blocked(x,y)||salvage?.blocked(x,y)||doors?.stops(x,y)||view.scene.userData.bankStops?.(x,y)),rigName,(a,b)=>Math.min(doors?.clear(a,b)??1,xl.eyeClear(world.obstacles,a,b)),url.searchParams.get("climb")!=="off"):undefined;
   // Wash, turning deck and boom on the way to the crane, only when asked for. Here and no later: it has to hear P before the page does.
-  if(xl&&(startJob==="road-toys"||url.searchParams.get("toys")==="xl-road-toys/1"))(await import("../station9/road-toys-view")).mountRoadToys(game,world,view.scene,root,xl.extraContacts,walk,()=>paused||walk?.active||walk?.choosing||jump?.active||playback?-1:follow,startJob==="road-toys");
+  if(xl&&(startJob==="road-toys"||url.searchParams.get("toys")==="xl-road-toys/1"))(await import("../station9/road-toys-view")).mountRoadToys(game,world,view.scene,root,xl.extraContacts,walk,()=>paused||walk?.active||walk?.choosing||jump?.active||playback?-1:follow,startJob==="road-toys",()=>mix?.ding(),()=>!paused&&!walk?.choosing&&!playback);
   const lab=xl? (await import("../station9/access")).accessLab(view.scene,view.renderer,root,()=>game.units,world.obstacles,()=>{
     keys.clear();walkingKeys.clear();camInput.clearAll();map?.close();
   }):undefined;
@@ -760,6 +760,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     if(e.code==="Tab")tabbed=true;
     if(night?.active||moon?.active||ring?.active||lab?.active||bench?.active||walk?.choosing)return;
     if(e.metaKey||e.altKey||e.ctrlKey)return;
+    if(!e.repeat&&fair?.key(e.code)){e.preventDefault();e.stopImmediatePropagation();return}
     if(!e.repeat&&flood?.action(e.code)){e.preventDefault();e.stopImmediatePropagation();return}
     if(e.code==="KeyG"&&job?.tooth&&!paused&&!e.repeat&&!walk?.active&&!follow){job.tooth.shower.restart();return}
     if(loader&&!follow&&!walk?.active&&!e.repeat&&(e.code==="KeyK"||e.code==="KeyQ")){
@@ -885,7 +886,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     if(lab?.active||walk?.choosing)return;
     shoes();
     if(doors)doors.people=walk?.active?[walk.person()]:[];
-    if(fair)fairTick++;
+    if(fair){fairTick++;fair.step();if(fair.riding&&walk?.active)return}
     view.scene.userData.lotStep?.();
     yard?.advance(game.units,walk?.active?walk.draw(false):undefined);
     if(cleanup)cleanup.use=follow===1&&!walk?.active&&keys.has("Space");
@@ -998,7 +999,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
       moon?.update(p.x,p.y);
       visit?.(p.x,p.y,labReady(),!!walk?.active);
       if(lab)lab.launch.hidden=lab.foot.hidden=!paused&&Math.hypot(p.x-73,p.y-35)>45;
-      fair?.(fairTick,p.x,p.y);
+      fair?.(fairTick,p.x,p.y,!!walk?.active&&"climb" in p&&p.climb==="ground"&&!p.lift,paused||!!walk?.choosing||!!moon?.active);
       if(yard){
         yard.draw(p.x,p.y);
         get("rerack").hidden=paused||!!jump?.active||p.x<150||p.x>265||p.y<15||p.y>145;

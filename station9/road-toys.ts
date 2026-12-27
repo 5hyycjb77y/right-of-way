@@ -71,7 +71,8 @@ export function purge(walls:readonly Foam[],tick:number,y:number,sign:number){
 }
 const remove=<A>(a:A[],v:A)=>{const i=a.indexOf(v);if(i>=0)a.splice(i,1)};
 type Turn={seat:number;age:number;x:number;y:number;h:number;start:number};
-const fresh=()=>({slow:0,washed:false,inside:false,crossed:0,arm:0});
+export const foamStops=[207000,222000];
+const fresh=()=>({slow:0,washed:false,inside:false,crossed:0,arm:0,rinsed:0,strip:false});
 export class RoadToys{
  private readonly rigs;
  private readonly drive;
@@ -94,6 +95,25 @@ export class RoadToys{
   return 90*Math.max(0,(left-hold-raise)/lower,1-left/raise);
  }
  get spinning(){return this.turn?.seat}
+ get raising(){return this.gate>0&&this.gate<=raise}
+ get latched(){return this.gate>raise&&this.gate<=raise+hold}
+ // Never close on a truck, even if it stopped on the detector.
+ get clearGate(){return !this.game.units.some(v=>near(v,X,B)&&crewBoxes(v.c).some(o=>nearer(plan(o),plan(line),150)))}
+ pull(){
+  if(this.latched){this.gate=raise;return true}
+  if(this.gate||!this.clearGate)return false;
+  this.gate=lower+hold+raise;this.add(line);return true;
+ }
+ private lastWash=0;
+ get coverage(){return this.rigs[this.lastWash]?.rinsed??0}
+ get jet(){
+  for(const [i,u] of this.game.units.entries()){
+   if(!near(u,0,Y))continue;
+   const zone=this.washZone(u);
+   if(zone)return {centre:Math.max(-1,Math.min(1,u.c.pose.x/2400)),
+    along:Math.max(-1,Math.min(1,(u.c.pose.y-Y)/4500)),coverage:this.rigs[i].rinsed};
+  }
+ }
  get spraying(){return this.mist>0}
  get foam(){return [...this.localFoam.keys()]}
  drag(seat:number){return this.rigs[seat].slow}
@@ -111,12 +131,16 @@ export class RoadToys{
  dispose(){for(const o of this.owned.keys())this.release(o);this.localFoam.clear()}
  // Optional practice obstacles for a fresh demo. Solo XL has no foam item spawner.
  seedFoam(){
-  if(this.tick||this.localFoam.size)return;
-  for(const y of [207000,222000]){
+  if(this.localFoam.size)return;
+  for(const y of foamStops){
    const f={id:"Foam "+y,x:-1650,y,until:this.game.match.tick+1800},o=box(f.id,f.x,y,3600,120,1800);
    if(this.game.units.some(u=>near(u,0,y)&&crewBoxes(u.c).some(b=>nearer(plan(b),plan(o),margin))))continue;
    this.localFoam.set(f,o);this.add(o);
   }
+ }
+ canRefill(i:number){
+  const u=this.game.units[i];
+  return !!u&&!locked(u)&&!this.localFoam.size&&Math.abs(u.c.v)<500&&Math.abs(u.c.pose.x)<3400&&Math.abs(u.c.pose.y-163000)<5500;
  }
  private washZone(u:Unit){
   if(!near(u,0,Y))return;
@@ -152,6 +176,7 @@ export class RoadToys{
   if(r.slow)return "Foam · Speed reduced 15%";
   if(r.washed)return "Clean lane · "+this.cleared+" cleared";
   if(near(u,0,T)&&!envelope(u).centredSpin)return "Long rig · Drive through";
+  if(near(u,X,B)&&!this.gate&&Math.abs(u.c.pose.x-X)<10500)return "Boom gate · Cross, then P to drop";
   if(near(u,X,B)&&this.gate)return "Gate · Clears in "+Math.ceil(this.gate/60)+" s";
   return "";
  }
@@ -197,15 +222,22 @@ export class RoadToys{
      if(!r.washed){u.c.v*=.85;r.slow=90}
     }
    }else r.inside=r.washed=false;
+   // Track the length actually rinsed, independent of which way the driver rolls.
+   if(z&&z.gap<=0){
+    this.mist=90;this.lastWash=i;
+    r.rinsed=Math.min(1,r.rinsed+Math.abs(u.c.v)/60/7000);
+   }
+   // Two short mud pads let drivers start a fresh wash from either direction.
+   const strip=Math.abs(Math.abs(u.c.pose.y-Y)-13000)<950&&Math.abs(u.c.pose.x)<3600;
+   if(strip&&!r.strip)r.rinsed=0;
+   r.strip=strip;
    if(r.slow){
     next[i]={...next[i],throttle:(next[i]?.throttle??0)*.85};r.slow--;
    }
    if(near(u,X,B)){
     const [l,h,b,t]=bounds(footprint(u));
     if(l>=X-3500&&h<=X+3500&&b<=B&&t>=B)r.crossed=Math.sign(Math.sin(u.c.pose.h*rad)*u.c.v);
-    if(use===drop&&r.crossed&&!this.gate&&!this.game.units.some(v=>near(v,X,B)&&crewBoxes(v.c).some(o=>nearer(plan(o),plan(line),150)))){
-     this.gate=lower+hold+raise;this.add(line);r.crossed=0;
-    }
+    if(use===drop&&r.crossed&&!this.gate&&this.pull())r.crossed=0;
    }else r.crossed=0;
    if(use===spin)r.arm=119;
    if(r.arm){

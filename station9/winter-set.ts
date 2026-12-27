@@ -3,6 +3,7 @@ import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 // Adapted from MutinyBIM fe305646 tools/holiday-wheel/set.ts for the XL renderer.
 // The display uses the closed-form plumb pose of the holiday-wheel example.
+import {WheelBoard,cabinName} from "./wheel-board";
 import {winter,trees,stalls,poles} from "./winter";
 const count=12,height=13,radius=10,drop=1.25,cabinHalf=[.9,.82,.88] as const;
 
@@ -203,18 +204,27 @@ function set(scene:T.Group){
   const pods=Array.from({length:count},(_,i)=>{
     const g=group(scene),c=i===0?gold:i%2?red:pine;
     const [x,z,y]=cabinHalf;
-    box(g,x*2,.68,z*2,c,0,-y+.34,0);
+    box(g,x*2,.07,z*2,c,0,-y+.035,0);
+    box(g,x*2,.61,.05,c,0,-y+.375,-z+.025);
+    const door=group(g,-x,-.54,z);door.name="Latch";
+    box(door,2*x,.61,.05,c,x,0,0);
+    for(const s of [-1,1])box(g,.05,.61,z*2,c,s*(x-.025),-y+.375,0);
     box(g,x*2,.125,z*2,c,0,y-.065,0);
-    box(g,x*2,.064,z*2,cream,0,-.19,0);
+    box(g,x*2,.064,.05,cream,0,-.19,-z);
     for(const s of [-1,1]){
       for(const t of [-1,1])box(g,.075,1.1,.075,c,s*(x-.04),.31,t*(z-.04));
       beam(g,[0,drop,0],[s*.71,y,0],.046,ink);
       box(g,.35,.24,1.4,0x793d32,s*.58,-.23,0);
-      box(g,1.57,.72,.04,0xffbd65,0,.26,s*.67,true);
-      for(const j of [-1,0,1])box(g,.058,1,.06,ink,j*.57,.28,s*.71);
+      if(s<0){
+       box(g,1.57,.72,.04,0xffbd65,0,.26,s*.67,true);
+       for(const j of [-1,0,1])box(g,.058,1,.06,ink,j*.57,.28,s*.71);
+      }else{
+       box(door,1.8,.07,.048,cream,x,.38,0);
+       box(door,1.8,.05,.048,ink,x,.53,0);
+      }
       for(let k=0;k<7;k++)bulb(g,-.75+k*.25,.76,s*.82,cream,.045);
     }
-    label(g,String(i+1).padStart(2,"0"),.61,.43,0,-.53,z+.015,"#fff6d5","#182e41");batch(g);return g;
+    label(door,String(i+1).padStart(2,"0"),.61,.43,x,0,.03,"#fff6d5","#182e41");batch(g);return g;
   });
   batch(lot);batch(stands);batch(axle);
   lot.children.forEach(o=>{if(o instanceof T.Mesh&&!o.material.map&&o.material.color.getHex()===0x8ba7be)o.receiveShadow=true});
@@ -277,18 +287,72 @@ export function placeCabin(p:T.Vector3,turn:number,i:number){
   const a=turn+i*tau/count;
   return p.set(radius*Math.sin(a),height-drop-radius*Math.cos(a),0);
 }
-export function mountWinter(scene:T.Scene){
+export function mountWinter(scene:T.Scene,root:HTMLElement,ring:()=>void){
   const square=group(scene,winter.x,.014,-winter.y);
   const ride=set(square),show=stage(square);
   show.bar.position.y=5.34;
   ride.pods.forEach((pod,i)=>pod.name="Cabin "+String(i+1).padStart(2,"0"));
-  let last=-1;
-  return (tick:number,x:number,y:number)=>{
+  const station=group(square,0,0,0),lever=group(station,-1.43,.63,2.06);
+  const plate=group(station,0,0,1.98);
+  plate.name="Wheel lift";
+  box(plate,2.1,.08,2.28,ink,0,-.04,0);
+  for(const side of [-1,1]){
+    box(plate,.12,.01,2.28,gold,side*.95,.002,0,true);
+    box(plate,.07,.01,2.28,cream,side*.82,.002,0);
+    box(station,.24,.7,.32,pine,side*1.43,.35,2.06);
+    bulb(station,side*1.43,.73,2.06,gold,.13);
+  }
+  batch(plate);
+  beam(lever,[0,0,0],[0,.43,0],.039,gold);
+  bulb(lever,0,.43,0,red,.109);
+  label(station,"P   •   CALL A CAR",2.08,.32,-2.41,.73,2.27);
+  const dial=mesh(station,new T.CircleGeometry(.34,24),gold,1.43,.88,2.27);
+  const needle=box(station,.045,.25,.04,ink,1.43,1,2.31);
+  const board=new WheelBoard();
+  const menu=document.createElement("div");
+  menu.id="wheelCall";menu.hidden=true;
+  menu.style.cssText="position:absolute;left:50%;transform:translateX(-50%);top:max(84px,25%);z-index:10;pointer-events:auto;white-space:nowrap;background:#102e39;border-radius:12px;padding:4px";
+  menu.innerHTML='<select aria-label="Call a numbered cabin"></select><button type="button"></button><button type="button">Exit</button>';
+  const pick=menu.querySelector("select")!,[act,exit]=menu.querySelectorAll("button");
+  for(const item of [pick,act,exit])item.style.cssText="font:bold 14px system-ui;padding:4px 8px;min-height:44px;min-width:44px;color:#102e39;background:#ffd576;border:0;border-radius:9px;margin:1px";
+  exit.style.background="#b5e8e0";
+  ride.pods.forEach((_,i)=>pick.add(new Option(cabinName(i),String(i))));
+  root.append(menu);
+  let last=-1,away=false;
+  function press(){if(!menu.hidden){board.press();act.blur()}}
+  pick.onchange=()=>{if(!board.aboard)board.call(pick.selectedIndex);pick.blur()};
+  act.onclick=press;
+  exit.onclick=()=>{board.reset();away=true;menu.hidden=true};
+  // The observer rides at seated eye height with the plumb cabin. The
+  // grounded position stays reserved until the plate returns.
+  scene.userData.wheelView=(cam:T.PerspectiveCamera)=>{
+   if(!board.aboard)return false;
+   const p=ride.pods[board.index].position;
+   const d=Math.max(0,(board.deck-.25)/.75);
+   cam.position.set(winter.x+p.x,.014+p.y-.81+1.22,-winter.y+.14+d*1.92);
+   cam.lookAt(cam.position.x-.32,cam.position.y-.16-.23*(1-Math.cos(board.turn+board.index*tau/count)),cam.position.z+1);
+   cam.near=.042;cam.fov=80;
+   return true;
+  };
+  const draw=(tick:number,x:number,y:number,onFoot:boolean,disabled:boolean)=>{
+    const near=onFoot&&Math.abs(x-winter.x)<4.6&&y<winter.y&&y>winter.y-7;
+    if(!near){away=false;if(board.mode!=="pass")board.reset()}
+    menu.hidden=!near||disabled||away;
+    act.disabled=["coming","dock","board","leave"].includes(board.mode);
+    pick.hidden=board.aboard;
+    exit.hidden=!board.aboard;
+    const text=(act.disabled?"":"P  ")+board.button;
+    if(act.textContent!==text)act.textContent=text;
     square.visible=Math.hypot(x-winter.x,y-winter.y)<420;
     if(!square.visible)return;
     const second=Math.floor(tick/60);
     if(second!==last){ride.clock();last=second}
-    const turn=(tick%3600)*tau/3600;
+    const turn=board.turn;
+    const beta=board.index*tau/count;
+    needle.rotation.z=-beta;needle.position.set(dial.position.x+.119*Math.sin(beta),.88+.119*Math.cos(beta),2.31);
+    lever.rotation.x=board.mode==="brake"||board.mode==="open"?1.04:.12;
+    plate.position.y=.94*Math.min(1,board.deck*4);
+    ride.pods.forEach((p,i)=>p.getObjectByName("Latch")!.rotation.y=i===board.index?-1.54*Math.min(1,board.deck*4):0);
     ride.axle.rotation.z=turn;
     ride.pods.forEach((pod,i)=>placeCabin(pod.position,turn,i));
     const beat=tick*tau*145/3600;
@@ -300,4 +364,14 @@ export function mountWinter(scene:T.Scene){
       for(const arm of p.userData.arms)arm.rotation.z=.42*swing;
     });
   };
+  return Object.assign(draw,{
+    step(){if(board.step())ring()},
+    get riding(){return board.aboard},
+    key(code:string){
+      if(menu.hidden)return false;
+      if(code==="KeyP"){press();return true}
+      if(board.aboard&&code==="Escape"){exit.click();return true}
+      return board.aboard&&!["Tab","Space","Enter"].includes(code)
+    }
+  });
 }

@@ -1,3 +1,4 @@
+import {reprise} from "./reprise";
 import * as T from "three";
 import {winter} from "./winter";
 import {exhibit} from "../web/station9-src";
@@ -57,6 +58,7 @@ export function moonStage(scene:T.Scene, root:HTMLElement, guest:()=>Guest, hold
     frame.tabIndex=0;
     const page=frame;
     exhibit(second?"ferry":"moon",html=>{if(frame!==page)return;page.srcdoc=html+`<script>
+      ${reprise}
       addEventListener("message",e=>{
         if(e.source===parent&&e.data==="moon-press")document.getElementById("${control}").click();
       });
