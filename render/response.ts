@@ -219,6 +219,7 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Fre
   }));
   const road=xl&&!split?new RoadCamera(sightline(world.obstacles,xl.lookGround)):undefined,calm=matchMedia("(prefers-reduced-motion: reduce)");
   let driven=-1,rush=0;
+  const rear=new T.PerspectiveCamera(50,2.6,.08,125);
   const cams=Array.from({length:count},()=>new T.PerspectiveCamera(43,1,.07,570));
   let w=0,h=0;
   /** still puts the rigs and the sun where they are now and leaves the picture to whoever is on foot. */
@@ -327,6 +328,18 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Fre
     if(!still)cams.forEach((cam,i)=>{
       sky.position.copy(cam.position);r.setViewport(i*w/count,0,w/count,h);r.setScissor(i*w/count,0,w/count,h);r.render(scene,cam);
     });
+    // A second live camera below the top controls, only while backing
+    // at either landing. Keep all input and orbit state on the main camera.
+    const rig=game.units[follow],c=rig.c;
+    if(xl&&!still&&!film&&!split&&c.v<0&&Math.abs(c.pose.x/1000-500)<19&&c.pose.y< -515000&&c.pose.y> -820000){
+      const tail=Math.min(...c.def.layers.map(l=>l.x[0]))/1000-.14,z=xl.pose(rig).z-c.pose.z/1000;
+      rear.position.copy(point(rig,tail,0,z+2.35));rear.lookAt(point(rig,tail-8,0,z+.15));
+      const width=Math.floor(Math.min(w*.42,h*.50)),height=Math.floor(width/rear.aspect);
+      const left=Math.floor((w-width)/2),bottom=h-height-64;
+      r.setScissorTest(true);r.setViewport(left,bottom,width,height);r.setScissor(left,bottom,width,height);
+      r.clearDepth();sky.position.copy(rear.position);r.render(scene,rear);
+      sky.position.copy(cams[0].position);r.setScissorTest(false);r.setViewport(0,0,w,h);r.setScissor(0,0,w,h);
+    }
   }
   function pick(index:number,x:number,y:number,unit=index){
     if(w<=0||h<=0)return undefined;

@@ -283,7 +283,7 @@ export class Berth{
   // Retreat and moves on the vessel side remain possible if release is withdrawn.
   const front=(p:typeof a)=>p.s+Math.max(6340*Math.cos(p.h),-2200*Math.cos(p.h))+1200*Math.abs(Math.sin(p.h));
   if(!r.released&&a.s<0&&Math.abs(b.l)<4800&&front(b)>-1850&&front(b)>front(a)+1e-6){
-   this.reason="Klitsa · Wait behind the gate for green";return false;
+   this.reason="Klitsa · Wait behind the gate for green · "+Math.floor(Math.min(this.run.gq,this.run.gd)*100)+"% open";return false;
   }
   let prev=this.current??FC.measure(r.B,a,null);
   // Subdivide XL's accepted step for thin gates and kerbs. Never add steering.
@@ -297,7 +297,7 @@ export class Berth{
     if(no){
      if("pair" in no)this.side=no.pair.truck[1]>0?"left":"right";
      this.reason=no.rule==="support"?"Malahat · Edge ahead · Back up and straighten":no.rule==="release"?"Malahat · Wait for green":
-      no.pair.kind==="under"?"Ramp contact · Ease back and retry":this.far.gear.q<1&&no.pair.site.startsWith("deck.fargate")?"Malahat · Back up and let the gate open":!this.far.gear.released?"Malahat · Wait for green":"Malahat · Check your line";
+      no.pair.kind==="under"?"Ramp contact · Ease back and retry":this.far.gear.q<1&&no.pair.site.startsWith("deck.fargate")?"Malahat · Back up and let the gate open":!this.far.gear.released?"Malahat · Wait for green":"Malahat · Stop at the rail · "+(Math.sin(u.c.pose.h*Math.PI/180)>0?"Drive":"Reverse")+" aboard to return";
      return false;
     }
     prev=m;continue;
@@ -351,7 +351,7 @@ export class Berth{
    if(g.gateBlocked)return "Malahat · Reverse clear of the gate";
    if(g.released)return going<=0&&this.stirred&&(going||this.boarding||this.current?.tyres.every((t:any)=>t.owner==="deck"))?"Malahat · Park in the mint bay to go home":"Malahat · Green · Ease ashore"+(!this.stirred&&!going&&this.lain>1800?" · Or back up a little to go home":"");
    if(this.lain>3600)return "Malahat · No green · Move, then park in the mint bay to go home";
-   return who?"Malahat · Holding · "+party(who):g.q<1?"Malahat · Gate opening":"Malahat · Ramp coming down · Wait for green";
+   return who?"Malahat · Holding · "+party(who):g.q<1?"Malahat · Gate opening "+Math.floor(g.q*100)+"%":"Malahat · Ramp coming down · Wait for green";
   }
   if(this.trip){
    if(this.trip<=rigging){
@@ -360,9 +360,9 @@ export class Berth{
    }
    if(this.trip<=rigging+leg)return "Malahat · "+Math.ceil(crossing-this.shift)+" m";
    if(this.trip<=rigging+leg+dwell)return "Malahat · Returning shortly";
-   return this.trip<=home?"Chester · "+Math.ceil(this.shift)+" m":"Klitsa · Reopening gates";
+   return this.trip<=home?"Chester · "+Math.ceil(this.shift)+" m":"Klitsa · Reopening gates · "+Math.floor(Math.min(this.run.gq,this.run.gd)*100)+"%";
   }
-  if(this.returned)return this.run.released?(south<0?"Home · Drive ashore":"Home · Reverse ashore"):"Home · Wait for green";
+  if(this.returned)return this.run.released?(south<0?"Home · Drive ashore":"Home · Reverse ashore"):"Home · Wait for green · "+Math.floor(Math.min(this.run.gq,this.run.gd)*100)+"% open";
   if(this.asked)return "Klitsa · Holding · "+party(this.blocks()[0]??"One moment");
   if(this.lag&&!this.returned&&this.current?.tyres.every((t:any)=>t.owner==="deck"))return "Klitsa · Sailing soon · Move to cancel";
   if(this.parked)return "Sailing in "+Math.ceil((150-this.parked)/60)+" · Move to cancel";
@@ -374,6 +374,6 @@ export class Berth{
   // Beside the ramp rather than in front of it. More than half a metre off and her sides stop the truck.
   const off=(c?.pose.x??500000)-500000;
   if(Math.abs(off)>600&&south>.7&&!this.current?.tyres.some((t:any)=>t.owner==="ramp"||t.owner==="deck"))return "Klitsa · "+(this.run.released?"Green":"Wait for green")+" · The ramp is "+(Math.abs(off)<1000?"a little":Math.round(Math.abs(off)/1000)+" m")+" to your "+(off<0?"left":"right");
-  return this.run.released?"Klitsa · Green · Ease onto the ramp":"Klitsa · Wait behind the gate for green";
+  return this.run.released?"Klitsa · Green · Ease onto the ramp":"Klitsa · Wait behind the gate for green · "+Math.floor(Math.min(this.run.gq,this.run.gd)*100)+"% open";
  }
 }

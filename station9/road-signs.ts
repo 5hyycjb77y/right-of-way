@@ -23,7 +23,7 @@ export const signs:Sign[]=[
  // Turned a little south, so nobody driving south to the ferry can read its arrows.
  {id:"homeward",x:510.8,n:-469.3,turn:-.85,w:7.9,h:2.9,up:1.9,front:[
   {arrow:"left",size:1.05,x:.86,y:.84,amber:true},{text:"STATION 9",cap:.8,x:1.62,y:1.24},{text:"FERRY",cap:.8,x:3.25,y:2.45},{arrow:"right",size:1.05,x:7.05,y:2.05}]},
- {id:"north road",x:118,n:.6,turn:-Math.PI/2,w:6,h:1.5,up:2.1,front:plain("Chester Inlet   ↱")},
+ {id:"north road",x:118,n:.6,turn:-Math.PI/2,w:6,h:1.5,up:2.1,front:[{text:"SALVAGE ↑",cap:.44,x:.38,y:.60},{text:"519 + FERRY",cap:.35,x:1.6,y:1.28},{arrow:"turn",size:.49,x:5.55,y:1.07}]},
  {id:"south road",x:136,n:-57,turn:Math.PI,w:6,h:1.5,up:2.1,front:plain("↰   Chester Inlet")},
  {id:"inlet road",x:319,n:-98,turn:-Math.PI/2,w:6,h:1.5,up:2.1,front:plain("Inlet Road   ↱")},
  {id:"ferry",x:488.7,n:-474.6,turn:Math.PI,w:6,h:1.5,up:2.1,front:plain("KLITSA FERRY   ↑")},
@@ -42,6 +42,15 @@ for(let i=6;i<chesterRoad.length-1;i+=6){
 }
 function draw(g:CanvasRenderingContext2D,marks:Panel,w:number,h:number){
  g.fillStyle="#054665";g.fillRect(0,0,w,h);g.strokeStyle="#e8fbf4";g.lineWidth=.045;g.strokeRect(.07,.07,w-.14,h-.14);
+ if("text" in marks[0]&&marks[0].text==="SALVAGE ↑"){
+  g.fillStyle="#195540";g.fillRect(.1,.1,w-.2,.65);
+  g.fillStyle="#075a99";g.fillRect(.1,.75,w-.2,.65);
+  g.fillStyle="#8fffd3";g.fillRect(.14,.13,.10,.58);
+  g.fillStyle="#74d3ff";g.fillRect(.14,.79,.10,.58);
+  // House and ferry on the blue branch, readable without colour.
+  g.fillStyle="#ffffff";g.beginPath();g.moveTo(.32,1.08);g.lineTo(.58,.85);g.lineTo(.84,1.08);g.fill();g.fillRect(.40,1.06,.36,.22);
+  g.beginPath();g.moveTo(.93,1.12);g.lineTo(1.45,1.12);g.lineTo(1.35,1.28);g.lineTo(1.03,1.28);g.fill();g.fillRect(1.02,.97,.34,.12);g.fillRect(1.14,.87,.1,.11);
+ }
  for(const m of marks){
   g.fillStyle=g.strokeStyle=m.amber?"#ffc24d":"#e8fbf4";
   if("text" in m){

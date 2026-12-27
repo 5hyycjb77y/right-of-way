@@ -196,6 +196,8 @@ export function mountInlet(scene:T.Scene,surface?:unknown){
   const block=(s:number[],l:number[],z:number,h:number,color:number)=>put(500+(l[0]+l[1])/2000,-549-(s[0]+s[1])/2000,z-h/2,(l[1]-l[0])/1000,(s[1]-s[0])/1000,h,color);
   const west=apron.l0-200,east=apron.l1+200;
   block([hinge,back],[west,east],top,.78,0x786355);
+  block([back-2080,back-1650],[-2990,2990],top+.019,.025,0xffbe32);
+  sign(508,-789.75,Math.PI,"← WALK OVERLOOK");
   // The ramp lies between these two. Nothing is under it but water.
   block([hinge-1000,hinge],[west,-open],top,.78,0x6b5849);block([hinge-1000,hinge],[open,east],top,.78,0x6b5849);
   // The old level stays on either side.

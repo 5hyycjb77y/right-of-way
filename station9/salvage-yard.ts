@@ -8,9 +8,12 @@ export function yardView(scene:T.Scene,shed:SalvageDrive){
  const parent=new T.Group();
  parent.position.set(s.east,0,-s.north);scene.add(parent);
  const art=mountSalvage(parent),fx=mountImpact(parent);
+ const beacon=new T.Mesh(new T.BoxGeometry(4.2,.25,.19),new T.MeshBasicMaterial({color:0x94ffca}));
+ beacon.position.set(0,5.72,3.22);parent.add(beacon);
  let effectsActive=false;
  let last=-1,cleared=0,previous:SalvageDrive["bays"]|undefined;
  return (contact?:{tick:number;east:number;north:number;up:number},tick=0)=>{
+  beacon.visible=!!shed.cleanup&&!shed.down;
   const events:ImpactEvent[]=[];
   if(contact&&tick>=contact.tick&&tick-contact.tick<28)
    events.push({id:100000+contact.tick,kind:"snap",x:contact.east-s.east,y:contact.up,z:s.north-contact.north,age:tick-contact.tick});
@@ -60,6 +63,9 @@ export function salvagePad(scene:T.Scene,asphalt:T.Material){
   mark(194,58+side*6.7,10,.16);mark(194,116+side*6.7,10,.16);
   mark(224,87+side*37.65,49,.15,0,gold);
  }
+ // Loader stop box aligned with the second bay.
+ for(const y of [83,91.6])mark(221,y,4.2,.24,0,gold);
+ for(const x of [219,223])mark(x,87.3,.2,8.6,0,gold);
  for(let i=0;i<=4;i++)mark(s.east-2.5+i*5,80,.12,21,0,gold);
  for(let i=0;i<36;i++)mark(213.6+.565*i,92.52,.54,.36,.62,i%2?gold:0x182127);
  paint.count=n;paint.receiveShadow=true;scene.add(paint);

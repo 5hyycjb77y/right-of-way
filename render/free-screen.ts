@@ -527,7 +527,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   function hud(){
     if(press)return;
     map?.draw(game.units[follow],others());garage?.draw();
-    const at=game.units[follow].c.pose,going=map?.going.line(at.x/1000,at.y/1000,at.h*Math.PI/180);
+    const at=game.units[follow].c.pose,going=walk?.active?"":map?.going.line(at.x/1000,at.y/1000,at.h*Math.PI/180);
     for(const i of split?[0,1]:[follow]){
       const panel=panels[i],u=game.units[i],c=u.c;
       const speed=panel.querySelector(".readout")!,status=panel.querySelector(".prompt")!;
@@ -541,12 +541,13 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
         const button=get("bucket");
         button.textContent=cleanup.carry===null?"Hold Space · Scoop":"Space · Dump";
         button.classList.toggle("on",cleanup.ready);
+        button.hidden=!salvage?.down;
       }
       const showGoal=cleanup&&i===1||u.until<=game.match.tick||salvage&&salvage.age<180||row?.falling||row?.hits&&u.notice.includes("Freight 0");
       const approach=atYard&&i===0&&c.pose.x>=180000&&c.pose.x<202000&&Math.abs(c.pose.y-58000)<6000;
       const hint=jump&&(atRamp||jump.nearby)&&i===0&&!active&&!locked(u)&&showGoal?jump.hint:xl&&!active&&!locked(u)&&showGoal?i===follow&&going||(approach?"Straight through the cones · Y resets the yard":salvage?.prompt(u,run)??row?.prompt(u)??xl.prompt(u,url.searchParams.get("start")==="chester")):msg;
       if(xl)(get("goWalk") as HTMLButtonElement).disabled=c.v!==0||paused||!!jump?.active;
-      let told=hint;
+      let told=cleanup&&i===1&&salvage&&!salvage.down?"Use the flatbed to drop a bay first · V":hint;
       if(job&&i===0){
         if(drawJob?.inspect)for(const code of ["KeyB","KeyX"]){
           const b=get("drawing"+code);b.hidden=!job.excavating||!!loader?.active;
@@ -555,7 +556,15 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
         }
         const t=truck(),dig=job.excavating,act=get("digAct") as HTMLButtonElement,there=dig||words!.atDig(t);
         // The dig's own counters stay at the dig, or with a loaded bed.
-        panel.querySelector("strong")!.textContent=(job.historic&&there?"North hollow · ":"")+(dig?"Excavator":"Dump truck");
+        const name=panel.querySelector("strong")!;
+        let site=panel.querySelector<HTMLElement>(".job-place");
+        if(!site){
+          site=document.createElement("span");site.className="job-place";
+          site.style.cssText="display:block;color:#93edcf;font:700 12px system-ui";
+          name.parentElement!.before(site);
+        }
+        site.textContent=there?(job.historic?"North hollow":"Astrodome"):"";
+        name.textContent=dig?"Excavator":"Dump truck";
         speed.textContent=(dig?"":Math.round(Math.abs(c.v)*.0036)+" km/h")+(!there&&!job.bed?"":(dig?"":"   ·   ")+(job.bed/1000).toFixed(1)+" / "+(job.capacity/1000).toFixed(1)+" m³"+(job.tooth?" game soil":job.historic?" bank":""));
         const closer=jump?.nearby?jump.hint:approach?hint:salvage?.prompt(u,run)??row?.prompt(u);
         told=say!(u,game.match.tick,job,closer,going);
@@ -588,7 +597,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
           q.hidden=!dig||job.busy||(loader.active?!loader.held||!!loader.cycle:!job.bucket);
           q.textContent=loader.active?"Q · Set down":"Q · Sidecast";
           if(loader.active){
-            panel.querySelector("strong")!.textContent="Astrodome · Loader 03";
+            name.textContent="Loader 03";
             told=loader.hint(job,t);
             speed.textContent=Math.round(loader.held/1000)+" L bucket · "+Math.round(job.bed)+" L truck";
             act.hidden=false;act.disabled=paused||!loader.ready(job,t);act.textContent=loader.held?"C · Tip":"C · Scoop";
@@ -598,8 +607,11 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
         if(!dig&&job.localTip(t))told=t.v?"Stop to tip at the mint ring":"C  Tip at the mint ring · V  Excavator";
         if(crew&&!dig&&!t.v&&!job.locked&&Math.hypot(t.x,t.y)<18)told+=" · E exit for survey · Q stake";
         const first=!dig&&game.units[0].metres<40&&Math.hypot(game.units[0].c.pose.x-73000,game.units[0].c.pose.y-10000)<45000&&!job.tooth?.removedML&&!job.bed;
+        const west=first&&startJob==="dig-west";
+        const destination=job.crawler??{x:0,y:6};
+        const seek="Excavator · "+(job.historic?"North hollow":"Astrodome")+" · "+Math.round(Math.hypot(t.x-destination.x,t.y-destination.y))+" m west";
         // A phone has no small text, except for this one line.
-        panel.querySelector(".guide")!.classList.toggle("first",first);panel.querySelector(".guide")!.textContent=first?"The family’s at 519 Chester. The ferry’s just past it · M map":!there?shift!.status+" · WASD or arrows drive · M map":(job.crawler?shift!.status+" · "+(dig?"Tracks "+job.crawler.travel.toFixed(1)+" m · "+(job.destination(t)==="Load"?"Tray in reach":"Sidecast"):"WASD or arrows drive")+" · Piled "+(job.cast/1000).toFixed(1):dig?job.historic&&job.remaining?"SW-1 · "+job.cut+"/24 bites · ~"+job.targetDepth.toFixed(1)+" m to SW-2":"Drag to orbit":"WASD drive · M map · After Hours at mint bay")+"   ·   "+(job.tooth?"Dug ":"Cut ")+(job.tooth?job.tooth.removedML/1e6:job.cut*job.litres/1000).toFixed(job.tooth?3:1)+"   ·   Bucket "+(job.bucket/1000).toFixed(1)+"   ·   Delivered "+((job.dumped-job.cast)/1000).toFixed(1)+" m³";
+        panel.querySelector(".guide")!.classList.toggle("first",first);panel.querySelector(".guide")!.textContent=west?seek+" · M map":first?"The family’s at 519 Chester. The ferry’s just past it · M map":!there?shift!.status+" · WASD or arrows drive · M map":(job.crawler?shift!.status+" · "+(dig?"Tracks "+job.crawler.travel.toFixed(1)+" m · "+(job.destination(t)==="Load"?"Tray in reach":"Sidecast"):"WASD or arrows drive")+" · Piled "+(job.cast/1000).toFixed(1):dig?job.historic&&job.remaining?"SW-1 · "+job.cut+"/24 bites · ~"+job.targetDepth.toFixed(1)+" m to SW-2":"Drag to orbit":"WASD drive · M map · After Hours at mint bay")+"   ·   "+(job.tooth?"Dug ":"Cut ")+(job.tooth?job.tooth.removedML/1e6:job.cut*job.litres/1000).toFixed(job.tooth?3:1)+"   ·   Bucket "+(job.bucket/1000).toFixed(1)+"   ·   Delivered "+((job.dumped-job.cast)/1000).toFixed(1)+" m³";
       }
       if(i===0&&loader?.active)panel.querySelector(".guide")!.textContent="W/S drive · A/D steer · Mint ring = ready · "+shift!.status;
       if(lift&&i===0){
@@ -834,6 +846,15 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   }
   /** The ferry, and who is on foot near her. She waits for shoes as well as tyres, and for a driver who has gone off in the other rig. */
   const ferry=world.surface instanceof Object&&"people" in world.surface?world.surface as Berth:undefined;
+  // Manual signal uses the same berth interlocks and leaves the normal
+  // countdown alone. Never act for a spectator or a recorded drive.
+  const pull=ferry&&!watch&&!playback&&!split?document.createElement("button"):undefined;
+  if(pull&&ferry){
+    pull.textContent="⚑  Signal departure";pull.type="button";pull.hidden=true;
+    pull.style.cssText="position:absolute;left:50%;top:25%;transform:translateX(-50%);min-height:44px;pointer-events:auto;background:#ffcf72;color:#12252e;border:2px solid #132631;border-radius:8px;font-weight:bold";
+    pull.onclick=()=>{if(!paused&&ferry.parked>0&&!walk?.active)ferry.depart();pull.blur()};
+    root.append(pull);
+  }
   function shoes(){
     if(!ferry)return;
     const {x,y}=game.units[follow].c.pose;
@@ -986,6 +1007,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
         if(note.textContent!==yard.notice)note.textContent=yard.notice;
       }
     }
+    if(pull&&ferry)pull.hidden=paused||!!walk?.active||follow!==0||ferry.parked===0||!!ferry.trip&&!ferry.docked||ferry.asked||root.classList.contains("clean");
     // She may have carried the parked truck along since the last picture.
     if(walk?.active&&(ferry?.current||pair))view.draw(game,follow,cameras,false,-1,true);
     if(walk?.active){const p=walk.draw();map?.draw(game.units[follow],others(),p);garage?.draw();return}

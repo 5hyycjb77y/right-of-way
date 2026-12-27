@@ -1,3 +1,4 @@
+import {edge,onFoot,trail} from "./trail-guide";
 import {salvageSite as s} from "./salvage-site";
 import {winter} from "./winter";
 import {road,chesterRoad} from "./inlet";
@@ -29,6 +30,7 @@ export function freeMap(root:HTMLElement,label:(u:Unit)=>string=u=>freeNames[u.t
  #free #planXL button{position:absolute;min-width:44px;min-height:44px;padding:0 6px;border:0;background:none;color:#fff;font:700 14px system-ui;white-space:nowrap;text-shadow:0 0 3px #071b26,0 0 3px #071b26,0 0 5px #071b26,0 0 5px #071b26}
  #free #planXL button[aria-pressed=true]{color:#ffce65}
  #free #planXL p{margin:0;padding:2px 10px 9px;min-height:47px;color:#fff;font:600 14px/18px system-ui}
+ #free.walking #planXL{bottom:166px}
  @media(max-width:1100px){#free.walking #planXL{bottom:215px}}
  #free.touchXL #planXL{left:6px;right:auto;top:112px;bottom:auto;width:250px}#free.touchXL #planXL p{min-height:65px;font-size:13px}
  @media(max-height:480px){#free.touchXL #planXL{left:auto;right:6px;top:60px;width:240px}}
@@ -36,24 +38,26 @@ export function freeMap(root:HTMLElement,label:(u:Unit)=>string=u=>freeNames[u.t
  </style>`;
  const words=document.createElement("p");words.setAttribute("role","status");
  const frame=document.createElement("div");frame.style.position="relative";frame.append(plan);box.append(frame,words);
- // Pressing a place says which way to go. Pressing it again stops. Nothing is drawn and nothing steers.
+ // Pressing a place says which way to go. Press again to stop.
  const going=guide(kept);
  const press=()=>names.forEach((n,i)=>n.setAttribute("aria-pressed",String(places[i]===going.to)));
  const names=places.map(p=>{
   const b=document.createElement("button");b.type="button";b.textContent=p.name;
-  b.style.cssText=`left:${(700+p.x)/14}%;top:${(460-p.y*.86)/10.4}%;transform:translate(${p.side})`;
+  b.style.cssText=`left:${(700+p.x)/14}%;top:${(431-p.y*.74)/10.4}%;transform:translate(${p.side})`;
   b.onclick=()=>{going.pick(going.to===p?undefined:p);press();b.blur()};
   frame.append(b);return b;
  });
  press();
  button.id="mapXL";button.textContent="XL map　M";
  root.querySelector("nav")!.prepend(button);root.append(box);
- locator.style.cssText="position:absolute;right:12px;top:12px;z-index:4;padding:7px 10px;border:1px solid #79ffdd66;border-radius:8px;background:#071b26eF;color:#79ffdd;font:12px monospace;pointer-events:none;display:none";root.append(locator);
+ locator.style.cssText="position:absolute;right:12px;top:72px;z-index:4;padding:7px 10px;border:1px solid #79ffdd66;border-radius:8px;background:#071b26eF;color:#79ffdd;font:12px monospace;pointer-events:none;display:none";root.append(locator);
  function toggle(){box.hidden=!box.hidden;button.textContent=box.hidden?"XL map　M":"Close map　M"}
  button.onclick=toggle;
- const g=plan.getContext("2d")!,px=(x:number)=>700+x,py=(y:number)=>460-y*.86;
+ const g=plan.getContext("2d")!,px=(x:number)=>700+x,py=(y:number)=>431-y*.74;
  function draw(u:Unit,rest:readonly Unit[],walker?:{x:number;y:number;heading:number}){
   const walking=!!walker;
+  const target=walker&&going.to?.name==="519 Chester"?onFoot(walker.x,walker.y,walker.heading):"";
+  const warning=walker?edge(walker.x,walker.y):"";
   locator.style.display=walking&&!root.classList.contains("clean")&&!root.classList.contains("paused")&&box.hidden?"block":"none";
   if(walking&&locator.style.display==="block"){
    // The way back to the truck you came in. The other rig only while it is close by and you are still beside yours.
@@ -61,11 +65,11 @@ export function freeMap(root:HTMLElement,label:(u:Unit)=>string=u=>freeNames[u.t
    const cab=cabCenter(rig),dx=cab.x-walker.x,dy=cab.y-walker.y;
    const octant=Math.round((Math.atan2(dy,dx)-walker.heading)*4/Math.PI);
    const arrow=["↑","↖","←","↙","↓","↘","→","↗"][(octant%8+8)%8];
-   locator.textContent=label(rig)+"  "+Math.round(Math.hypot(dx,dy))+" m  "+arrow;
+   locator.textContent=warning||target||label(rig)+"  "+Math.round(Math.hypot(dx,dy))+" m  "+arrow;
   }
   if(box.hidden)return;
   const me=walker??{x:u.c.pose.x/1000,y:u.c.pose.y/1000,heading:u.c.pose.h*Math.PI/180};
-  const to=going.to,said=to?to.name+" · "+way(to,me.x,me.y,me.heading):me.y< -700?"Malahat is off the foot of this map. The ferry takes you back":"Press a place for the way there. The ferry goes to Malahat";
+  const to=going.to,said=warning||target||(to?to.name+" · "+way(to,me.x,me.y,me.heading):me.y< -700?"Malahat is off the foot of this map. The ferry takes you back":"Press a place for the way there. The ferry goes to Malahat");
   if(words.textContent!==said){words.textContent=said;press()}
   // Marks and lettering are drawn for the size on screen. Lettering that would come out too small is left off.
   const k=Math.max(1,675/(plan.clientWidth||675)),text=k<1.8,plain=k<1.2;
@@ -137,11 +141,20 @@ export function freeMap(root:HTMLElement,label:(u:Unit)=>string=u=>freeNames[u.t
    if(rest.length>1&&text){g.fillStyle="#071b26";g.fillText(String(number(other)),x,y+6*k)}
   }
   g.textAlign="left";
+  g.save();g.strokeStyle="#ffb858";g.lineWidth=3*k;g.setLineDash([10,9]);
+  g.beginPath();g.moveTo(px(60),py(-470));g.lineTo(px(60),py(-700));g.lineTo(px(465),py(-700));g.stroke();
+  if(target){
+   g.setLineDash([]);g.strokeStyle="#ff8de0";g.beginPath();
+   for(const [a,b] of trail)g.lineTo(px(a),py(b));g.stroke();
+   g.fillStyle="#ffe767";g.beginPath();g.arc(px(144),py(-614),9*k,0,Math.PI*2);g.fill();
+  }
+  g.restore();
+  const inset=(v:number,max:number)=>Math.max(29*k,Math.min(max-29*k,v));
   const {x,y,h}=u.c.pose;
-  g.save();g.translate(px(x/1000),py(y/1000));g.rotate(-h*Math.PI/180);g.scale(k,k);
+  g.save();g.translate(inset(px(x/1000),1400),inset(py(y/1000),1040));g.rotate(-h*Math.PI/180);g.scale(k,k);
   g.fillStyle="#79ffdd";g.strokeStyle="#021820";g.lineWidth=5;
   g.beginPath();g.moveTo(23,0);g.lineTo(-18,-16);g.lineTo(-10,0);g.lineTo(-18,16);g.closePath();g.stroke();g.fill();g.restore();
-  if(walker){g.save();g.translate(px(walker.x),py(walker.y));g.rotate(-walker.heading);g.scale(k,k);g.fillStyle="#ff8de0";g.beginPath();g.arc(0,0,14,0,Math.PI*2);g.fill();g.fillStyle="#071b26";g.fillRect(0,-2,13,4);g.restore()}
+  if(walker){g.save();g.translate(inset(px(walker.x),1400),inset(py(walker.y),1040));g.rotate(-walker.heading);g.scale(k,k);g.fillStyle="#ff8de0";g.beginPath();g.arc(0,0,14,0,Math.PI*2);g.fill();g.fillStyle="#071b26";g.fillRect(0,-2,13,4);g.restore()}
  }
  return {draw,toggle,going,close:()=>{if(!box.hidden)toggle()}};
 }

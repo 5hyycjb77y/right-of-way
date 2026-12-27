@@ -38,6 +38,20 @@ export function mountLot(scene:T.Scene){
  }
  // Folding table: a board, a rim, and two steel legs with a brace each.
  stand(table);const top=table.h,steel=0x59656a,wood=0x9a6b43;
+ // Clamp a pennant and hurricane lamp to the end of the table.
+ const mast=-.80;
+ bar([mast,0,top],[mast,0,4.27],.034,steel);
+ spin([[0,4.19],[.08,4.23],[0,4.36]],mast,0,0,0xffbe49,8);
+ const flag:P3[][]=[0,.20,.30,.70,1].map((f,i)=>[1,-1].map(d=>
+  [mast+.48*f+.08*Math.sin(f*7),1.53*f,3.75+.41*d*(1-f)+.08*Math.sin(f*4)] as P3));
+ cloth(flag,i=>i===1?0xffe595:0xef4129);
+ bar([mast,0,3.07],[mast,-.55,3.07],.025,steel);
+ bar([mast,0,2.75],[mast,-.32,3.07],.02,steel);
+ bar([mast,-.44,2.9],[mast,-.44,3.07],.018,steel);
+ spin([[0,2.35],[.19,2.35],[.19,2.41],[.14,2.41],[.14,2.81],[.22,2.81],[.06,2.95],[0,2.95]],mast,-.44,0,steel,8);
+ const glow=new T.Mesh(new T.CylinderGeometry(.15,.15,.4,8),new T.MeshBasicMaterial({color:0xffcb64}));
+ glow.position.copy(v([mast,-.44,2.61]).applyMatrix4(at));group.add(glow);
+ lamp(glow.position.x,-glow.position.z,glow.position.y,0xffb456,13);
  for(let i=0;i<5;i++)box(0,(i-2)*.152,top-.014,table.w,.149,.028,[0xb98a58,0xc09363,0xb48552,0xbd8f5d,0xb68756][i]);
  box(0,0,top-.043,table.w-.10,table.d-.08,.03,0x7d5b3a);
  for(const e of [-1,1]){
