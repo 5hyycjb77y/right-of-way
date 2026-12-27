@@ -283,7 +283,7 @@ function buildTireGeometry(): THREE.BufferGeometry {
     color: 0x202327,
   });
 
-  // 16 alternating chevron tread lugs reaching full WHEEL_RADIUS (0.47 m)
+  // 16 paired chevron tread lugs reaching full WHEEL_RADIUS (0.47 m)
   const lugCount = 16;
   const lugHeight = 0.032;
   const lugCenterR = carcassR + lugHeight * 0.48;
@@ -293,15 +293,16 @@ function buildTireGeometry(): THREE.BufferGeometry {
     const cy = Math.sin(a) * lugCenterR;
 
     // Left and right staggered chevron bars
-    const zSign = i % 2 === 0 ? 1 : -1;
-    const lugGeo = makeBox(lugHeight, 0.055, TIRE_WIDTH * 0.52, 0, 0, 0, 0, zSign * 0.06, 0);
+    for(const zSign of [-1,1]){
+    const lugGeo = makeBox(lugHeight, 0.065, TIRE_WIDTH * 0.46, 0, 0, 0, zSign * 0.34, 0, 0);
     const m = new THREE.Matrix4().compose(
-      new THREE.Vector3(cx, cy, zSign * TIRE_WIDTH * 0.21),
+      new THREE.Vector3(cx, cy, zSign * TIRE_WIDTH * 0.24),
       new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, a)),
       new THREE.Vector3(1, 1, 1)
     );
     lugGeo.applyMatrix4(m);
-    parts.push({ geo: lugGeo, color: 0x33363b });
+    parts.push({ geo: lugGeo, color: 0x596062 });
+    }
   }
 
   return mergeGeometries(parts);
@@ -374,6 +375,13 @@ function buildBucketGeometry(): THREE.BufferGeometry {
       geo: makeBox(0.08, 0.022, 0.14, 0.92, -0.132, zPos),
       color: 0x8e98a2,
     });
+  }
+
+  // Polished scrape lines run in the direction of travel. Countersunk lip bolts.
+  for(let i=0;i<18;i++){
+    const length=.15+(i*47%49)*.01,z=(i-8.5)*.095;
+    parts.push({geo:makeBox(length,.002,.009,.862-length/2,-.089,z),color:i%3===0?0x222a31:0x859097});
+    if(i%2===0)parts.push({geo:makeCylinder(.017,.017,.009,6,.912,-.101,z),color:darkSteel});
   }
 
   // Curved/faceted rear moldboard wall (lower + upper canted plates)
@@ -691,6 +699,21 @@ export function mountLoader(parent: THREE.Group): LoaderView {
   enamelParts.push({ geo: makeBox(1.88, 0.24, 0.86, 1.28, 1.50, 0.54, 0, 0, -0.06), color: YEL });
   // Side intake vent panel
   steelParts.push({ geo: makeBox(0.92, 0.34, 0.04, 1.10, 1.14, 1.05), color: 0x1e2226 });
+  // Louver fins, catches, chipped panel edges and side steps. No new batches.
+  for(let j=0;j<6;j++)steelParts.push({geo:makeBox(.81,.017,.036,1.1,1.01+j*.05,1.085,-.23),color:0x80898c});
+  for(const s of [-1,1]){
+    for(const x of [-.85,-.18]){
+      steelParts.push({geo:makeBox(.019,.59,.014,x,1.16,s*1.041),color:GUNMETAL});
+      steelParts.push({geo:makeBox(.104,.075,.031,x,1.31,s*1.055),color:CHARCOAL});
+      steelParts.push({geo:makeBox(.07,.024,.034,x,1.32,s*1.063),color:BRIGHT_STEEL});
+    }
+    for(let j=0;j<7;j++)steelParts.push({geo:makeBox(.042,.364,.02,-.77+j*.077,1.135,s*1.051,0,0,-.19),color:CHARCOAL});
+    for(let j=0;j<4;j++)steelParts.push({geo:makeBox(.107,.18,.016,-1.274+.096*j,1.17,s*1.102,0,0,-.29),color:j%2?0xffca27:CHARCOAL});
+    for(const y of [.428,.623]){
+      steelParts.push({geo:makeBox(.86,.055,.36,1.34,y,s*.957),color:GUNMETAL});
+      for(let j=0;j<11;j++)steelParts.push({geo:makeBox(.03,.012,.297,1+j*.069,y+.028,s*.957),color:BRIGHT_STEEL});
+    }
+  }
   // Exhaust stack & muffler on right rear (top at y = 2.26 < 2.45)
   steelParts.push({ geo: makeCylinder(0.085, 0.085, 0.42, 10, 0.12, 1.72, 0.74), color: CHARCOAL });
   steelParts.push({ geo: makeCylinder(0.042, 0.046, 0.46, 10, 0.12, 2.04, 0.74), color: GUNMETAL });
@@ -874,6 +897,16 @@ export function mountLoader(parent: THREE.Group): LoaderView {
       geo: makeBox(BOOM_ARM_LEN * 0.72, 0.045, 0.125, BOOM_ARM_LEN * 0.46, 0.085, s * BOOM_ARM_Z),
       color: YEL_DARK,
     });
+    // A pair of clamped hoses and ferrules travel with each upper arm.
+    for(const dy of [0,.046]){
+      const path=new THREE.CatmullRomCurve3([[.00,.05],[.12,.16],[.43,.16],[1.05,.16],[1.26,.13],[1.36,.04]].map(([x,y])=>new THREE.Vector3(x,y+dy,s*.658)));
+      boomArmParts.push({geo:new THREE.TubeGeometry(path,14,.018,6,false),color:0x242729});
+    }
+    for(const x of [.32,.98])boomArmParts.push({geo:makeBox(.047,.127,.067,x,.162,s*.658),color:0xe5ecee});
+    for(const x of [0,1.4]){
+      boomArmParts.push({geo:makeCylinder(.081,.081,.145,12,x,0,s*.644,Math.PI/2),color:0x343833});
+      boomArmParts.push({geo:makeCylinder(.048,.048,.152,6,x,0,s*.645,Math.PI/2),color:0xe5e7e1});
+    }
     // Mid-boom lift cylinder lug (underneath arm at x = 0.58)
     boomArmParts.push({
       geo: makeBox(0.14, 0.14, 0.10, 0.58, -0.10, s * LIFT_CYL_Z),

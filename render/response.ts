@@ -3,6 +3,8 @@ import {GLTFLoader} from "three/examples/jsm/loaders/GLTFLoader.js";
 import {mergeGeometries} from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {loadResponseGlb} from "../web/response-assets";
 import {type Practice,type Site,type Unit,fixtures,origin,lightPoles,practiceTools} from "../machines/free";
+import {fitOut} from "./cab-fitout";
+import {unitMarks} from "./unit-marks";
 import {type ResponseType,crewPlate} from "../machines/spec";
 import {isYardRig,type FreeRig} from "../machines/free-fleet";
 import {mountYard} from "./yard-rig";
@@ -34,7 +36,7 @@ function launchError(kind:"webgl"|"content",label:string,cause:unknown){
   err.cause=cause;
   return err;
 }
-async function model(t:ResponseType,lod:number,crew?:number){
+async function model(t:ResponseType,lod:number,crew?:number,fleet=false){
   try{
     const raw=await loadResponseGlb(t,lod);
     const gltf=await new GLTFLoader().parseAsync(raw.slice().buffer,"");
@@ -43,7 +45,8 @@ async function model(t:ResponseType,lod:number,crew?:number){
       o.matrixAutoUpdate=false;o.castShadow=o.receiveShadow=true;
       if(o instanceof T.Mesh){o.material.roughness=.38;o.material.metalness=.08;o.material.map.anisotropy=4}
     }
-    if(crew!==undefined){
+    if(fleet){fitOut(root,t);unitMarks(root,t,crew)}
+    else if(crew!==undefined){
       // Only the existing livery stencil carries a number. The press camera
       // disables it. The plate lies within the body band on all three rigs.
       const [x,y,z]=t==="ambulance"?[460,1124,1770]:t==="pumper"?[2160,1280,1290]:[3600,1281,3210];
@@ -207,7 +210,7 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Fre
   const shadow=shadowMap();
   const models=await Promise.all(types.map(async(t,i)=>{
     const group=new T.Group();
-    const versions=isYardRig(t)?[]:await Promise.all([0,1].map(j=>model(t,j,press?undefined:i+1)));
+    const versions=isYardRig(t)?[]:await Promise.all([0,1].map(j=>model(t,j,press?undefined:i+1,!!xl)));
     if(versions.length)group.add(...versions);scene.add(group);
     const length=isYardRig(t)?5:t==="pumper"?9.86:t==="ambulance"?6.86:12.65;
     const contact=new T.Mesh(new T.PlaneGeometry(length*1.27,4.7),new T.MeshBasicMaterial({map:shadow,transparent:true,depthWrite:false}));
@@ -301,7 +304,7 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Fre
       const lod=split||cams.every(c=>c.position.distanceTo(group.position)>10)&&!press?1:0;
       if(isYardRig(u.t)){
         if(!group.userData.yard){
-          try{mountYard(group,u.c,i===1?0x4edacc:0xffb866,undefined,press?null:i+1)}
+          try{mountYard(group,u.c,i===1?0x4edacc:0xffb866,undefined,press||xl?null:i+1);if(xl)unitMarks(group,u.t,press?undefined:i+1)}
           catch(err){throw launchError("content",u.t,err)}
         }
         group.userData.yard(u.c,tick,lod,undefined,undefined,0,false,u.q);

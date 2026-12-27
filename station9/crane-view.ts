@@ -1,3 +1,4 @@
+import {fitCrane} from "./crane-metal";
 import * as T from "three";
 import {dome} from "./dome";
 import {Lift,rack,seat} from "./crane";
@@ -40,6 +41,9 @@ export function craneView(scene:T.Scene,deck:T.Group,l:Lift){
  const arm=new T.Group();turn.add(arm);
  const sections=Array.from({length:7},(_,i)=>box(arm,0,0,0,4,.68-i*.073,.69-i*.073,i>4?ink:yellow));
  const cable=box(turn,0,0,0,.045,1,.045,ink),head=box(turn,0,0,0,.55,.46,.46,orange),hook=box(turn,0,0,0,.29,.39,.25,yellow);
+ // Standalone mounts keep dimensions in metres instead of inheriting box scale.
+ const sheave=new T.Group(),block=new T.Group();turn.add(sheave,block);
+ const syncMetal=fitCrane(base,turn,arm,sheave,block);
  const slings=[-1,1].map(s=>{const b=box(yard,0,0,0,Math.hypot(1.8,.94),.04,.04,ink);b.rotation.z=-s*Math.atan2(.94,1.8);return b});
  function update(){
   deck.traverse(o=>{if(["load","stakes","jacks"].includes(o.name))o.visible=false});
@@ -47,8 +51,9 @@ export function craneView(scene:T.Scene,deck:T.Group,l:Lift){
   const high=3.5+l.feet*9,dh=high-3.28,len=Math.hypot(l.radius,dh);
   arm.rotation.z=Math.atan2(dh,l.radius);
   sections.forEach((b,i)=>{b.position.x=2+(len-4)*i/6});
-  head.position.set(l.radius,high,0);hook.position.set(l.radius,l.hook,0);
-  cable.position.set(l.radius,(high+l.hook)/2,0);cable.scale.y=high-l.hook;
+  head.position.set(l.radius,dh,0);hook.position.set(l.radius,l.hook-turn.position.y,0);
+  sheave.position.copy(head.position);block.position.copy(hook.position);syncMetal();
+  cable.position.set(l.radius,(high+l.hook)/2-turn.position.y,0);cable.scale.y=high-l.hook;
   for(const {s,arm,jack,shoe} of legs){
    arm.scale.z=1+2*l.feet;arm.position.z=s*arm.scale.z/2;
    shoe.position.z=jack.position.z=s*(.95+2*l.feet);shoe.position.y=.66-.56*l.feet;
