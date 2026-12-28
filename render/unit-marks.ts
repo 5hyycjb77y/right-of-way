@@ -3,7 +3,7 @@ import type {FreeRig} from '../machines/free-fleet';
 
 // Plate centres in vehicle metres, +x forward, y up, z starboard.
 // The pumper plates follow the door leaf. The tender uses the black staff panel.
-const stations:Record<FreeRig,[number,number,number,number]>={
+const stations:Record<Exclude<FreeRig,"pickup">,[number,number,number,number]>={
  flatbed:[5.55,1.287,1.015,.414],
  pumper:[-.52,1.062,.015,.56],
  ambulance:[.46,1.395,1.135,.55],
@@ -22,7 +22,7 @@ function face(g:T.Object3D,x:number,y:number,z:number,w:number,h:number,rotation
  const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map}));
  m.name='Unit enamel';m.position.set(x,y,z);m.rotation.y=rotation;g.add(m);
 }
-export function unitMarks(g:T.Object3D,t:FreeRig,id?:number){
+export function unitMarks(g:T.Object3D,t:Exclude<FreeRig,"pickup">,id?:number){
  const [x,y,z,w]=stations[t];
  if(id!==undefined)for(const s of [-1,1]){
   const door=t==='pumper'?g.getObjectByName(s===1?'frontR':'frontL'):undefined;

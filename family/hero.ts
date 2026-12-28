@@ -53,6 +53,7 @@ import {partBoxes,responseHardware} from "../machines/spec";
 // Footwell origin in the rendered model's frame, metres forward, left and up.
 // The yard loaders have offset cabs. Collision layers are whole-body on those rigs.
 export const footwell:Record<FreeRig,[number,number,number]>={
+ pickup:[2.24,-.44,.68],
  flatbed:[5.14,.54,.86],tender:[6.28,.72,1.59],broom:[5.08,.61,2.06],
  reach:[1.79,1.06,2.02],telehandler:[1.02,.61,.84],mixer:[3.61,.65,1.73],
  ambulance:[3.07,.48,.53],pumper:[5.64,.64,1.36],hazmat:[6.28,.57,1.41]

@@ -14,6 +14,7 @@ export async function openFree(mode:string,picked:string[],query:URLSearchParams
  if(!picked.every(isFreeRig))throw new Error("Choose two Free drive rigs");
  const choices=picked as FreeRig[],every=mode==="solo"&&query.get("map")==="works-xl"&&query.get("rides")!=="off";
  const types=every?(await import("../station9/rides")).wholeFleet(choices):choices,yard=types.filter(isYardRig);
+ if(every)types.push("pickup");
  // Start the models needed by this session during the site load. The normal
  // reads share these promises and still report or retry any failed transfer.
  if(every&&!query.has("room")){

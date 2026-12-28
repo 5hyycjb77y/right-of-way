@@ -100,6 +100,7 @@ export function northRoad(seed=5308,actions:readonly Action[]=[]){
 
 // Demo Day supplies the three shared chassis masses. The rest are game weights in kg.
 const kg:Record<FreeRig,number>={
+ pickup:3050,
  flatbed:body(rigs.indexOf("flatbed"),0,0).mass,reach:body(rigs.indexOf("reach"),0,0).mass,
  telehandler:body(rigs.indexOf("telehandler"),0,0).mass,
  ambulance:4500,broom:8500,pumper:17000,hazmat:20000,mixer:26000,tender:34000

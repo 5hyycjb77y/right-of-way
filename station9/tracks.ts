@@ -2,9 +2,11 @@ import {MACHINE_SPECS,partBoxes} from "../machines/spec";
 import {isWheel,vehicle} from "../machines/rig";
 import {isResponseRig,type FreeRig} from "../machines/free-fleet";
 import {MIXER} from "../works/mech/toys/pour";
+import {pickupContacts} from "../machines/pickup";
 export type Contact=readonly [forward:number,left:number];
 const cache=new Map<FreeRig,Contact[]>();
 export function wheelContacts(t:FreeRig):readonly Contact[]{
+ if(t==="pickup")return pickupContacts;
  const known=cache.get(t);if(known)return known;
  let points:Contact[];
  if(isResponseRig(t)){

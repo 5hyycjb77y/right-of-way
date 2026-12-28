@@ -23,7 +23,7 @@ import {
  * Origin: ground (Y=0) directly under rear axle center (X=0, Z=0).
  * +X forward, +Y up, +Z right. Units: metres.
  */
-export function createRig() {
+export function createRig(survey=false) {
   const WHEELBASE = 3.68;
   const TRACK = 1.74;
   const WHEEL_R = 0.41;
@@ -31,7 +31,7 @@ export function createRig() {
   const MAX_STEER = 0.62;
 
   const palette = createPalette();
-  palette.whitePaint.color.set(0x184c4d);
+  palette.whitePaint.color.set(survey?0xe79a22:0x184c4d);
   palette.darkSlate.color.set(0x172c32);
   palette.amberOrange.color.set(0xdc582d);
   palette.glass.opacity = 0.32;
@@ -45,9 +45,9 @@ export function createRig() {
     bg: "#f5e9cf",
     stripePrimary: "#dc582d",
     stripeSecondary: "#163d42",
-    title: "SERVICE",
-    subtitle: "LIFT MAINTENANCE",
-    unit: "07",
+    title: survey?"SURVEY":"SERVICE",
+    subtitle: survey?"NORTH ROAD":"LIFT MAINTENANCE",
+    unit: survey?"01":"07",
     fg: "#1d242d",
   });
   const liveryMat = new THREE.MeshStandardMaterial({
@@ -57,7 +57,7 @@ export function createRig() {
     metalness: 0.14,
   });
 
-  const plateTex = makeLicensePlateTexture("SRV-07");
+  const plateTex = makeLicensePlateTexture(survey?"MWX-250":"SRV-07");
   const plateMat = new THREE.MeshStandardMaterial({
     color: plateTex ? 0xffffff : 0xebedf0,
     map: plateTex || null,
@@ -66,7 +66,7 @@ export function createRig() {
   });
 
   const root = new THREE.Group();
-  root.name = "Service pickup 07";
+  root.name = survey?"MWX-250 · Survey 01":"Service pickup 07";
 
   // -------------------------------------------------------------------------
   // Unsprung Drivetrain & Wheel Assemblies

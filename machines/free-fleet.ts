@@ -1,12 +1,13 @@
 import {responseName,responseTypes,type ResponseType} from "./spec";
 import type {Kind} from "./yard/motion";
 
-export type FreeRig=ResponseType|Kind;
+// Pickup is a parked XL ride only. Garage choices and replay pairs stay unchanged.
+export type FreeRig=ResponseType|Kind|"pickup";
 const yardNames:Record<Kind,string>={
  flatbed:"Yard flatbed",tender:"Crash tender",broom:"Runway broom",reach:"Reach stacker",
  telehandler:"Telehandler",mixer:"Transit mixer"
 };
-export const freeNames:Record<FreeRig,string>={...responseName,...yardNames};
+export const freeNames:Record<FreeRig,string>={...responseName,...yardNames,pickup:"Survey pickup"};
 export const freeChoices=[...responseTypes,...Object.keys(yardNames) as Kind[]]
  .map(type=>({type,name:freeNames[type]}));
 export function isResponseRig(t:unknown):t is ResponseType{

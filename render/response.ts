@@ -210,12 +210,13 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Fre
   const shadow=shadowMap();
   const models=await Promise.all(types.map(async(t,i)=>{
     const group=new T.Group();
-    const versions=isYardRig(t)?[]:await Promise.all([0,1].map(j=>model(t,j,press?undefined:i+1,!!xl)));
+    const pickup=t==="pickup"&&xl?(await import("../station9/survey-pickup.js")).surveyPickup(group,xl.surfaceAt):undefined;
+    const versions=t==="pickup"||isYardRig(t)?[]:await Promise.all([0,1].map(j=>model(t,j,press?undefined:i+1,!!xl)));
     if(versions.length)group.add(...versions);scene.add(group);
-    const length=isYardRig(t)?5:t==="pumper"?9.86:t==="ambulance"?6.86:12.65;
+    const length=t==="pickup"?6.14:isYardRig(t)?5:t==="pumper"?9.86:t==="ambulance"?6.86:12.65;
     const contact=new T.Mesh(new T.PlaneGeometry(length*1.27,4.7),new T.MeshBasicMaterial({map:shadow,transparent:true,depthWrite:false}));
     contact.rotation.x=-Math.PI/2;contact.position.set(length*.225,.032,0);group.add(contact);
-    return {group,versions,contact};
+    return {group,versions,contact,pickup};
   }));
   const road=xl&&!split?new RoadCamera(sightline(world.obstacles,xl.lookGround)):undefined,calm=matchMedia("(prefers-reduced-motion: reduce)");
   let driven=-1,rush=0;
@@ -296,12 +297,13 @@ export async function responseView(canvas:HTMLCanvasElement,world:Site,types:Fre
       cam.near=Math.max(.07,!film&&world.doors?.cutaway(u,[eye.x,-eye.z,eye.y],[target.x,-target.z,target.y])||0);
       cam.position.copy(eye);cam.lookAt(target);cam.updateProjectionMatrix();
     }
-    models.forEach(({group,versions,contact},i)=>{
+    models.forEach(({group,versions,contact,pickup},i)=>{
       const u=game.units[i];group.position.copy(point(u,0,0,0));group.rotation.y=u.c.pose.h*rad;
       if(xl){const p=xl.pose(u);contact.visible=p.supported;group.position.y=p.z-xl.tyreLift(u.t);contact.position.y=.032+xl.tyreLift(u.t);group.rotation.set(p.roll,p.h,p.pitch,"YZX")}
       // Past the haze nobody can see it, so it is not drawn.
       group.visible=!xl||i===follow||cams.some(c=>c.position.distanceTo(group.position)<560);
       if(!group.visible&&(!isYardRig(u.t)||group.userData.yard))return;
+      if(u.t==="pickup"){pickup!(u);return}
       const lod=split||cams.every(c=>c.position.distanceTo(group.position)>10)&&!press?1:0;
       if(isYardRig(u.t)){
         if(!group.userData.yard){

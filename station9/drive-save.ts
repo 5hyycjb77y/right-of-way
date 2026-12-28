@@ -19,6 +19,7 @@ import type {contactResponse} from "./contacts";
 import {sha256Text} from "./flood-engine/hash.mjs";
 import {decks,type Berth} from "./klitsa/berth";
 import {pose,spawn} from "./site";
+import {blocksRig} from "./cabs";
 
 export const key="row.xl.drive.1";
 const version=1;
@@ -84,6 +85,17 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
   row.load(a.row);salvage.load(a.salvage);contacts.load(a.contacts);
   // A torn crossing is refused, and then there is no deck under the truck.
   if(a.ferry)berth.load(a.ferry,units[0]);
+  // The tenth parking spot used to be open ground. Keep the old driver's
+  // location, even if they left a rig or a walker where the pickup now waits.
+  const i=units.findIndex(u=>u.t==="pickup");
+  if(i>=0&&a.units[i]?.t!=="pickup"){
+   const survey=units[i],foot=a.who?.foot;
+   const clear=()=>!(foot&&blocksRig([survey],{x:foot[0],y:foot[1]},.65))&&stands(survey,units);
+   if(!clear())for(const [x,y,h] of [[-137,18.5,-24],[-91,18.5,204],[-91,1.5,156],[-159,22,0],[-159,-5,0],[-188,-5,0],[-207,22,0],[-231,22,0],[-259,22,0],[-286,22,0]]){
+    Object.assign(survey.c.pose,{x:x*1000,y:y*1000,h});
+    if(clear())break;
+   }
+  }
   const kept=units.every(u=>stands(u,units));
   if(!kept)home();
   yard.load(a.yard,units);

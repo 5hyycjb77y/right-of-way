@@ -17,6 +17,7 @@ type Output={
  speak:(id:Line,warning:boolean)=>void;
 };
 const parts:Record<FreeRig,Record<string,FX>>={
+ pickup:{},
  ambulance:{doorL:"ambulance-door",doorR:"ambulance-door",entry:"ambulance-door",cot:"ambulance-cot"},
  pumper:{frontL:"cab-door",frontR:"cab-door",backL:"cab-door",backR:"cab-door",ladder:"pumper-ladder",tilt:"hydraulics",slew:"hydraulics",elevation:"hydraulics",depress:"hydraulics"},
  hazmat:{mast:"hazmat-mast",slideL:"hazmat-slide",slideA:"hazmat-slide",slideB:"hazmat-slide"},

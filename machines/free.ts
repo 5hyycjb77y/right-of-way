@@ -9,6 +9,7 @@ import type {CrewState,Match} from "../spine/contract";
 import {tuning} from "./spec";
 import {isResponseRig,type FreeRig} from "./free-fleet";
 import {X,Y,stowedRig,chassis} from "./chassis";
+import {pickup} from "./pickup";
 import {vehicle,type Joints,tools,labels,isDoor,bays} from "./rig";
 import {requireLink} from "./links";
 import {yardTools,yardLayers,mastTop,toolName} from "./yard-tools";
@@ -37,10 +38,10 @@ export function testGate(def:CrewState["def"],gate:PathObstacle[]){
 export type Command={throttle?:number;steer?:number;use?:string[];set?:number};
 export type Unit={t:FreeRig;c:CrewState;q:Joints;targets:Joints;metres:number;notice:string;until:number;boost?:Boost};
 export type Frame=Command[];
-export const practiceTools=(t:FreeRig):readonly string[]=>isResponseRig(t)?tools[t]:yardTools[t];
+export const practiceTools=(t:FreeRig):readonly string[]=>t==="pickup"?[]:isResponseRig(t)?tools[t]:yardTools[t];
 export function createUnit(t:FreeRig,i:number):Unit{
   if(isResponseRig(t))for(const k of [...tools[t],"steerL","steerR"])requireLink(t,k);
-  const c=chassis(isResponseRig(t)?vehicle(t,{}):stowedRig(t),i);
+  const c=chassis(t==="pickup"?pickup:isResponseRig(t)?vehicle(t,{}):stowedRig(t),i);
   return {t,c,q:{},targets:{},metres:0,notice:"",until:0};
 }
 function range(a:readonly number[],b:readonly number[],gap:number){
@@ -71,7 +72,7 @@ export function sweepJoint(u:Unit,id:string,next:number,obstacles:readonly PathO
 }
 /** A boom or a set of wings on its way out needs the room of both ends of the move. Everything else moves inside the outline. */
 function sweepYard(u:Unit,id:string,next:number,obstacles:readonly PathObstacle[]){
-  if(isResponseRig(u.t))throw Error("Not a yard rig");
+  if(isResponseRig(u.t)||u.t==="pickup")throw Error("Not a yard rig");
   const q={...u.q,[id]:next},c=u.c,layers=yardLayers(u.t,q,createUnit(u.t,0).c.def.layers);
   const after=layers===c.def.layers?c.def:{...c.def,layers};
   if(id!=="lift"&&id!=="wide"||next<=(u.q[id]||0))return {after,layers,state:"clear" as const,ok:true,obstacle:undefined};

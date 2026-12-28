@@ -62,14 +62,17 @@ export function survey(d:Ditch){
    faces.push({a,b,c},{a:c,b,c:i});
   }
  }
- const decoded=decodeGradingRecord({id:d.id,name:d.id,linearUnit:"m",sourceLinearUnit:"meter",role:"proposed",points,faces});
+ return {...civilSurface(d.id,points,faces),datum};
+}
+export function civilSurface(id:string,points:StoredTinPoint[],faces:TinFace[]){
+ const decoded=decodeGradingRecord({id,name:id,linearUnit:"m",sourceLinearUnit:"meter",role:"proposed",points,faces});
  if(!decoded.ok)throw Error(decoded.reason);
- const record=gradingSurfaceRecord(asElementId(d.id),decoded.surface),tin=gradingSurfaceQuery(record);
- if(!tin)throw Error("Missing ditch grading surface "+d.id);
+ const record=gradingSurfaceRecord(asElementId(id),decoded.surface),tin=gradingSurfaceQuery(record);
+ if(!tin)throw Error("Missing Civil grading surface "+id);
  function floor(x:number,n:number){
   const h=tin!.elevationAt(x*1000,n*1000);
-  if(h===null||!Number.isFinite(h))throw Error("Outside "+d.id);
+  if(h===null||!Number.isFinite(h))throw Error("Outside "+id);
   return h/1000;
  }
- return {points,faces,datum,floor};
+ return {points,faces,floor};
 }

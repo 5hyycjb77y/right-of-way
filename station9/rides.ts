@@ -1,4 +1,4 @@
-// Nine rides are parked round the big map. This says where each one waits, and gets you into any of them at once.
+// Where each ride waits on the big map, and how to get into one at once.
 import {freeChoices,type FreeRig} from "../machines/free-fleet";
 import {quick} from "../machines/boost";
 import {handling} from "../shared-driving/pace";
@@ -6,6 +6,7 @@ import type {Unit} from "../machines/free";
 
 /** Clear, level ground near each part of the map, off the roads and off every other start. Metres, and degrees from east. */
 export const marks:Record<FreeRig,{x:number;y:number;h:number;at:string}>={
+ pickup:{x:-137,y:1.5,h:24,at:"North Road · west ditch"},
  ambulance:{x:575,y:253,h:180,at:"the long straight"},
  pumper:{x:510,y:-440,h:90,at:"the ferry road"},
  hazmat:{x:-357,y:-134,h:0,at:"the Dome"},
@@ -46,7 +47,7 @@ export function rides(root:HTMLElement,units:()=>readonly Unit[],now:()=>number,
  const rows=units().map((u,i)=>{
   const b=document.createElement("button");b.type="button";b.dataset.ride=String(i);
   b.innerHTML="<b></b><strong></strong><span></span><i></i><span></span>";
-  b.children[0].textContent=String(i+1);b.children[4].textContent=kmh(u.t)+" km/h";
+  b.children[0].textContent=String((i+1)%10);b.children[4].textContent=kmh(u.t)+" km/h";
   b.onclick=()=>{pick(i);b.blur()};list.append(b);return b;
  });
  const near=[...Object.values(marks)];

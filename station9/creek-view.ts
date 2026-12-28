@@ -4,6 +4,7 @@ import * as T from "three";
 import {bridge,edges,spans,X,boards,mouth,roads,radius,grade,invert,crown,channel} from "./creek-grade";
 import {stones,salmon} from "./creek-life";
 import {approaches} from "./ditch-grade";
+import {carriageway} from "./north-ground";
 import {mountDitch,spillSheet} from "./ditch-view";
 import {retention} from "./ditch-retention";
 export const cutWidth=36;
@@ -52,7 +53,7 @@ const noiseGLSL=`
   return mix(mix(hashBed(i),hashBed(i+vec2(1,0)),f.x),
              mix(hashBed(i+vec2(0,1)),hashBed(i+1.),f.x),f.y);
  }`;
-function ground(crossing=false){
+export function ground(crossing=false){
  const g=solid();
  const colors=[0x91a17a,0x81915e,0x71834b,0x76834c,0x87834e,0x908350,0xb69f78,0xa79172,0x856e51,0x686255,0x59594e];
  for(const rows of runs)for(let j=1;j<rows.length;j++){
@@ -70,11 +71,21 @@ function ground(crossing=false){
  }
  for(const y of roads){
   const R=radius(y);
+  if(y===10){
+   // Same diagonal as Civil. The arch replaces only the middle strip.
+   const {points,faces}=carriageway;
+   const p=(i:number):P=>[points[i].easting-X,points[i].northing,points[i].elevation];
+   for(let i=0;i<faces.length;i+=2){
+    const {a,b,c}=faces[i],d=faces[i+1].c;
+    if(crossing&&p(a)[0]===-3.5)continue;
+    g.quad(p(a),p(b),p(c),p(d),0x47545b);
+   }
+  }
   for(const s of [-1,1]){
    const edge=y+s*R;
    const top=(x:number,n:number):P=>[x,n,.035+crown(n)*Math.max(0,1-Math.max(0,Math.abs(x)-8)/26)];
    const cut=crossing&&y===10;
-   for(const [a,b] of cut?[[-34,-8],[-8,-3.5],[3.5,8],[8,34]]:[[-34,-8],[-8,8],[8,34]]){
+   if(y!==10)for(const [a,b] of [[-34,-8],[-8,8],[8,34]]){
     g.quad(top(a,y),top(a,edge),top(b,y),top(b,edge),0x47545b);
     g.quad([a,edge,.039],[a,edge-s*.18,.044],[b,edge,.039],[b,edge-s*.18,.044],0xfff8d9);
    }
@@ -85,7 +96,7 @@ function ground(crossing=false){
     g.quad([l,edge,.035],bank(l,edge),[r,edge,.035],bank(r,edge),0x958f80);
    }
   }
-  for(let i=-2;i<=2;i++)if(!crossing||y!==10||i)g.quad([i*6-1,y-.08,.12],[i*6-1,y+.08,.12],[i*6+1,y-.08,.12],[i*6+1,y+.08,.12],0xefe4a3);
+  if(y!==10)for(let i=-2;i<=2;i++)g.quad([i*6-1,y-.08,.12],[i*6-1,y+.08,.12],[i*6+1,y-.08,.12],[i*6+1,y+.08,.12],0xefe4a3);
  }
  const mesh=g.mesh("Banks, swales and crowned crossings");
  mesh.material.onBeforeCompile=shader=>{
@@ -95,6 +106,29 @@ function ground(crossing=false){
     float grit=hashBed(floor(uvBed*vec2(18.,23.)));
     float closeUp=1.-smoothstep(12.,40.,distance(cameraPosition,bed));
     float offset=abs(bed.x-(${X.toFixed(1)}));
+    // Aggregate, two wheel paths per lane and worn paint on the actual
+    // crowned triangles. No floating stripes or extra contact planes.
+    float lane=abs(bed.z+10.);
+    if(lane>10.99 && lane<34. && offset>7.99 && bed.y<.0349){
+     float local=(1.-smoothstep(18.,34.,lane))*smoothstep(11.,11.8,lane)*smoothstep(0.,2.,36.-offset);
+     float meadow=field(uvBed*.4)*.47+field(uvBed*1.53)*.31+field(uvBed*5.8)*.22;
+     float straw=smoothstep(.48,.76,meadow+.07*(grit-.5));
+     vec3 blades=mix(vec3(.12,.175,.066),vec3(.38,.335,.126),straw);
+     diffuseColor.rgb=mix(diffuseColor.rgb,blades*(.67+.5*meadow+.25*(grit-.5)*closeUp),.67*local);
+    }
+    if(lane<=5. && offset<=34. && bed.y>=.0349){
+     float blend=field(uvBed*.74),fleck=field(uvBed*3.7);
+     float wheel=abs(abs(lane-2.5)-.89);
+     float worn=(1.-smoothstep(.12,.48,wheel+.09*(blend-.5)))*.18;
+     float shoulder=smoothstep(4.1,5.,lane+.24*(fleck-.5));
+     vec3 binder=mix(vec3(.049,.062,.068),vec3(.115,.133,.137),.68*blend+.32*fleck);
+     binder=mix(binder,vec3(.24,.195,.135),shoulder*.64);
+     float aa=clamp(fwidth(lane),.004,.22);
+     float edge=1.-smoothstep(.073-aa,.073+aa,abs(lane-4.88));
+     float dash=(1.-smoothstep(.079-aa,.079+aa,lane))*(1.-smoothstep(.98-aa,1.+aa,abs(mod(offset+3.,6.)-3.)));
+     float chalk=clamp(.87+.34*(fleck-.5)+.44*(grit-.5)*closeUp,0.,1.);
+     diffuseColor.rgb=mix(binder*(1.-worn+.38*(grit-.5)*closeUp),mix(vec3(.87,.82,.67),vec3(.95,.65,.18),dash),chalk*max(edge,dash));
+    }
     if(offset<8. && bed.y<-.06){
      float patches=field(uvBed*.65)*.62+field(uvBed*2.24)*.27+field(uvBed*7.)*.11;
      float moss=smoothstep(3.25,5.75,offset+4.9*(patches-.5));

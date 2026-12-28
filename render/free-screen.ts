@@ -526,9 +526,10 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
         pack.id="liftPack";pack.textContent="X　Stow";pack.onclick=()=>operate(true);
         bar.style.flexWrap="wrap";bar.prepend(act,pack);
       }
+      if(t==="pickup")section.querySelector(".prompt")!.setAttribute("title","Grade rises forward. Cross slope rises to the left. Flex is the largest vertical gap between a wheel contact and the fitted plane.");
       if(!split)section.querySelector(".guide")!.append("  ·  H hide");
       if(xl)get("directorFree").textContent="V　"+rigName((follow+1)%types.length);
-      if(xl&&toolsOf(i).length)section.querySelector(".guide")!.textContent="WASD or arrows drive　·　"+(isResponseRig(t)?"Click a part or press Space":"Space works the part shown")+"　·　1 to "+types.length+" rides";
+      if(xl&&toolsOf(i).length)section.querySelector(".guide")!.textContent="WASD or arrows drive　·　"+(isResponseRig(t)?"Click a part or press Space":"Space works the part shown")+"　·　"+(types.length===10?"1–9, 0":"1 to "+types.length)+" rides";
       if(walk){
         const exit=document.createElement("button");exit.id="goWalk";exit.textContent="E　Exit cab";
         exit.onclick=()=>{if(!paused&&!jump?.active&&!lift?.locked&&!job?.locked)walk.toggle()};
@@ -600,6 +601,12 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
       const hint=jump&&(atRamp||jump.nearby)&&i===0&&!active&&!locked(u)&&showGoal?jump.hint:xl&&!active&&!locked(u)&&showGoal?i===follow&&going||(approach?"Straight through the cones · Y resets the yard":salvage?.prompt(u,run)??row?.prompt(u)??xl.prompt(u,url.searchParams.get("start")==="chester")):msg;
       if(xl)(get("goWalk") as HTMLButtonElement).disabled=c.v!==0||paused||!!jump?.active;
       let told=cleanup&&i===1&&salvage&&!salvage.down?"Use the flatbed to drop a bay first · V":hint;
+      if(xl&&u.t==="pickup"&&showGoal&&!going){
+        const p=xl.pose(u);
+        // Positive slopes rise toward the nose and the driver's left.
+        const slope=(r:number)=>(100*Math.tan(r)).toFixed(1)+"%";
+        told=p.supported?"Grade "+slope(p.pitch)+" · Cross "+slope(p.roll)+" · Flex "+Math.round(p.residual*1000)+" mm":"No ground reading";
+      }
       if(job&&i===0){
         if(drawJob?.inspect)for(const code of ["KeyB","KeyX"]){
           const b=get("drawing"+code);b.hidden=!job.excavating||!!loader?.active;
@@ -856,7 +863,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     if(walk&&!paused&&e.code==="KeyE"){root.classList.remove("clean");walk.toggle();return}
     if(map&&e.code==="KeyM"){map.toggle();draw(false);return}
     // Any ride, from the cab or on foot.
-    if(garage&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&/^Digit[1-9]$/.test(e.code)){garage.pick(+e.code[5]-1);return}
+    if(garage&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&/^Digit[0-9]$/.test(e.code)){garage.pick((+e.code[5]||10)-1);return}
     if(walk?.active){if(e.code.startsWith("Arrow")||e.code==="Space")e.preventDefault();if(!paused)walk.key(e.key.toLowerCase());return}
     if(xl&&e.code==="Space")e.preventDefault();
     if(e.code==="KeyV"){switchView();return}

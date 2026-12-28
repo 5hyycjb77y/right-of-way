@@ -5,6 +5,7 @@ import type {FreeRig} from "./free-fleet";
 /** Top speed and pull in m/s and m/s², before the shared handling scale. grip is the hardest it will corner, in g. stop is the brake, in m/s², for the rigs with a tuned one. Foot off is two fifths of it. */
 export type Boost={top:number;pull:number;grip:number;stop?:number};
 export const quick:Record<FreeRig,Boost>={
+ pickup:{top:32,pull:8,grip:1.45},
  ambulance:{top:62,pull:15,grip:2.4,stop:24},
  tender:{top:31,pull:8.5,grip:1.6},
  pumper:{top:27,pull:7.5,grip:1.5,stop:13},

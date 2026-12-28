@@ -39,7 +39,13 @@ function soil(stage:{value:number}){
    bed*=1.-.31*contact;
    bed*=mix(vec3(1.),vec3(.44,.51,.55),damp);
    vec3 verge=vSection.w<0.? ${ink(0x96a982)}*(.66+.36*rock.r+.32*loam.g):${ink(0x81915e)};
-   diffuseColor.rgb=mix(verge,bed,vSection.z);
+   float fringe=smoothstep(.12,.91,vSection.z+.4*(loam.g-.5)+.18*(rock.r-.5));
+   diffuseColor.rgb=mix(verge,bed,vSection.w<0.?vSection.z:fringe);
+   if(vSection.w>=0.){
+    float edge=abs(abs(vBank.z+10.)-5.);
+    float fines=1.-smoothstep(.04,.45,edge+.25*(loam.g-.5)+.11*(rock.r-.5));
+    diffuseColor.rgb=mix(diffuseColor.rgb,gravel*(.76+.28*rock.g),fines*.88);
+   }
   `]);
  const setup=material.onBeforeCompile;
  material.onBeforeCompile=(shader,renderer)=>{setup.call(material,shader,renderer);shader.uniforms.ditchStage=stage};
