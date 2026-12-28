@@ -268,7 +268,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     north.textContent=crossing?"Restart North Road":"North Road bridge";
     north.onclick=()=>location.assign(northRoad(url));
     const service=document.createElement("button");service.id="visitLift";service.className="shortcut";
-    service.textContent=startJob==="high-lift"?"Restart High Lift":"High Lift";
+    service.textContent=startJob==="high-lift"?"Restart High Lift":"High Lift · First Shift";
     service.onclick=()=>location.assign(northRoad(url,"high-lift"));
     const works=document.createElement("button");
     works.textContent=layout?.siteName??"";works.onclick=()=>location.assign(northRoad(url,"plant"));
@@ -419,7 +419,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   let archX:number|undefined;
   if(northWeather?.stream&&walk&&ridge&&(startJob==="dig-west"||startJob==="high-lift")){
     highLift=(await import("../station9/high-lift/index.js")).mount({
-      scene:view.scene,root,units:()=>game.units,obstacles:world.obstacles,walk,
+      scene:view.scene,root,units:()=>game.units,obstacles:world.obstacles,walk,surfaceAt:xl!.surfaceAt,
       bakery:ridge.read,arrive:()=>{
         const first=ridge.receive(fairTick);
         if(first)trip?.flush();

@@ -1,0 +1,1479 @@
+{
+ "source": "Mutiny native candidate · local replay, not a browser or hosted check",
+ "base": "0d3ee13f1d9b6a1b042916e692942d624dd6f360",
+ "baseline": {
+  "report": [
+   {
+    "label": "Rehearsal receipt",
+    "value": {
+     "modelId": "working-site",
+     "revision": 29,
+     "snapshotKey": "sha256:1560c0e85021d6ac4c092c27c706187a5c7f176033cc2151fcd051a8e413de17",
+     "scope": "declared-native-evidence-only",
+     "unassigned": [],
+     "objectives": [
+      {
+       "id": "entry-drive",
+       "label": "Reach the yard entry marker",
+       "state": "unknown",
+       "rows": [
+        {
+         "kind": "coverage",
+         "id": "entry-drive",
+         "state": "unknown",
+         "reason": "No native engineering evidence was assigned to this objective.",
+         "elementIds": []
+        }
+       ]
+      },
+      {
+       "id": "transfer",
+       "label": "Inspect both cradles",
+       "state": "unknown",
+       "rows": [
+        {
+         "kind": "move",
+         "id": "ad124f19c57ad8bb772c86ad9eef6e7a570b3e252dbfcb13ea73e8f5fd4cc84e",
+         "state": "unknown",
+         "reason": "Native move is not proven.",
+         "elementIds": [
+          "ws-alignment",
+          "ws-audit-cb182d7c95",
+          "ws-cabinet",
+          "ws-road-l1",
+          "ws-road-r1",
+          "ws-truck"
+         ],
+         "basis": {
+          "modelId": "working-site",
+          "revision": 29,
+          "moveKey": "ad124f19c57ad8bb772c86ad9eef6e7a570b3e252dbfcb13ea73e8f5fd4cc84e",
+          "geometryKey": "8aaa8c40e22ace7782d58ff856dd3aaf5a44e77767df7478ad91cd75b29bf1bf",
+          "contact": "closed",
+          "toleranceMm": 0
+         },
+         "witness": {
+          "contacts": [],
+          "unresolvedEvidence": [
+           {
+            "obstacleId": "ws-alignment",
+            "reason": "unsupported-physical-record:component",
+            "earliestPossibleMm": 0,
+            "possibleSpanMm": null
+           },
+           {
+            "obstacleId": "ws-audit-cb182d7c95",
+            "reason": "unsupported-modeled-or-intake-body",
+            "earliestPossibleMm": 0,
+            "possibleSpanMm": null
+           },
+           {
+            "obstacleId": "ws-cabinet",
+            "reason": "unsupported-modeled-or-intake-body",
+            "earliestPossibleMm": 0,
+            "possibleSpanMm": null
+           },
+           {
+            "obstacleId": "ws-road-l1",
+            "reason": "unsupported-physical-record:civil.road_strip",
+            "earliestPossibleMm": 0,
+            "possibleSpanMm": null
+           },
+           {
+            "obstacleId": "ws-road-r1",
+            "reason": "unsupported-physical-record:civil.road_strip",
+            "earliestPossibleMm": 0,
+            "possibleSpanMm": null
+           },
+           {
+            "obstacleId": "ws-truck",
+            "reason": "unsupported-modeled-or-intake-body",
+            "earliestPossibleMm": 0,
+            "possibleSpanMm": null
+           }
+          ],
+          "prefix": {
+           "distanceMm": 0,
+           "includesLimit": false,
+           "limits": [
+            {
+             "kind": "uncertainty",
+             "obstacleId": "ws-alignment"
+            },
+            {
+             "kind": "uncertainty",
+             "obstacleId": "ws-audit-cb182d7c95"
+            },
+            {
+             "kind": "uncertainty",
+             "obstacleId": "ws-cabinet"
+            },
+            {
+             "kind": "uncertainty",
+             "obstacleId": "ws-road-l1"
+            },
+            {
+             "kind": "uncertainty",
+             "obstacleId": "ws-road-r1"
+            },
+            {
+             "kind": "uncertainty",
+             "obstacleId": "ws-truck"
+            }
+           ]
+          },
+          "firstContactMm": null,
+          "coverage": [
+           {
+            "id": "ws-crate",
+            "grade": "exact",
+            "reason": "placed-boxes"
+           },
+           {
+            "id": "slab-101b24494f0b2b3c",
+            "grade": "exact",
+            "reason": "flat-slab-with-authored-holes"
+           },
+           {
+            "id": "slab-49c40a78fefa13a7",
+            "grade": "exact",
+            "reason": "flat-slab-with-authored-holes"
+           },
+           {
+            "id": "slab-703266f5be13194f",
+            "grade": "exact",
+            "reason": "flat-slab-with-authored-holes"
+           },
+           {
+            "id": "slab-b79bb426826db643",
+            "grade": "exact",
+            "reason": "flat-slab-with-authored-holes"
+           },
+           {
+            "id": "wall-7ae440bfb808498c-1",
+            "grade": "outer",
+            "reason": "joined-or-profiled-wall-envelope"
+           },
+           {
+            "id": "wall-7ae440bfb808498c-2",
+            "grade": "outer",
+            "reason": "joined-or-profiled-wall-envelope"
+           },
+           {
+            "id": "wall-7ae440bfb808498c-3",
+            "grade": "outer",
+            "reason": "joined-or-profiled-wall-envelope"
+           },
+           {
+            "id": "ws-alignment",
+            "grade": "unknown",
+            "reason": "unsupported-physical-record:component"
+           },
+           {
+            "id": "ws-audit-a",
+            "grade": "exact",
+            "reason": "placed-boxes"
+           },
+           {
+            "id": "ws-audit-b",
+            "grade": "exact",
+            "reason": "placed-boxes"
+           },
+           {
+            "id": "ws-audit-cb182d7c95",
+            "grade": "unknown",
+            "reason": "unsupported-modeled-or-intake-body"
+           },
+           {
+            "id": "ws-cabinet",
+            "grade": "unknown",
+            "reason": "unsupported-modeled-or-intake-body"
+           },
+           {
+            "id": "ws-cassette",
+            "grade": "exact",
+            "reason": "placed-boxes"
+           },
+           {
+            "id": "ws-cradle-a",
+            "grade": "exact",
+            "reason": "placed-boxes; stood-on-and-excused"
+           },
+           {
+            "id": "ws-cradle-b",
+            "grade": "exact",
+            "reason": "placed-boxes; stood-on-and-excused"
+           },
+           {
+            "id": "ws-road-l1",
+            "grade": "unknown",
+            "reason": "unsupported-physical-record:civil.road_strip"
+           },
+           {
+            "id": "ws-road-r1",
+            "grade": "unknown",
+            "reason": "unsupported-physical-record:civil.road_strip"
+           },
+           {
+            "id": "ws-screen",
+            "grade": "exact",
+            "reason": "placed-boxes"
+           },
+           {
+            "id": "ws-service-thing-1",
+            "grade": "exact",
+            "reason": "placed-boxes"
+           },
+           {
+            "id": "ws-truck",
+            "grade": "unknown",
+            "reason": "unsupported-modeled-or-intake-body"
+           }
+          ]
+         },
+         "declaration": {
+          "partId": "ws-crate",
+          "kind": "slide",
+          "localAxis": [
+           1,
+           0,
+           0
+          ],
+          "fromMm": 0,
+          "toMm": 3000,
+          "restsOn": [
+           "ws-cradle-a",
+           "ws-cradle-b"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "id": "service-removal",
+       "label": "Check the cassette travel lane",
+       "state": "unknown",
+       "rows": [
+        {
+         "kind": "move",
+         "id": "df2cce71ee93cac30f88890f3f651a697cccc21d4cfc8125cab4c7118c130b98",
+         "state": "unknown",
+         "reason": "Native move is not proven.",
+         "elementIds": [
+          "ws-alignment",
+          "ws-audit-cb182d7c95",
+          "ws-cabinet",
+          "ws-road-l1",
+          "ws-road-r1",
+          "ws-truck"
+         ],
+         "basis": {
+          "modelId": "working-site",
+          "revision": 29,
+          "moveKey": "df2cce71ee93cac30f88890f3f651a697cccc21d4cfc8125cab4c7118c130b98",
+          "geometryKey": "9046e8305422e4b7a6852b2bdad8dec6a4a8e0e6b39e0ebda935b860c0a02d11",
+          "contact": "closed",
+          "toleranceMm": 0
+         },
+         "witness": {
+          "contacts": [],
+          "unresolvedEvidence": [
+           {
+            "obstacleId": "ws-alignment",
+            "reason": "unsupported-physical-record:component",
+            "earliestPossibleMm": 0,
+            "possibleSpanMm": null
+           },
+           {
+            "obstacleId": "ws-audit-cb182d7c95",
+            "reason": "unsupported-modeled-or-intake-body",
+            "earliestPossibleMm": 0,
+            "possibleSpanMm": null
+           },
+           {
+            "obstacleId": "ws-cabinet",
+            "reason": "unsupported-modeled-or-intake-body",
+            "earliestPossibleMm": 0,
+            "possibleSpanMm": null
+           },
+           {
+            "obstacleId": "ws-road-l1",
+            "reason": "unsupported-physical-record:civil.road_strip",
+            "earliestPossibleMm": 0,
+            "possibleSpanMm": null
+           },
+           {
+            "obstacleId": "ws-road-r1",
+            "reason": "unsupported-physical-record:civil.road_strip",
+            "earliestPossibleMm": 0,
+            "possibleSpanMm": null
+           },
+           {
+            "obstacleId": "ws-truck",
+            "reason": "unsupported-modeled-or-intake-body",
+            "earliestPossibleMm": 0,
+            "possibleSpanMm": null
+           }
+          ],
+          "prefix": {
+           "distanceMm": 0,
+           "includesLimit": false,
+           "limits": [
+            {
+             "kind": "uncertainty",
+             "obstacleId": "ws-alignment"
+            },
+            {
+             "kind": "uncertainty",
+             "obstacleId": "ws-audit-cb182d7c95"
+            },
+            {
+             "kind": "uncertainty",
+             "obstacleId": "ws-cabinet"
+            },
+            {
+             "kind": "uncertainty",
+             "obstacleId": "ws-road-l1"
+            },
+            {
+             "kind": "uncertainty",
+             "obstacleId": "ws-road-r1"
+            },
+            {
+             "kind": "uncertainty",
+             "obstacleId": "ws-truck"
+            }
+           ]
+          },
+          "firstContactMm": null,
+          "coverage": [
+           {
+            "id": "ws-cassette",
+            "grade": "exact",
+            "reason": "placed-boxes"
+           },
+           {
+            "id": "slab-101b24494f0b2b3c",
+            "grade": "exact",
+            "reason": "flat-slab-with-authored-holes"
+           },
+           {
+            "id": "slab-49c40a78fefa13a7",
+            "grade": "exact",
+            "reason": "flat-slab-with-authored-holes"
+           },
+           {
+            "id": "slab-703266f5be13194f",
+            "grade": "exact",
+            "reason": "flat-slab-with-authored-holes"
+           },
+           {
+            "id": "slab-b79bb426826db643",
+            "grade": "exact",
+            "reason": "flat-slab-with-authored-holes"
+           },
+           {
+            "id": "wall-7ae440bfb808498c-1",
+            "grade": "outer",
+            "reason": "joined-or-profiled-wall-envelope"
+           },
+           {
+            "id": "wall-7ae440bfb808498c-2",
+            "grade": "outer",
+            "reason": "joined-or-profiled-wall-envelope"
+           },
+           {
+            "id": "wall-7ae440bfb808498c-3",
+            "grade": "outer",
+            "reason": "joined-or-profiled-wall-envelope"
+           },
+           {
+            "id": "ws-alignment",
+            "grade": "unknown",
+            "reason": "unsupported-physical-record:component"
+           },
+           {
+            "id": "ws-audit-a",
+            "grade": "exact",
+            "reason": "placed-boxes"
+           },
+           {
+            "id": "ws-audit-b",
+            "grade": "exact",
+            "reason": "placed-boxes"
+           },
+           {
+            "id": "ws-audit-cb182d7c95",
+            "grade": "unknown",
+            "reason": "unsupported-modeled-or-intake-body"
+           },
+           {
+            "id": "ws-cabinet",
+            "grade": "unknown",
+            "reason": "unsupported-modeled-or-intake-body"
+           },
+           {
+            "id": "ws-cradle-a",
+            "grade": "exact",
+            "reason": "placed-boxes"
+           },
+           {
+            "id": "ws-cradle-b",
+            "grade": "exact",
+            "reason": "placed-boxes"
+           },
+           {
+            "id": "ws-crate",
+            "grade": "exact",
+            "reason": "placed-boxes"
+           },
+           {
+            "id": "ws-road-l1",
+            "grade": "unknown",
+            "reason": "unsupported-physical-record:civil.road_strip"
+           },
+           {
+            "id": "ws-road-r1",
+            "grade": "unknown",
+            "reason": "unsupported-physical-record:civil.road_strip"
+           },
+           {
+            "id": "ws-screen",
+            "grade": "exact",
+            "reason": "placed-boxes"
+           },
+           {
+            "id": "ws-service-thing-1",
+            "grade": "exact",
+            "reason": "placed-boxes"
+           },
+           {
+            "id": "ws-truck",
+            "grade": "unknown",
+            "reason": "unsupported-modeled-or-intake-body"
+           }
+          ]
+         },
+         "declaration": {
+          "partId": "ws-cassette",
+          "kind": "slide",
+          "localAxis": [
+           1,
+           0,
+           0
+          ],
+          "fromMm": 0,
+          "toMm": 3000
+         }
+        }
+       ]
+      },
+      {
+       "id": "walk-service",
+       "label": "Open the service panel",
+       "state": "unknown",
+       "rows": [
+        {
+         "kind": "coverage",
+         "id": "walk-service",
+         "state": "unknown",
+         "reason": "No native engineering evidence was assigned to this objective.",
+         "elementIds": []
+        }
+       ]
+      },
+      {
+       "id": "audit-findings",
+       "label": "Walk to the inspection stand",
+       "state": "blocked",
+       "rows": [
+        {
+         "kind": "finding",
+         "id": "cb182d7c95",
+         "state": "blocked",
+         "elementIds": [
+          "ws-audit-a",
+          "ws-audit-b"
+         ],
+         "findingId": "clash-hard:ws-audit-a|ws-audit-b",
+         "reason": "Audit sample A passes 1'-3 3/4\" into Audit sample B"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "label": "Separate native reads",
+    "value": {
+     "entryDrive": {
+      "state": "not-proven",
+      "contacts": [],
+      "unresolved": [
+       "ws-alignment",
+       "ws-audit-cb182d7c95",
+       "ws-cabinet",
+       "ws-road-l1",
+       "ws-road-r1"
+      ],
+      "basis": {
+       "modelId": "working-site",
+       "revision": 29,
+       "moveKey": "d30f36a048456ff4b282b046b88fbb84eeea1c10e83fa6bb44481773b9fbc495",
+       "geometryKey": "a9c42825f517b852974f2ed118dcc0ed07682b39ec26ded33a05058d44df6dcd",
+       "contact": "closed",
+       "toleranceMm": 0
+      }
+     },
+     "panel": [
+      {
+       "kind": "use",
+       "partId": "ws-cabinet",
+       "use": "panel",
+       "to": "Open",
+       "state": "clear",
+       "opens": {
+        "share": 1,
+        "of": 90,
+        "unit": "deg"
+       },
+       "needsMm": 780.2499609497024,
+       "hasMm": null,
+       "inTheWay": [],
+       "notChecked": [],
+       "person": null,
+       "says": "Access panel needs 31 in. to open. There is room.",
+       "basis": {
+        "modelId": "working-site",
+        "revision": 29
+       }
+      }
+     ],
+     "road": {
+      "id": "ws-road",
+      "lengthM": 15,
+      "problems": []
+     },
+     "handover": {
+      "input": {
+       "domain": [
+        0,
+        10
+       ],
+       "loadN": [
+        3924,
+        3924
+       ],
+       "holders": [
+        {
+         "id": "cradle",
+         "engages": [
+          0,
+          0
+         ],
+         "releases": [
+          5,
+          5
+         ],
+         "capacityN": [
+          4500,
+          4500
+         ]
+        },
+        {
+         "id": "carrier",
+         "engages": [
+          4,
+          4
+         ],
+         "releases": [
+          10,
+          10
+         ],
+         "capacityN": [
+          4500,
+          4500
+         ]
+        }
+       ]
+      },
+      "receipt": {
+       "witness": {
+        "schema": "mutiny.spatial/2",
+        "kind": "loaded-handover",
+        "request": {
+         "domain": [
+          0,
+          10
+         ],
+         "loadN": [
+          3924,
+          3924
+         ],
+         "holders": [
+          {
+           "id": "cradle",
+           "engages": [
+            0,
+            0
+           ],
+           "releases": [
+            5,
+            5
+           ],
+           "capacityN": [
+            4500,
+            4500
+           ]
+          },
+          {
+           "id": "carrier",
+           "engages": [
+            4,
+            4
+           ],
+           "releases": [
+            10,
+            10
+           ],
+           "capacityN": [
+            4500,
+            4500
+           ]
+          }
+         ]
+        },
+        "result": {
+         "verdict": "met",
+         "stop": null,
+         "verified": [
+          0,
+          10
+         ],
+         "failure": null,
+         "cells": [
+          {
+           "range": [
+            0,
+            4
+           ],
+           "guaranteed": [
+            "cradle"
+           ],
+           "possible": [
+            "cradle"
+           ],
+           "supportN": [
+            4500,
+            4500
+           ],
+           "status": "met"
+          },
+          {
+           "range": [
+            4,
+            5
+           ],
+           "guaranteed": [
+            "cradle",
+            "carrier"
+           ],
+           "possible": [
+            "cradle",
+            "carrier"
+           ],
+           "supportN": [
+            4500,
+            4500
+           ],
+           "status": "met"
+          },
+          {
+           "range": [
+            5,
+            10
+           ],
+           "guaranteed": [
+            "carrier"
+           ],
+           "possible": [
+            "carrier"
+           ],
+           "supportN": [
+            4500,
+            4500
+           ],
+           "status": "met"
+          }
+         ],
+         "transfers": [
+          {
+           "from": "cradle",
+           "to": "carrier",
+           "overlap": [
+            0.9999989999999997,
+            1.0000010000000004
+           ],
+           "status": "met"
+          }
+         ]
+        },
+        "travelDigest": "sha384:e040961de0d171f39bba3012c89febfcd50b21d425f1da48442b03f2b95db0a668ec6a4ede9bbe46e9b6ae830febdb7a",
+        "obstacleDigest": "sha384:b6f955094eecac170554f7948e16123f4e2d997958f89798ebeb6a3b9dd0c5581aa0ede57c9521fa340085e587e476e5",
+        "digest": "sha384:0db66c76580f5732b4f27392f5c53c08757e594e8be3769bfda749c8bee647d35e045316b875d20c431a7addb4bbe216",
+        "storedDigest": "sha384:7a0663a1afe672466ffb0d6f985fbb6c99cca119b2cb23bfb1fed2e2f203c712e5cac56f1715d468021589d94c7bbcbb"
+       },
+       "check": {
+        "accepted": true,
+        "verdict": "met",
+        "stop": null
+       }
+      },
+      "scope": "Declared support overlap and rated-capacity inputs only; no physical force/load path or carrier approval."
+     }
+    }
+   }
+  ]
+ },
+ "changed": {
+  "report": [
+   {
+    "label": "Rehearsal receipt",
+    "value": {
+     "modelId": "working-site",
+     "revision": 31,
+     "snapshotKey": "sha256:3b0b478be257a573d03dfe47fd2ff02de7467f3fc57905f7b2b0e81c66533e92",
+     "scope": "declared-native-evidence-only",
+     "unassigned": [],
+     "objectives": [
+      {
+       "id": "entry-drive",
+       "label": "Reach the yard entry marker",
+       "state": "unknown",
+       "rows": [
+        {
+         "kind": "coverage",
+         "id": "entry-drive",
+         "state": "unknown",
+         "reason": "No native engineering evidence was assigned to this objective.",
+         "elementIds": []
+        }
+       ]
+      },
+      {
+       "id": "transfer",
+       "label": "Inspect both cradles",
+       "state": "unknown",
+       "rows": [
+        {
+         "kind": "move",
+         "id": "ad124f19c57ad8bb772c86ad9eef6e7a570b3e252dbfcb13ea73e8f5fd4cc84e",
+         "state": "unknown",
+         "reason": "Native move is not proven.",
+         "elementIds": [
+          "ws-alignment",
+          "ws-audit-cb182d7c95",
+          "ws-cabinet",
+          "ws-road-l1",
+          "ws-road-r1",
+          "ws-truck"
+         ],
+         "basis": {
+          "modelId": "working-site",
+          "revision": 31,
+          "moveKey": "ad124f19c57ad8bb772c86ad9eef6e7a570b3e252dbfcb13ea73e8f5fd4cc84e",
+          "geometryKey": "76b77124e678eba1ce9cc6770d49d99e6a7fe446ea57cf54d72267fffb34e3e1",
+          "contact": "closed",
+          "toleranceMm": 0
+         },
+         "witness": {
+          "contacts": [],
+          "unresolvedEvidence": [
+           {
+            "obstacleId": "ws-alignment",
+            "reason": "unsupported-physical-record:component",
+            "earliestPossibleMm": 0,
+            "possibleSpanMm": null
+           },
+           {
+            "obstacleId": "ws-audit-cb182d7c95",
+            "reason": "unsupported-modeled-or-intake-body",
+            "earliestPossibleMm": 0,
+            "possibleSpanMm": null
+           },
+           {
+            "obstacleId": "ws-cabinet",
+            "reason": "unsupported-modeled-or-intake-body",
+            "earliestPossibleMm": 0,
+            "possibleSpanMm": null
+           },
+           {
+            "obstacleId": "ws-road-l1",
+            "reason": "unsupported-physical-record:civil.road_strip",
+            "earliestPossibleMm": 0,
+            "possibleSpanMm": null
+           },
+           {
+            "obstacleId": "ws-road-r1",
+            "reason": "unsupported-physical-record:civil.road_strip",
+            "earliestPossibleMm": 0,
+            "possibleSpanMm": null
+           },
+           {
+            "obstacleId": "ws-truck",
+            "reason": "unsupported-modeled-or-intake-body",
+            "earliestPossibleMm": 0,
+            "possibleSpanMm": null
+           }
+          ],
+          "prefix": {
+           "distanceMm": 0,
+           "includesLimit": false,
+           "limits": [
+            {
+             "kind": "uncertainty",
+             "obstacleId": "ws-alignment"
+            },
+            {
+             "kind": "uncertainty",
+             "obstacleId": "ws-audit-cb182d7c95"
+            },
+            {
+             "kind": "uncertainty",
+             "obstacleId": "ws-cabinet"
+            },
+            {
+             "kind": "uncertainty",
+             "obstacleId": "ws-road-l1"
+            },
+            {
+             "kind": "uncertainty",
+             "obstacleId": "ws-road-r1"
+            },
+            {
+             "kind": "uncertainty",
+             "obstacleId": "ws-truck"
+            }
+           ]
+          },
+          "firstContactMm": null,
+          "coverage": [
+           {
+            "id": "ws-crate",
+            "grade": "exact",
+            "reason": "placed-boxes"
+           },
+           {
+            "id": "slab-101b24494f0b2b3c",
+            "grade": "exact",
+            "reason": "flat-slab-with-authored-holes"
+           },
+           {
+            "id": "slab-49c40a78fefa13a7",
+            "grade": "exact",
+            "reason": "flat-slab-with-authored-holes"
+           },
+           {
+            "id": "slab-703266f5be13194f",
+            "grade": "exact",
+            "reason": "flat-slab-with-authored-holes"
+           },
+           {
+            "id": "slab-b79bb426826db643",
+            "grade": "exact",
+            "reason": "flat-slab-with-authored-holes"
+           },
+           {
+            "id": "wall-7ae440bfb808498c-1",
+            "grade": "outer",
+            "reason": "joined-or-profiled-wall-envelope"
+           },
+           {
+            "id": "wall-7ae440bfb808498c-2",
+            "grade": "outer",
+            "reason": "joined-or-profiled-wall-envelope"
+           },
+           {
+            "id": "wall-7ae440bfb808498c-3",
+            "grade": "outer",
+            "reason": "joined-or-profiled-wall-envelope"
+           },
+           {
+            "id": "ws-alignment",
+            "grade": "unknown",
+            "reason": "unsupported-physical-record:component"
+           },
+           {
+            "id": "ws-audit-a",
+            "grade": "exact",
+            "reason": "placed-boxes"
+           },
+           {
+            "id": "ws-audit-b",
+            "grade": "exact",
+            "reason": "placed-boxes"
+           },
+           {
+            "id": "ws-audit-cb182d7c95",
+            "grade": "unknown",
+            "reason": "unsupported-modeled-or-intake-body"
+           },
+           {
+            "id": "ws-cabinet",
+            "grade": "unknown",
+            "reason": "unsupported-modeled-or-intake-body"
+           },
+           {
+            "id": "ws-cassette",
+            "grade": "exact",
+            "reason": "placed-boxes"
+           },
+           {
+            "id": "ws-cradle-a",
+            "grade": "exact",
+            "reason": "placed-boxes; stood-on-and-excused"
+           },
+           {
+            "id": "ws-cradle-b",
+            "grade": "exact",
+            "reason": "placed-boxes; stood-on-and-excused"
+           },
+           {
+            "id": "ws-road-l1",
+            "grade": "unknown",
+            "reason": "unsupported-physical-record:civil.road_strip"
+           },
+           {
+            "id": "ws-road-r1",
+            "grade": "unknown",
+            "reason": "unsupported-physical-record:civil.road_strip"
+           },
+           {
+            "id": "ws-screen",
+            "grade": "exact",
+            "reason": "placed-boxes"
+           },
+           {
+            "id": "ws-service-thing-1",
+            "grade": "exact",
+            "reason": "placed-boxes"
+           },
+           {
+            "id": "ws-truck",
+            "grade": "unknown",
+            "reason": "unsupported-modeled-or-intake-body"
+           }
+          ]
+         },
+         "declaration": {
+          "partId": "ws-crate",
+          "kind": "slide",
+          "localAxis": [
+           1,
+           0,
+           0
+          ],
+          "fromMm": 0,
+          "toMm": 3000,
+          "restsOn": [
+           "ws-cradle-a",
+           "ws-cradle-b"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "id": "service-removal",
+       "label": "Check the cassette travel lane",
+       "state": "blocked",
+       "rows": [
+        {
+         "kind": "move",
+         "id": "df2cce71ee93cac30f88890f3f651a697cccc21d4cfc8125cab4c7118c130b98",
+         "state": "blocked",
+         "reason": "Native move reports contact.",
+         "elementIds": [
+          "ws-screen",
+          "ws-alignment",
+          "ws-audit-cb182d7c95",
+          "ws-cabinet",
+          "ws-road-l1",
+          "ws-road-r1",
+          "ws-truck"
+         ],
+         "basis": {
+          "modelId": "working-site",
+          "revision": 31,
+          "moveKey": "df2cce71ee93cac30f88890f3f651a697cccc21d4cfc8125cab4c7118c130b98",
+          "geometryKey": "9b8208e90521d94b08728f367056d3f314328c0c19a9cfa3354f724c96b262ca",
+          "contact": "closed",
+          "toleranceMm": 0
+         },
+         "witness": {
+          "contacts": [
+           {
+            "obstacleId": "ws-screen",
+            "enterMm": 1050,
+            "exitMm": 1950
+           }
+          ],
+          "unresolvedEvidence": [
+           {
+            "obstacleId": "ws-alignment",
+            "reason": "unsupported-physical-record:component",
+            "earliestPossibleMm": 0,
+            "possibleSpanMm": null
+           },
+           {
+            "obstacleId": "ws-audit-cb182d7c95",
+            "reason": "unsupported-modeled-or-intake-body",
+            "earliestPossibleMm": 0,
+            "possibleSpanMm": null
+           },
+           {
+            "obstacleId": "ws-cabinet",
+            "reason": "unsupported-modeled-or-intake-body",
+            "earliestPossibleMm": 0,
+            "possibleSpanMm": null
+           },
+           {
+            "obstacleId": "ws-road-l1",
+            "reason": "unsupported-physical-record:civil.road_strip",
+            "earliestPossibleMm": 0,
+            "possibleSpanMm": null
+           },
+           {
+            "obstacleId": "ws-road-r1",
+            "reason": "unsupported-physical-record:civil.road_strip",
+            "earliestPossibleMm": 0,
+            "possibleSpanMm": null
+           },
+           {
+            "obstacleId": "ws-truck",
+            "reason": "unsupported-modeled-or-intake-body",
+            "earliestPossibleMm": 0,
+            "possibleSpanMm": null
+           }
+          ],
+          "prefix": {
+           "distanceMm": 0,
+           "includesLimit": false,
+           "limits": [
+            {
+             "kind": "uncertainty",
+             "obstacleId": "ws-alignment"
+            },
+            {
+             "kind": "uncertainty",
+             "obstacleId": "ws-audit-cb182d7c95"
+            },
+            {
+             "kind": "uncertainty",
+             "obstacleId": "ws-cabinet"
+            },
+            {
+             "kind": "uncertainty",
+             "obstacleId": "ws-road-l1"
+            },
+            {
+             "kind": "uncertainty",
+             "obstacleId": "ws-road-r1"
+            },
+            {
+             "kind": "uncertainty",
+             "obstacleId": "ws-truck"
+            }
+           ]
+          },
+          "firstContactMm": null,
+          "coverage": [
+           {
+            "id": "ws-cassette",
+            "grade": "exact",
+            "reason": "placed-boxes"
+           },
+           {
+            "id": "slab-101b24494f0b2b3c",
+            "grade": "exact",
+            "reason": "flat-slab-with-authored-holes"
+           },
+           {
+            "id": "slab-49c40a78fefa13a7",
+            "grade": "exact",
+            "reason": "flat-slab-with-authored-holes"
+           },
+           {
+            "id": "slab-703266f5be13194f",
+            "grade": "exact",
+            "reason": "flat-slab-with-authored-holes"
+           },
+           {
+            "id": "slab-b79bb426826db643",
+            "grade": "exact",
+            "reason": "flat-slab-with-authored-holes"
+           },
+           {
+            "id": "wall-7ae440bfb808498c-1",
+            "grade": "outer",
+            "reason": "joined-or-profiled-wall-envelope"
+           },
+           {
+            "id": "wall-7ae440bfb808498c-2",
+            "grade": "outer",
+            "reason": "joined-or-profiled-wall-envelope"
+           },
+           {
+            "id": "wall-7ae440bfb808498c-3",
+            "grade": "outer",
+            "reason": "joined-or-profiled-wall-envelope"
+           },
+           {
+            "id": "ws-alignment",
+            "grade": "unknown",
+            "reason": "unsupported-physical-record:component"
+           },
+           {
+            "id": "ws-audit-a",
+            "grade": "exact",
+            "reason": "placed-boxes"
+           },
+           {
+            "id": "ws-audit-b",
+            "grade": "exact",
+            "reason": "placed-boxes"
+           },
+           {
+            "id": "ws-audit-cb182d7c95",
+            "grade": "unknown",
+            "reason": "unsupported-modeled-or-intake-body"
+           },
+           {
+            "id": "ws-cabinet",
+            "grade": "unknown",
+            "reason": "unsupported-modeled-or-intake-body"
+           },
+           {
+            "id": "ws-cradle-a",
+            "grade": "exact",
+            "reason": "placed-boxes"
+           },
+           {
+            "id": "ws-cradle-b",
+            "grade": "exact",
+            "reason": "placed-boxes"
+           },
+           {
+            "id": "ws-crate",
+            "grade": "exact",
+            "reason": "placed-boxes"
+           },
+           {
+            "id": "ws-road-l1",
+            "grade": "unknown",
+            "reason": "unsupported-physical-record:civil.road_strip"
+           },
+           {
+            "id": "ws-road-r1",
+            "grade": "unknown",
+            "reason": "unsupported-physical-record:civil.road_strip"
+           },
+           {
+            "id": "ws-screen",
+            "grade": "exact",
+            "reason": "placed-boxes"
+           },
+           {
+            "id": "ws-service-thing-1",
+            "grade": "exact",
+            "reason": "placed-boxes"
+           },
+           {
+            "id": "ws-truck",
+            "grade": "unknown",
+            "reason": "unsupported-modeled-or-intake-body"
+           }
+          ]
+         },
+         "declaration": {
+          "partId": "ws-cassette",
+          "kind": "slide",
+          "localAxis": [
+           1,
+           0,
+           0
+          ],
+          "fromMm": 0,
+          "toMm": 3000
+         }
+        }
+       ]
+      },
+      {
+       "id": "walk-service",
+       "label": "Open the service panel",
+       "state": "unknown",
+       "rows": [
+        {
+         "kind": "coverage",
+         "id": "walk-service",
+         "state": "unknown",
+         "reason": "No native engineering evidence was assigned to this objective.",
+         "elementIds": []
+        }
+       ]
+      },
+      {
+       "id": "audit-findings",
+       "label": "Walk to the inspection stand",
+       "state": "blocked",
+       "rows": [
+        {
+         "kind": "finding",
+         "id": "cb182d7c95",
+         "state": "blocked",
+         "elementIds": [
+          "ws-audit-a",
+          "ws-audit-b"
+         ],
+         "findingId": "clash-hard:ws-audit-a|ws-audit-b",
+         "reason": "Audit sample A passes 1'-3 3/4\" into Audit sample B"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "label": "Separate native reads",
+    "value": {
+     "entryDrive": {
+      "state": "not-proven",
+      "contacts": [],
+      "unresolved": [
+       "ws-alignment",
+       "ws-audit-cb182d7c95",
+       "ws-cabinet",
+       "ws-road-l1",
+       "ws-road-r1"
+      ],
+      "basis": {
+       "modelId": "working-site",
+       "revision": 31,
+       "moveKey": "d30f36a048456ff4b282b046b88fbb84eeea1c10e83fa6bb44481773b9fbc495",
+       "geometryKey": "6f700865c9d83216dca0f2b945186e414f8339a726cfd36ded60a954e7d0b06d",
+       "contact": "closed",
+       "toleranceMm": 0
+      }
+     },
+     "panel": [
+      {
+       "kind": "use",
+       "partId": "ws-cabinet",
+       "use": "panel",
+       "to": "Open",
+       "state": "clear",
+       "opens": {
+        "share": 1,
+        "of": 90,
+        "unit": "deg"
+       },
+       "needsMm": 780.2499609497024,
+       "hasMm": null,
+       "inTheWay": [],
+       "notChecked": [],
+       "person": null,
+       "says": "Access panel needs 31 in. to open. There is room.",
+       "basis": {
+        "modelId": "working-site",
+        "revision": 31
+       }
+      }
+     ],
+     "road": {
+      "id": "ws-road",
+      "lengthM": 15,
+      "problems": []
+     },
+     "handover": {
+      "input": {
+       "domain": [
+        0,
+        10
+       ],
+       "loadN": [
+        3924,
+        3924
+       ],
+       "holders": [
+        {
+         "id": "cradle",
+         "engages": [
+          0,
+          0
+         ],
+         "releases": [
+          5,
+          5
+         ],
+         "capacityN": [
+          4500,
+          4500
+         ]
+        },
+        {
+         "id": "carrier",
+         "engages": [
+          4,
+          4
+         ],
+         "releases": [
+          10,
+          10
+         ],
+         "capacityN": [
+          4500,
+          4500
+         ]
+        }
+       ]
+      },
+      "receipt": {
+       "witness": {
+        "schema": "mutiny.spatial/2",
+        "kind": "loaded-handover",
+        "request": {
+         "domain": [
+          0,
+          10
+         ],
+         "loadN": [
+          3924,
+          3924
+         ],
+         "holders": [
+          {
+           "id": "cradle",
+           "engages": [
+            0,
+            0
+           ],
+           "releases": [
+            5,
+            5
+           ],
+           "capacityN": [
+            4500,
+            4500
+           ]
+          },
+          {
+           "id": "carrier",
+           "engages": [
+            4,
+            4
+           ],
+           "releases": [
+            10,
+            10
+           ],
+           "capacityN": [
+            4500,
+            4500
+           ]
+          }
+         ]
+        },
+        "result": {
+         "verdict": "met",
+         "stop": null,
+         "verified": [
+          0,
+          10
+         ],
+         "failure": null,
+         "cells": [
+          {
+           "range": [
+            0,
+            4
+           ],
+           "guaranteed": [
+            "cradle"
+           ],
+           "possible": [
+            "cradle"
+           ],
+           "supportN": [
+            4500,
+            4500
+           ],
+           "status": "met"
+          },
+          {
+           "range": [
+            4,
+            5
+           ],
+           "guaranteed": [
+            "cradle",
+            "carrier"
+           ],
+           "possible": [
+            "cradle",
+            "carrier"
+           ],
+           "supportN": [
+            4500,
+            4500
+           ],
+           "status": "met"
+          },
+          {
+           "range": [
+            5,
+            10
+           ],
+           "guaranteed": [
+            "carrier"
+           ],
+           "possible": [
+            "carrier"
+           ],
+           "supportN": [
+            4500,
+            4500
+           ],
+           "status": "met"
+          }
+         ],
+         "transfers": [
+          {
+           "from": "cradle",
+           "to": "carrier",
+           "overlap": [
+            0.9999989999999997,
+            1.0000010000000004
+           ],
+           "status": "met"
+          }
+         ]
+        },
+        "travelDigest": "sha384:e040961de0d171f39bba3012c89febfcd50b21d425f1da48442b03f2b95db0a668ec6a4ede9bbe46e9b6ae830febdb7a",
+        "obstacleDigest": "sha384:b6f955094eecac170554f7948e16123f4e2d997958f89798ebeb6a3b9dd0c5581aa0ede57c9521fa340085e587e476e5",
+        "digest": "sha384:0db66c76580f5732b4f27392f5c53c08757e594e8be3769bfda749c8bee647d35e045316b875d20c431a7addb4bbe216",
+        "storedDigest": "sha384:7a0663a1afe672466ffb0d6f985fbb6c99cca119b2cb23bfb1fed2e2f203c712e5cac56f1715d468021589d94c7bbcbb"
+       },
+       "check": {
+        "accepted": true,
+        "verdict": "met",
+        "stop": null
+       }
+      },
+      "scope": "Declared support overlap and rated-capacity inputs only; no physical force/load path or carrier approval."
+     }
+    }
+   }
+  ]
+ }
+}

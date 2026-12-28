@@ -9,6 +9,7 @@ import {mountDeck} from './deck.js';
 import {mountLift} from './lift.js';
 import {base,ground,panelMove,liftMove,rotaryMove} from './moves.js';
 import {controls} from './controls.js';
+import {workingSite} from '../working-site/index.js';
 
 const key='row.xl.high-lift.1';
 function record(){
@@ -29,7 +30,7 @@ const dt=1/60;
 const distance=(p,q)=>Math.hypot(p.e-q.e,p.n-q.n);
 const pickup={e:-12.5,n:-9.7},cabinet={e:-5.65,n:-6.9};
 
-export function mount({root,scene,walk,units,obstacles,available,release,back,bakery,arrive}){
+export function mount({root,scene,walk,units,obstacles,surfaceAt,available,release,back,bakery,arrive}){
   const local=new T.Group();
   local.name='High Lift · west ridge';
   local.position.set(base.e,base.u,-base.n);scene.add(local);
@@ -72,11 +73,18 @@ export function mount({root,scene,walk,units,obstacles,available,release,back,ba
   function quit(){
     if(!paused)return;
     if(back){back();return}
-    paused=false;vehicle=home;angle=0;path=[];held=delivered=showRidge=received=false;
+    west?.hide();paused=false;vehicle=home;angle=0;path=[];held=delivered=showRidge=received=false;
     task='kit';panel=travel=0;gap=250;soffit=14000;checks=[];
     release();change('idle');draw();
   }
   const ui=controls(root,active,board,act,pause,quit,back);
+  const west=workingSite({scene,root:ui.ui,units,obstacles,surfaceAt,ui,home,finish(){
+    vehicle=home;release();change('idle');
+  }});
+  function firstShift(){
+    if(!board()||!west?.start())return;
+    release();vehicle=west.vehicle;change('west');draw();
+  }
   const target=()=>task==='kit'?pickup:task==='return'?exitPoint(parked):cabinet;
   const reached=()=>task==='return'?canBoard(feet,parked):distance(feet,target())<=.62;
   function check(name,result,expected){
@@ -89,6 +97,9 @@ export function mount({root,scene,walk,units,obstacles,available,release,back,ba
   }
   function act(){
     if(paused)return;
+    if(phase==='west'){
+      west.action();draw();return;
+    }
     if(board()){
       release();drive=createDrive(home);vehicle=drive.position();change('up');
     }else if(phase==='up'&&vehicle.ready){
@@ -146,6 +157,10 @@ export function mount({root,scene,walk,units,obstacles,available,release,back,ba
   function step(){
     if(paused)return;
     time+=dt;
+    if(phase==='west'){
+      west.step(time,truck.state.readyToDrive);
+      vehicle=west.vehicle;updateTruck();return;
+    }
     const {down}=ui,gas=down('w'),backpedal=down('s'),turn=Number(down('a'))-Number(down('d'));
     if(gas||backpedal||turn)showRidge=false;
     if(phase==='up'||phase==='down'){
@@ -163,7 +178,7 @@ export function mount({root,scene,walk,units,obstacles,available,release,back,ba
     if(phase==='stow'||foot())updateTruck();
   }
   function updateTruck(){
-    truck.update({...vehicle,time,driver:active()&&!foot(),service:active(),held,delivered});
+    truck.update({...vehicle,time,driver:active()&&!foot()&&!west?.walking,service:active(),held,delivered});
     truck.root.visible=placed;
   }
   const jobs={
@@ -181,13 +196,17 @@ export function mount({root,scene,walk,units,obstacles,available,release,back,ba
     return:['High Lift restored','Board the same truck for the descent.','Board Service 07']
   };
   function hud(){
+    const on=phase==='west';
+    ui.work(!!west&&board()&&west.clear(),on,on&&!paused,firstShift,()=>west.review(),west?.repeat);
+    if(on){west.draw(paused);if(!paused)return}
     const show=(title,note,label='',mode='')=>ui.show(title,warning||note,label,mode,paused);
     if(paused)return show('Service paused','Resume here or leave the call.',back?'Back to the trip':'Leave call');
     if(!active()){
       if(!beside())return ui.show('');
       if(phase==='home')return show('Service 07 parked',saved?'High Lift is running.':'Repaired for this visit only.',back?'Back to the trip':'');
       if(!placed||occupied(units(),approach))return show('Service bay occupied','Move clear of the access lane.');
-      return show('Service 07',board()?'West ridge  ·  Lift call':'Walk up beside the cab.',board()?'Board Service 07':'');
+      const call=west?(west.clear()?'Board for High Lift or take First Shift.':'West Loop occupied · High Lift available.'):'West ridge  ·  Lift call';
+      return show('Service 07',board()?call:'Walk up beside the cab.',board()?'Board Service 07':'');
     }
     if(foot()){
       const [title,detail,action]=jobs[task];
@@ -222,6 +241,7 @@ export function mount({root,scene,walk,units,obstacles,available,release,back,ba
     if(!active())return false;
     const narrow=camera.aspect<.85,p=vehicle;
     camera.near=.12;camera.fov=narrow?68:53;
+    if(phase==='west'){west.lens(camera,narrow);return true}
     const frame=(e,n,z,x,y,u)=>{
       camera.position.set(base.e+e,base.u+z,-base.n-n);
       camera.lookAt(base.e+x,base.u+u,-base.n-y);
@@ -267,8 +287,8 @@ export function mount({root,scene,walk,units,obstacles,available,release,back,ba
     hud();
   }
   draw();
-  return {get active(){return active()},get paused(){return paused},blocks:(x,y)=>placed&&touches(stall,x,y,.32),
+  return {get active(){return active()},get paused(){return paused||!!west?.reading},blocks:(x,y)=>placed&&touches(stall,x,y,.32),
     pause:()=>{if(!paused)pause()},step,draw,
-    read:()=>({phase,task,vehicle,truck:truck.root.uuid,checks,feet,held,delivered,travel,
+    read:()=>({phase,work:west?.read(),task,vehicle,truck:truck.root.uuid,checks,feet,held,delivered,travel,
       angle,placed,paused,board:board(),repaired,saved,bakery:bakery(),received,bed:truck.state.bed})};
 }

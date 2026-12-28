@@ -13,6 +13,7 @@ export interface HighLift {
 }
 export function mount(host:{
   scene:Scene;root:HTMLElement;units:()=>readonly Unit[];obstacles:Site['obstacles'];
+  surfaceAt:(e:number,n:number)=>number|null;
   walk:Awaited<ReturnType<typeof walkMode>>;available:()=>boolean;
   release:()=>void;back?:()=>void;
   bakery:ReturnType<typeof import('../drive-save').ridgeBakery>['read'];

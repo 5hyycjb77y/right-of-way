@@ -24,7 +24,14 @@ export function controls(root,active,board,act,pause,quit,back){
     #highLift.idle .liftNote,#highLift.idle .top{top:max(15%,calc(68px + env(safe-area-inset-top)))}
     @media(max-height:480px){#highLift .liftNote{padding:6px 10px;font-size:12px;max-width:46%}#highLift strong{font-size:15px}#highLift .main{bottom:65px}}
     @media(max-width:540px){#highLift .liftNote{font-size:13px;padding:9px 11px}#highLift strong{font-size:17px}}
+    #highLift #shiftStart{position:absolute;bottom:calc(30% + 53px);left:50%;transform:translateX(-50%);background:#95ebd4;color:#102831;white-space:nowrap;padding:0 18px}
+    #highLift #shiftReview{position:absolute;right:max(10px,env(safe-area-inset-right));top:calc(68px + env(safe-area-inset-top));font-size:12px;padding:4px 7px}
+    #highLift #shiftLedger{pointer-events:auto}
+    #highLift.west b{color:#87edd3}
+    #highLift.west .liftNote{border-color:#87edd3}
+    @media(max-height:490px){#highLift #shiftStart{bottom:30%;left:25%} #highLift.idle:has(#shiftStart:not([hidden])) .main{left:72%}}
   </style>
+  <button id="shiftStart" hidden>First Shift</button><button id="shiftReview" hidden>Receipts</button>
   <div class="liftNote" role="status"><b>HIGH LIFT　/　07</b><strong></strong><span></span></div>
   <button class="top" id="liftPause">Pause</button>
   <button class="gold main" id="liftAct"></button>
@@ -41,6 +48,7 @@ export function controls(root,active,board,act,pause,quit,back){
   }
   const keys={ArrowLeft:'a',ArrowRight:'d',ArrowUp:'w',ArrowDown:'s',KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',Space:'stop'};
   function key(e){
+    if(find('dialog[open]'))return;
     if(e.ctrlKey||e.metaKey||e.altKey)return;
     if(!active()&&!(e.code==='KeyE'&&board()))return;
     if(e.code==='Tab')return;
@@ -65,9 +73,18 @@ export function controls(root,active,board,act,pause,quit,back){
     action.hidden=!label;set(action,label||'');
     top.hidden=!active()&&!back;set(top,active()?paused?'Resume':'Pause':'Trip');
     strip.hidden=!mode;
+    for(const key of ['a','d'])find('[data-lift='+key+']').hidden=mode==='drive'&&ui.classList.contains('west');
     set(find('[data-lift=s]'),mode==='foot'?'↓ Back':'Brake / R');
     set(find('[data-lift=w]'),mode==='foot'?'↑ Walk':'Gas ↑');
     action.onclick=paused?quit:()=>{action.blur();if(!action.hidden)act()};
   }
-  return {clear,down,show};
+  function work(offer,on,review,begin,inspect,repeat){
+    const start=find('#shiftStart'),records=find('#shiftReview');
+    start.hidden=!offer;start.onclick=begin;
+    set(start,repeat?'Repeat First Shift':'First Shift');
+    records.hidden=!review;records.onclick=inspect;
+    ui.classList.toggle('west',on);
+    set(find('b'),on?'WEST LOOP　/　FIRST SHIFT':'HIGH LIFT　/　07');
+  }
+  return {clear,down,show,ui,work};
 }

@@ -2,8 +2,9 @@ export const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 // Distance integration in the road's Frenet frame. Angles CCW from east.
 import {bay,length,at as route,widthAt as width,spurStart} from './route.js';
 export const dock=length-12;
-export function createDrive(initial,down=false){
-const destination=down?length-bay:length;
+export function createDrive(initial,down=false,westStop){
+// The West Loop shares the straight road south of the bay, in reverse.
+const destination=westStop!==undefined?bay:down?length-bay:length;
 const chain=x=>down?length-x:x;
 const at=x=>{const p=route(chain(x));return {...p,s:chain(p.s),h:wrap(p.h+(down?Math.PI:0))}};
 const widthAt=x=>width(chain(x));
@@ -49,7 +50,7 @@ for(let j=limits.length-1;j>=0;j--){
     const demand=Math.atan(wheelbase*((centring?k:0)+bias))+rack;
     steer=towards(steer,clamp(demand,-.62,.62),dt*1.65);
     const ds=(old+v)/2*dt;
-    const lower=down?12:bay;
+    const lower=westStop??(down?12:bay);
     const next=clamp(s+ds*Math.cos(angle)/Math.max(.6,1-k*lateral),lower,destination);
     if(next<=lower&&v<0||next>=destination&&v>0){v=0;brake=true}
     const d=next-s;
