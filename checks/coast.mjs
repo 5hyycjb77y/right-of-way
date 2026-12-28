@@ -4,7 +4,8 @@ import {createHash} from 'node:crypto';
 import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';
 import {startServer,withChrome} from './web.mjs';
 const phone=process.argv.includes('phone');
-const out='checks/out/coast/'+(phone?'phone':'desktop');
+const hill=process.argv.includes('hill');
+const out='checks/out/'+(hill?'chester':'coast')+'/'+(phone?'phone':'desktop');
 mkdirSync(out,{recursive:true});
 const server=await startServer();
 const trip=server.origin+'/?intro=0&map=works-xl&shift=free&mode=solo&pick=flatbed&start=dig-west&bench=constrained&test=1&seed=5308'+(phone?'&touch=1':'');
@@ -57,12 +58,12 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
  const save=JSON.parse(await ev("localStorage.getItem('"+drive+"')")),body=JSON.parse(save.body);
  // Seed a parked Free Drive at the top of the approach. From here on,
  // use only a recorded sequence of driver inputs, then live controls.
- Object.assign(body.units[9].c.pose,{x:345000,y:-222000,h:-90});body.follow=9;
+ Object.assign(body.units[9].c.pose,hill?{x:500000,y:-420000,h:-90}:{x:345000,y:-222000,h:-90});body.follow=9;
  save.body=JSON.stringify(body);save.sum=createHash('sha256').update(save.body).digest('hex');
  const {identifier}=await call('Page.addScriptToEvaluateOnNewDocument',{source:`localStorage.setItem('${drive}',${JSON.stringify(JSON.stringify(save))})`});
  await reload();await call('Page.removeScriptToEvaluateOnNewDocument',{identifier});
  const start=await step(0);assert.equal(start.follow,9);assert.deepEqual(start.units[9].pose,body.units[9].c.pose);
- const tape=JSON.parse(readFileSync('checks/trip/coast-pickup.json','utf8'));
+ const tape=JSON.parse(readFileSync('checks/trip/'+(hill?'chester':'coast')+'-pickup.json','utf8'));
  const run=sequence=>ev('hero.driveKeys('+JSON.stringify(sequence)+')');
  let i=0;
  async function until(end){
@@ -77,18 +78,38 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
   return s;
  }
  await key('KeyH','h');
- const bend=await until(390);assert(bend.station.pose.x>380&&bend.station.pose.x<400);
- await camera(-.7,.27,11);await shot('bend');
- await camera(1.8,.49,20);await shot('curve');
- const inlet=await until(930);assert(inlet.station.pose.y< -380);
- await camera(-1.1,.31,10);await shot('inlet');
- const parked=await until(1287);assert.equal(tape.length,0);
- const q=parked.station.pose;
- assert(Math.abs(q.x-493.628)<.002&&Math.abs(q.y+484.298)<.002&&q.pitch<-.06&&q.roll>.01);
- assert.equal(parked.units[9].v,0);
- for(const [name,yaw,pitch,zoom] of [['shore',-1.13,.19,8.6],['down',.45,.24,8],['tyres',-2.2,.16,7],['quay',1.15,.25,9]]){
-  await camera(yaw,pitch,zoom,[0,0,-.28]);await shot(name);
+ let parked;
+ if(hill){
+  const turn=await until(410);assert(turn.station.pose.x>468&&turn.station.pose.x<474);
+  await camera(-1.45,.42,15);await shot('approach');
+  const climb=await until(580);
+  assert(climb.station.pose.pitch>.04&&climb.station.pose.y< -478);
+  await camera(-.7,.28,10);await shot('bend');
+  await camera(2.4,.28,11);await shot('rise');
+  await camera(-2.32,.21,8);await shot('low');
+  const look=await until(790);assert(look.station.pose.z>1.7);
+  await camera(-2.23,.27,10);await shot('lookback');
+  await camera(2.95,.26,11);await shot('slope');
+  parked=await until(2854);assert.equal(tape.length,0);
+  const q=parked.station.pose;
+  assert(Math.abs(q.x-124.008)<.002&&Math.abs(q.y+576.041)<.002&&Math.abs(q.z-17.4)<.001);
+  await camera(.35,.28,11);await shot('arrival');
+ }else{
+  const bend=await until(390);assert(bend.station.pose.x>380&&bend.station.pose.x<400);
+  await camera(-.7,.27,11);await shot('bend');
+  await camera(1.8,.49,20);await shot('curve');
+  const inlet=await until(930);assert(inlet.station.pose.y< -380);
+  await camera(-1.1,.31,10);await shot('inlet');
+  parked=await until(1287);assert.equal(tape.length,0);
+  const q=parked.station.pose;
+  assert(Math.abs(q.x-493.628)<.002&&Math.abs(q.y+484.298)<.002&&q.pitch<-.06&&q.roll>.01);
+  assert.equal(parked.units[9].v,0);
+  for(const [name,yaw,pitch,zoom] of [['shore',-1.13,.19,8.6],['down',.45,.24,8],['tyres',-2.2,.16,7],['quay',1.15,.25,9]]){
+   await camera(yaw,pitch,zoom,[0,0,-.28]);await shot(name);
+  }
  }
+ const q=parked.station.pose;
+ assert.equal(parked.units[9].v,0);
  await key('KeyH','h');await shot('grade');
  if(phone)await tap('#goWalk');else await key('KeyE','e');
  const walker=(await step(24)).station.walk;assert(walker);console.log('Walk',walker.x,walker.y,walker.z);await shot('walk');

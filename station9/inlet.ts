@@ -17,6 +17,7 @@ export function coast(x:number,n:number){
 // Turn south on a 16 m radius instead of asking a truck to pivot at the driveway.
 import survey from "./chester-road.json";
 import {bench} from "./chester-path";
+import {inBend,tieIn} from "./chester-grade";
 import {reach,height,shore,shoreHint} from "./far-shore";
 // Loop hall spans E433–489, N−455…−431. Round its southern face.
 export const chesterRoad=Array.from({length:13},(_,i)=>{
@@ -43,26 +44,42 @@ for(let i=1;i<chesterRoad.length;i++){
   offsets.get(x)!.push(i);
  }
 }
-// Without the walk this is the hill before the path was cut. Scenery is seeded from that, so the path never reshuffles the trees.
-export function grade(x:number,n:number,walk=true){
+function nearest(x:number,n:number,segments:readonly number[]){
  let best=Infinity,z=0;
- if(n< -430&&n> -600)for(const i of offsets.get(Math.floor(x/16))??[]){
+ for(const i of segments){
   const [a,b,c]=chesterRoad[i-1],[e,f,h]=chesterRoad[i],u=e-a,v=f-b;
   const t=Math.max(0,Math.min(1,((x-a)*u+(n-b)*v)/(u*u+v*v)));
   const d=(x-a-t*u)**2+(n-b-t*v)**2;
   if(d<best){best=d;z=c+t*(h-c)}
  }
- const distance=Math.sqrt(best),pad=Math.max(Math.abs(x-lot[0])-30,Math.abs(n-lot[1])-33);
+ return {distance:Math.sqrt(best),z};
+}
+// Scenery seeds use the original hill before the walk and turn were graded.
+function original(x:number,n:number,walk=true){
+ const {distance,z}=nearest(x,n,n< -430&&n> -600?offsets.get(Math.floor(x/16))??[]:[]);
+ const pad=Math.max(Math.abs(x-lot[0])-30,Math.abs(n-lot[1])-33);
  const raw=coast(x,n),hill=raw+(lot[2]-raw)*smooth(1-pad/10),base=walk?bench(x,n,hill):hill;
  // Leave the coast road on its own slope. Level the hill road only once a truck has straightened out.
  const blend=smooth((11-distance)/6)*smooth((490-x)/20);
  return {height:base+(z-base)*blend,distance,pad};
+}
+// The fit also needs projected grades beyond the 12 m spatial index.
+const segments=chesterRoad.map((_,i)=>i).filter(i=>i>0&&Math.max(chesterRoad[i-1][0],chesterRoad[i][0])>=390);
+let bend:ReturnType<typeof tieIn>|undefined;
+export function lowerBend(){
+ return bend??=tieIn(original,coast,(x,n)=>nearest(x,n,segments).z);
+}
+export function grade(x:number,n:number,walk=true){
+ const g=original(x,n,walk);
+ if(walk&&inBend(x,n))g.height=lowerBend().floor(x,n);
+ return g;
 }
 // Same 2 m triangles as mountInlet, split SW to NE. Keep quay and dredging independent.
 export function hillHeight(x:number,n:number,walk=true){
  // Past the ferry's far end the land has its own shape.
  if(n< -700&&shore.open)return height(x,n);
  if(n>=-430||x<60||x>=494||n< -700||(x>=466&&n< -478))return quay(n);
+ if(walk&&inBend(x,n))return lowerBend().floor(x,n);
  const a=2*Math.floor(x/2),b=2*Math.ceil(n/2),u=(x-a)/2,v=(b-n)/2;
  const at=(i:number,j:number)=>grade(a+i,b-j,walk).height;
  return u+v<=1?at(0,0)*(1-u-v)+at(2,0)*u+at(0,2)*v:
