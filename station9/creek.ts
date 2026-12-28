@@ -1,6 +1,7 @@
 // Rain gauge in microlitres per square metre. Lumped routing by reach.
 import {advance,makeSite} from "./flood-engine/water.mjs";
 import type {Retention} from "./ditch-retention";
+import type {runoff} from "./runoff";
 import {catchments,roads,invert,mouth,channel,radius} from "./creek-grade";
 export const areas=catchments(),ends=[...roads,mouth],bad=3;
 export const rain=50.9,high=-6+1.98,low=-6-1.98;
@@ -42,7 +43,7 @@ export function creek(pools?:Retention){
  const gauge=makeSite({terrainId:"creek",nx:1,ny:1,dx:1,zM:[0],stepMs:1000});
  const water=ends.map(()=>0),ditches=water.slice(),soil=water.slice(),carry=water.slice();
  const flow=water.slice(),depth=water.slice(),ditch=water.slice(),diameters=design.map(p=>p.d);
- let tide=0,out=0,input=stock;
+ let tide=0,out=0,input=stock,northernUl=0;
  // Cumulative imports in mL by mouth, already included in input (µL).
  const reliefMl=[0,0];
  const books=()=>({input,initial:stock,tide,out,soil:sum(soil),channel:stock+sum(water),verge:sum(ditches)+(pools?.total()??0)});
@@ -50,6 +51,7 @@ export function creek(pools?:Retention){
  // carry matters on restart. Historical gauge volume is already in input.
  const save=()=>({water:water.slice(),ditches:ditches.slice(),soil:soil.slice(),carry:carry.slice(),
   flow:flow.slice(),rain:gauge.carry.rain,tide,out,input,pools:pools?.save(),
+  ...(northernUl?{northernUl}:{}),
   ...(reliefMl[0]||reliefMl[1]?{reliefMl:reliefMl.slice()}:{})});
  function resume(a:ReturnType<typeof save>){
   const whole=(v:number)=>Number.isSafeInteger(v)&&v>=0;
@@ -59,7 +61,9 @@ export function creek(pools?:Retention){
    !list(a.carry,v=>whole(v)&&v<100)||!list(a.flow,Number.isFinite)||!Number.isFinite(a.rain)||a.rain<0||a.rain>=1||
    a.input+a.tide!==a.out+stock+sum(a.water)+sum(a.ditches)+sum(a.soil)+sum(a.pools.held.flat()))return false;
   const r=a.reliefMl===undefined?[0,0]:a.reliefMl;
-  if(!Array.isArray(r)||r.length!==2||!r.every(whole)||sum(r)*1000>a.input-stock)return false;
+  const north=a.northernUl===undefined?0:a.northernUl;
+  if(!whole(north)||!Array.isArray(r)||r.length!==2||!r.every(whole)||sum(r)*1000+north>a.input-stock)return false;
+  northernUl=north;
   reliefMl.splice(0,2,...r);
   pools.restore(a.pools);
   tide=a.tide;out=a.out;input=a.input;gauge.carry.rain=a.rain;
@@ -70,7 +74,7 @@ export function creek(pools?:Retention){
   }
   return true;
  }
- function step(seconds:number,wet:boolean,s:Settings,receive?:(north:number,south:number)=>number[]|undefined){
+ function step(seconds:number,wet:boolean,s:Settings,receive?:(north:number,south:number)=>number[]|undefined,hill?:ReturnType<typeof runoff>){
   diameters[bad]=s.large?design[bad].d:1.8;
   for(let t=0;t<seconds;t++){
    const arriving=receive?.(depth[3],depth[4]);
@@ -82,6 +86,12 @@ export function creek(pools?:Retention){
    gauge.rainUmS=wet?rain/3.6:0;
    const balance=advance(gauge,1000);
    if(balance.residual)throw Error("Rain imbalance");
+   // The town ends at N 470. Only water arriving across that boundary is
+   // imported. The spring, town rain and the two relief mouths remain distinct.
+   if(hill){
+    const due=hill.step(hill.second,balance.in.rain,s.soak);
+    northernUl+=due;water[0]+=due;input+=due;
+   }
    water[0]+=spring;input+=spring;
    for(let i=0;i<ends.length;i++){
     const amount=balance.in.rain*areas[i],part=amount*s.soak+carry[i],taken=Math.floor(part/100);

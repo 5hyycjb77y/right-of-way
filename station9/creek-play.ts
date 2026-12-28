@@ -13,6 +13,7 @@ const banks=Array.from({length:9},(_,i)=>{
 const pool={x:X,y:10,w:7,d:10,h:.35};
 type Drawing={pools?:Retention;ditches?:ReadDitch[];update(h:number[],d:number[],pipes:number[],jam:boolean,boards:boolean,wet:boolean,sea:number,excavated:boolean,flow:number[],tick:number):void;animate?(tick:number):void;openSpan?():void;dispose():void};
 import {wetWell,waterSlice,type Plan} from "./ternwater";
+import {northernWater,elapsed,seal,hillGauge} from "./northern-water";
 export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()=>readonly Unit[],plan:Plan,draw:Drawing,blocked=true,seed=5308){
  const pools=draw.pools,c=creek(pools),s:Settings={soak:25,sea:low,blocked,boards:true,large:false};
  const old=scene.userData.bankStops;
@@ -39,6 +40,7 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
  input.oninput=()=>{s.soak=Number(input.value);panel.querySelector("output")!.textContent=s.soak+"%"};
  const actions:{saveTrip?:()=>string}={};
  const survey=draw.ditches&&ditchSurvey(panel,draw.ditches,pools,actions);
+ const gauge=hillGauge(panel,actions);
  tide.onclick=()=>{s.sea=s.sea===low?high:low;tide.textContent=s.sea===low?"Tide · low":"Tide · high"};
  boards.onclick=()=>{s.boards=!s.boards;boards.textContent=s.boards?"Lift boards":"Put boards back"};
  clear.id="northJam";
@@ -65,6 +67,7 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
   if(at>=0&&!on)host.obstacles.splice(at,1);
  }
  const pumps=wetWell(plan);
+ let hill=northernWater();
  let seen=0,last="";
  function step(tick:number){
   works?.tick(tick);
@@ -76,7 +79,7 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
    pumps.step(seen,seconds,wet,ml=>spills.push(ml));
    let j=0;
    c.step(seconds,wet,s,spills.length||pumps.surface.flow?
-    (north,south)=>pumps.surface.pour(spills[j++]??0,[north,south]):undefined);
+    (north,south)=>pumps.surface.pour(spills[j++]??0,[north,south]):undefined,hill);
    seen+=6;
   }
   for(let i=0;i<9;i++)toggle(i,true);
@@ -89,17 +92,27 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
   panel.querySelector("[role=status]")!.textContent=(span?"At arch ":"At pipe ")+c.depth[3].toFixed(2)+" m · "+(c.depth[7]>2.1?"Lower bank flooded":"Lower bank clear");
   draw.update(c.depth,c.ditch,c.diameters,s.blocked,s.boards,c.flood(),s.sea,excavated,c.flow,tick);
   survey?.(c.ditch[3],c.ditch[4]);
+  gauge(hill);
  }
  function save(){
-  const call=pumps.save();
-  return {version:1,seed,seen,soak:s.soak,boards:s.boards,sea:s.sea,ledger:c.save(),
+  const call=pumps.save(),h=hill.save();
+  return {version:2,seed,seen,soak:s.soak,boards:s.boards,sea:s.sea,ledger:c.save(),hill:h,hillSeal:seal(h,seed,seen),
    ...(!s.large&&s.blocked!==blocked?{jam:s.blocked}:{}),...(call===undefined?{}:{pumps:call})};
  }
  function resume(raw:unknown,clock:number){
   const a=raw as ReturnType<typeof save>;
-  if(!a||a.version!==1||a.seed!==seed||!Number.isSafeInteger(a.seen)||a.seen<0||a.seen%6||a.seen>clock||
+  if(!a||(a.version!==1&&a.version!==2)||a.seed!==seed||!Number.isSafeInteger(a.seen)||a.seen<0||a.seen%6||a.seen>clock||
    !Number.isInteger(a.soak)||a.soak<0||a.soak>100||typeof a.boards!=="boolean"||![low,high].includes(a.sea)||
-   a.jam!==undefined&&typeof a.jam!=="boolean"||a.ledger?.reliefMl&&!a.pumps||!c.resume(a.ledger))return false;
+   a.jam!==undefined&&typeof a.jam!=="boolean"||a.ledger?.reliefMl&&!a.pumps||!a.ledger)return false;
+  // Older trips retain all existing stores. Begin collecting northern rain
+  // at the saved instant, without inventing arrivals before the upgrade.
+  const second=elapsed(a.seen,plan),candidate=northernWater(second);
+  if(a.version===1){
+   if(a.hill!==undefined||a.hillSeal!==undefined||a.ledger.northernUl!==undefined)return false;
+  }else if(!candidate.resume(a.hill,second)||a.hillSeal!==seal(a.hill,seed,a.seen)||
+    a.hill.sent!==(a.ledger.northernUl??0))return false;
+  if(!c.resume(a.ledger))return false;
+  hill=candidate;
   seen=a.seen;s.soak=a.soak;s.boards=a.boards;s.sea=a.sea;
   // An installed arch takes precedence over a former pipe blockage.
   if(!s.large&&a.jam!==undefined){
@@ -114,8 +127,9 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
  }
  step(0);
  // Save the transition to standing water even when the driver is parked.
- const mark=()=>[pools?.total(),pools?.pump,pools?.pumped,c.ditch[3]>.0001||c.ditch[4]>.0001,s.soak,s.boards,s.sea,s.blocked].join("/");
- return {step,c,s,actions,save,resume,mark:()=>mark()+pumps.mark(),pumps,get works(){return works},
+ const mark=()=>[pools?.total(),pools?.pump,pools?.pumped,c.ditch[3]>.0001||c.ditch[4]>.0001,s.soak,s.boards,s.sea,s.blocked,
+  hill.books().moving+hill.books().detained?Math.floor(seen/300):"-"].join("/");
+ return {step,c,s,actions,save,resume,mark:()=>mark()+pumps.mark(),pumps,north:()=>hill.books(),get works(){return works},
   // This span predates arrival. No work zone, even for a rig parked on the deck.
   restore(arch:NonNullable<typeof span>){
    span=arch;s.large=true;s.blocked=false;
