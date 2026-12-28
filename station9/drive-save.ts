@@ -91,7 +91,7 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
   if(i>=0&&a.units[i]?.t!=="pickup"){
    const survey=units[i],foot=a.who?.foot;
    const clear=()=>!(foot&&blocksRig([survey],{x:foot[0],y:foot[1]},.65))&&stands(survey,units);
-   if(!clear())for(const [x,y,h] of [[-137,18.5,-24],[-91,18.5,204],[-91,1.5,156],[-159,22,0],[-159,-5,0],[-188,-5,0],[-207,22,0],[-231,22,0],[-259,22,0],[-286,22,0]]){
+   if(!clear())for(const [x,y,h] of [[-188,-5,0],[-207,22,0],[-231,22,0],[-259,22,0],[-286,22,0],[-310,22,0],[-330,22,0],[-350,22,0],[-370,22,0],[-390,22,0]]){
     Object.assign(survey.c.pose,{x:x*1000,y:y*1000,h});
     if(clear())break;
    }

@@ -6,7 +6,7 @@ import type {Unit} from "../machines/free";
 
 /** Clear, level ground near each part of the map, off the roads and off every other start. Metres, and degrees from east. */
 export const marks:Record<FreeRig,{x:number;y:number;h:number;at:string}>={
- pickup:{x:-137,y:1.5,h:24,at:"North Road · west ditch"},
+ pickup:{x:-161,y:-5.8,h:18,at:"North Road · west approach"},
  ambulance:{x:575,y:253,h:180,at:"the long straight"},
  pumper:{x:510,y:-440,h:90,at:"the ferry road"},
  hazmat:{x:-357,y:-134,h:0,at:"the Dome"},

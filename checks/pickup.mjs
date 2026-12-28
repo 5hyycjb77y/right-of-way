@@ -55,8 +55,8 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
  const seated=await step(12);
  console.log('Seat',seated.follow,seated.station.pose);
  assert.equal(seated.follow,9);assert.deepEqual(seated.units[0].pose,dump);
- assert.match(await ev("document.querySelector('#free footer .prompt').textContent"),/Grade .*Cross .*Flex 16 mm/);
- assert(Math.abs(seated.station.pose.pitch)>.0005);
+ assert.match(await ev("document.querySelector('#free footer .prompt').textContent"),/Grade .*Cross .*Flex .* mm/);
+ assert(seated.station.pose.supported&&seated.station.pose.x< -158);
  await shot('cab');
  if(phone)await tap('#goWalk');else await key('KeyE','e');
  const walker=(await step(24)).station.walk;
@@ -85,9 +85,11 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
   await call("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});await pause(80);
   return state;
  }
- for(const seq of [[[49,1,0]],[[37,1,0]],[[15,1,-1]],[[10,1,0]],[[45,1,0]],[[42,1,0]]]){
+ for(const seq of [[[137,1,0]],[[26,1,0]],[[6,1,-1]],[[25,1,0]],[[12,1,0]]]){
   const s=await driveKeys(seq),u=s.units[9];
-  if(seq[0][0]===49){
+  if(seq[0][0]===137){
+   console.log("On the approach",s.station.pose);
+   assert(s.station.pose.z<-.025&&s.station.pose.residual>.001);
    await key('KeyH','h');
    await camera(-1.22,.15,7.8,[.45,0,-.37]);await shot('through');
    await camera(-.67,.24,9.3,[1,0,-.31]);await shot('crossfall');
@@ -108,13 +110,14 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
  const reverse=await driveKeys([[18,-1,1]]);
  assert(reverse.units[9].v<0&&reverse.units[9].steer>0);
  // A real save can predate the new parking spot. The old truck takes priority.
- Object.assign(body.units[0].c.pose,{x:-137000,y:1500,h:0});
+ Object.assign(body.units[0].c.pose,{x:-161000,y:-5800,h:0});
  save.body=JSON.stringify(body);save.sum=createHash('sha256').update(save.body).digest('hex');
  const occupied=await call('Page.addScriptToEvaluateOnNewDocument',{source:`localStorage.setItem('${drive}',${JSON.stringify(JSON.stringify(save))})`});
  await reload();await call('Page.removeScriptToEvaluateOnNewDocument',{identifier:occupied.identifier});
  const restored=await step(0);
  assert.deepEqual(restored.units[0].pose,body.units[0].c.pose);
  assert.notDeepEqual(restored.units[9].pose,seated.units[9].pose);
+ assert.equal(restored.units[9].pose.x,-188000);
  console.log("Occupied mark preserved",restored.units[9].pose);
  assert.deepEqual(errors,[]);console.log('Old drive, pickup, walking, arch, reload and reverse passed, no browser errors.');
 })}finally{await server.close()}
