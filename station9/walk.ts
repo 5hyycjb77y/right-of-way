@@ -403,8 +403,12 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
  return {open,enter,hireCrew:picker.hire,lookFromEyes(down:number){
   if(!eyes)view();
   pitch=clamp(down,-.55,1.25);
- },facePoint(x:number,y:number){
-  if(active&&!riding()&&chair<0)angle=heading=Math.atan2(y-pos.y,x-pos.x);
+ },facePoint(x:number,y:number,viewAngle?:number){
+  if(active&&!riding()&&chair<0){
+   const target=Math.atan2(y-pos.y,x-pos.x);
+   if(viewAngle===undefined||!wheels())heading=target;
+   angle=viewAngle??target;
+  }
  },get hoistCar(){return climb.car},get choosing(){return picker.active},get active(){return active},party,person:()=>({id:picker.name(who),x:pos.x,y:pos.y}),step,draw,toggle,key(k:string){
   if(k==="g")hail();else if(k==="v")view();
   else if(k==="f"){angle=heading;pitch=eyes?.05:.25;zoom=1}

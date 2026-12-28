@@ -162,6 +162,16 @@ export function plantView(scene:T.Scene){
   box(x,b.n,2,.14,3.85,1.04,ink);
   sign(i+2,["01   SCREEN","02   SETTLE","03   TREAT","04   SETTLE","05   TO SEA"][i],x-.078,b.n,2,3.74,true);
  }
+ // Recessed controls below the 01 sign. Keep the face within the pedestrian stand-off.
+ box(-54.5,29.5,.99,.20,1.4,.89,ink);
+ box(-54.615,29.5,.99,.04,1.32,.79,trim);
+ box(-54.64,29.5,1.12,.04,1.12,.28,dark);
+ for(const k of [-1,1])box(-54.68,29.5+k*.32,1.12,.06,.12,.12,k<0?0xdb492d:pale);
+ box(-54.655,29.5,.82,.05,.42,.09,ink);
+ for(const x of [-62.85,-58.35])for(const n of [22,34]){
+  box(x,n,.034,.17,2,.012,trim);
+  box(x+(x<-61?.45:-.45),n+(n<28?-1:1),.034,1.07,.17,.012,trim);
+ }
  sign(7,"OUTFALL   /   05",-48,90.54,1.58,6.95);
  const signs=new T.BufferGeometry();
  signs.setAttribute("position",new T.Float32BufferAttribute(pos,3));signs.setAttribute("uv",new T.Float32BufferAttribute(uv,2));signs.setIndex(indices);

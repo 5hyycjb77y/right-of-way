@@ -1,5 +1,6 @@
 import * as T from "three";
-import {capacity,circuit,type Well} from "./ternwater";
+import {capacity,circuit,atPanel,type Crew,type Well} from "./ternwater";
+import {fieldGuide} from "./ternwater-field";
 
 const style=`
 #free.ternOpen{visibility:hidden}
@@ -14,6 +15,8 @@ const style=`
 #ternwater h2{font:750 27px/1.08 system-ui;letter-spacing:-.7px;margin:0}
 #ternwater :is(button,select){position:static;display:block;min-height:44px;font:650 14px/1.2 system-ui;border:1px solid #92c3c650;background:#1a4049;color:#f7fbfa;cursor:pointer;border-radius:9px;padding:8px 10px;width:auto;pointer-events:auto;touch-action:manipulation;transform:none;text-transform:none;letter-spacing:normal}
 #ternwater :focus-visible,#free #twOpen:focus-visible{outline:3px solid #ffd18b;outline-offset:2px}
+#ternwater #twSend{width:100%;background:#83e5d5;color:#11292d;font-size:16px;margin-top:8px}
+#ternwater #twSend:disabled{color:#c7d4d5;background:#24404a}
 #ternwater #twAction{width:100%;background:#ffc66b;color:#11292d;font-size:16px;margin:12px 0 0}
 #ternwater #twAction:disabled{background:#204850;color:#b6dddc;cursor:default}
 #ternwater #twAction:not(:disabled):hover{background:#ffe6b5}
@@ -59,7 +62,7 @@ const titles:Record<string,string>={west:"West feeder",east:"East feeder",main:"
 const labels:Record<string,string>={east:"Spare east",west:"Spare west",direct:"Direct feed",absent:"No cable",swapped:"Swap A / B"};
 const format=new Intl.NumberFormat("en-CA");
 export function ternwaterDesk(scene:T.Scene,renderer:T.WebGLRenderer,root:HTMLElement,well:Well,
- actions:{saveTrip?:()=>string},canOpen:()=>boolean,release:()=>void){
+ actions:{saveTrip?:()=>string},canOpen:()=>boolean,release:()=>void,crew?:()=>Crew,face?:(x:number,y:number)=>void){
  const dialog=document.createElement("dialog");dialog.id="ternwater";
  dialog.setAttribute("aria-labelledby","twName");
  dialog.innerHTML=`<style>${style}</style><div class="twbox">
@@ -72,6 +75,7 @@ export function ternwaterDesk(scene:T.Scene,renderer:T.WebGLRenderer,root:HTMLEl
  <div class="twrow twmeta"><span id="twIn"></span><span id="twOut"></span><span id="twRain"></span></div></div>
  <div class="twtiles">${["Pump A","Pump B","Spare S"].map(x=>`<div class="twmotor"><b>${x}</b><small></small><span></span></div>`).join("")}</div>
  <div role="status"><div id="twCall"></div><div id="twAdvice"></div></div>
+ <button id="twSend" hidden>Drive to site</button>
  <button id="twAction"></button>
  <div class="twrow twfoot"><small>Mutiny power model · Simulated flows<br><span id="twNote"></span></small><button id="twSave">Save trip</button></div>
  </div>`;
@@ -94,13 +98,16 @@ export function ternwaterDesk(scene:T.Scene,renderer:T.WebGLRenderer,root:HTMLEl
   socket.position.set(x,7.03,-25.8);lamp.position.set(x,7.36,-25.8);
   fixtures.add(socket,lamp);return lamp;
  });
- let setup=!well.run,last="",saved="";
+ const send=el("Send") as HTMLButtonElement;
+ const guide=crew?fieldGuide(root,scene,well,crew,open,()=>actions.saveTrip?.(),face):undefined;
+ let setup=!well.run&&!well.field,last="",saved="";
  const text=(id:string,v:string)=>{const e=el(id);if(e.textContent!==v)e.textContent=v};
  const lamps=(state:string,i:number)=>lights[i].material.color.setHex(state==="Running"?0x4fffc3:state==="Offline"?0xff4620:state==="Unknown"?0xffb735:0x50646c);
  function update(){
   const r=setup?undefined:well.run,now=well.now,live=!!r&&now>=r.trip,done=!!r&&r.finished>=0;
-  const row=r?well.row:circuit(design.value,fault.value);
-  const key=[now,setup,design.value,fault.value,r?.pressed,saved,well.blocked].join("/");
+  const pending=well.field&&!well.run;
+  const row=r||pending?well.row:circuit(design.value,fault.value);
+  const key=[now,setup,well.field,design.value,fault.value,r?.pressed,saved,well.blocked].join("/");
   if(key===last)return;last=key;
   const connected=row?.status[2]==="connected",wet=well.raining;
   const active=live&&!done;
@@ -126,11 +133,20 @@ export function ternwaterDesk(scene:T.Scene,renderer:T.WebGLRenderer,root:HTMLEl
   text("Rain",wet?"Raining":"Dry");
   let title="",advice="",cta="";
   action.disabled=false;
+  const c=crew?.();
+  send.hidden=!crew||!setup||well.blocked;
+  send.disabled=!c?.driving||!c.flatbed||!c.stopped;
+  send.textContent=send.disabled?"Park the dump truck to dispatch":"Drive to site";
   if(well.blocked){
    title="Saved call held";advice="The model or saved figures changed. The original call is kept. No pumps were started.";cta="Unavailable";action.disabled=true;
    for(const [i,t] of tiles.entries()){t.dataset.state="Unknown";t.querySelector("span")!.textContent="Unknown";lamps("Unknown",i)}
+  }else if(pending){
+   title="Field call · Screen house 01";
+   advice="Park in the amber lane. Walk to the cabinet under the 01 sign to start your watch.";
+   cta="Cancel dispatch";
   }else if(!r){
    title="Cover a storm shift";advice="When the rain trips the supply, check the pump lights and start the spare before the well fills.";
+   if(crew)advice="Drive the dump truck to 01 and start S on foot, or take the pump call here at the desk.";
    cta="Take pump call";
   }else if(done){
    title=r.spill?"Overflow recorded":r.litres?"Water held":r.pressed>=0&&connected?"Service restored":"Shift ended";
@@ -149,6 +165,9 @@ export function ternwaterDesk(scene:T.Scene,renderer:T.WebGLRenderer,root:HTMLEl
    cta=r.pressed<0?"Start spare pump":well.running?"S online · Automatic stop":"Start refused · No supply";
    action.disabled=r.pressed>=0;
   }
+  if(well.field&&r&&!done&&r.pressed<0&&!atPanel(c)){
+   action.disabled=true;cta="Local control only";advice="Return on foot to the cabinet under the 01 sign with the truck parked in the bay.";
+  }
   text("Call",title);text("Advice",advice);text("Action",cta);
   el("Save").hidden=!actions.saveTrip;text("Note",saved||(actions.saveTrip?"Same trip · North Road":"Practice · No trip save"));
  }
@@ -156,8 +175,8 @@ export function ternwaterDesk(scene:T.Scene,renderer:T.WebGLRenderer,root:HTMLEl
   if(dialog.open)return;
   if(!canOpen()){link.textContent="Park first · Ternwater";return}
   release();creek.open=false;
-  setup=!well.run;saved="";last="";
-  if(well.run){design.value=well.run.name;fault.value=well.run.fault}
+  setup=!well.run&&!well.field;saved="";last="";
+  if(well.row){design.value=well.row.name;fault.value=well.row.fault}
   root.classList.add("ternOpen");dialog.showModal();update();box.scrollTop=0;
  }
  function close(){dialog.close();root.classList.remove("ternOpen");release()}
@@ -168,21 +187,27 @@ export function ternwaterDesk(scene:T.Scene,renderer:T.WebGLRenderer,root:HTMLEl
  window.addEventListener("keydown",key,true);
  el("Save").onclick=()=>{saved=actions.saveTrip?.()??"";last="";update()};
  design.onchange=fault.onchange=update;
+ send.onclick=()=>{
+  if(!setup||!crew||!well.send(design.value,fault.value,crew()))return;
+  setup=false;last="";actions.saveTrip?.();close();guide?.draw();
+ };
  action.onclick=()=>{
-  if(setup){if(well.arm(design.value,fault.value))setup=false}
+  if(well.field&&!well.run){well.cancel();setup=true;actions.saveTrip?.()}
+  else if(setup){if(well.arm(design.value,fault.value))setup=false}
   else if(well.run&&well.run.finished>=0)setup=true;
-  else well.request();
+  else well.request(crew?.());
   saved="";last="";update();
  };
  let lastMark="initial";
  function draw(){
+  guide?.draw();
   const mark=well.mark();
   if(mark!==lastMark||dialog.open){
    lastMark=mark;
-   if(!dialog.open)setup=!well.run;
+   if(!dialog.open)setup=!well.run&&!well.field;
    if(dialog.open||well.run)update();
    const r=well.run;
-   link.textContent=well.blocked?"Ternwater · Call held":!r?"Ternwater · Pump call":r.finished>=0?"Ternwater · Shift report":
+   link.textContent=well.blocked?"Ternwater · Call held":well.field&&!r?"Ternwater · Dispatched":!r?"Ternwater · Pump call":r.finished>=0?"Ternwater · Shift report":
     well.now<r.trip?"Ternwater · On call":well.running?"Ternwater · S online":"Ternwater · Supply tripped";
   }
   if(!dialog.open)return false;
@@ -199,6 +224,6 @@ export function ternwaterDesk(scene:T.Scene,renderer:T.WebGLRenderer,root:HTMLEl
  }
  return {draw,open,get active(){return dialog.open},dispose(){
   if(dialog.open)close();window.removeEventListener("keydown",key,true);dialog.remove();link.remove();
-  fixtures.removeFromParent();base.dispose();housing.dispose();lens.dispose();lights.forEach(l=>l.material.dispose());
+  guide?.dispose();fixtures.removeFromParent();base.dispose();housing.dispose();lens.dispose();lights.forEach(l=>l.material.dispose());
  }};
 }

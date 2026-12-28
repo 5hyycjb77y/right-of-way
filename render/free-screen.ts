@@ -1162,7 +1162,12 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
         const {pumps,actions}=northWeather.stream;
         tern=(await import("../station9/ternwater-desk")).ternwaterDesk(view.scene,view.renderer,root,pumps,actions,
           ()=>!paused&&!jump?.active&&!highLift?.active&&!walk.choosing&&!lab?.active&&!fair?.riding&&(walk.active||!game.units[follow].c.v),
-          ()=>{keys.clear();walkingKeys.clear();camInput.clearAll();map?.close()});
+          ()=>{keys.clear();walkingKeys.clear();camInput.clearAll();map?.close()},
+          drive?()=>{
+            const u=game.units[0],p=u.c.pose;
+            return {units:game.units,truck:u.c.id,flatbed:u.t==="flatbed",driving:!walk.active&&follow===0,stopped:u.c.v===0,
+              x:p.x/1000,y:p.y/1000,heading:p.h*Math.PI/180,foot:walk.active?walk.draw(false):undefined};
+          }:undefined,(x,y)=>walk.facePoint(x,y,Math.PI/4));
         window.addEventListener("pagehide",e=>{if(!e.persisted)tern?.dispose()});
       }
       const yard=(await import("../station9/plant-tour")).plantTour(view.scene,root,walk,visiting,tern?.open);
