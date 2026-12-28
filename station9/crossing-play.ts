@@ -1,12 +1,13 @@
 import type * as T from "three";
 import type {installCreek} from "./creek-play";
-import {northJob,titles,rainAt} from "./crossing";
+import {northJob,titles} from "./crossing";
+import type {Weather} from "./job-weather";
 import {crossingView} from "./crossing-view";
 import {keepRepair} from "./crossing-save";
 const clock=(s:number)=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
-export function crossingPlay(scene:T.Scene,deck:T.Group,root:HTMLElement,stream:ReturnType<typeof installCreek>,now:number,operator:string,backToTrip:()=>void){
+export function crossingPlay(scene:T.Scene,deck:T.Group,root:HTMLElement,stream:ReturnType<typeof installCreek>,now:number,operator:string,backToTrip:()=>void,forecast:()=>Weather){
  let seen=now,dead=false,kept:boolean|undefined;
- const w=northJob(stream.c,stream.s);
+ const w=northJob(stream.c,stream.s,true);
  const ui=document.createElement("div");ui.id="northRoad";
  ui.innerHTML=`<style>
  #free.northWork > :not(#northRoad){display:none!important}
@@ -61,11 +62,11 @@ export function crossingPlay(scene:T.Scene,deck:T.Group,root:HTMLElement,stream:
  <div class="steps">${titles.map(()=>"<i></i>").join("")}</div>
  <div class="sub" id="operator"></div><div class="read">Pipe &amp; power <b id="supply"></b></div>
  <div class="read">Fish <b id="fish"></b></div>
- <div class="aux"><button id="angle">Side view</button><button id="rest">Pause</button><button id="early">Early rain</button></div></div>
+ <div class="aux"><button id="angle">Side view</button><button id="rest">Pause</button></div></div>
  <div class="board gauges"><div class="tiny" id="forecast"></div><div class="timer" id="time"></div>
  <div class="read">Water rise <b id="depth"></b></div>
  <div class="line"><i id="water"></i></div><div class="sub" id="margin"></div>
- <div class="read">Bypass <b id="rate"></b></div><div class="sub" id="meter"></div>
+ <div class="read">Pump <b id="rate"></b></div><div class="read">Side channel <b id="spillway"></b></div><div class="sub" id="meter"></div>
  <div class="aux"><button id="pump"></button><button id="count">Check reach</button></div></div>
  <div class="board control"><div class="prompt"><strong id="order" role="status"></strong><span class="distance" id="error"></span></div>
  <div class="row">
@@ -81,8 +82,7 @@ export function crossingPlay(scene:T.Scene,deck:T.Group,root:HTMLElement,stream:
  let side=false;
  function show(){
   const task=w.task(),end=w.done()||w.failed,ready=w.distance()<=.48,play=w.started&&!end&&!w.paused;
-  const soon=w.elapsed>=w.forecast-25,now=w.raining,crest=w.dam.crest;
-  button("early").hidden=w.started;text("early",w.forecast===rainAt?"Early rain":"Normal rain");
+  const {raining:now,nextSeconds}=forecast(),soon=nextSeconds<=25,crest=w.dam.crest;
   const bad=w.isolated()&&w.stage>=crest*.62;
   text("chapter","North Road  /  "+task.stage+" of 7");
   text("phase",w.failed?"Dam overtopped":w.done()?"North Road open":w.paused?"Shift paused":titles[task.stage-1]);
@@ -90,20 +90,21 @@ export function crossingPlay(scene:T.Scene,deck:T.Group,root:HTMLElement,stream:
   text("operator",operator+"  ·  "+(task.rig==="Pump"?"Pumper":task.rig)+" controls");
   text("supply","Live · "+w.live);
   text("fish",w.done()?"4 home":w.has("collect")?"4 in bucket":w.count()+" / 4 in refuge");
-  text("forecast",end?"Shift time":now?"Storm overhead":w.elapsed>=w.forecast?"Rain passed":soon?"Rain approaching":"Rain arrives in");
-  text("time",clock(end||now||w.elapsed>=w.forecast?w.elapsed:Math.ceil(w.forecast-w.elapsed)));
+  text("forecast",now?"Storm · clears in":"Next rain in");
+  text("time",clock(nextSeconds));
   el("time").style.color=(now||soon)&&!w.done()?"#ffa073":"#fbf6e4";
   text("depth",w.stage.toFixed(2)+" m");el("water").style.width=Math.min(100,100*w.stage/crest)+"%";
   el("water").style.background=bad||w.failed?"#ff8359":"#89eaca";
   text("margin",w.failed?"Breach · flow released":w.isolated()?(bad?"Warning · ":"")+(crest-w.stage).toFixed(2)+" m to crest":w.done()?"Both dams removed":"Crest at 0.82 m");
   text("rate",Math.round(w.dam.rate*1000)+" L/s");
+  text("spillway",Math.round((w.dam.gravity??0)*1000)+" L/s");
   text("meter",(w.dam.pumped/1e9).toFixed(1)+" m³ moved · "+(w.failed?"dam lost":Math.round(w.gate*100)+"% open"));
   button("pump").hidden=!w.has("prime")||w.has("open")||end;button("pump").disabled=!play;
   text("pump",w.boost?"High · use normal":"Pump · boost");
   button("count").hidden=task.stage!==2||!play;
   text("rest",w.paused?"Resume":"Pause");button("rest").hidden=!w.started||end;
   text("angle",side?"Plan view":"Side view");
-  text("order",w.done()?(kept?"Four fish home. Both services live.":"Road open. This repair won’t be kept."):w.failed?"Pumps fell behind the storm.":!w.started?"Replace the bridge before the rain.":w.paused?"Take a breather.":task.name);
+  text("order",w.done()?(kept?"Four fish home. Both services live.":"Road open. This repair won’t be kept."):w.failed?"The creek overtopped the dam.":!w.started?"Rebuild between storms.":w.paused?"Take a breather.":task.name);
   text("error",!play?"":w.busy?Math.round(w.progress*100)+"%":ready?"On target":w.distance().toFixed(1)+" m");
   for(const b of moves)b.hidden=!play;
   button("align").hidden=!play;button("align").disabled=!!w.busy;
@@ -114,6 +115,10 @@ export function crossingPlay(scene:T.Scene,deck:T.Group,root:HTMLElement,stream:
   button("again").hidden=!end&&!w.paused;
   button("backTrip").hidden=!end&&!w.paused;
   text("hint",w.failed?"Retry and reopen the channel before the water reaches the crest.":w.done()?"The new arch carries North Road. Walk or roll across it.":w.paused?"The work clock and water are paused.":w.notice||(!w.started?"Use the crane, rescue four fish, bypass the water and rebuild.":bad?(w.boost?"Both pumps running. Finish rewatering before the dam breaks.":"Water rising. Boost the pump or finish rewatering."):"Arrows steer the white ring. A aligns. Space operates. P pauses."));
+  if(play&&task.id==="north"){
+   const wait=now||nextSeconds<70||w.stage>=.75;
+   text("hint",wait?"Wait for falling water below 0.75 m and 70 s of dry weather.":w.boost?"Close now. Keep the bypass running until the arch is open.":"Boost the pump before closing.");
+  }
   el("hint").classList.toggle("alert",!!w.notice||bad);
  }
  let free=false;
@@ -127,9 +132,13 @@ export function crossingPlay(scene:T.Scene,deck:T.Group,root:HTMLElement,stream:
   if(dead)return;
   while(seen<t){w.tick();seen++}
   if(kept===undefined&&w.done())kept=keepRepair();
-  if(!free&&t%3===0){view.draw();if(t%6===0)show()}
  }
- if(!stream.take({get closed(){return w.closed},get raining(){return w.raining},tick:step,dispose}))throw Error("Clear North Road before starting work");
+ function afterWater(t:number){
+  if(dead||t%3)return;
+  view.draw(t/60);
+  if(!free&&t%6===0)show();
+ }
+ if(!stream.take({shared:true,get paused(){return w.paused},get closed(){return w.closed},get raining(){return forecast().raining},tick:step,afterWater,dispose}))throw Error("Clear North Road before starting work");
  const view=crossingView(scene,deck,w);
  root.classList.add("northWork");root.append(ui);
  const keys=new Set<string>();
@@ -168,7 +177,6 @@ export function crossingPlay(scene:T.Scene,deck:T.Group,root:HTMLElement,stream:
  for(const event of ["pointerdown","pointerup","click"])ui.addEventListener(event,e=>e.stopPropagation());
  button("again").onclick=()=>location.reload();
  button("backTrip").onclick=backToTrip;
- button("early").onclick=()=>{w.early();show()};
  button("use").onclick=act;
  button("align").onclick=()=>{w.align();show()};
  button("rest").onclick=()=>{w.pause();show()};

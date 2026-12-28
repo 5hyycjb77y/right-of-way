@@ -64,7 +64,7 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
  }
  function same(a,b){
   assert.deepEqual(a.units.map(u=>[u.t,u.pose]),b.units.map(u=>[u.t,u.pose]));
-  assert.equal(a.fairTick,b.fairTick);assert.equal(a.tick,b.tick);assert.equal(a.follow,b.follow);
+  assert(a.fairTick>b.fairTick);assert.equal(a.tick,b.tick);assert.equal(a.follow,b.follow);
   for(const k of ['x','y','z','character','chair','heading'])assert.equal(a.station.walk?.[k],b.station.walk?.[k],k);
  }
  async function visit(){
@@ -84,15 +84,23 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
   await ev("localStorage.setItem('row.xl.crossing.1',JSON.stringify({version:1,repaired:true}))");
   await seed({x:-128000,y:10000,h:0});
   const parked=await state();
-  await visit();await board();await hold('w',421);
+  await visit();assert.equal((await state()).fairTick,parked.fairTick);await board();
+  const entered=await state();await hold('w',421);
+  assert.equal((await state()).fairTick,entered.fairTick+421);
   await click('#liftPause');const stopped=await lift();assert(stopped.paused);
+  const pausedAt=await state();
   assert.deepEqual((await tick(90)).vehicle,stopped.vehicle);
+  assert.equal((await state()).fairTick,pausedAt.fairTick);
   await act('Back to the trip');await ready();same(await state(),parked);
+  assert.equal((await state()).fairTick,pausedAt.fairTick);
+  assert.deepEqual((await state()).northern,pausedAt.northern);
   assert.equal(await read(),null);console.log('Interrupted visit preserved the trip.');
   await visit();await board();
   const start=await state(),id=start.highLift.truck;
   await hold('w',180);assert(Math.abs((await hold('a',9)).vehicle.steer)>.02);
-  await hold('w',1600);await shot('climb');
+  await hold('w',600);assert((await state()).weather.raining);await shot('storm');
+  await hold('w',1000);await shot('climb');
+  assert((await state()).northern.rain>start.northern.rain);
   const ms=await ev(`(async()=>{const frames=[];
    for(let i=0;i<61;i++){await new Promise(requestAnimationFrame);hero.stepTicks(1);frames.push(performance.now())}
    return (frames[60]-frames[15])/45})()`);
@@ -124,9 +132,12 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
   const home=await hold('w',4900);assert.equal(home.truck,id);
   assert(Math.hypot(home.vehicle.e+598,home.vehicle.n-440)<.25);assert.equal(home.vehicle.speed,0);
   same(await state(),start);
-  await act('Park & get out');await tick(1);await act('Back to the trip');await ready();
+  await act('Park & get out');await tick(1);const finished=await state();
+  await act('Back to the trip');await ready();
+  assert.equal((await state()).fairTick,finished.fairTick);assert.deepEqual((await state()).northern,finished.northern);
   same(await state(),parked);assert((await lift()).repaired);
   await reload();same(await state(),parked);assert((await lift()).repaired);
+  assert.equal((await state()).fairTick,finished.fairTick);assert.deepEqual((await state()).northern,finished.northern);
   assert.match(await ev("document.querySelector('#creek summary').textContent"),/North Road arch/);
   console.log('Same truck, repaired lift, rotary return, same trip after reopening.',home.checks);
   const before=(await state()).units[0].pose.x;

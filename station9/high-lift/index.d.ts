@@ -4,6 +4,7 @@ import type {walkMode} from '../walk';
 
 export interface HighLift {
   readonly active:boolean;
+  readonly paused:boolean;
   blocks(x:number,y:number):boolean;
   pause():void;
   step():void;

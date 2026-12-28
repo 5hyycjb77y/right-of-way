@@ -1,9 +1,10 @@
 import * as T from "three";
 import {worksSun} from "../render/yard-light";
+import {cloudField,cloudShader,type Front} from "./clouds";
 import {quay,rails,sea} from "./inlet";
 import doors from "./doors.json";
 // Day, dusk or night on the trip, rain in any of them, and every lamp that comes on after dark.
-// On a dry day nothing here is drawn, lit or changed. The picture is the one the scenery files make on their own.
+// Outside the XL weather system a dry day uses the original scenery unchanged.
 export type Hour="day"|"dusk"|"night";
 /** size is the glow's width in metres. reach 0 glows without lighting anything. */
 export type Lamp={at:T.Vector3;color:T.Color;reach:number;size:number;lit:boolean};
@@ -99,6 +100,7 @@ export const looks:Record<Hour,[Look,Look]>={
   look(0x0b1019,0x1e2633,0x111824,0x161e2b,0xa4b6dc,0x6c83b8,0x2a313c,0x8ca0c8,0x141d2c,0x161e2b,0x000000,0,  .0068,.22, .3, .56, .1, .14,1)],
 };
 const skyFragment=`
+${cloudShader}
 varying vec3 way;uniform vec3 zenith,horizon,ember,toward;uniform vec2 rise;uniform float stars;
 float hash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 void main(){
@@ -111,7 +113,7 @@ void main(){
  float m=dot(d,toward);
  c+=smoothstep(.5,1.,stars)*(smoothstep(.99988,.99993,m)*vec3(.95,.97,1.)+.09*pow(max(m,0.),420.)*vec3(.6,.75,1.));
  // Half a step of noise, so a dark sky does not band.
- gl_FragColor=vec4(c,1.);
+ gl_FragColor=vec4(overcast<0.?c:cloudSky(c,cameraPosition,d,zenith,horizon),1.);
  #include <colorspace_fragment>
  gl_FragColor.rgb+=(hash(vec3(gl_FragCoord.xy,1.))-.5)/255.;
 }`;
@@ -156,6 +158,7 @@ void main(){gl_FragColor=vec4(ink,min(vInk,.55));
 }`;
 /** What rain does to anything that faces up: darker, and on hard ground a skin of water that shows the sky and the lamps. */
 const wetPars=`uniform float wetness;uniform vec3 wetSky,wetFar;uniform vec4 lampAt[${near}];uniform vec3 lampInk[${near}];
+${cloudShader}
 ${cover}
 float mottle(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  vec4 h=fract(sin(vec4(dot(i,vec2(127.1,311.7)),dot(i+vec2(1.,0.),vec2(127.1,311.7)),dot(i+vec2(0.,1.),vec2(127.1,311.7)),dot(i+1.,vec2(127.1,311.7))))*43758.55);
@@ -164,6 +167,10 @@ float mottle(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
 const wetMain=`{
  mat3 back=transpose(mat3(viewMatrix));vec3 way=back*vViewPosition,at=cameraPosition-way,eye=normalize(way),up=back*normal;
  float soaked=wetness*smoothstep(.55,.9,up.y);
+ if(overcast>=0.){
+  float shade=bankAt(cloudUV(at,sunRay));
+  outgoingLight-=reflectedLight.directDiffuse*(.62*shade);
+ }
  if(soaked>.01&&!under(at)){
   // Grass and bare earth drink it. Asphalt, concrete and steel do not.
   vec3 k=diffuseColor.rgb;float hard=1.;
@@ -181,7 +188,10 @@ const wetMain=`{
   float face=max(dot(eye,up),0.),skin=soaked*hard*(.4+.6*low);
   // Grass has no skin of water, and is most of the picture.
   if(skin>.004){
-  vec3 shine=mix(wetFar,wetSky,smoothstep(.02,.5,eye.y))*(.02+.98*pow(1.-face,5.));
+  vec3 ray=reflect(-eye,up);
+  vec3 shine=mix(wetFar,wetSky,smoothstep(.02,.5,ray.y));
+  if(overcast>=0.)shine=cloudSky(shine,at,ray,wetSky,wetFar);
+  shine*=.02+.98*pow(1.-face,5.);
   vec2 along=normalize(way.xz);
   #ifdef PLAIN
    #define SHOWN 3
@@ -252,6 +262,7 @@ export function mountHour(renderer:T.WebGLRenderer,scene:T.Scene,sky:T.Mesh,sun:
  const V=()=>new T.Vector3(),C=()=>new T.Color(0),many=<A>(n:number,f:()=>A)=>({value:Array.from({length:n},f)});
  // One set of values, shared by every shader that needs to know the hour.
  const u={zenith:{value:C()},horizon:{value:C()},ember:{value:C()},toward:{value:V()},rise:{value:new T.Vector2()},stars:{value:0},
+  cloudMap:{value:null as T.DataTexture|null},overcast:{value:-1},drift:{value:new T.Vector2()},sunRay:{value:V()},
   tall:{value:900},thick:{value:thin},truck:{value:V()},ahead:{value:new T.Vector3(1,0,0)},t:{value:0},wetness:{value:0},dark:{value:0},ink:{value:C()},
   roofAt:many(covers,()=>new T.Vector3(0,-1e3,0)),roofHalf:many(covers,()=>new T.Vector2()),wetSky:{value:C()},wetFar:{value:C()},lampAt:many(near,()=>new T.Vector4()),lampInk:many(near,C)};
  const dark=new T.ShaderMaterial({uniforms:u,vertexShader:"varying vec3 way;void main(){way=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
@@ -306,14 +317,16 @@ export function mountHour(renderer:T.WebGLRenderer,scene:T.Scene,sky:T.Mesh,sun:
  const soaked=new Set<T.Material>(),due:T.Material[]=[];
  // A new shader can cost a frame. The menu changes them all at once. A storm changes one a tick, while the rain is still too light to see.
  const refit=(n=due.length)=>{for(const m of due.splice(0,n))m.needsUpdate=true};
+ let coated=false;
  function soak(m:T.Material){
   const make=m.onBeforeCompile,key=m.customProgramCacheKey,tag=key===T.Material.prototype.customProgramCacheKey?make.toString():key.call(m);
   m.onBeforeCompile=(shader,r)=>{
-   make.call(m,shader,r);if(!clock.rain)return;
+   make.call(m,shader,r);if(!coated)return;
+   for(const k of ["cloudMap","overcast","drift","sunRay"] as const)shader.uniforms[k]=u[k];
    for(const k of ["wetness","wetSky","wetFar","lampAt","lampInk","roofAt","roofHalf"] as const)shader.uniforms[k]=u[k];
    shader.fragmentShader=(low?"#define PLAIN\n":"")+wetPars+shader.fragmentShader.replace("#include <opaque_fragment>",wetMain);
   };
-  m.customProgramCacheKey=()=>tag+(clock.rain?" wet":"");soaked.add(m);
+  m.customProgramCacheKey=()=>tag+(coated?" wet":"");soaked.add(m);
  }
  const water=scene.getObjectByName("Chester water") as T.Mesh<T.BufferGeometry,T.ShaderMaterial>|undefined;
  const waves=water&&{fragment:water.material.fragmentShader,...nightWater(water.material.fragmentShader)};
@@ -321,11 +334,13 @@ export function mountHour(renderer:T.WebGLRenderer,scene:T.Scene,sky:T.Mesh,sun:
  const after={night:{value:C()},haze:{value:C()},moon:{value:V()},moonlight:{value:C()},thick:u.thick,lampAt:u.lampAt,lampInk:u.lampInk};
  const candle=new T.Color(0xffc47c).multiplyScalar(.8);
  function apply(){
-  const day=now==="day",was=calm,poured=clock.rain;
-  calm=day&&!wet;clock.hour=now;clock.rain=wet>0;air=blend(...looks[now],wet);
+  const day=now==="day",was=calm,poured=coated;
+  const cloud=u.overcast.value;
+  coated=wet>0||cloud>=0;
+  calm=day&&!coated;clock.hour=now;clock.rain=wet>0;air=blend(...looks[now],cloud<0?wet:cloud);
   evening.value=air.window**2;casting.value=air.shade;
   main??=[...base.keys()].filter(l=>(l as any).isHemisphereLight).sort((a,b)=>base.get(b)!.power-base.get(a)!.power)[0];
-  rig.visible=!calm;bulbs.visible=!day;sky.material=calm?daySky:dark;sun.shadow.intensity=air.shade;
+  rig.visible=!day||wet>0;bulbs.visible=!day;sky.material=calm?daySky:dark;sun.shadow.intensity=air.shade;
   for(const [m,c] of unlit)m.color.copy(c).multiplyScalar(air.unlit);
   // Squared, or half-lit glass on a grey day comes out flat tan, like boards.
   for(const [m,c] of glass)m.emissive.copy(c).lerp(candle,air.window**2);
@@ -341,6 +356,7 @@ export function mountHour(renderer:T.WebGLRenderer,scene:T.Scene,sky:T.Mesh,sun:
   fog.color.copy(calm?fogDay:air.fog);fog.density=calm?thin:air.thick;
   for(const k of ["zenith","horizon","ember"] as const)u[k].value.copy(air[k]);
   const toward=now==="dusk"?west:worksSun;
+  u.sunRay.value.copy(toward).normalize();
   u.toward.value.copy(toward);u.rise.value.set(...(day?[-.085,.29]:[-.05,.4]) as [number,number]);u.stars.value=air.stars;u.thick.value=fog.density;
   u.wetness.value=wet;u.dark.value=day?0:now==="dusk"?.5:1;u.ink.value.copy(air.horizon).lerp(new T.Color(0xf4f6ff),day?.45:.6);u.wetSky.value.copy(air.zenith);u.wetFar.value.copy(air.horizon);
   after.night.value.copy(air.water);after.haze.value.copy(air.haze);after.moon.value.copy(toward);after.moonlight.value.copy(air.glint);
@@ -349,11 +365,12 @@ export function mountHour(renderer:T.WebGLRenderer,scene:T.Scene,sky:T.Mesh,sun:
    if(!calm)Object.assign(water.material.uniforms,after);
    water.material.needsUpdate=true;
   }
-  if(clock.rain!==poured){
-   if(clock.rain){for(const m of ground)if(!soaked.has(m))soak(m);if(!streaks&&!still)rain()}
+  if(coated!==poured){
+   if(coated)for(const m of ground)if(!soaked.has(m))soak(m);
    due.splice(0,due.length,...soaked);
   }
-  if(streaks)streaks.visible=clock.rain;
+  if(clock.rain&&!streaks&&!still)rain();
+  if(streaks)streaks.visible=clock.rain&&(storming||asked);
   if(!calm&&!answers){
    const posts=reflectors(scene),g=(answers=points(posts.length,true)).geometry.attributes as Record<string,T.BufferAttribute>;
    posts.forEach(([p,c],i)=>{g.position.setXYZ(i,p.x,p.y,p.z);g.tint.setXYZ(i,c.r,c.g,c.b);g.size.setX(i,.55)});
@@ -366,11 +383,22 @@ export function mountHour(renderer:T.WebGLRenderer,scene:T.Scene,sky:T.Mesh,sun:
   now=next;wet=to;survey();apply();refit();
  }
  /** Look round again, for whatever has been added to the scene since. */
- const refresh=()=>{if(!calm){survey();for(const m of ground)if(clock.rain&&!soaked.has(m)){soak(m);due.push(m)}apply();refit()}};
+ const refresh=()=>{if(!calm){survey();for(const m of ground)if(coated&&!soaked.has(m)){soak(m);due.push(m)}apply();refit()}};
  /** Once a frame. A storm somebody started takes eight seconds to come over, and as long to clear. */
- function pass(t:number,storm=false){
+ function pass(t:number,storm=false,front?:Front){
+  const changed=storming!==storm;
   const ticks=Math.max(0,t-tick),gone=ticks/480,to=asked||storm?1:0;tick=t;storming=storm;
   if(due.length)refit(ticks);
+  if(front&&!asked){
+   const first=u.overcast.value<0;
+   if(first){survey();u.cloudMap.value??=cloudField()}
+   if(!still)u.drift.value.set(-(t%112800)/11280,-(t%112800)/37600);
+   if(first||changed||wet!==front.wet||u.overcast.value!==front.cover){
+    u.overcast.value=front.cover;wet=front.wet;apply();
+   }
+   return;
+  }
+  if(u.overcast.value>=0){u.overcast.value=-1;apply()}
   if(wet===to)return;
   if(!wet&&gone)survey();
   wet=to>wet?Math.min(1,wet+gone):Math.max(0,wet-gone);apply();

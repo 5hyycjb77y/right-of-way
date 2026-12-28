@@ -1,4 +1,5 @@
 import {installCreek} from "./creek-play";
+import {front,type Front} from "./clouds";
 import {creekEnabled,mountCreek} from "./creek-view";
 // SPDX-License-Identifier: Apache-2.0
 // North Road, Solo XL only. Times, simulated runoff and rolling resistance are game tuning.
@@ -22,7 +23,7 @@ export const ditches=[
 ] as const;
 export const halfBank=4.5;
 const period=120*60;
-function shower(seed:number,cycle:number){
+export function shower(seed:number,cycle:number){
  let n=(seed+Math.imul(cycle,0x9e3779b9))>>>0;
  const draw=(count:number)=>{
   n=(Math.imul(n,1664525)+1013904223)>>>0;
@@ -131,7 +132,7 @@ export function rollingLoss(unit:Unit,weather:Weather){
  return Math.min(speed*.06,accel*load*(wet/wheels.length)*(.04+(speed/top)**2));
 }
 
-type View={scene:Scene;hour?:{tick(t:number,storm?:boolean):void}};
+type View={scene:Scene;hour?:{tick(t:number,storm?:boolean,front?:Front):void}};
 const installed=new WeakSet<Scene>();
 /** Install once after the walk, the cab radio and any saved drive have been mounted.
  * Chain the existing per-tick and sky callbacks on this scene only. No wall clock or timer. */
@@ -153,7 +154,8 @@ export function installWeather({scene,hour}:View,root:HTMLElement,units:()=>read
   }
  };
  const show=(tick:number,other=false)=>{
-  sky(tick,other||(stream?.works?.raining??weather.raining));
+  const {start,duration}=shower(seed,Math.floor(tick/period));
+  sky(tick,other||weather.raining,stream&&!other?front(tick%period,start,duration):undefined);
   draw?.(tick,weather);radio?.update(weather);
  };
  let disposed=false;

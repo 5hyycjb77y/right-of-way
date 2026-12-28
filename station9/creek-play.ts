@@ -17,7 +17,7 @@ import {northernWater,elapsed,seal,hillGauge} from "./northern-water";
 export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()=>readonly Unit[],plan:Plan,draw:Drawing,blocked=true,seed=5308){
  const pools=draw.pools,c=creek(pools),s:Settings={soak:25,sea:low,blocked,boards:true,large:false};
  const old=scene.userData.bankStops;
- type Works={closed:boolean;raining:boolean;tick:(t:number)=>void;dispose:()=>void};
+ type Works={closed:boolean;raining:boolean;shared?:boolean;paused?:boolean;tick:(t:number)=>void;afterWater?:(t:number)=>void;dispose:()=>void};
  let works:Works|undefined;
  let span:{water(depth:number,flow:number,time:number):void;dispose():void}|undefined;
  const stops=(x:number,y:number)=>old?.(x,y)||works?.closed&&touches(pool,x,y)||Math.abs(y-bridgeY)>bridge.half&&Math.abs(x-X)<8.5&&banks.some(b=>touches(b,x,y));
@@ -71,7 +71,7 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
  let seen=0,last="";
  function step(tick:number){
   works?.tick(tick);
-  while(!works&&seen+6<=tick){
+  while((!works||works.shared)&&seen+6<=tick){
    const {seconds,wet}=waterSlice(seen,plan);
    // Gather the pump batch, then apply each second to the corresponding
    // creek stage, before channel routing. Never re-emit during save replay.
@@ -82,6 +82,7 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
     (north,south)=>pumps.surface.pour(spills[j++]??0,[north,south]):undefined,hill);
    seen+=6;
   }
+  works?.afterWater?.(tick);
   for(let i=0;i<9;i++)toggle(i,true);
   toggle(9,!!works?.closed||excavated||c.flood());
   draw.animate?.(tick);

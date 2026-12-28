@@ -407,6 +407,10 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     cameras[follow].wide=false;cutaway=false;follow=i;settle(i);build();hud();
   }
   // Wait for the drive clock and the lot before installing the creek.
+  const jobVisit=flood&&!drive&&url.searchParams.get("resume")!=="off"&&
+    (crossing||startJob==="high-lift"||startJob==="plant");
+  const visitClock=jobVisit?(await import("../station9/drive-save")).visitWorld(()=>fairTick):undefined;
+  if(visitClock)fairTick=visitClock.start;
   const northWeather=flood?(await import("../station9/job-weather")).installWeather(view,root,()=>game.units,()=>fairTick,url.searchParams,{obstacles:world.obstacles,person:()=>walk?.active&&!paused&&!walk.choosing?walk.person():undefined}):undefined;
   if(xl)northWeather?.stream?.pumps.surface.bind(xl.surfaceAt,northWeather.stream.c.depth);
   let archX:number|undefined;
@@ -418,11 +422,21 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
       back:startJob==="high-lift"?backToTrip:undefined
     });
   }
-  if(drive&&northWeather?.stream&&(await import("../station9/crossing-save")).repaired()){
+  if((drive||visitClock&&!crossing)&&northWeather?.stream&&(await import("../station9/crossing-save")).repaired()){
     archX=(await import("../station9/creek-grade")).X;
     const {finishedCrossing}=await import("../station9/crossing-view");
     northWeather.stream.restore(finishedCrossing(view.scene));
     if(northButton)northButton.textContent="Restart North Road";
+  }
+  if(jobVisit&&northWeather?.stream){
+    if(visitClock?.attach(northWeather.stream)){
+      window.addEventListener("pagehide",visitClock.flush);
+      document.addEventListener("visibilitychange",()=>{if(document.hidden)visitClock.flush()});
+      northWeather.stream.actions.saveTrip=()=>visitClock.flush()?"Trip saved":"Trip not saved";
+    }else{
+      fairTick=0;
+      yard?.say("This visit cannot update the saved trip. Playing separately.",900);
+    }
   }
   if(drive&&northWeather?.stream){
     drive.attachNorth(northWeather.stream);
@@ -924,8 +938,14 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     const {x,y}=game.units[follow].c.pose;
     ferry.people=walk?.active?[walk.party()]:!split&&follow?[{id:rigName(follow),driver:true,touch:[[x/1000,y/1000]]}]:[];
   }
+  function worldTick(){
+    if(fair){fairTick++;fair.step()}
+    view.scene.userData.lotStep?.();
+    visitClock?.step();
+  }
   function step(bot=watch){
-    if(highLift?.active){highLift.step();return}
+    if(northWeather?.stream?.works?.paused||highLift?.active&&highLift.paused)return;
+    if(highLift?.active){drive?.step();worldTick();highLift.step();return}
     advanceWorld(bot);
     if(guide&&!walk?.choosing&&!lab?.active)guide.tick(fairTick,game.units[0],follow,walk?.active?walk.draw(false):undefined,northWeather);
       if(mix&&xl&&(fair||yard)&&!paused&&!lab?.active&&!walk?.choosing){
@@ -951,8 +971,8 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     shoes();
     if(doors)doors.people=walk?.active?[walk.person()]:[];
     if(midway&&xl)midway.step(walk?.active?walk.person():xl.pose(game.units[follow]),!playback&&!paused&&!fair?.riding);
-    if(fair){fairTick++;fair.step();if(fair.riding&&walk?.active)return}
-    view.scene.userData.lotStep?.();
+    worldTick();
+    if(fair?.riding&&walk?.active)return;
     yard?.advance(game.units,walk?.active?walk.draw(false):undefined);
     if(cleanup)cleanup.use=follow===1&&!walk?.active&&keys.has("Space");
     if(job?.tooth){
@@ -1025,10 +1045,10 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   }
   let backing=false,astern=false;
   const draw=(film=false,shot=-1)=>{
-    highLift?.draw();
-    if(highLift?.active&&walk){walk.draw();return}
     // The hollow opens every game with its own shower. That one stays in the hollow; a storm you start with G brings the sky with it.
     view.hour?.tick(fairTick,!!(flood?.f.raining||job?.tooth?.shower.active&&job.tooth.shower.s.generation!==1));
+    highLift?.draw();
+    if(highLift?.active&&walk){walk.draw();return}
     frost?.draw(fairTick,game.units,doors?.doors??[],walk?.active?-1:follow,walk?.active?walk.save().foot:undefined);
     if(film)levels.hidden=true;else drawLevels();
     drawLift?.();
@@ -1182,7 +1202,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
       const sam=url.searchParams.get("operator")!=="walk";
       if(sam)await walk.hireCrew();
       if(!walk.load({who:0,crew:sam?6:undefined,foot:[-123.8,7,0,.18,.18]}))throw Error("North Road approach obstructed");
-      const work=crossingPlay(view.scene,view.deck,root,northWeather.stream,fairTick,sam?"Sam · wheelchair":"On foot",backToTrip);
+      const work=crossingPlay(view.scene,view.deck,root,northWeather.stream,fairTick,sam?"Sam · wheelchair":"On foot",backToTrip,()=>northWeather.weather);
       // Exploring the finished work on foot hides the cab's pause menu.
       const back=document.createElement("button");
       back.textContent="Back to the trip";back.onclick=backToTrip;
@@ -1239,6 +1259,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     state(){
       return {
         highLift:highLift?.read(),
+        weather:northWeather?.weather,northern:northWeather?.stream?.north(),
         loading:loader&&{...loader.record(),active:loader.active,cycle:loader.cycle,bed:job!.bed,bucket:job!.bucket,removed:job!.tooth!.removedML,piles:job!.piles,ready:loader.ready(job!,truck())},
         localTip:job?.tooth&&job.localTip(truck()),hollow:job?.tooth?.shower.stats(),apron:flood&&{depth:flood.f.depth,open:flood.f.opened,time:flood.f.s.ms,notice:flood.f.notice},
         tick:game.match.tick,paused:paused||!!lab?.active,follow,split,watch,cutaway,fairTick,jump:jump?.pose,wrecked:jump?.wrecked,impact:contacts?.last,knock:contacts?.knock(),yard:yard?.snapshot(),cleanup:cleanup&&{carry:cleanup.carry,delivered:cleanup.delivered,ready:cleanup.ready,progress:cleanup.progress},salvage:salvage&&{down:salvage.down,tick:salvage.sim.tick,bays:salvage.bays},freight:row&&{hits:row.hits,falling:row.falling,elapsed:row.elapsed},station:xl&&{parked:!!xl.parked(game.units[follow]),pose:xl.pose(game.units[follow]),walk:walk?.active?walk.draw(false):null},

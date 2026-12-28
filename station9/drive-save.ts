@@ -29,6 +29,38 @@ const settled=20,often=300,retry=600;
 export const most=1500;
 
 type Store=Pick<Storage,"getItem"|"setItem">;
+// A job page borrows just the world from the parked trip. Never serialize
+// the visit's loaner vehicles, operator, local mission or vehicle clock.
+export function visitWorld(clock:()=>number,storage:()=>Store=()=>localStorage){
+ let last:string|null=null,store:Store|undefined,trip:any={clockOnly:true,fair:0};
+ try{
+  const db=storage();last=db.getItem(key);
+  if(last!==null){
+   const box=JSON.parse(last);
+   if(box.drive!==version||typeof box.body!=="string"||sha256Text(box.body)!==box.sum)return;
+   const a=JSON.parse(box.body);
+   if(!Number.isSafeInteger(a.fair)||a.fair<0||(!a.clockOnly&&!Array.isArray(a.units)))return;
+   trip=a;
+  }
+  store=db;
+ }catch{return}
+ let channel:{save():unknown}|undefined;
+ function flush(){
+  if(!channel||!store)return false;
+  try{
+   if(store.getItem(key)!==last){store=undefined;return false}
+   const body=JSON.stringify({...trip,fair:clock(),north:channel.save()});
+   const raw=JSON.stringify({drive:version,sum:sha256Text(body),body});
+   if(raw!==last){store.setItem(key,raw);last=raw}
+   return true;
+  }catch{return false}
+ }
+ return {start:trip.fair as number,flush,step(){if(clock()%often===0)flush()},
+  attach(stream:{resume(a:unknown,t:number):boolean;save():unknown}){
+   if(trip.north!==undefined&&!stream.resume(trip.north,trip.fair))return false;
+   channel=stream;return true;
+  }};
+}
 type Who={who:number;/** One of the crew, counted on from the family. An older build reads `who` and sees one of the four. */crew?:number;foot?:number[];chair?:number};
 export interface Drive{
  game:Practice;world:Site;job:Bowl;shift:ReturnType<typeof openShift>;flood:Flood;
@@ -73,6 +105,9 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
  }
  function take(text:string){
   const a=JSON.parse(text);
+  if(a.clockOnly===true&&Number.isSafeInteger(a.fair)&&a.fair>=0&&a.north){
+   seat.fair=a.fair;pending=a.north;return true;
+  }
   match.tick=a.tick;match.state.blocked=a.blocked;
   units.forEach((u,i)=>{
    // Opened with another rig beside the truck: that one starts on its mark.

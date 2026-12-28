@@ -38,17 +38,22 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
   }else for(const type of ['mousePressed','mouseReleased'])await call('Input.dispatchMouseEvent',{type,x,y,button:'left',clickCount:1});
  };
  async function go(){await click('North Road · Replace the bridge');await ready('crossing')}
- async function back(){await pause(400);await click('Back to the trip');await ready('dig-west')}
+ async function back(){
+  const prior=await state();await pause(400);await click('Back to the trip');await ready('dig-west');
+  const landed=await state();assert.equal(landed.fairTick,prior.fairTick);assert.deepEqual(landed.northern,prior.northern);
+  assert.deepEqual(landed.weather,prior.weather);
+ }
  async function pressE(){
   for(const type of ['keyDown','keyUp'])await call('Input.dispatchKeyEvent',{type,code:'KeyE',key:'e'});
   await ev('hero.stepTicks(24);true');
  }
  async function pipe(arch){
   const [text,controls,pump]=await ev(`[document.querySelector('#creek summary').textContent,
-   [...document.querySelectorAll('#creek button')].filter(b=>!b.closest('#pondOps')).map(b=>b.textContent),
+   [...document.querySelectorAll('#creek button')].filter(b=>!b.closest('#pondOps,#hillGauge')).map(b=>b.textContent),
    [...document.querySelectorAll('#pondOps button')].map(b=>b.id)]`);
   assert.equal(/North Road arch/.test(text),arch,text);
   assert.deepEqual(pump,['pumpDitch','keepDitch']);
+  assert.equal(await ev("document.querySelector('#hillGauge button').textContent"),'Save trip');
   assert.deepEqual(controls,['Tide · low','Lift boards',...arch?[]:['Jam pipe with branches','Dig up pipe']]);
  }
  // Seed the two parking positions using a real trip save and the same checksum as resume.mjs.
@@ -63,18 +68,32 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
  }
  function same(a,b){
   assert.deepEqual(a.units.map(u=>[u.t,u.pose]),b.units.map(u=>[u.t,u.pose]));
-  assert.equal(a.fairTick,b.fairTick);assert.equal(a.tick,b.tick);assert.equal(a.follow,b.follow);
+  assert(a.fairTick>b.fairTick);assert.equal(a.tick,b.tick);assert.equal(a.follow,b.follow);
   for(const k of ['x','y','z','character','chair','heading'])assert.equal(a.station.walk?.[k],b.station.walk?.[k],k);
  }
  async function work(n,blocked=false){
   const prior=blocked?undefined:await read();
   await click('Start shift');
   for(let i=0;i<n;i++){
+   if(i===14){
+    const wait=((n===29?3350:3800)-(await state()).fairTick%7200+7200)%7200;
+    await ev('hero.stepTicks('+wait+');true');
+    if(n===29)await click('Pump · boost');
+   }
    const result=await ev(`(()=>{const el=id=>document.querySelector('#northRoad #'+id);
     el('align').click();hero.stepTicks(144);
     if(el('use').disabled||el('error').textContent!=='On target')return el('order').textContent+' '+el('error').textContent;
     el('use').click();hero.stepTicks(186);return 'ok'})()`);
    assert.equal(result,'ok','task '+(i+1)+' '+result);
+   if(i===3){
+    const s=await state();
+    assert.equal(await ev("document.querySelector('#northRoad #forecast').textContent"),s.weather.raining?'Storm · clears in':'Next rain in');
+    if(s.weather.raining)await shot('storm');
+   }
+   if(i===16&&n===29){
+    assert(parseInt(await ev("document.querySelector('#northRoad #spillway').textContent"))>0);
+    await shot('bypass');
+   }
    if(!blocked&&i<28)assert.equal(await read(),prior);
   }
  }
@@ -82,12 +101,18 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
  await pipe(false);assert.equal(await read(),null);
  await park(-128);await pressE();
  const parked=await state();assert(parked.station.walk);console.log('Parked on foot',parked.station);
- await go();await work(15);await click('Pause');await back();await pipe(false);same(await state(),parked);
+ await go();assert.equal((await state()).fairTick,parked.fairTick);
+ await work(15);await click('Pause');const stopped=await state();
+ assert.equal((await ev('hero.stepTicks(120)')).fairTick,stopped.fairTick);
+ await back();await pipe(false);same(await state(),parked);
  await go();await work(15);await reload('crossing');
  assert.equal(await ev("document.querySelector('#northRoad #use').textContent"),'Start shift');
  assert.equal(await read(),null);await work(15);
  await ev('hero.stepTicks(12000);true');
  assert.equal(await ev("document.querySelector('#northRoad #phase').textContent"),'Dam overtopped');
+ const breached=await state();await ev('hero.stepTicks(7200);true');
+ assert((await state()).northern.sent>breached.northern.sent);
+ assert.equal((await state()).fairTick,breached.fairTick+7200);
  assert.equal(await read(),null);console.log('Interrupted job and flooded dam left no record');
  await back();await pipe(false);same(await state(),parked);
  await go();await work(29);

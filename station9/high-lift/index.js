@@ -248,7 +248,7 @@ export function mount({root,scene,walk,units,obstacles,available,release,back}){
     hud();
   }
   draw();
-  return {get active(){return active()},blocks:(x,y)=>placed&&touches(stall,x,y,.32),
+  return {get active(){return active()},get paused(){return paused},blocks:(x,y)=>placed&&touches(stall,x,y,.32),
     pause:()=>{if(!paused)pause()},step,draw,
     read:()=>({phase,task,vehicle,truck:truck.root.uuid,checks,feet,held,delivered,travel,
       angle,placed,paused,board:board(),repaired,saved,bed:truck.state.bed})};

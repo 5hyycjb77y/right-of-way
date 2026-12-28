@@ -1,5 +1,10 @@
 // North Road, measured from the centre of the existing crossing. Game dimensions.
 import {bad,creek,low,type Settings,type Diversion} from "./creek";
+import {evaluateOutletDischargeCfs} from "../../../moves-answer/packages/bim-pack-civil/src/detention";
+// Game dimensions. Use the available head above the sill or downstream
+// water as a free-weir approximation. No submerged rating is inferred.
+const ft=.3048,spillway={kind:"weir_rectangular",crestFt:.18/ft,lengthFt:2.4/ft,cw:3.33} as const;
+export const bypass=(head:number)=>evaluateOutletDischargeCfs(spillway,head/ft)*ft**3;
 export const titles=["Keep the services live","Net and rescue","Bypass the creek","Lift out the old span","Build the open arch","Restore the bed","Bring the creek back"];
 export const fishAt=[[-.95,5.6],[.65,6.3],[-.55,-5.7],[.9,-6.35]];
 type Machine="Crane"|"Excavator"|"Pump";
@@ -35,15 +40,16 @@ job(7,"Crane","collect","Lift the refuge bucket",4,-5.8,.1,1.6);
 job(7,"Crane","release","Return the four fish upstream",0,7.6,-2.8,3);
 export const tasks=moves as readonly Move[];
 export const rainAt=165;
-export function northJob(c=creek(),s:Settings={sea:low,soak:25,boards:true,blocked:false,large:false}){
+export function northJob(c=creek(),s:Settings={sea:low,soak:25,boards:true,blocked:false,large:false},world=false){
  const dam:Diversion={gate:1,pump:0,crest:.82,failed:false,pumped:0,rate:0};
+ if(world)dam.bypass=bypass;
  let index=0,elapsed=0,started=false,paused=false,busy=0,seconds=0,auto=false,notice="",boost=false;
  let breachAge=0,forecast=rainAt;
  // Temporary hangers take both services before the original support is removed.
  const utility={original:true,slings:false,temporary:false};
  let x=3,n=1,dx=0,dn=0,miss=false;
  // Fill the live reaches from the same spring before work starts.
- c.step(1800,false,s);
+ if(!world)c.step(1800,false,s);
  const has=(id:string)=>index>tasks.findIndex(t=>t.id===id);
  const count=()=>fishAt.filter((_,i)=>has("carry"+i)).length;
  const task=()=>tasks[Math.min(index,tasks.length-1)];
@@ -62,7 +68,10 @@ export function northJob(c=creek(),s:Settings={sea:low,soak:25,boards:true,block
   if(id==="arch")s.large=true;
   if(id==="third")dam.gate=1/3;
   if(id==="two")dam.gate=2/3;
-  if(id==="open"){dam.gate=1;dam.pump=0;dam.rate=0}
+  if(id==="open"){
+   dam.gate=1;dam.pump=0;dam.rate=0;dam.gravity=0;
+   if(world)delete s.diversion;
+  }
   if(id==="release"&&dam.gate!==1)throw Error("Gate closed");
   index++;notice="";miss=false;
  }
@@ -74,9 +83,9 @@ export function northJob(c=creek(),s:Settings={sea:low,soak:25,boards:true,block
  }
  function tick(){
   if(!started||paused)return;
-  if(done()){if(++seconds%15===0)c.step(1,false,s);return}
+  if(done()){if(!world&&++seconds%15===0)c.step(1,false,s);return}
   // Continue to simulate the breach so the released water reaches the next reach.
-  if(dam.failed&&++breachAge>=600)return;
+  if(dam.failed&&(world||++breachAge>=600)){busy=0;auto=false;return}
   if(!dam.failed)elapsed++;
   const t=task();
   if(!busy&&!dam.failed){
@@ -87,12 +96,14 @@ export function northJob(c=creek(),s:Settings={sea:low,soak:25,boards:true,block
   }
   // Four creek seconds per second of play. Pump capacity and rainfall are
   // both integrated on the creek's one-second clock.
-  if(++seconds%15===0){
+  if(!world&&++seconds%15===0){
    if(isolated())dam.pump=(boost?.54:.16)*(1-dam.gate);
    c.step(1,elapsed>=forecast*60&&elapsed<forecast*60+9000,s);
    if(dam.failed){busy=0;auto=false;notice="Dam overtopped. The reach is flooded."}
   }
   if(busy&&!dam.failed&&!--busy)commit();
+  // In XL only the host advances the channel, after the valve commands.
+  if(world&&isolated())dam.pump=(boost?.54:.16)*(1-dam.gate);
  }
  return {c,s,dam,has,act,tick,count,task,distance,done,isolated,
   get started(){return started},get failed(){return dam.failed},get elapsed(){return elapsed/60},

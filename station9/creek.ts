@@ -37,7 +37,8 @@ export const design=roads.map((y,i)=>{
 });
 // Crossing plant. Rates are game m³/s. A bypass is an internal transfer,
 // never rainfall, a sink, or a second credit at the downstream reach.
-export type Diversion={gate:number;pump:number;crest:number;failed:boolean;pumped:number;rate:number};
+export type Diversion={gate:number;pump:number;crest:number;failed:boolean;pumped:number;rate:number;
+ bypass?:(head:number)=>number;gravity?:number};
 export type Settings={soak:number;sea:number;blocked:boolean;boards:boolean;large:boolean;diversion?:Diversion};
 export function creek(pools?:Retention){
  const gauge=makeSite({terrainId:"creek",nx:1,ny:1,dx:1,zM:[0],stepMs:1000});
@@ -130,11 +131,15 @@ export function creek(pools?:Retention){
     }
     const dam=s.diversion;
     if(i===bad&&dam){
+     dam.gravity=0;
      if(h>=dam.crest&&dam.gate<1)dam.failed=true;
      if(!dam.failed){
       const natural=Math.floor(v*dam.gate);
-      const lift=Math.min(Math.floor((water[i]-natural)*(1-dam.gate)),Math.round(dam.pump*B));
-      v=natural+lift;dam.rate=lift/B;dam.pumped+=lift;
+      const available=Math.floor((water[i]-natural)*(1-dam.gate));
+      const lift=Math.min(available,Math.round(dam.pump*B));
+      // The temporary side channel spills to the same receiving reach.
+      const spill=Math.min(available-lift,Math.round((dam.bypass?.(Math.max(0,Math.min(h,head)))??0)*(1-dam.gate)*B));
+      v=natural+lift+spill;dam.gravity=spill/B;dam.rate=lift/B;dam.pumped+=lift;
      }else dam.rate=0;
     }
     flow[i]=v/B; // signed cubic metres per simulated second

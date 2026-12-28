@@ -149,8 +149,8 @@ export function crossingView(scene:T.Scene,deck:T.Group,w:NorthJob){
   }
  };
  let side=false;scene.userData.northLens=lens;
- function draw(){
-  const m=w.task(),t=w.elapsed,u=w.progress,a=w.has,busy=!!w.busy;
+ function draw(t=w.elapsed){
+  const m=w.task(),u=w.progress,a=w.has,busy=!!w.busy;
   const liftUp=m.id==="pick"||m.id==="rack"||m.id==="collect"||m.id.startsWith("scoop");
   const k=busy?(liftUp?Math.sin(Math.PI*u):u):0,lower=busy?.5-.5*Math.cos(Math.PI*k):0;
   const z=4.6+(m.z-4.6)*lower;
