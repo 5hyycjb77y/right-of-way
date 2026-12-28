@@ -1,0 +1,17 @@
+import type {Scene} from 'three';
+import type {Site,Unit} from '../../machines/free';
+import type {walkMode} from '../walk';
+
+export interface HighLift {
+  readonly active:boolean;
+  blocks(x:number,y:number):boolean;
+  pause():void;
+  step():void;
+  draw():void;
+  read():unknown;
+}
+export function mount(host:{
+  scene:Scene;root:HTMLElement;units:()=>readonly Unit[];obstacles:Site['obstacles'];
+  walk:Awaited<ReturnType<typeof walkMode>>;available:()=>boolean;
+  release:()=>void;back?:()=>void;
+}):HighLift;

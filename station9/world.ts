@@ -81,7 +81,8 @@ scene.add(new T.AmbientLight(0xfff8e9,.42));
 frontage(scene,bays);
 for(const x of [-650,650])box(x,0,.4,.4,940,.8,0x899794);
 // The north wall stops at the creek and at the gate to the hills. Trucks still meet the whole wall.
-const breaks=headwaters()?[-650,creekX-7,creekX+7,gate.x-gate.half,gate.x+gate.half,650]:[-650,650];
+const service=headwaters()&&["dig-west","high-lift"].includes(new URLSearchParams(location.search).get("start")??"");
+const breaks=headwaters()?[-650,...service?[-604,-592]:[],creekX-7,creekX+7,gate.x-gate.half,gate.x+gate.half,650]:[-650,650];
 for(let i=0;i<breaks.length;i+=2){
  // One wall, following the hills in 6 m lengths.
  const [a,b]=[breaks[i],breaks[i+1]],n=headwaters()?Math.ceil((b-a)/6):1,s=(b-a)/n,wall=new T.InstancedMesh(geo,new T.MeshStandardMaterial({color:0x899794}),n);
