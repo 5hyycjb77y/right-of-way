@@ -239,6 +239,11 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     };
     root.querySelector("nav")!.prepend(launch);
   }
+  let northButton:HTMLButtonElement|undefined;
+  function backToTrip(){
+    url.searchParams.set("start","dig-west");url.searchParams.set("pick","flatbed");
+    url.searchParams.delete("other");location.href=url.href;
+  }
   if(xl){
     const freight=document.createElement("button");
     freight.textContent=atFreight?"Restart drive":"Freight yard";
@@ -254,12 +259,12 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     ramp.onclick=()=>{url.searchParams.set("start","ramp");url.searchParams.set("pick","flatbed");url.searchParams.set("other","pumper");location.href=url.href};
     // The family's drive opens where it was left, so every other start has a way back to it.
     const trip=document.createElement("button");trip.textContent="Back to the trip";
-    trip.onclick=()=>{url.searchParams.set("start","dig-west");url.searchParams.set("pick","flatbed");url.searchParams.delete("other");location.href=url.href};
+    trip.onclick=backToTrip;
     const gateway=document.createElement("button");
     gateway.textContent=atSite?"Restart at the gate":"Build Day";
     gateway.onclick=()=>{url.searchParams.set("start","build-day");url.searchParams.set("pick","flatbed");url.searchParams.delete("other");location.href=url.href};
     const {northRoad}=await import("../station9/visits"),{creekEnabled}=await import("../station9/creek-grade");
-    const north=document.createElement("button");
+    const north=document.createElement("button");northButton=north;
     north.textContent=crossing?"Restart North Road":"North Road bridge";
     north.onclick=()=>location.assign(northRoad(url));
     const works=document.createElement("button");
@@ -398,6 +403,13 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   }
   // Wait for the drive clock and the lot before installing the creek.
   const northWeather=flood?(await import("../station9/job-weather")).installWeather(view,root,()=>game.units,()=>fairTick,url.searchParams,{obstacles:world.obstacles,person:()=>walk?.active&&!paused&&!walk.choosing?walk.person():undefined}):undefined;
+  let archX:number|undefined;
+  if(drive&&northWeather?.stream&&(await import("../station9/crossing-save")).repaired()){
+    archX=(await import("../station9/creek-grade")).X;
+    const {finishedCrossing}=await import("../station9/crossing-view");
+    northWeather.stream.restore(finishedCrossing(view.scene));
+    if(northButton)northButton.textContent="Restart North Road";
+  }
   if(xl)(await import("./steady")).steady(root);
   tell?.(.75);
   let showPit=types.map(()=>false),lastGates=types.map(()=>"");
@@ -1019,7 +1031,9 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
       bench?.near(p.x,p.y,labReady());
       ring?.update(p.x,p.y);
       moon?.update(p.x,p.y);
-      visit?.(p.x,p.y,labReady(),!!walk?.active);
+      // Retain the pause-menu replay, but retire the roadside repair prompt at this stop.
+      const atArch=archX!==undefined&&Math.hypot(p.x-archX,p.y-10)<=16;
+      visit?.(p.x,p.y,!atArch&&labReady(),!!walk?.active);
       if(lab)lab.launch.hidden=lab.foot.hidden=!paused&&Math.hypot(p.x-73,p.y-35)>45;
       fair?.(fairTick,p.x,p.y,!!walk?.active&&"climb" in p&&p.climb==="ground"&&!p.lift,paused||!!walk?.choosing||!!moon?.active);
       if(yard){
@@ -1119,7 +1133,11 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
       const sam=url.searchParams.get("operator")!=="walk";
       if(sam)await walk.hireCrew();
       if(!walk.load({who:0,crew:sam?6:undefined,foot:[-123.8,7,0,.18,.18]}))throw Error("North Road approach obstructed");
-      const work=crossingPlay(view.scene,view.deck,root,northWeather.stream,fairTick,sam?"Sam · wheelchair":"On foot");
+      const work=crossingPlay(view.scene,view.deck,root,northWeather.stream,fairTick,sam?"Sam · wheelchair":"On foot",backToTrip);
+      // Exploring the finished work on foot hides the cab's pause menu.
+      const back=document.createElement("button");
+      back.textContent="Back to the trip";back.onclick=backToTrip;
+      root.querySelector(".walk-buttons")!.prepend(back);
       window.addEventListener("pagehide",e=>{if(!e.persisted)work.dispose()});
     }
     if(walk&&startJob==="creek"&&!drive){

@@ -2,9 +2,10 @@ import type * as T from "three";
 import type {installCreek} from "./creek-play";
 import {northJob,titles,rainAt} from "./crossing";
 import {crossingView} from "./crossing-view";
+import {keepRepair} from "./crossing-save";
 const clock=(s:number)=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
-export function crossingPlay(scene:T.Scene,deck:T.Group,root:HTMLElement,stream:ReturnType<typeof installCreek>,now:number,operator:string){
- let seen=now,dead=false;
+export function crossingPlay(scene:T.Scene,deck:T.Group,root:HTMLElement,stream:ReturnType<typeof installCreek>,now:number,operator:string,backToTrip:()=>void){
+ let seen=now,dead=false,kept:boolean|undefined;
  const w=northJob(stream.c,stream.s);
  const ui=document.createElement("div");ui.id="northRoad";
  ui.innerHTML=`<style>
@@ -71,6 +72,7 @@ export function crossingPlay(scene:T.Scene,deck:T.Group,root:HTMLElement,stream:
  <button data-dir="-1,0" aria-label="Move west">←</button><button data-dir="0,1" aria-label="Move north">↑</button>
  <button data-dir="0,-1" aria-label="Move south">↓</button><button data-dir="1,0" aria-label="Move east">→</button>
  <button id="align">Align</button><button id="use" class="primary">Start shift</button><button id="again">Retry</button>
+ <button id="backTrip" hidden>Back to the trip</button>
  </div><div class="help" id="hint" aria-live="polite"></div></div>`;
  const el=(id:string)=>ui.querySelector<HTMLElement>("#"+id)!,button=(id:string)=>el(id) as HTMLButtonElement;
  const text=(id:string,v:string)=>{if(el(id).textContent!==v)el(id).textContent=v};
@@ -101,7 +103,7 @@ export function crossingPlay(scene:T.Scene,deck:T.Group,root:HTMLElement,stream:
   button("count").hidden=task.stage!==2||!play;
   text("rest",w.paused?"Resume":"Pause");button("rest").hidden=!w.started||end;
   text("angle",side?"Plan view":"Side view");
-  text("order",w.done()?"Four fish home. Both services live.":w.failed?"Pumps fell behind the storm.":!w.started?"Replace the bridge before the rain.":w.paused?"Take a breather.":task.name);
+  text("order",w.done()?(kept?"Four fish home. Both services live.":"Road open. This repair won’t be kept."):w.failed?"Pumps fell behind the storm.":!w.started?"Replace the bridge before the rain.":w.paused?"Take a breather.":task.name);
   text("error",!play?"":w.busy?Math.round(w.progress*100)+"%":ready?"On target":w.distance().toFixed(1)+" m");
   for(const b of moves)b.hidden=!play;
   button("align").hidden=!play;button("align").disabled=!!w.busy;
@@ -110,6 +112,7 @@ export function crossingPlay(scene:T.Scene,deck:T.Group,root:HTMLElement,stream:
   button("use").classList.toggle("good",ready||w.done());
   text("use",w.done()?"Explore the road":!w.started?"Start shift":w.busy?"Working…":task.rig==="Pump"?"Set valve":task.rig==="Excavator"?"Work bucket":task.id.startsWith("scoop")?"Scoop fish":task.id.startsWith("carry")?"Empty bucket":"Operate crane");
   button("again").hidden=!end&&!w.paused;
+  button("backTrip").hidden=!end&&!w.paused;
   text("hint",w.failed?"Retry and reopen the channel before the water reaches the crest.":w.done()?"The new arch carries North Road. Walk or roll across it.":w.paused?"The work clock and water are paused.":w.notice||(!w.started?"Use the crane, rescue four fish, bypass the water and rebuild.":bad?(w.boost?"Both pumps running. Finish rewatering before the dam breaks.":"Water rising. Boost the pump or finish rewatering."):"Arrows steer the white ring. A aligns. Space operates. P pauses."));
   el("hint").classList.toggle("alert",!!w.notice||bad);
  }
@@ -123,6 +126,7 @@ export function crossingPlay(scene:T.Scene,deck:T.Group,root:HTMLElement,stream:
  function step(t:number){
   if(dead)return;
   while(seen<t){w.tick();seen++}
+  if(kept===undefined&&w.done())kept=keepRepair();
   if(!free&&t%3===0){view.draw();if(t%6===0)show()}
  }
  if(!stream.take({get closed(){return w.closed},get raining(){return w.raining},tick:step,dispose}))throw Error("Clear North Road before starting work");
@@ -163,6 +167,7 @@ export function crossingPlay(scene:T.Scene,deck:T.Group,root:HTMLElement,stream:
  }
  for(const event of ["pointerdown","pointerup","click"])ui.addEventListener(event,e=>e.stopPropagation());
  button("again").onclick=()=>location.reload();
+ button("backTrip").onclick=backToTrip;
  button("early").onclick=()=>{w.early();show()};
  button("use").onclick=act;
  button("align").onclick=()=>{w.align();show()};

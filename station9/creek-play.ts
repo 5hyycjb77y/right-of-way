@@ -16,6 +16,7 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
  const old=scene.userData.bankStops;
  type Works={closed:boolean;raining:boolean;tick:(t:number)=>void;dispose:()=>void};
  let works:Works|undefined;
+ let span:{water(depth:number,flow:number,time:number):void;dispose():void}|undefined;
  const stops=(x:number,y:number)=>old?.(x,y)||works?.closed&&touches(pool,x,y)||Math.abs(y-bridgeY)>bridge.half&&Math.abs(x-X)<8.5&&banks.some(b=>touches(b,x,y));
  scene.userData.bankStops=stops;
  const panel=root.ownerDocument.createElement("details");
@@ -72,19 +73,25 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
   for(let i=0;i<9;i++)toggle(i,true);
   toggle(9,!!works?.closed||excavated||c.flood());
   draw.animate?.(tick);
+  span?.water(c.depth[3],c.flow[3],tick/60);
   if(tick%6!==0)return;
-  const line=excavated?"The creek · Road dug up":c.flood()?"The creek · Road flooded":s.blocked?"The creek · Pipe blocked":"The creek · Road open";
+  const line=excavated?"The creek · Road dug up":c.flood()?"The creek · Road flooded":span?"The creek · North Road arch":s.blocked?"The creek · Pipe blocked":"The creek · Road open";
   if(last!==line)panel.querySelector("summary")!.textContent=last=line;
-  panel.querySelector("[role]")!.textContent="At pipe "+c.depth[3].toFixed(2)+" m · "+(c.depth[7]>2.1?"Lower bank flooded":"Lower bank clear");
+  panel.querySelector("[role]")!.textContent=(span?"At arch ":"At pipe ")+c.depth[3].toFixed(2)+" m · "+(c.depth[7]>2.1?"Lower bank flooded":"Lower bank clear");
   draw.update(c.depth,c.ditch,c.diameters,s.blocked,s.boards,c.flood(),s.sea,excavated,c.flow,tick);
  }
  step(0);
- return {step,c,s,get works(){return works},take(w:Works){
+ return {step,c,s,get works(){return works},
+  // This span predates arrival. No work zone, even for a rig parked on the deck.
+  restore(arch:NonNullable<typeof span>){
+   span=arch;s.large=true;s.blocked=false;
+   clear.remove();fit.remove();draw.openSpan?.();step(0);
+  },take(w:Works){
   const person=host.person();
-  if(works||occupied(units(),pool)||(person&&touches(pool,person.x,person.y)))return false;
+  if(span||works||occupied(units(),pool)||(person&&touches(pool,person.x,person.y)))return false;
   works=w;panel.hidden=true;draw.openSpan?.();toggle(9,true);return true;
  },dispose(){
-  works?.dispose();
+  span?.dispose();works?.dispose();
   solids.forEach((_,i)=>toggle(i,false));panel.remove();draw.dispose();
   if(scene.userData.bankStops===stops)scene.userData.bankStops=old;
  }};

@@ -6,9 +6,15 @@ import {createExcavator} from "./earth/index";
 import {dig,carry} from "./earth-arm";
 import {fishAt,type NorthJob} from "./crossing";
 
-export function crossingView(scene:T.Scene,deck:T.Group,w:NorthJob){
- const root=new T.Group();root.name="North Road • temporary works";scene.add(root);root.position.set(X,0,-10);
- const steel=0x324857,white=0xf9efe0,amber=0xffb028,red=0xd94b25,teal=0x087e83,grey=0x99998a;
+const steel=0x324857,white=0xf9efe0,amber=0xffb028,red=0xd94b25,teal=0x087e83,grey=0x99998a;
+function release(...objects:T.Object3D[]){
+ const materials=new Set<T.Material>(),geometry=new Set<T.BufferGeometry>();
+ for(const obj of objects)obj.traverse(o=>{if(o instanceof T.Mesh){geometry.add(o.geometry);materials.add(o.material)}});
+ geometry.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
+}
+// The deck, utility support and stream bed are shared by the job and the ordinary trip.
+function span(scene:T.Scene){
+ const root=new T.Group();root.name="North Road • open arch";scene.add(root);root.position.set(X,0,-10);
  const cube=new T.BoxGeometry(),sphere=new T.SphereGeometry(1,12,8),mats=new Map<number,T.MeshStandardMaterial>();
  function mat(c:number){if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:c,roughness:.68}));return mats.get(c)!}
  function box(p:T.Object3D,x:number,n:number,z:number,a:number,b:number,h:number,c:number,g:T.BufferGeometry=cube){
@@ -20,7 +26,7 @@ export function crossingView(scene:T.Scene,deck:T.Group,w:NorthJob){
   const m=new T.Mesh(new T.CylinderGeometry(r,r,v.distanceTo(u),10),mat(c));p.add(m);
   m.position.lerpVectors(v,u,.5);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),u.sub(v).normalize());return m;
  }
- const old=group(),arch=group(),services=group(),truss=group(),traffic=group();
+ const arch=group(),services=group(),truss=group();
  const flex=[-1,1].flatMap(s=>[0,1].map(power=>{
   const tube=rod(root,[0,0,0],[0,0,1],power?.06:.155,power?0xf3be32:0x248bd1);
   const anchor=new T.Vector3(s*9.5,.32,4.4-power*.31);
@@ -32,16 +38,12 @@ export function crossingView(scene:T.Scene,deck:T.Group,w:NorthJob){
   box(p,0,0,-.07,7,10,.32,color);box(p,0,0,.104,2,.14,.028,0xffda6c);
   for(const s of [-1,1])box(p,0,s*4.88,.11,7,.16,.03,white);
  }
- pave(old,0x56616a);pave(arch,0x47545b);
+ pave(arch,0x47545b);
  for(const d of [-1,1]){
-  for(const r of [-1,1])box(old,d*2.9,r*4.5,-1.64,.45,.6,2.88,grey);
-  box(old,0,d*4.77,-.4,7,.38,.55,0x9e5038);
   box(truss,0,-7.7+d*.48,.3,16,.14,.4,steel);
   for(let j=0;j<8;j++)rod(truss,[-8+j*2,-7.7+d*.48,.48],[-7+j*2,-7.7+d*.48,1.5],.065,amber);
   for(let j=0;j<8;j++)rod(truss,[-7+j*2,-7.7+d*.48,1.5],[-6+j*2,-7.7+d*.48,.48],.065,amber);
   box(truss,0,-7.7+d*.48,1.5,16,.12,.12,amber);
-  for(let j=-3;j<=3;j++)box(traffic,d*4.9,j*1.32,.54,.22,1.32,.2,j%2?white:red);
-  for(let j=-3;j<=3;j+=3)box(traffic,d*4.9,j*1.32,.31,.15,.15,.62,steel);
   box(truss,d*7.87,-7.7,-.18,.52,1.35,.94,grey);
  }
  rod(services,[-8,0,0],[8,0,0],.21,0x248bd1);rod(services,[-8,.31,.17],[8,.31,.17],.075,0xf5c034);
@@ -56,8 +58,7 @@ export function crossingView(scene:T.Scene,deck:T.Group,w:NorthJob){
   box(arch,s*x,0,(bottom-.2)/2,.38,9.92,-.2-bottom,grey);
  }
  const feet=[-1,1].map(s=>box(root,s*2.65,0,-3.08,1.06,10,.58,0xd2c6ad));
- const digs=[-1,1].map(s=>box(root,s*2.65,0,-3.03,1.1,10,.85,0x885f41));
- const bed=box(root,0,0,-3.69,7.1,10.12,.6,0x806448);
+ box(root,0,0,-3.69,7.1,10.12,.6,0x806448);
  const gravel=group(),stones=group();
  for(let i=0;i<78;i++){
   const r=.06+(i%8)*.021;
@@ -67,6 +68,36 @@ export function crossingView(scene:T.Scene,deck:T.Group,w:NorthJob){
  const sheet=box(root,0,0,-3.34,3.95,10.16,.07,0x278a94);
  sheet.material.transparent=true;sheet.material.opacity=.72;
  const ripples=Array.from({length:18},(_,i)=>box(root,Math.sin(i*40)*1.5,0,0,.018,.18+.24*(i%4),.008,0x99e1d8));
+ function water(depth:number,flow:number,time:number,gate=1,failed=false){
+  sheet.visible=failed||gate>0;
+  sheet.scale.x=3.95*(failed?1.1:gate);sheet.position.y=-3.35+Math.min(2.6,depth*(failed?1:gate));
+  sheet.material.color.setHex(failed?0x956c48:0x278a94);
+  ripples.forEach((p,i)=>{p.visible=sheet.visible&&Math.abs(p.position.x)<sheet.scale.x*.48;
+   p.position.y=sheet.position.y+.04;p.position.z=(i*2.37+time*(.29+Math.min(2,flow)))%9.8-4.9});
+ }
+ function hang(){
+  services.position.set(0,.82,7.7);
+  for(const connect of flex)connect();
+ }
+ return {root,box,group,rod,pave,mat,sphere,arch,services,flex,feet,gravel,stones,water,hang};
+}
+export function finishedCrossing(scene:T.Scene){
+ const {root,water,hang}=span(scene);
+ hang();
+ return {water,dispose(){root.removeFromParent();release(root)}};
+}
+export function crossingView(scene:T.Scene,deck:T.Group,w:NorthJob){
+ const {root,box,group,rod,pave,mat,sphere,arch,services,flex,feet,gravel,stones,water,hang}=span(scene);
+ root.name="North Road • temporary works";
+ const old=group(),traffic=group();
+ pave(old,0x56616a);
+ for(const d of [-1,1]){
+  for(const r of [-1,1])box(old,d*2.9,r*4.5,-1.64,.45,.6,2.88,grey);
+  box(old,0,d*4.77,-.4,7,.38,.55,0x9e5038);
+  for(let j=-3;j<=3;j++)box(traffic,d*4.9,j*1.32,.54,.22,1.32,.2,j%2?white:red);
+  for(let j=-3;j<=3;j+=3)box(traffic,d*4.9,j*1.32,.31,.15,.15,.62,steel);
+ }
+ const digs=[-1,1].map(s=>box(root,s*2.65,0,-3.03,1.1,10,.85,0x885f41));
  const dams=[1,-1].map(s=>{
   const g=group();g.position.set(0,invert(10+s*6),-s*6);
   for(let i=-4;i<=4;i++)box(g,i*.68,0,.1,.66,.43,1.47,i%2?0xa45433:0xc06a39);
@@ -143,17 +174,15 @@ export function crossingView(scene:T.Scene,deck:T.Group,w:NorthJob){
   old.visible=!a("remove");old.position.set(0,0,0);
   if(a("pick")||m.id==="pick"&&u>.5)old.position.set(cx,Math.max(0,z-1.7),-cn);
   arch.visible=a("arch")||m.id==="arch"&&busy;arch.position.y=a("arch")?0:Math.max(0,z-1.7);
-  services.position.set(0,.53,4.4);
-  if(a("hang"))services.position.set(0,.82,7.7);
-  else if(a("rack")||m.id==="rack"&&u>.5)services.position.set(cx,Math.max(.53,z-1.25),-cn);
-  for(const connect of flex)connect();
+  if(a("hang"))hang();
+  else{
+   services.position.set(0,.53,4.4);
+   if(a("rack")||m.id==="rack"&&u>.5)services.position.set(cx,Math.max(.53,z-1.25),-cn);
+   for(const connect of flex)connect();
+  }
   const opening=a("pick")&&!a("arch");
-  bed.visible=true;gravel.visible=a("gravel");stones.visible=a("rocks");
-  sheet.visible=!w.isolated()||w.gate>0;
-  sheet.scale.x=3.95*(w.failed?1.1:w.gate);sheet.position.y=-3.35+Math.min(2.6,w.stage*(w.failed?1:w.gate));
-  sheet.material.color.setHex(w.failed?0x956c48:0x278a94);
-  ripples.forEach((p,i)=>{p.visible=sheet.visible&&Math.abs(p.position.x)<sheet.scale.x*.48;
-   p.position.y=sheet.position.y+.04;p.position.z=(i*2.37+t*(.29+Math.min(2,w.c.flow[3])))%9.8-4.9});
+  gravel.visible=a("gravel");stones.visible=a("rocks");
+  water(w.stage,w.c.flow[3],t,w.gate,w.failed);
   for(let i=0;i<2;i++){
    feet[i].visible=a(i?"footE":"footW");digs[i].visible=opening&&!a(i?"digE":"digW");
    nets[i].visible=a(i?"netS":"netN")&&!w.done();
@@ -184,8 +213,6 @@ export function crossingView(scene:T.Scene,deck:T.Group,w:NorthJob){
   for(const o of root.children)if(o instanceof T.Mesh&&o.geometry instanceof T.TubeGeometry)o.visible=false;
  },dispose(){
   delete scene.userData.northLens;root.removeFromParent();ex.dispose();mount.removeFromParent();
-  const materials=new Set<T.Material>(),geometry=new Set<T.BufferGeometry>();
-  for(const obj of [root,mount,yard])obj.traverse(o=>{if(o instanceof T.Mesh){geometry.add(o.geometry);materials.add(o.material)}});
-  geometry.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
+  release(root,mount,yard);
  }};
 }
