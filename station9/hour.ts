@@ -166,7 +166,9 @@ float mottle(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
 `;
 const wetMain=`{
  mat3 back=transpose(mat3(viewMatrix));vec3 way=back*vViewPosition,at=cameraPosition-way,eye=normalize(way),up=back*normal;
- float soaked=wetness*smoothstep(.55,.9,up.y);
+ float age=rainAge(at.z);
+ float film=rainBand.y>.5?smoothstep(0.,90.,age)*(1.-smoothstep(600.,925.,age)):wetness;
+ float soaked=film*smoothstep(.55,.9,up.y);
  if(overcast>=0.){
   float shade=bankAt(cloudUV(at,sunRay));
   outgoingLight-=reflectedLight.directDiffuse*(.62*shade);
@@ -262,7 +264,7 @@ export function mountHour(renderer:T.WebGLRenderer,scene:T.Scene,sky:T.Mesh,sun:
  const V=()=>new T.Vector3(),C=()=>new T.Color(0),many=<A>(n:number,f:()=>A)=>({value:Array.from({length:n},f)});
  // One set of values, shared by every shader that needs to know the hour.
  const u={zenith:{value:C()},horizon:{value:C()},ember:{value:C()},toward:{value:V()},rise:{value:new T.Vector2()},stars:{value:0},
-  cloudMap:{value:null as T.DataTexture|null},overcast:{value:-1},bankDirection:{value:1},drift:{value:new T.Vector2()},sunRay:{value:V()},
+  cloudMap:{value:null as T.DataTexture|null},overcast:{value:-1},bankDirection:{value:1},rainBand:{value:new T.Vector2()},drift:{value:new T.Vector2()},sunRay:{value:V()},
   tall:{value:900},thick:{value:thin},truck:{value:V()},ahead:{value:new T.Vector3(1,0,0)},t:{value:0},wetness:{value:0},dark:{value:0},ink:{value:C()},
   roofAt:many(covers,()=>new T.Vector3(0,-1e3,0)),roofHalf:many(covers,()=>new T.Vector2()),wetSky:{value:C()},wetFar:{value:C()},lampAt:many(near,()=>new T.Vector4()),lampInk:many(near,C)};
  const dark=new T.ShaderMaterial({uniforms:u,vertexShader:"varying vec3 way;void main(){way=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
@@ -290,6 +292,26 @@ export function mountHour(renderer:T.WebGLRenderer,scene:T.Scene,sky:T.Mesh,sun:
   g.setAttribute("position",new T.BufferAttribute(at,3));g.setAttribute("end",new T.BufferAttribute(end,1));
   streaks=new T.LineSegments(g,new T.ShaderMaterial({uniforms:u,vertexShader:rainVertex,fragmentShader:rainFragment,transparent:true,depthWrite:false}));
   streaks.frustumCulled=false;streaks.renderOrder=5;streaks.name="Rain";rig.add(streaks);
+ }
+ // A broken sheet of distant rain at the leading edge. Its lower edge
+ // intersects the land, with ordinary depth testing behind trees and roofs.
+ let curtain:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>|undefined;
+ function sheet(){
+  const m=new T.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,side:T.DoubleSide,
+   vertexShader:`varying vec3 point;
+   void main(){vec4 p=modelMatrix*vec4(position,1.);point=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
+   fragmentShader:`uniform sampler2D cloudMap;uniform vec3 horizon;uniform vec2 drift;varying vec3 point;
+   void main(){
+    float d=distance(point,cameraPosition);
+    vec2 uv=vec2(point.x+.12*point.y,point.y)*vec2(.002,.00045)+drift*.55;
+    float density=texture2D(cloudMap,uv).r+.32*texture2D(cloudMap,uv*vec2(9.,2.)).r;
+    float fade=smoothstep(12.,90.,d)*(1.-smoothstep(500.,1650.,d))*(1.-smoothstep(105.,198.,point.y));
+    fade*=1.-smoothstep(1500.,2070.,abs(point.z));
+    gl_FragColor=vec4(horizon*.64,fade*smoothstep(.38,.89,density)*.73);
+    #include <colorspace_fragment>
+   }`});
+  const plane=new T.Mesh(new T.PlaneGeometry(4400,242),m);
+  plane.name="Northern rain edge";scene.add(plane);return plane;
  }
  // Unlit paint, signs and windows. Whatever is meant to shine already says toneMapped:false.
  const unlit=new Map<T.MeshBasicMaterial,T.Color>(),signs:{mesh:T.Mesh;at:T.Vector3;m:T.MeshBasicMaterial}[]=[],glass=new Map<T.MeshStandardMaterial,T.Color>();
@@ -322,7 +344,7 @@ export function mountHour(renderer:T.WebGLRenderer,scene:T.Scene,sky:T.Mesh,sun:
   const make=m.onBeforeCompile,key=m.customProgramCacheKey,tag=key===T.Material.prototype.customProgramCacheKey?make.toString():key.call(m);
   m.onBeforeCompile=(shader,r)=>{
    make.call(m,shader,r);if(!coated)return;
-   for(const k of ["cloudMap","overcast","bankDirection","drift","sunRay"] as const)shader.uniforms[k]=u[k];
+   for(const k of ["cloudMap","overcast","bankDirection","rainBand","drift","sunRay"] as const)shader.uniforms[k]=u[k];
    for(const k of ["wetness","wetSky","wetFar","lampAt","lampInk","roofAt","roofHalf"] as const)shader.uniforms[k]=u[k];
    shader.fragmentShader=(low?"#define PLAIN\n":"")+wetPars+shader.fragmentShader.replace("#include <opaque_fragment>",wetMain);
   };
@@ -392,13 +414,26 @@ export function mountHour(renderer:T.WebGLRenderer,scene:T.Scene,sky:T.Mesh,sun:
   if(front&&!asked){
    const first=u.overcast.value<0;
    if(first){survey();u.cloudMap.value??=cloudField()}
+   u.rainBand.value.set(front.age??0,front.age===undefined?0:1);
+   if(front.age!==undefined){
+    curtain??=sheet();
+    curtain.position.set(0,80,front.age*10-10);
+    curtain.visible=front.age>=-235&&front.age<=210;
+   }else if(curtain)curtain.visible=false;
    u.bankDirection.value=front.clearing?-1:1;
    if(!still)u.drift.value.set(-(t%112800)/11280,-(t%112800)/37600);
+   if(front.age!==undefined){
+    // Camera northing is available just before rendering, including on foot
+    // and in a service vehicle. Never use the parked truck as the rain gauge.
+    if(first){u.overcast.value=front.cover;apply()}
+    return;
+   }
    if(first||changed||wet!==front.wet||u.overcast.value!==front.cover){
     u.overcast.value=front.cover;wet=front.wet;apply();
    }
    return;
   }
+  u.rainBand.value.y=0;if(curtain)curtain.visible=false;
   if(u.overcast.value>=0){u.overcast.value=-1;apply()}
   if(wet===to)return;
   if(!wet&&gone)survey();
@@ -421,6 +456,15 @@ export function mountHour(renderer:T.WebGLRenderer,scene:T.Scene,sky:T.Mesh,sun:
  const beforeRender=scene.onBeforeRender;
  scene.onBeforeRender=function(_r,_s,camera,...rest){
   beforeRender.call(scene,_r,_s,camera,...rest);
+  if(u.rainBand.value.y){
+   const age=u.rainBand.value.x-(camera.position.z+10)/10;
+   const rain=age>=0&&age<600,cloud=smooth(-210,0,age)*(1-smooth(600,930,age));
+   const film=(rain?.26+.74*smooth(0,90,age):age>=600?1-smooth(600,925,age):0);
+   if(wet!==film||storming!==rain||u.overcast.value!==cloud){
+    wet=film;storming=rain;u.overcast.value=cloud;apply();
+   }
+   if(streaks)streaks.visible=rain&&!still;
+  }
   if(calm)return;
   forward.subVectors(head.target.position,head.position).normalize();right.crossVectors(forward,T.Object3D.DEFAULT_UP).normalize();upward.crossVectors(right,forward);
   // Out on the water every few seconds, as lights at sea do. Steady for anyone who asked for less motion.
@@ -444,7 +488,7 @@ export function mountHour(renderer:T.WebGLRenderer,scene:T.Scene,sky:T.Mesh,sun:
   // The tail light stands for a pair. Water and wet road show both.
   const shown=rank.slice(0,near).filter(e=>e.d<150).flatMap(e=>e.l===tail?ends:[e.l]);
   u.lampAt.value.forEach((v,i)=>{const l=shown[i];if(l){v.set(l.at.x,l.at.y,l.at.z,l.reach||2);u.lampInk.value[i].copy(l.color)}else v.w=0});
-  if(wet){
+  if(wet||u.rainBand.value.y){
    const close=roofs.filter(r=>!r.up||r.up()).sort((a,b)=>a.at.distanceToSquared(spot)-b.at.distanceToSquared(spot));
    u.roofAt.value.forEach((v,i)=>{const r=close[i];if(r){v.copy(r.at);u.roofHalf.value[i].copy(r.half)}else v.y=-1e3});
   }
@@ -459,7 +503,7 @@ export function mountHour(renderer:T.WebGLRenderer,scene:T.Scene,sky:T.Mesh,sun:
    s.m.color.copy(unlit.get(s.m)!).multiplyScalar(Math.max(air.unlit,Math.min(1,now==="day"?0:headlights(to.dot(right),to.dot(upward),to.dot(forward))*9)));
   }
  };
- return {set,refresh,truck,tick:pass,get now(){return now},get rain(){return wet},get sun(){return now==="dusk"?west:worksSun}};
+ return {set,refresh,truck,tick:pass,get drops(){return !!(rig.visible&&streaks?.visible)},get now(){return now},get rain(){return wet},get sun(){return now==="dusk"?west:worksSun}};
 }
 /** The sea when it is dark or wet: the day's waves in the hour's colour, with each near lamp and the moon drawn out along them. */
 function nightWater(day:string){

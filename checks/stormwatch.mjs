@@ -2,13 +2,14 @@
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {startServer,withChrome} from './web.mjs';
-const phone=process.argv.includes('phone');
-const out='checks/out/stormwatch/'+(phone?'phone':'desktop');
+const phone=process.argv.includes('phone'),reduced=process.argv.includes('reduced');
+const out='checks/out/stormwatch/'+(reduced?'reduced':phone?'phone':'desktop');
 mkdirSync(out,{recursive:true});
 const server=await startServer();
 const trip=server.origin+'/?intro=0&map=works-xl&shift=free&mode=solo&pick=flatbed&start=dig-west&bench=constrained&test=1&seed=5308'+(phone?'&touch=1':'');
 try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
  console.log(product,out);
+ await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:reduced?'reduce':'no-preference'}]});
  const size=(width,height)=>call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:2,mobile:true});
  if(phone){
   await size(390,844);
@@ -55,15 +56,38 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
  await ev("const fault=document.querySelector('#twFault');fault.value='main';fault.dispatchEvent(new Event('change'));true");
  await tap('#twAction');await tap('#twBack');
  if(await ev("document.querySelector('#creek').open"))await tap('#creek > summary');
- await toggle();await step(509);assert.equal((await snapshot()).time,'0:01');
- await step(1);const start=await snapshot();assert.equal(start.phase,'Raining');assert.equal(start.time,'0:29');
+ await toggle();
+ const mask=()=>ev("[...document.querySelectorAll('#stormwatch .swPath i')].map(x=>Number(x.dataset.wet==='true')).join('')");
+ const early=await step(270);
+ assert.equal(early.fairTick,300);assert(!early.weather.raining&&early.northern.rain>0&&early.northern.sent===0);
+ assert.equal(await mask(),'1110000000000');
+ const original=early.cameras[0];
+ async function look(x,y,high,wet,label){
+  const p=early.units[0].pose,h=p.h*Math.PI/180,dx=x-p.x/1000,dy=y-p.y/1000;
+  const cam={mode:'manual',wide:false,pan:[dx*Math.cos(h)+dy*Math.sin(h)-1.55,dy*Math.cos(h)-dx*Math.sin(h),high],pitch:.28,yaw:-Math.PI/2+h,zoom:48};
+  await ev('hero.setCamera(0,'+JSON.stringify(cam)+');true');
+  const frame=await step(0);
+  await shot(label);
+  console.log({label,cam,follow:frame.follow,p,drops:frame.drops,reduced:await ev("matchMedia('(prefers-reduced-motion: reduce)').matches")});
+  assert.equal(frame.drops,wet&&!reduced,label);assert.equal(frame.rainFilm>0,wet,label+" film");assert.equal(frame.fairTick,300);
+ }
+ await look(-687,1070,20,true,'hills');
+ await look(-167,1070,24,true,'stream');
+ await look(-114,110,8,false,'town');
+ await ev('hero.setCamera(0,'+JSON.stringify(original)+');true');
+ const flight=await save();assert(flight.north.hill.travel.some(x=>x>0));
+ await ev('window.leaving=true');await call('Page.reload');await ready();await step(0);await toggle();
+ assert.deepEqual((await save()).north,flight.north);assert.equal(await mask(),'1110000000000');
+ console.log("Same tick 300 · wet at High Lift, town dry, three hill gauges wet, moving front restored", {reduced});
+ await step(239);assert.equal((await snapshot()).time,'0:01');
+ await step(1);const start=await snapshot();assert.equal(start.phase,'Raining');assert.equal(start.time,'0:29');assert.equal(await mask(),'1111111100000');
  await step(900);const rain=await snapshot();console.log(rain);
- assert.match(rain.rows[3][1],/Board out/);assert.equal(rain.rows[3][2],'true');
+ assert.equal(await mask(),'1111111111111');assert.match(rain.rows[3][1],/Board out/);assert.equal(rain.rows[3][2],'true');
  const mid=await save();assert.equal(mid.fair,1440);assert(mid.north.hill.sent>0);
  assert.equal(rain.rows[3][0],new Intl.NumberFormat('en-CA').format(mid.north.pumps.litres)+' L');
  await shot('storm');
  await ev('hero.pause(true);true');assert.equal((await step(90)).fairTick,1440);await ev('hero.pause(false);true');
- await step(840);assert.equal((await snapshot()).phase,'Clearing');await shot('clearing');
+ await step(840);assert.equal((await snapshot()).phase,'Clearing');assert.equal(await mask(),'0000000011111');await shot('clearing');
  await step(2220);const rec=await snapshot();console.log(rec);
  assert.equal(rec.phase,'Dry');assert.match(rec.rows[3][1],/14,620 L spilled/);await shot('dry');
  assert.match(rec.rows[3][1],/0 L to creek/);

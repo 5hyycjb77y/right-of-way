@@ -11,7 +11,7 @@ export function front(local:number,start:number,duration:number){
  const cover=Math.min(unit(1+t/1080),unit(1-end/1320));
  return {cover:cover*cover*(3-2*cover),wet:Math.min(unit(t/360),unit(1-end/960))};
 }
-export type Front=ReturnType<typeof front>&{clearing?:boolean};
+export type Front=ReturnType<typeof front>&{clearing?:boolean;age?:number};
 
 // Play ticks, not model seconds. Include tomorrow's leading edge on
 // today's forecast, even when the approach straddles the cycle boundary.
@@ -56,6 +56,9 @@ export function cloudField(){
 export const cloudShader=`
 uniform sampler2D cloudMap;
 uniform float overcast,bankDirection;
+uniform vec2 rainBand;
+// Three's +Z points south. Project the same two edges onto sky and ground.
+float rainAge(float z){return rainBand.x-(z+10.)*.1;}
 uniform vec2 drift;
 uniform vec3 sunRay;
 vec2 cloudUV(vec3 p,vec3 ray){
@@ -64,8 +67,12 @@ vec2 cloudUV(vec3 p,vec3 ray){
 float bankAt(vec2 uv){
  float a=texture2D(cloudMap,uv).r;
  float b=texture2D(cloudMap,uv*3.+drift*.3).r;
- // Project the same west-to-east bank into the sky, sunlight and wet
- // reflections. Subtract drift to locate the edge in world coordinates.
+ if(rainBand.y>.5){
+  float age=rainAge((uv.y-drift.y)*940.)+32.*(b-.5);
+  float belt=smoothstep(-172.,-15.,age)*(1.-smoothstep(615.,840.,age));
+  return smoothstep(.49,.69,a*.77+b*.23+belt*.28);
+ }
+ // A pre-upgrade shower finishes on its original uniform schedule.
  float across=bankDirection*dot(uv-drift,vec2(.83,.32))+.34*(b-.5);
  float edge=mix(-1.45,1.45,overcast);
  float band=1.-smoothstep(edge-.33,edge+.24,across);

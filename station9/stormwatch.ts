@@ -1,3 +1,4 @@
+import {position,isWet,stations} from "./rainfront";
 import {stormPhase} from "./clouds";
 import {bad} from "./creek";
 import {invert,roads} from "./creek-grade";
@@ -53,6 +54,9 @@ export function town(s:Stream){
 const css=`
 #free #xlPanels #xlWest>#stormwatch{order:1;flex:1 0 100%;width:100%!important;border:1px solid #99e6e541;background:linear-gradient(130deg,#102e3bf7,#071b27f5);border-radius:12px;color:#effaff;box-shadow:0 5px 18px #06233327;pointer-events:auto;text-align:left;font:500 13px/1.24 system-ui;font-variant-numeric:tabular-nums}
 #stormwatch *{box-sizing:border-box}
+@media(min-width:941px) and (min-height:541px) and (pointer:fine){
+ #free #xlPanels #xlWest:has(#stormwatch[open]){max-height:calc(100% - 225px)}
+}
 #free #xlPanels #stormwatch summary{display:flex;gap:9px;align-items:center;min-height:46px;line-height:1.2;list-style:none;padding:5px 11px;white-space:normal;text-align:left}
 #stormwatch summary::-webkit-details-marker{display:none}
 #stormwatch summary:focus-visible{outline:2px solid #ffcd7b;border-radius:10px}
@@ -73,6 +77,14 @@ const css=`
 #stormwatch .swRow b{float:right;color:var(--ink);font-weight:750}
 #stormwatch .swRow small{display:block;font-size:11.5px;color:#c4dcdf;margin:2px 0 4px}
 #stormwatch .swRow i{display:block;height:3px;border-radius:3px;background:linear-gradient(to right,var(--ink) var(--fill),#2e4b59 var(--fill))}
+#stormwatch .swPath{display:flex;gap:3px;align-items:center;height:16px;margin-top:5px}
+#stormwatch .swPath i{flex:1;height:6px;background:#47606b;border-radius:2px}
+#stormwatch .swPath i:nth-child(4){margin-right:5px}
+#stormwatch .swPath i:nth-child(8){box-shadow:0 0 0 1.5px #ffcc7b}
+#stormwatch .swPath i[data-wet=true]{height:12px;background:repeating-linear-gradient(-62deg,#61cee9 0 3px,#aff3fb 3px 5px)}
+#stormwatch .swPlaces{display:flex;justify-content:space-between;font:650 11px/1.3 system-ui;color:#b4dadc}
+#stormwatch .swPlaces strong{color:#ffd186;position:absolute;left:58%;transform:translateX(-50%)}
+#stormwatch .swPlaces{position:relative}
 #stormwatch .swLegend{font-size:10.5px;color:#adc9d1;margin-top:5px}
 #stormwatch summary small{display:block;color:#ffb17a;font-size:11px;font-weight:650}
 #stormwatch[open] summary small,#stormwatch summary small:empty{display:none}
@@ -107,13 +119,17 @@ export function stormwatch(root:HTMLElement,s:Stream,plan:Plan){
  <path d="m12 17-3 7m10-8-5 12m9-4-2 5" stroke="#ffcc7b"/></svg>
  <strong>Stormwatch<small></small></strong><span></span><em></em></summary>
  <div class="swBody"><div class="swForecast">
- <div class="swMeta"><span id="swPhase"></span><span>Rain window</span></div>
+ <div class="swMeta"><span id="swPhase"></span><span>North Road</span></div>
  <div class="swTrack" role="img"><i></i><i></i></div>
- <div class="swMeta"><span>Now</span><span>+1 min</span><span>+2 min</span></div></div>
+ <div class="swMeta"><span>Now</span><span>+1 min</span><span>+2 min</span></div>
+ <div class="swPath" role="img">${stations.map(()=>"<i></i>").join("")}</div>
+ <div class="swPlaces"><span>Hills</span><strong>North Road</strong><span>Coast</span></div></div>
  ${["hill","road","pools","well"].map(k=>`<div class="swRow" data-station="${k}"><b></b><strong></strong><small></small><i></i></div>`).join("")}
- <div class="swLegend">Play time · Hill bar tracks rain delivered to the creek.</div></div>`;
+ <div class="swLegend">Rain moves south · Hill bar tracks delivery to creek.</div></div>`;
  const header=panel.querySelector("summary")!,label=header.querySelector("span")!,timer=header.querySelector("em")!;
  const phase=panel.querySelector("#swPhase")!,track=panel.querySelector(".swTrack")!,alert=header.querySelector("small")!;
+ const path=panel.querySelector(".swPath")!,cells=Array.from(path.querySelectorAll("i"));
+ const northFirst=[...stations.slice(0,4).reverse(),...stations.slice(4)];
  const windows=Array.from(track.querySelectorAll("i"));
  const rows=Array.from(panel.querySelectorAll<HTMLElement>(".swRow"),el=>({
   el,name:el.querySelector("strong")!,value:el.querySelector("b")!,note:el.querySelector("small")!,bar:el.querySelector("i")!
@@ -130,12 +146,19 @@ export function stormwatch(root:HTMLElement,s:Stream,plan:Plan){
   const f=stormPhase(batch*6,plan),{priority,rows:reading}=town(s);
   const title=f.wet?"Clears in":"Rain in",time=clock(Math.ceil(f.change/60));
   const state=f.wet?"Raining":f.change<=1080?"Approaching":f.sky.cover?"Clearing":"Dry";
-  write(label,title);write(alert,priority??"");write(timer,time);
-  header.setAttribute("aria-label","Stormwatch · "+title+" "+time+(priority?" · "+priority:""));
+  const age=position(batch*6,plan),moving=s.moving(batch*6);
+  const wet=northFirst.map(n=>moving?isWet(age,n):f.wet);
+  const hills=wet.slice(0,4).some(Boolean),coast=wet.at(-1);
+  const report=!moving?"Uniform rain cycle":!f.wet&&hills?"Rain in hills":!f.wet&&coast?"Rain on coast":
+   f.wet&&!hills?"Hills clearing":f.wet&&!coast?"Front at road":f.wet?"All gauges wet":"";
+  write(label,title);write(alert,priority||report);write(timer,time);
+  header.setAttribute("aria-label","Stormwatch · "+title+" "+time+(priority||report?" · "+(priority||report):""));
   for(const a of remote)write(a,a.closest("#northRoad")?
    (priority??"Hills · "+reading[0].value):title+" "+time+" · "+(priority??"Creek "+reading[1].value));
   if(!panel.open)return;
   write(phase,state);
+  path.setAttribute("aria-label",(report||"Dry")+" · "+wet.filter(Boolean).length+" of 13 gauges raining, north to south");
+  cells.forEach((e,i)=>{if(e.dataset.wet!==String(wet[i]))e.dataset.wet=String(wet[i])});
   track.setAttribute("aria-label",f.windows.filter(([l,r])=>r>l).map(([l,r])=>"Rain from +"+clock(Math.round(l*120))+" to +"+clock(Math.round(r*120))).join(". "));
   f.windows.forEach(([l,r],i)=>{windows[i].style.left=l*100+"%";windows[i].style.width=(r-l)*100+"%"});
   rows.forEach(({el,name,value,note,bar},i)=>{

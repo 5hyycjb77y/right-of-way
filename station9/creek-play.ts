@@ -13,6 +13,7 @@ const banks=Array.from({length:9},(_,i)=>{
 const pool={x:X,y:10,w:7,d:10,h:.35};
 type Drawing={pools?:Retention;ditches?:ReadDitch[];update(h:number[],d:number[],pipes:number[],jam:boolean,boards:boolean,wet:boolean,sea:number,excavated:boolean,flow:number[],tick:number):void;animate?(tick:number):void;openSpan?():void;dispose():void};
 import {wetWell,waterSlice,type Plan} from "./ternwater";
+import {rainField,startSecond,bindFront} from "./rainfront";
 import {northernWater,elapsed,seal,hillGauge} from "./northern-water";
 export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()=>readonly Unit[],plan:Plan,draw:Drawing,blocked=true,seed=5308){
  const pools=draw.pools,c=creek(pools),s:Settings={soak:25,sea:low,blocked,boards:true,large:false};
@@ -67,7 +68,7 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
   if(at>=0&&!on)host.obstacles.splice(at,1);
  }
  const pumps=wetWell(plan);
- let hill=northernWater();
+ let hill=northernWater(0,true),front=rainField();
  let seen=0,last="";
  function step(tick:number){
   works?.tick(tick);
@@ -77,9 +78,13 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
    // creek stage, before channel routing. Never re-emit during save replay.
    const spills:number[]=[];
    pumps.step(seen,seconds,wet,ml=>spills.push(ml));
+   const cycle=Math.floor(seen/7200);
+   const age=hill.second-cycle*2400-startSecond(plan(cycle));
    let j=0;
    c.step(seconds,wet,s,spills.length||pumps.surface.flow?
-    (north,south)=>pumps.surface.pour(spills[j++]??0,[north,south]):undefined,hill);
+    (north,south)=>pumps.surface.pour(spills[j++]??0,[north,south]):undefined,hill,
+    front.active(seen)?(t,rate,road)=>front.sample(age+t,rate,road):undefined);
+   if(!front.active(seen))front.sync(c.fraction);
    seen+=6;
   }
   works?.afterWater?.(tick);
@@ -97,23 +102,28 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
  }
  function save(){
   const call=pumps.save(),h=hill.save();
-  return {version:2,seed,seen,soak:s.soak,boards:s.boards,sea:s.sea,ledger:c.save(),hill:h,hillSeal:seal(h,seed,seen),
+  const hillSeal=seal(h,seed,seen),field=front.save();
+  return {version:3,seed,seen,soak:s.soak,boards:s.boards,sea:s.sea,ledger:c.save(),hill:h,hillSeal,field,fieldSeal:bindFront(field,hillSeal),
    ...(!s.large&&s.blocked!==blocked?{jam:s.blocked}:{}),...(call===undefined?{}:{pumps:call})};
  }
  function resume(raw:unknown,clock:number){
   const a=raw as ReturnType<typeof save>;
-  if(!a||(a.version!==1&&a.version!==2)||a.seed!==seed||!Number.isSafeInteger(a.seen)||a.seen<0||a.seen%6||a.seen>clock||
+  if(!a||(a.version!==1&&a.version!==2&&a.version!==3)||a.seed!==seed||!Number.isSafeInteger(a.seen)||a.seen<0||a.seen%6||a.seen>clock||
    !Number.isInteger(a.soak)||a.soak<0||a.soak>100||typeof a.boards!=="boolean"||![low,high].includes(a.sea)||
    a.jam!==undefined&&typeof a.jam!=="boolean"||a.ledger?.reliefMl&&!a.pumps||!a.ledger)return false;
   // Older trips retain all existing stores. Begin collecting northern rain
   // at the saved instant, without inventing arrivals before the upgrade.
-  const second=elapsed(a.seen,plan),candidate=northernWater(second);
+  const second=elapsed(a.seen,plan),candidate=northernWater(second,true);
+  // Finish an old uniform storm before admitting the next moving one.
+  const nextFront=rainField(Math.ceil(a.seen/7200)*7200,a.ledger.rain);
+  if(a.version===3&&(!Array.isArray(a.hill?.layers)||!nextFront.resume(a.field,a.seen)||
+   a.fieldSeal!==bindFront(a.field,a.hillSeal)||a.field.carry[7]!==a.ledger.rain))return false;
   if(a.version===1){
    if(a.hill!==undefined||a.hillSeal!==undefined||a.ledger.northernUl!==undefined)return false;
   }else if(!candidate.resume(a.hill,second)||a.hillSeal!==seal(a.hill,seed,a.seen)||
     a.hill.sent!==(a.ledger.northernUl??0))return false;
   if(!c.resume(a.ledger))return false;
-  hill=candidate;
+  hill=candidate;front=nextFront;
   seen=a.seen;s.soak=a.soak;s.boards=a.boards;s.sea=a.sea;
   // An installed arch takes precedence over a former pipe blockage.
   if(!s.large&&a.jam!==undefined){
@@ -130,7 +140,7 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
  // Save the transition to standing water even when the driver is parked.
  const mark=()=>[pools?.total(),pools?.pump,pools?.pumped,c.ditch[3]>.0001||c.ditch[4]>.0001,s.soak,s.boards,s.sea,s.blocked,
   hill.books().moving+hill.books().detained?Math.floor(seen/300):"-"].join("/");
- return {step,c,s,actions,save,resume,mark:()=>mark()+pumps.mark(),pumps,north:()=>hill.books(),get works(){return works},
+ return {step,c,s,moving:(tick:number)=>front.active(tick),actions,save,resume,mark:()=>mark()+pumps.mark(),pumps,north:()=>hill.books(),get works(){return works},
   pools,get excavated(){return excavated},
   // This span predates arrival. No work zone, even for a rig parked on the deck.
   restore(arch:NonNullable<typeof span>){

@@ -1,3 +1,4 @@
+import bands from "./rain-bands.json";
 import terrain from "./northern-routing.json";
 import {runoff,type RunoffState} from "./runoff";
 import {sha256Text} from "./flood-engine/hash.mjs";
@@ -6,7 +7,7 @@ import type {Plan} from "./ternwater";
 // checks/northern-terrain.mjs derives the routing bins from the actual hill.
 // The routing digest also binds the inlet, speeds and detention assumption.
 const model=sha256Text(JSON.stringify(terrain));
-export const northernWater=(start=0)=>runoff(model,terrain.areaM2,terrain.detentionS,terrain.travelSecondsAndAreaM2,start);
+export const northernWater=(start=0,split=false)=>runoff(model,terrain.areaM2,terrain.detentionS,terrain.travelSecondsAndAreaM2,start,split?bands:[]);
 
 // Integrate the same piecewise clock as waterSlice, including partial dry
 // stretches on both sides of the rain. No replay of historical storms.

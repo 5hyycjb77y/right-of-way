@@ -952,14 +952,13 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
       if(mix&&xl&&(fair||yard)&&!paused&&!lab?.active&&!walk?.choosing){
         const p=walk?.active?walk.draw(false):xl.pose(game.units[follow]);
         const car=walk?.hoistCar;
-        const heavy=!!(northWeather?.weather.raining||flood?.f.raining||
-          (job?.tooth?.shower.active&&job.tooth.shower.s.generation!==1));
+        const heavy=!!(northWeather?.wetAt(p.y)||flood?.f.raining||
+          (!northWeather?.stream&&job?.tooth?.shower.active&&job.tooth.shower.s.generation!==1));
         const light=(get("light") as HTMLSelectElement).value,u=game.units[follow];
         const actor="climb" in p?{speed:p.speed,climb:p.climb,chair:p.character==="Sam"}:{ride:u.t,q:u.q,speed:u.c.v/1000};
         if(walk?.active)signalOff();
         mix.draw({x:p.x,y:p.y,z:p.z,...actor,siren:signal==="siren",pump:signal==="pump",radio:radio?.state==="on",station:radio?.station,night:light.startsWith("night"),
-          rain:light.includes("rain")||northWeather?.weather.raining||flood?.f.raining||
-            !!(job?.tooth?.shower.active&&job.tooth.shower.s.generation!==1),doors:doors?.doors,earth:job?.tooth?.removedML,bed:job?.bed,
+          rain:light.includes("rain")||heavy,doors:doors?.doors,earth:job?.tooth?.removedML,bed:job?.bed,
           ferry:ferry?.shift,world:{heavy,creek:northWeather?.creek,turning:northWeather?.turning,
             placement:northWeather?.placement,ramp:ferry?.rampSound,
             car:car&&{gateA:car.gateA,gateB:car.gateB,floor:car.floor}}},game.match.log,u.c.id,contacts?.last);
@@ -1046,8 +1045,8 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   }
   let backing=false,astern=false;
   const draw=(film=false,shot=-1)=>{
-    // The hollow opens every game with its own shower. That one stays in the hollow; a storm you start with G brings the sky with it.
-    view.hour?.tick(fairTick,!!(flood?.f.raining||job?.tooth?.shower.active&&job.tooth.shower.s.generation!==1));
+    // Keep the hollow's training shower local on the shared watershed.
+    view.hour?.tick(fairTick,!!(flood?.f.raining||!northWeather?.stream&&job?.tooth?.shower.active&&job.tooth.shower.s.generation!==1));
     watchTown?.(fairTick);
     highLift?.draw();
     if(highLift?.active&&walk){walk.draw();return}
@@ -1266,7 +1265,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     state(){
       return {
         highLift:highLift?.read(),
-        weather:northWeather?.weather,northern:northWeather?.stream?.north(),
+        drops:view.hour?.drops,rainFilm:view.hour?.rain,weather:northWeather?.weather,northern:northWeather?.stream?.north(),
         loading:loader&&{...loader.record(),active:loader.active,cycle:loader.cycle,bed:job!.bed,bucket:job!.bucket,removed:job!.tooth!.removedML,piles:job!.piles,ready:loader.ready(job!,truck())},
         localTip:job?.tooth&&job.localTip(truck()),hollow:job?.tooth?.shower.stats(),apron:flood&&{depth:flood.f.depth,open:flood.f.opened,time:flood.f.s.ms,notice:flood.f.notice},
         tick:game.match.tick,paused:paused||!!lab?.active,follow,split,watch,cutaway,fairTick,jump:jump?.pose,wrecked:jump?.wrecked,impact:contacts?.last,knock:contacts?.knock(),yard:yard?.snapshot(),cleanup:cleanup&&{carry:cleanup.carry,delivered:cleanup.delivered,ready:cleanup.ready,progress:cleanup.progress},salvage:salvage&&{down:salvage.down,tick:salvage.sim.tick,bays:salvage.bays},freight:row&&{hits:row.hits,falling:row.falling,elapsed:row.elapsed},station:xl&&{parked:!!xl.parked(game.units[follow]),pose:xl.pose(game.units[follow]),walk:walk?.active?walk.draw(false):null},

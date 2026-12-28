@@ -1,4 +1,5 @@
 import {installCreek} from "./creek-play";
+import {position,isWet} from "./rainfront";
 import {stormPhase,type Front} from "./clouds";
 import {creekEnabled,mountCreek} from "./creek-view";
 // SPDX-License-Identifier: Apache-2.0
@@ -156,18 +157,21 @@ export function installWeather({scene,hour}:View,root:HTMLElement,units:()=>read
  };
  const show=(tick:number,other=false)=>{
   const phase=stormPhase(tick,plan);
-  sky(tick,other||weather.raining,stream&&!other?phase.sky:undefined);
+  if(stream)scene.userData.hillOutlet={tick,rate:stream.north().rate};
+  const age=stream?.moving(tick)&&!other?position(tick,plan):undefined;
+  sky(tick,other||weather.raining,stream&&!other?{...phase.sky,age}:undefined);
   draw?.(tick,weather);radio?.update(weather);
  };
  let disposed=false;
  installed.add(scene);scene.userData.lotStep=step;hour.tick=show;
- return {stream,plan,get creek(){return stream?.c},get turning(){return bank?.turning},
+ return {stream,plan,wetAt:(north:number)=>stream?.moving(clock())?isWet(position(clock(),plan),north):weather.raining,get creek(){return stream?.c},get turning(){return bank?.turning},
   get placement(){const a=actions.at(-1);return a&&(a.kind==="west"||a.kind==="east")?a:undefined},
   get weather(){return weather},dispose(){
   if(disposed)return;
   disposed=true;installed.delete(scene);
   if(scene.userData.lotStep===step)scene.userData.lotStep=lot;
   if(hour.tick===show)hour.tick=sky;
+  if(stream)delete scene.userData.hillOutlet;
   stream?.dispose();bank?.dispose();draw?.dispose();radio?.dispose();
  }};
 }

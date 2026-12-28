@@ -204,7 +204,7 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
  return {mine,get status(){return notice},get writes(){return writes},
   attachNorth(stream:{resume:(raw:unknown,tick:number)=>boolean;save:()=>unknown;mark:()=>string}){
    if(pending!==undefined&&!stream.resume(pending,seat.fair)){
-    if(((pending as {version?:number}|null)?.version??0)>2){
+    if(((pending as {version?:number}|null)?.version??0)>3){
      store=undefined;ours=false;notice="newer";
      yard.say("A newer North Road save is kept. This trip will not overwrite it.",900);
      return;

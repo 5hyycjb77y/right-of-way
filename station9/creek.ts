@@ -75,7 +75,8 @@ export function creek(pools?:Retention){
   }
   return true;
  }
- function step(seconds:number,wet:boolean,s:Settings,receive?:(north:number,south:number)=>number[]|undefined,hill?:ReturnType<typeof runoff>){
+ function step(seconds:number,wet:boolean,s:Settings,receive?:(north:number,south:number)=>number[]|undefined,hill?:ReturnType<typeof runoff>,
+  sample?:(second:number,rate:number,road:number)=>{hills:number[];town:number[]}){
   diameters[bad]=s.large?design[bad].d:1.8;
   for(let t=0;t<seconds;t++){
    const arriving=receive?.(depth[3],depth[4]);
@@ -89,13 +90,14 @@ export function creek(pools?:Retention){
    if(balance.residual)throw Error("Rain imbalance");
    // The town ends at N 470. Only water arriving across that boundary is
    // imported. The spring, town rain and the two relief mouths remain distinct.
+   const field=sample?.(t,rain/3.6,balance.in.rain);
    if(hill){
-    const due=hill.step(hill.second,balance.in.rain,s.soak);
+    const due=hill.step(hill.second,balance.in.rain,s.soak,field?.hills);
     northernUl+=due;water[0]+=due;input+=due;
    }
    water[0]+=spring;input+=spring;
    for(let i=0;i<ends.length;i++){
-    const amount=balance.in.rain*areas[i],part=amount*s.soak+carry[i],taken=Math.floor(part/100);
+    const amount=(field?.town[i]??balance.in.rain)*areas[i],part=amount*s.soak+carry[i],taken=Math.floor(part/100);
     carry[i]=part%100;input+=amount;soil[i]+=taken;
     const runoff=amount-taken;
     const local=pools&&(i===3||i===4)?pools.route(i,runoff,areas[i]):undefined;
@@ -151,5 +153,5 @@ export function creek(pools?:Retention){
   }
  }
  function flood(){return depth[bad]+invert(roads[bad])>.015}
- return {step,books,flow,depth,ditch,diameters,flood,save,resume};
+ return {step,books,get fraction(){return gauge.carry.rain},flow,depth,ditch,diameters,flood,save,resume};
 }

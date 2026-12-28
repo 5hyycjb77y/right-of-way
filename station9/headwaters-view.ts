@@ -42,17 +42,27 @@ export function mountHeadwaters(scene:T.Scene){
   const path=new T.MeshLambertMaterial({color:0xc6b48e,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
   ribbon([[gate.x,470,0],...trail.slice(1)],1.45,.02,false,path,"Headwaters trail");
  }
- const clock={value:0},still=typeof matchMedia!=="undefined"&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const discharge={value:0},clock={value:0},still=typeof matchMedia!=="undefined"&&matchMedia("(prefers-reduced-motion: reduce)").matches;
  const water=new T.MeshLambertMaterial({color:0x4b8f93,transparent:true,opacity:.86,side:T.DoubleSide,depthWrite:false});
  water.onBeforeCompile=s=>{
-  s.uniforms.t=clock;s.vertexShader="varying vec2 run;\n"+s.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\n run=uv;");
-  s.fragmentShader="uniform float t;varying vec2 run;\n"+s.fragmentShader.replace("#include <color_fragment>",`#include <color_fragment>
+  s.uniforms.discharge=discharge;s.uniforms.t=clock;s.vertexShader="varying vec2 run;\n"+s.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\n run=uv;");
+  s.fragmentShader="uniform float t,discharge;varying vec2 run;\n"+s.fragmentShader.replace("#include <color_fragment>",`#include <color_fragment>
    float a=sin(run.x*7.+sin(run.y*1.9+t*2.1)*1.3),b=sin(run.y*5.3+t*4.2+run.x*3.);
    diffuseColor.rgb+=smoothstep(.55,1.,a*b)*.34*vec3(.8,.95,1.);
+   // The gauge measures flow at the fence only. Colour the outlet riffles,
+   // leaving unsurveyed upstream water levels and the banks unchanged.
+   float surge=discharge*(1.-smoothstep(4.,90.,run.y));
+   float foam=sin(3.8*run.y+4.5*t+3.*sin(6.*run.x+run.y*.28));
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.18,.10),.68*surge);
+   diffuseColor.rgb+=surge*smoothstep(.56,.99,foam+.28*a)*.58;
    diffuseColor.rgb*=.86+.22*abs(run.x);`);
  };
  water.defines={USE_UV:""};
- const flow=ribbon(stream,wet-.25,.1,true,water,"Headwaters stream");flow.onBeforeRender=()=>{if(!still)clock.value=performance.now()*.001};
+ const flow=ribbon(stream,wet-.25,.1,true,water,"Headwaters stream");flow.onBeforeRender=()=>{
+  const gauge=scene.userData.hillOutlet;
+  if(!still)clock.value=gauge?gauge.tick/60:performance.now()*.001;
+  discharge.value=Math.min(1,(gauge?.rate??0)/1e9);
+ };
  // Timber: the gate, the lookout deck rail and two benches.
  const parts:[number,number,number,number,number,number,number,number][]=[],box=(x:number,y:number,z:number,w:number,d:number,h:number,c:number,a=0)=>{parts.push([x,y,z,w,d,h,c,a])};
  for(const s of [-1,1]){box(gate.x+s*2.55,470,1.5,.28,.28,3,0x6b4a2f);box(gate.x+s*2.55,470,.12,.6,.6,.24,0x9a958a)}
