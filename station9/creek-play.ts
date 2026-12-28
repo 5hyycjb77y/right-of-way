@@ -4,12 +4,13 @@ import type {Unit} from "../machines/free";
 import {barrier,occupied,touches,type BankHost} from "./job-bank";
 import {creek,low,high,type Settings} from "./creek";
 import {X,roads,radius,bridge} from "./creek-grade";
+import {ditchSurvey,type ReadDitch} from "./ditch-survey";
 const banks=Array.from({length:9},(_,i)=>{
  const top=i?roads[i-1]-radius(roads[i-1]):470,bottom=i<8?roads[i]+radius(roads[i]):-470;
  return {x:X,y:(top+bottom)/2,w:16,d:top-bottom,h:1};
 });
 const pool={x:X,y:10,w:7,d:10,h:.35};
-type Drawing={update(h:number[],d:number[],pipes:number[],jam:boolean,boards:boolean,wet:boolean,sea:number,excavated:boolean,flow:number[],tick:number):void;animate?(tick:number):void;openSpan?():void;dispose():void};
+type Drawing={ditches?:ReadDitch[];update(h:number[],d:number[],pipes:number[],jam:boolean,boards:boolean,wet:boolean,sea:number,excavated:boolean,flow:number[],tick:number):void;animate?(tick:number):void;openSpan?():void;dispose():void};
 type Plan=(cycle:number)=>{start:number;duration:number};
 export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()=>readonly Unit[],plan:Plan,draw:Drawing,blocked=true){
  const c=creek(),s:Settings={soak:25,sea:low,blocked,boards:true,large:false};
@@ -35,6 +36,7 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
  root.append(panel);
  const [tide,boards,clear,fit]=Array.from(panel.querySelectorAll("button")),input=panel.querySelector("input")!;
  input.oninput=()=>{s.soak=Number(input.value);panel.querySelector("output")!.textContent=s.soak+"%"};
+ const survey=draw.ditches&&ditchSurvey(panel,draw.ditches);
  tide.onclick=()=>{s.sea=s.sea===low?high:low;tide.textContent=s.sea===low?"Tide · low":"Tide · high"};
  boards.onclick=()=>{s.boards=!s.boards;boards.textContent=s.boards?"Lift boards":"Put boards back"};
  if(!blocked)clear.textContent="Jam pipe with branches";
@@ -77,8 +79,9 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
   if(tick%6!==0)return;
   const line=excavated?"The creek · Road dug up":c.flood()?"The creek · Road flooded":span?"The creek · North Road arch":s.blocked?"The creek · Pipe blocked":"The creek · Road open";
   if(last!==line)panel.querySelector("summary")!.textContent=last=line;
-  panel.querySelector("[role]")!.textContent=(span?"At arch ":"At pipe ")+c.depth[3].toFixed(2)+" m · "+(c.depth[7]>2.1?"Lower bank flooded":"Lower bank clear");
+  panel.querySelector("[role=status]")!.textContent=(span?"At arch ":"At pipe ")+c.depth[3].toFixed(2)+" m · "+(c.depth[7]>2.1?"Lower bank flooded":"Lower bank clear");
   draw.update(c.depth,c.ditch,c.diameters,s.blocked,s.boards,c.flood(),s.sea,excavated,c.flow,tick);
+  survey?.(c.ditch[3],c.ditch[4]);
  }
  step(0);
  return {step,c,s,get works(){return works},

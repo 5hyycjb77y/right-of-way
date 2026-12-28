@@ -372,5 +372,5 @@ export function mountCreek(scene:T.Scene,jobs=false){
   opening=true;land.removeFromParent();land.geometry.dispose();land.material.dispose();
   land=ground(true);root.add(land);fit();
  }
- return {update,openSpan,animate(tick:number){clock.value=tick/60},dispose(){dead=true;delete scene.userData.creekSea;root.removeFromParent();free(root);lamp.dispose()}};
+ return {update,openSpan,ditches:swales.map(s=>s.inspect),animate(tick:number){clock.value=tick/60},dispose(){dead=true;delete scene.userData.creekSea;root.removeFromParent();free(root);lamp.dispose()}};
 }

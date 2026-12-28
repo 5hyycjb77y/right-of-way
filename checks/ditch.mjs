@@ -40,11 +40,39 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
   writeFileSync(out+'/'+name+'.jpg',Buffer.from((await call('Page.captureScreenshot',{format:'jpeg',quality:96})).data,'base64'));
  };
  let tick=initial.fairTick;
- for(const [name,t] of [['dry',420],['rise',600],['full',2100],['fall',2400],['drained',6600]]){
+ async function tap(selector,fraction=.5){
+  const {x,y}=await ev(`(()=>{const r=document.querySelector('${selector}').getBoundingClientRect();return {x:r.x+r.width*${fraction},y:r.y+r.height/2}})()`);
+  if(phone){
+   await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+   await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  }else for(const type of ['mousePressed','mouseReleased'])await call('Input.dispatchMouseEvent',{type,x,y,button:'left',clickCount:1});
+  await pause(200);
+ }
+ const survey=async mode=>ev(`(()=>{
+  const panel=document.querySelector('#ditchSurvey'),s=panel.querySelector('select');
+  s.value='${mode}';s.dispatchEvent(new Event('change'));
+  return [...panel.querySelectorAll('strong,small')].slice(0,3).map(e=>e.textContent);
+ })()`);
+ for(const [name,t] of [['dry',420],['rise',600],['full',2100],['fall',2400],['film',2634],['drained',6600]]){
   await view();
   const state=await ev(`hero.stepTicks(${t-tick})`);tick=t;
   assert.equal(state.fairTick,t);console.log(name,state.fairTick,state.units[0].pose);
   await shot(name);
+  if(name==='fall'){
+   await tap('#creek > summary');await tap('#ditchSurvey > summary');
+   assert.equal(await ev("document.querySelector('#ditchSurvey select').value"),'live');
+  }
+  if(name==='film'||name==='drained'){
+   const data=await ev("Array.from(document.querySelectorAll('#ditchSurvey strong,#ditchSurvey small'),n=>n.textContent).slice(0,3)");
+   console.log(name,'live read',data);
+   if(name==='film'){
+    assert(parseInt(data[1])>0);
+    await camera([7,-8,-.6],-.24,.13,10);await shot('low-water');
+   }else{
+    assert.deepEqual(data.slice(0,2),['0 linked','0 isolated']);
+    await tap('#ditchSurvey > summary');await tap('#creek > summary');
+   }
+  }
   if(name==='full'){
    await camera(job?[6,-10,-.5]:[4,-8,-.5],job?-.16:-.18,.15,7);
    await shot('low');
@@ -55,6 +83,47 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
     await camera([23,-5,.1],-1.32,.46,32);await shot('span');
    }
    await view();
+   await tap('#creek > summary');await tap('#ditchSurvey > summary');
+   assert(await ev("document.querySelector('#ditchSurvey').open"));
+   assert.match(await ev("document.querySelector('#creek [role=status]').textContent"),/^At arch /);
+   assert(await ev("document.querySelector('#ditchSurvey canvas').getBoundingClientRect().width>190 && !document.querySelector('#creek button').getClientRects().length"));
+   const snap=await ev("JSON.stringify(hero.state())");
+   const live=await survey('live'),film=await survey('3');
+   console.log({live,film});
+   assert(parseInt(live[0])>=4&&parseInt(live[1])===0);
+   assert(parseInt(film[1])>0);
+   await shot('pockets');
+   await survey('basins');
+   const trial=(step,ridge)=>ev(`(()=>{
+    const s=document.getElementById('basinStage'),r=document.getElementById('ridge');
+    r.value='${ridge}';r.dispatchEvent(new Event('input'));
+    s.value='${step}';s.dispatchEvent(new Event('change'));
+    return Array.from(document.querySelectorAll('#ditchSurvey strong'),e=>e.textContent);
+   })()`);
+   assert.deepEqual(await trial(0,100),['A 40.43 L','B 0.00 L']);
+   await shot('basin-rise');
+   await tap('#ridge',.25);
+   assert(await ev("Number(document.querySelector('#ridge').value)<99 && document.querySelector('#ditchSurvey small').textContent.includes('crosses')"));
+   assert.deepEqual(await trial(1,100),['A 41.67 L','B 0.00 L']);
+   assert.deepEqual(await trial(2,100),['A 42.93 L','B 42.93 L']);
+   await shot('basin-over');
+   assert.deepEqual(await trial(3,100),['A 40.43 L','B 41.67 L']);
+   await shot('basin-fall');
+   assert.deepEqual(await trial(4,100),['A 0.00 L','B 41.67 L']);
+   assert.deepEqual(await trial(5,100),['A 0.00 L','B 40.43 L']);
+   assert.equal((await trial(3,101))[1],'B 0.00 L');
+   const lowered=await trial(0,98);
+   assert.equal(lowered[0].slice(2),lowered[1].slice(2));
+   console.log('Six basin states, moved ridge and independent rain passed');
+   await trial(0,100);await survey('3');
+   await camera([0,0,0],1.9,.66,28);await shot('alternate');
+   assert.deepEqual(await survey('3'),film);
+   assert.deepEqual((await survey('0')).slice(0,2),['0 linked','0 isolated']);
+   await view();
+   assert.deepEqual(await survey('live'),live);await shot('live');
+   assert.equal(await ev("JSON.stringify(hero.state())"),snap);
+   await tap('#ditchSurvey > summary');await tap('#creek > summary');
+   assert(await ev("!document.querySelector('#creek').open"));
    const ms=await ev(`(async()=>{
     const times=[];
     for(let i=0;i<61;i++){await new Promise(requestAnimationFrame);hero.stepTicks(1);times.push(performance.now())}

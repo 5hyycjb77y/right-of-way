@@ -3,6 +3,7 @@ import * as T from "three";
 import {dress,ink} from "./ground-look";
 import {X} from "./creek-grade";
 import {survey,smooth,type Ditch} from "./ditch-grade";
+import {wetPaths} from "./wet-paths";
 import {evening} from "./hour";
 
 // Heights in the grain tile are optical relief only. The same world-space
@@ -107,6 +108,25 @@ export function mountDitch(parent:T.Object3D,d:Ditch){
  water.name=d.id;water.visible=false;water.receiveShadow=true;root.add(water);
  dressBanks(root,d,floor);
  const still=typeof matchMedia==="function"&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+ // The creek-side cross section is 8 m from the channel centre. A path
+ // to it is measurable on this TIN. Passage through a pipe is a separate question.
+ let paths:ReturnType<typeof wetPaths>|undefined;
+ let heads:Float64Array|undefined;
+ function inspect(trial?:number){
+  if(!endOffset)throw Error("No creek section on this reach");
+  if(!paths){
+   const ports:number[]=[];
+   points.forEach((p,i)=>{if(Math.abs(Math.abs(p.easting-X)-8)<1e-7)ports.push(i)});
+   if(!ports.length)throw Error("No creek section samples");
+   paths=wetPaths(points.length,faces,ports);heads=new Float64Array(points.length);
+  }
+  const level=trial??stage.value,values=heads!;
+  for(let i=0;i<points.length;i++)values[i]=level>.0001?clearance(i,level):-.04;
+  return {level,points,faces,values,...paths(values)};
+ }
+ function clearance(i:number,level:number){
+  return rate[i]?ref[i]+level*rate[i]-xyz[i*3+1]:-.04;
+ }
  function update(depth:number,tick:number){
   time.value=still?0:tick/60;
   const level=Math.min(endOffset?.105:.069,depth);
@@ -116,11 +136,11 @@ export function mountDitch(parent:T.Object3D,d:Ditch){
   for(let i=0;i<points.length;i++){
    const z=ref[i]+level*(endOffset?rate[i]:1);
    position.setY(i,z);
-   head.setX(i,rate[i]?z-xyz[i*3+1]:-.04);
+   head.setX(i,clearance(i,level));
   }
   position.needsUpdate=head.needsUpdate=true;
  }
- return {water,bank,update,root};
+ return {water,bank,update,root,inspect};
 }
 
 // Overflow has an occupied footprint, not a depth grid. Feather inwards
