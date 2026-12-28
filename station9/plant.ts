@@ -9,6 +9,14 @@ export function paved(x:number,n:number){
  return x>=-73&&x<=-38&&n>=16&&n<=48||x>=-58&&x<=-38&&n>=48&&n<=98||
   x>=-63.3&&x<=-57.9&&n>=15&&n<=49;
 }
+// Shared by the plant mesh and the spill survey. The last entry is the
+// finished surface in metres. Paint and arrows have no hydraulic height.
+export const plantSlabs=[
+ [-73,19,-38,48,.004],[-58,48,-38,98,.004],
+ [-63.3,15,-57.9,49,.009],[-72.7,16,-38.2,24,.008],
+ [-57.82,19,-55.98,97.5,.015],[-40.57,19,-38.73,97.5,.015],
+ [-57.8,95.7,-38.73,97.5,.016],[-57.8,20.1,-38.73,21.9,.016]
+] as const;
 export const pads=[[-58,24,-38,98],[-73,24,-61,48]] as const;
 export const route=[[-48,81],[-48,93],[-38.8,93],[-38.8,10],[-38.8,-430],[-38.8,-760]] as const;
 export const siteName="Ternwater";

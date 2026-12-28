@@ -1,6 +1,7 @@
 import * as T from "three";
 import {capacity,restartLitres,circuit,atPanel,type Crew,type Well} from "./ternwater";
 import {bores} from "./ternwater-hydraulics";
+import {reliefView,spillPanel} from "./ternwater-spill-view";
 import {fieldGuide} from "./ternwater-field";
 
 const style=`
@@ -97,6 +98,7 @@ export function ternwaterDesk(scene:T.Scene,renderer:T.WebGLRenderer,root:HTMLEl
  <div class="twrow twmeta"><span id="twIn"></span><span id="twOut"></span><span id="twRain"></span></div></div>
  <div class="twtiles">${["Pump A","Pump B","Spare S"].map(x=>`<div class="twmotor"><b>${x}</b><small></small><span></span></div>`).join("")}</div>
  <div role="status"><div id="twCall"></div><div id="twAdvice"></div></div>
+ <button id="twTrace" hidden>Trace overflow ↗</button>
  <button id="twSend" hidden>Drive to site</button>
  <button id="twAction"></button>
  <div class="twrow twfoot"><small><span id="twSource"></span><br><span id="twNote"></span></small><button id="twSave">Save trip</button></div>
@@ -106,6 +108,13 @@ export function ternwaterDesk(scene:T.Scene,renderer:T.WebGLRenderer,root:HTMLEl
  const bore=el("Bore") as HTMLSelectElement;
  const fault=el("Fault") as HTMLSelectElement,design=el("Design") as HTMLSelectElement;
  const action=el("Action") as HTMLButtonElement,box=dialog.querySelector<HTMLElement>(".twbox")!;
+ const overlay=reliefView(scene,well),survey=spillPanel(dialog,well);
+ function trace(on:boolean){
+  box.hidden=on;survey.panel.hidden=!on;
+  dialog.setAttribute("aria-label",on?"Ternwater overflow survey":"Ternwater");
+  if(on){survey.update();el("Return").focus()}else if(dialog.open)el("Trace").focus();
+ }
+ el("Trace").onclick=()=>trace(true);el("Return").onclick=()=>trace(false);el("Trip").onclick=()=>close();
  const tiles=Array.from(dialog.querySelectorAll<HTMLElement>(".twmotor"));
  const link=document.createElement("a");link.id="twOpen";link.href="#ternwater";link.textContent="Ternwater · Pump call";
  const creek=root.querySelector<HTMLDetailsElement>("#creek")!;
@@ -133,6 +142,9 @@ export function ternwaterDesk(scene:T.Scene,renderer:T.WebGLRenderer,root:HTMLEl
   const row=r||pending?well.row:circuit(design.value,fault.value);
   const key=[now,setup,well.field,bore.value,design.value,fault.value,r?.pressed,saved,well.blocked].join("/");
   if(key===last)return;last=key;
+  const traceButton=el("Trace");
+  traceButton.hidden=well.blocked||!(well.surface.flow||well.surface.prior||r?.fault==="main");
+  if(!traceButton.hidden)text("Trace",well.surface.flow?"Trace overflow · "+format.format(well.surface.flow.report().received/1000)+" L ↗":"View overflow survey ↗");
   const connected=row?.status[2]==="connected",wet=well.raining;
   const active=live&&!done,d=r?well.reading():undefined,water=well.water;
   const rest=!!water?.storms&&!active;
@@ -196,7 +208,7 @@ export function ternwaterDesk(scene:T.Scene,renderer:T.WebGLRenderer,root:HTMLEl
   }else if(done){
    title=r.fault==="main"?(d?.overflow?"Main board out · Overflow":"Main board out · Filling"):water?.lead?"Automatic drawdown":"Between storms · Filling";
    if(!d)title="Shift ended";
-   advice=r.fault==="main"?"No supply. Change the outage to bring a duty pump back. Water stays in the well.":
+   advice=r.fault==="main"?"Trace the spill from 01 or change the outage to bring a duty pump back.":
     "Last shift pumped "+format.format(r.pumped)+" L. The next storm starts with the water here. Start S again when it hits.";
    cta="Change next call";
   }else if(!live){
@@ -222,7 +234,7 @@ export function ternwaterDesk(scene:T.Scene,renderer:T.WebGLRenderer,root:HTMLEl
  function open(){
   if(dialog.open)return;
   if(!canOpen()){link.textContent="Park first · Ternwater";return}
-  release();creek.open=false;
+  trace(false);release();creek.open=false;
   setup=!well.run&&!well.field;saved="";last="";
   if(well.row){design.value=well.row.name;fault.value=well.row.fault;bore.value=String(well.run?.bore??250)}
   root.classList.add("ternOpen");dialog.showModal();update();box.scrollTop=0;
@@ -248,7 +260,7 @@ export function ternwaterDesk(scene:T.Scene,renderer:T.WebGLRenderer,root:HTMLEl
  };
  let lastMark="initial";
  function draw(){
-  guide?.draw();
+  guide?.draw();overlay.draw(dialog.open&&!survey.panel.hidden);
   const mark=well.mark();
   if(mark!==lastMark||dialog.open){
    lastMark=mark;
@@ -260,11 +272,15 @@ export function ternwaterDesk(scene:T.Scene,renderer:T.WebGLRenderer,root:HTMLEl
   }
   if(!dialog.open)return false;
   const w=innerWidth,h=innerHeight,portrait=w<=675&&h>=w;
+  if(!survey.panel.hidden){
+   survey.update();survey.camera(camera,w,h,portrait);
+  }else{
   camera.aspect=w/h;camera.fov=portrait?68:43;
   camera.position.set(-38,15,-9);camera.lookAt(-48,4,-31);
   const rect=box.getBoundingClientRect();
   camera.setViewOffset(w,h,portrait?0:-rect.right*.48,portrait?(h-rect.top)*.49:0,w,h);
   camera.updateProjectionMatrix();
+  }
   if(renderer.domElement.width!==Math.floor(w*renderer.getPixelRatio())||renderer.domElement.height!==Math.floor(h*renderer.getPixelRatio()))renderer.setSize(w,h,false);
   renderer.setViewport(0,0,w,h);renderer.shadowMap.needsUpdate=true;
   scene.getObjectByName("Sky")?.position.copy(camera.position);renderer.render(scene,camera);
@@ -272,6 +288,6 @@ export function ternwaterDesk(scene:T.Scene,renderer:T.WebGLRenderer,root:HTMLEl
  }
  return {draw,open,get active(){return dialog.open},dispose(){
   if(dialog.open)close();window.removeEventListener("keydown",key,true);dialog.remove();link.remove();
-  guide?.dispose();fixtures.removeFromParent();base.dispose();housing.dispose();lens.dispose();lights.forEach(l=>l.material.dispose());
+  overlay.dispose();guide?.dispose();fixtures.removeFromParent();base.dispose();housing.dispose();lens.dispose();lights.forEach(l=>l.material.dispose());
  }};
 }

@@ -1,3 +1,4 @@
+import {spillLedger} from "./ternwater-spill";
 import power from "./ternwater-power.json";
 import type {Unit} from "../machines/free";
 import {blocksRig,clearRig} from "./cabs";
@@ -47,13 +48,16 @@ function powered(row:Row,run:Run){
 function balance(run:Run){
  if(Math.round((run.opening??0)*1000)+run.inlet*1000!==Math.round(run.pumped*1000)+Math.round(run.spill*1000)+Math.round(run.litres*1000))throw Error("Wet well out of balance");
 }
-function advance(run:Run,row:Row,tick:number,seconds:number,wet:boolean,plan:Plan){
+type Pour=(ml:number)=>void;
+function advance(run:Run,row:Row,tick:number,seconds:number,wet:boolean,plan:Plan,pour?:Pour){
  if(tick<run.trip||run.finished>=0)return;
  const count=powered(row,run);
  if(run.version===1){
   const q=seconds*(wet?100:20),pumped=Math.min(run.litres+q,60*count*seconds);
   run.inlet+=q;run.pumped+=pumped;run.litres+=q-pumped;
-  run.spill+=Math.max(0,run.litres-capacity);
+  const extra=Math.max(0,run.litres-capacity);
+  run.spill+=extra;
+  for(let i=0;i<seconds;i++)pour?.(i===seconds-1?extra*1000:0);
   run.litres=Math.min(run.litres,capacity);run.peak=Math.max(run.peak,run.litres);
  }else{
   const incoming=(wet?hydraulics.storm:hydraulics.dry)*1000;
@@ -68,7 +72,7 @@ function advance(run:Run,row:Row,tick:number,seconds:number,wet:boolean,plan:Pla
    run.spill=(Math.round(run.spill*1000)+spill)/1000;
    run.litres=(availableMl-pumped-spill)/1000;
    run.peak=Math.max(run.peak,run.litres);
-   balance(run);
+   balance(run);pour?.(spill);
   }
  }
  balance(run);
@@ -110,7 +114,7 @@ function settle(base:Book,r:Run){
  if(!balanced(result))throw Error("Trip water out of balance");
  return result;
 }
-function between(b:Book,row:Row,bore:number,seconds:number){
+function between(b:Book,row:Row,bore:number,seconds:number,pour?:Pour){
  const supplied=available(row,0)||available(row,1);
  for(let i=0;i<seconds;i++){
   const q=hydraulics.dry*1000;
@@ -119,6 +123,7 @@ function between(b:Book,row:Row,bore:number,seconds:number){
   b.inletMl+=q;b.pumpedMl+=out;b.spillMl+=spill;b.storedMl+=q-out-spill;
   b.lead=supplied&&(b.storedMl>=restartLitres*1000||b.lead&&b.storedMl>0);
   if(!balanced(b))throw Error("Dry interval out of balance");
+  pour?.(spill);
  }
 }
 type Queued={name:string;fault:string;bore:number};
@@ -143,12 +148,12 @@ export function wetWell(plan:Plan){
    if(run.trip===now)carry(run,book);
   }
  }
- function step(tick:number,seconds:number,wet:boolean){
+ function step(tick:number,seconds:number,wet:boolean,pour?:Pour){
   now=tick+6;
   if(!run||!row)return;
   if(run.finished>=0||tick<run.trip){
    if(book.storms){
-    between(book,row,bore||250,seconds);
+    between(book,row,bore||250,seconds,pour);
     if(run.finished>=0&&waterSlice(now,plan).wet){
      if(queued)begin(circuit(queued.name,queued.fault)!,queued.bore,true);
      else begin(row,bore||250,field);
@@ -156,7 +161,7 @@ export function wetWell(plan:Plan){
    }
    return;
   }
-  advance(run,row,tick,seconds,wet,plan);
+  advance(run,row,tick,seconds,wet,plan,pour);
   if(run.finished>=0){
    book=settle(book,run);
    checkpoint(true);
@@ -272,6 +277,20 @@ export function wetWell(plan:Plan){
    if(waterSlice(seen,plan).wet)begin(r,size||250,onsite);
   }
  }
+ const surface=spillLedger();
+ function spilled(){
+  return book.spillMl+(run&&run.finished<0?Math.round(run.spill*1000):0);
+ }
+ // Replay of the control log never emits a second copy of the spill.
+ function reopen(payload:unknown,seen:number){
+  surface.reset();
+  const attached=payload&&typeof payload==="object"&&Object.hasOwn(payload,"surface");
+  const {surface:state,...call}=attached?payload as {surface:unknown}:{surface:undefined};
+  restore(attached?call:payload,seen);
+  if(held!==undefined||!surface.restore(state,seen,spilled())){
+   surface.reset();run=row=undefined;anchor=undefined;book=empty();field=false;queued=null;held=payload;
+  }
+ }
  return {
   get field(){return field||!!queued},
   get water(){
@@ -307,8 +326,13 @@ export function wetWell(plan:Plan){
    if(queued||held!==undefined||!next||run&&run.finished<0||field&&!run)return false;
    begin(next,size,false);return true;
   },
-  request,restore,
-  step,reading,save,
+  request,
+  surface,reading,restore:reopen,
+  step(tick:number,seconds:number,wet:boolean){step(tick,seconds,wet,surface.pour)},
+  save(){
+   const state=surface.save(now,spilled()),call=save();
+   return state?{...(call as object),surface:state}:call;
+  },
   get now(){return now},get blocked(){return held!==undefined},
   get run():Readonly<Run>|undefined{return queued?undefined:run},
   get row(){return queued?circuit(queued.name,queued.fault):row},

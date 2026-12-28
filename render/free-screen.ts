@@ -408,6 +408,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   }
   // Wait for the drive clock and the lot before installing the creek.
   const northWeather=flood?(await import("../station9/job-weather")).installWeather(view,root,()=>game.units,()=>fairTick,url.searchParams,{obstacles:world.obstacles,person:()=>walk?.active&&!paused&&!walk.choosing?walk.person():undefined}):undefined;
+  if(xl)northWeather?.stream?.pumps.surface.bind(xl.surfaceAt);
   let archX:number|undefined;
   if(northWeather?.stream&&walk&&(startJob==="dig-west"||startJob==="high-lift")){
     highLift=(await import("../station9/high-lift/index.js")).mount({

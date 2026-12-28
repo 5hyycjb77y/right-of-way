@@ -1,6 +1,6 @@
 import * as T from "three";
 import {sea} from "./inlet";
-import {structures,siteName,stops,route} from "./plant";
+import {structures,siteName,stops,route,plantSlabs} from "./plant";
 // One placement list per primitive. Static rail posts, trim, curbs and pipe
 // fittings instance together across the entire yard.
 export function plantView(scene:T.Scene){
@@ -32,17 +32,14 @@ export function plantView(scene:T.Scene){
  }
  // Paving is flush with the XL ground plane. A clear throat south of the
  // buildings leaves the full width of North Road and its ditches alone.
- pad(-73,19,-38,48,deck);pad(-58,48,-38,98,deck);
- pad(-63.3,15,-57.9,49,road,.009);pad(-72.7,16,-38.2,24,road,.008);
+ for(const [i,[l,s,r,n,z]] of plantSlabs.entries())pad(l,s,r,n,i<2?deck:i<4?road:0xd9d8c7,z);
  for(const x of [-63.1,-58.1])box(x,35.8,.016,.084,25,.008,chalk);
  for(let n=25;n<48;n+=4)box(-60.6,n,.017,.11,1.85,.009,0xf6bc57);
  for(let i=0;i<8;i++)box(-62.8+i*.65,17.65,.02,.36,2,.01,chalk);
  for(let x=-72;x<-65;x+=2.4)box(x,21.1,.02,.09,4.6,.012,chalk);
  for(let x=-54;x<-38;x+=3.6)box(x,21.7,.019,.08,4.3,.012,chalk);
  // A flush pedestrian loop, with a continuous colour band and direction arrows.
- for(const x of [-56.9,-39.65])pad(x-.92,19,x+.92,97.5,0xd9d8c7,.015);
- pad(-57.8,95.7,-38.73,97.5,0xd9d8c7,.016);
- pad(-57.8,20.1,-38.73,21.9,0xd9d8c7,.016);
+
  box(-56.9,58.6,.024,.23,77,.009,teal);
  for(let n=23;n<96;n+=5)for(const s of [-1,1])box(-56.9+s*.22,n,.035,.74,.14,.012,teal,-s*.8);
  for(let n=24;n<95;n+=4)box(-39.65,n,.024,.14,2.25,.009,blue);
