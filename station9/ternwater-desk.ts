@@ -1,5 +1,5 @@
 import * as T from "three";
-import {capacity,circuit,atPanel,type Crew,type Well} from "./ternwater";
+import {capacity,restartLitres,circuit,atPanel,type Crew,type Well} from "./ternwater";
 import {bores} from "./ternwater-hydraulics";
 import {fieldGuide} from "./ternwater-field";
 
@@ -30,6 +30,9 @@ const style=`
 #ternwater #twGauge svg{width:30%;flex:none}
 #ternwater #twGauge b{display:block;color:#9feee0;font-size:14px}
 #ternwater #twGauge span{display:block;color:#c1dcdc;font-size:12px}
+#ternwater #twMemory{background:#103b42;border-left:3px solid #7ce7cb;border-radius:4px;margin-top:8px;padding:6px 9px;font-size:12px;color:#caf1ed}
+#ternwater #twMemory b{display:block;color:#94f6d9}
+#ternwater #twMemory[data-full=yes]{border-color:#ffae76}
 #ternwater #twReport{padding:10px 0 0;color:#bde4e1;font-size:13px}
 #ternwater .twflow{margin:14px 0 0;padding:12px 0;border-block:1px solid #90d4d32b}
 #ternwater .twlevel{overflow:hidden;height:12px;border-radius:4px;background:repeating-linear-gradient(90deg,#32565e 0 calc(10% - 2px),#0c2d36 calc(10% - 2px) 10%);margin:8px 0}
@@ -78,6 +81,7 @@ export function ternwaterDesk(scene:T.Scene,renderer:T.WebGLRenderer,root:HTMLEl
  <label>Wiring<select id="twDesign">${Object.entries(labels).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></label>
  <label>Force main<select id="twBore">${bores.map(b=>`<option value="${b}">${b} mm</option>`).join("")}</select></label></div>
  <div id="twReport"></div>
+ <div id="twMemory" hidden><b id="twHistory"></b><span id="twLedger"></span></div>
  <div class="twflow"><div class="twrow"><span class="twtag">Wet well</span><div><b id="twLitres"></b> <span class="twmeta">/ 60,000 L</span></div></div>
  <div class="twlevel" role="meter" aria-label="Wet well litres" aria-valuemin="0" aria-valuemax="60000"><div id="twFill"></div></div>
  <div id="twGauge" hidden>
@@ -123,25 +127,35 @@ export function ternwaterDesk(scene:T.Scene,renderer:T.WebGLRenderer,root:HTMLEl
  const text=(id:string,v:string)=>{const e=el(id);if(e.textContent!==v)e.textContent=v};
  const lamps=(state:string,i:number)=>lights[i].material.color.setHex(state==="Running"?0x4fffc3:state==="Offline"?0xff4620:state==="Unknown"?0xffb735:0x50646c);
  function update(){
+  if(setup&&well.run&&well.run.finished<0)setup=false;
   const r=setup?undefined:well.run,now=well.now,live=!!r&&now>=r.trip,done=!!r&&r.finished>=0;
   const pending=well.field&&!well.run;
   const row=r||pending?well.row:circuit(design.value,fault.value);
   const key=[now,setup,well.field,bore.value,design.value,fault.value,r?.pressed,saved,well.blocked].join("/");
   if(key===last)return;last=key;
   const connected=row?.status[2]==="connected",wet=well.raining;
-  const active=live&&!done,d=r?well.reading():undefined;
+  const active=live&&!done,d=r?well.reading():undefined,water=well.water;
+  const rest=!!water?.storms&&!active;
+  el("Memory").hidden=!water?.storms;
+  if(water?.storms){
+   const carried=active?" · Started with "+format.format(water.opening)+" L":
+    water.litres===capacity?" · Full":water.lead?" · Lead running":" · Between storms";
+   text("History","Storm "+water.storms+carried);
+   text("Ledger","Trip · "+format.format(water.pumped)+" L pumped · "+format.format(water.spill)+" L spilled");
+   el("Memory").dataset.full=water.litres===capacity?"yes":"no";
+  }
   let count=0;
   tiles.forEach((tile,i)=>{
    const source=row?.routes[i]?.[1];
-   const state=well.blocked||!source?"Unknown":live&&row?.status[i]!=="connected"?"Offline":
-     done?"Stopped":!live||i===2&&!well.running?"Standby":"Running";
+   const state=well.blocked||!source?"Unknown":(live||rest&&r)&&row?.status[i]!=="connected"?"Offline":
+     rest&&r?water?.lead&&i<2?"Running":"Standby":!live||i===2&&!well.running?"Standby":"Running";
    if(state==="Running")count++;
    if(tile.dataset.state!==state){tile.dataset.state=state;tile.querySelector("span")!.textContent=state}
    const label=feed(source);
    if(tile.querySelector("small")!.textContent!==label)tile.querySelector("small")!.textContent=label;
    lamps(state,i);
   });
-  const litres=r?.litres??0,pct=litres*100/capacity;
+  const litres=water?.litres??0,pct=litres*100/capacity;
   el("Setup").hidden=!setup||well.blocked;el("Report").hidden=!r;
   text("Report",r?titles[r.fault]+" · "+labels[r.name]+(r.bore?" · "+r.bore+" mm":" · Legacy")+" · Peak "+format.format(r.peak)+" L":"");
   text("Source",r?.version===1?"Legacy call · Fixed flow":"Mutiny · Modelled water duty");
@@ -152,13 +166,13 @@ export function ternwaterDesk(scene:T.Scene,renderer:T.WebGLRenderer,root:HTMLEl
    el("Water").setAttribute("d",h>0?`M13 58L${13-x} ${y}H${80+x}L80 58Z`:"");
    el("Pipe").setAttribute("d",count?"M32 47V9H102"+(count===2?"M63 47V9":""):"");
    text("Depth",d.level.toFixed(2)+" m · "+(d.net>0?"Rising":d.net<0?"Falling":"Holding"));
-   text("Head",count?"Head "+d.head.toFixed(2)+" m · Loss "+(d.branchLoss+d.mainLoss).toFixed(2)+" m":"No power · No discharge");
+   text("Head",d.overflow?"Overflow "+d.overflow.toFixed(1)+" L/s":!count&&r?.fault!=="main"?"Lead starts at "+format.format(restartLitres)+" L":count?"Head "+d.head.toFixed(2)+" m · Loss "+(d.branchLoss+d.mainLoss).toFixed(2)+" m":"No power · No discharge");
    text("Net","Net "+(d.net>0?"+":"")+d.net.toFixed(1)+" L/s · "+count+(count===1?" pump":" pumps"));
   }
   text("Litres",format.format(litres));el("Fill").style.width=pct+"%";
   el("Fill").style.background=pct>=85?"#ff9b68":"#61e3de";
   el("Fill").parentElement!.setAttribute("aria-valuenow",String(litres));
-  text("In",active?"In "+(d?.inlet??(wet?100:20))+" L/s":"Storage");
+  text("In",active||d?"In "+(d?.inlet??(wet?100:20))+" L/s":"Storage");
   text("Out",d?"Out "+d.out.toFixed(1)+" L/s":active?"Capacity "+count*60+" L/s":"Spill "+format.format(r?.spill??0)+" L");
   text("Rain",wet?"Raining":"Dry");
   let title="",advice="",cta="";
@@ -180,12 +194,14 @@ export function ternwaterDesk(scene:T.Scene,renderer:T.WebGLRenderer,root:HTMLEl
    if(bore.value==="200")advice="A narrower main adds friction. Start S and watch the level while it rains.";
    cta="Take pump call";
   }else if(done){
-   title=r.spill?"Overflow recorded":r.litres?"Water held":r.pressed>=0&&connected?"Service restored":"Shift ended";
-   advice=format.format(r.inlet)+" L in · "+format.format(r.pumped)+" L pumped · "+format.format(r.spill)+" L spilled. "+
-    (r.pressed<0?"Spare never requested.":connected?"Spare ran.":"Spare unavailable.");
-   cta="Try another layout";
+   title=r.fault==="main"?(d?.overflow?"Main board out · Overflow":"Main board out · Filling"):water?.lead?"Automatic drawdown":"Between storms · Filling";
+   if(!d)title="Shift ended";
+   advice=r.fault==="main"?"No supply. Change the outage to bring a duty pump back. Water stays in the well.":
+    "Last shift pumped "+format.format(r.pumped)+" L. The next storm starts with the water here. Start S again when it hits.";
+   cta="Change next call";
   }else if(!live){
    title="Watching North Road";advice="Both duty pumps are available. The "+titles[r.fault].toLowerCase()+" will trip when the next shower arrives.";
+   if(rest)advice="The well stays in service. The next storm uses the water already here.";
    cta="Storm in "+Math.ceil((r.trip-now)/60)+" s";action.disabled=true;
   }else{
    const rising=d&&d.net>0;
@@ -208,7 +224,7 @@ export function ternwaterDesk(scene:T.Scene,renderer:T.WebGLRenderer,root:HTMLEl
   if(!canOpen()){link.textContent="Park first · Ternwater";return}
   release();creek.open=false;
   setup=!well.run&&!well.field;saved="";last="";
-  if(well.row){design.value=well.row.name;fault.value=well.row.fault}
+  if(well.row){design.value=well.row.name;fault.value=well.row.fault;bore.value=String(well.run?.bore??250)}
   root.classList.add("ternOpen");dialog.showModal();update();box.scrollTop=0;
  }
  function close(){dialog.close();root.classList.remove("ternOpen");release()}
@@ -239,7 +255,7 @@ export function ternwaterDesk(scene:T.Scene,renderer:T.WebGLRenderer,root:HTMLEl
    if(!dialog.open)setup=!well.run&&!well.field;
    if(dialog.open||well.run)update();
    const r=well.run;
-   link.textContent=well.blocked?"Ternwater · Call held":well.field&&!r?"Ternwater · Dispatched":!r?"Ternwater · Pump call":r.finished>=0?"Ternwater · Shift report":
+   link.textContent=well.blocked?"Ternwater · Call held":well.field&&!r?"Ternwater · Dispatched":!r?"Ternwater · Pump call":r.finished>=0?"Ternwater · "+format.format(well.water!.litres)+" L":
     well.now<r.trip?"Ternwater · On call":well.running?"Ternwater · S online":"Ternwater · Supply tripped";
   }
   if(!dialog.open)return false;

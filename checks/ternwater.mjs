@@ -62,9 +62,18 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
  assert.equal(back.follow,seat.follow);assert.deepEqual(back.units[0].pose,seat.units[0].pose);
  assert(!await ev("document.querySelector('#ternwater').open"));
  // Reopen a second call, change wiring, prove refusal on the shared feeder.
- await enter();await tap('#twAction');
+ await enter();assert.equal(end.book.storedMl,2140000);assert.equal(end.version,5);
+ await step(1710);const dry=await save();
+ assert(dry.book.lead);assert.equal(dry.book.storedMl,8708761);assert.equal(dry.at,4500);
+ await shot('dry');await reload();assert.equal((await step(0)).fairTick,4500);await enter();
+ assert.deepEqual(await save(),dry);assert.match(await title(),/Automatic drawdown/);
+ await tap('#twAction');
  await ev("const s=document.getElementById('twDesign');s.value='west';s.dispatchEvent(new Event('change'));true");
- await tap('#twAction');await step(5280);
+ await tap('#twAction');await step(3360);
+ const second=await save();assert.equal(second.opening,1220);assert.equal(second.litres,1220);
+ assert.equal(second.pressed,-1);assert.match(await ev("document.querySelector('#twHistory').textContent"),/Storm 2/);
+ await shot('carry');await step(210);
+ console.log("Reloaded dry drawdown, second storm",dry.book.storedMl,second.opening);
  assert.match(await title(),/West feeder tripped/);await tap('#twAction');
  assert.match(await ev("document.querySelector('#twAdvice').textContent"),/Start refused/);
  const refused=await save();assert.equal(refused.name,'west');assert.equal(refused.pressed,8070);

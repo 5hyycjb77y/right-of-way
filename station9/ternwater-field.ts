@@ -47,8 +47,8 @@ export function fieldGuide(root:HTMLElement,scene:T.Scene,well:Well,crew:()=>Cre
   arrow.style.transform="rotate("+(a.heading-Math.atan2(dy,dx))+"rad)";
   let title="Ternwater  /  "+distance+" m",hint="",act="";
   if(pressed||done){
-   title=(well.running?"S online":done?"Shift report":"Start refused")+"  /  "+format.format(r!.litres)+" L";
-   hint=done?r!.litres?"Water held at plant":pressed&&well.row?.status[2]==="connected"?"Well drained · Return to truck":"Shift ended · Return to truck":
+   title=(well.running?"S online":done?"Shift report":"Start refused")+"  /  "+format.format(well.water!.litres)+" L";
+   hint=done?well.water!.lead?"Lead running · Return to truck":"Water carried forward · Report":
     well.running?"Spare running · Return to truck":well.row?.status[2]==="unknown"?"No supply cable":"Supply lost · S offline";
    if(c.driving)hint=well.running?"Spare running · Drive on":"Spare unavailable · Drive on";
    const d=well.reading();

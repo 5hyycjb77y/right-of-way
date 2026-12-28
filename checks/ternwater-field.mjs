@@ -125,5 +125,15 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
  await shot('report');console.log('Same truck returned, restored on foot, balanced',JSON.stringify(report.call));
  await tap('#twBack');const move=await driveTape([[16,-1,1]]);assert(move.units[0].steer!==0&&move.units[0].v<0);
  console.log("Post-call steering and reverse passed, browser errors",errors.length);
+ assert.equal(report.version,6);assert(report.book.storedMl>0);
+ await driveTape([[80,0,0]]);await step(2050);await enter();
+ const dry=await save();assert.equal(dry.book.storms,1);assert(dry.book.storedMl>0);
+ await reload();await step(0);await enter();assert.deepEqual(await save(),dry);
+ await step(7860-dry.at);const next=await save();
+ assert.equal(next.call.trip,7860);assert.equal(next.call.pressed,-1);
+ assert(next.call.opening>0&&next.call.opening===next.call.litres);
+ assert.equal(next.truck,'Amber');assert.equal(await ev("document.querySelector('#twAction').textContent"),'Local control only');
+ await shot('carry');await reload();await step(0);await enter();assert.deepEqual(await save(),next);
+ console.log("Field carry, fresh local command required",dry.book.storedMl,next.call.opening);
  assert.deepEqual(errors,[]);
 })}finally{await server.close()}

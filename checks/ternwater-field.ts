@@ -45,9 +45,12 @@ for(const name of layouts)for(const fault of faults){
  assert.equal(d.request(onSite),supplied);
  assert(!d.request(onSite));assert.equal(d.run!.pressed,d.now);
  const e=reopen(d);assert.equal(e.running,supplied);
- advance(e,e.now+7200);assert(e.run!.finished>=0);
+ const second=e.now+7200;advance(e,e.now+4500);assert(e.run!.finished>=0);
  assert.equal(e.run!.inlet,e.run!.pumped+e.run!.spill+e.run!.litres);
  assert(reopen(e).arm("east","west"));
+ const live=reopen(e);advance(live,second);
+ assert.equal(live.water!.storms,2);assert.equal(live.run!.finished,-1);
+ assert.equal(live.run!.pressed,-1);assert(!live.request());assert(reopen(live).field);
 }
 const v=fresh();v.send("east","west",truck);const pending=v.save() as object;
 assert(v.attend(onSite));assert(!v.request(onSite));advance(v,720);assert(v.request(onSite));advance(v,840);
@@ -69,4 +72,12 @@ for(const old of [legacy,call,{...legacy,call}]){
 const small=fresh();assert(small.send("east","west",truck,200));
 const onsite=reopen(small);assert(onsite.attend(onSite));advance(onsite,1410);
 assert(onsite.request(onSite));assert(reopen(onsite).reading()!.net>0);
+const prior=fresh();prior.arm("east","west");advance(prior,5100);
+const priorCopy=reopen(prior);assert(prior.send("west","east",truck,200));assert(!prior.run);
+const pendingAgain=reopen(prior);assert(!pendingAgain.attend(truck));advance(pendingAgain,6000);
+advance(priorCopy,6000);assert(pendingAgain.cancel());assert.deepEqual(pendingAgain.save(),priorCopy.save());
+const changed=reopen(prior);assert(changed.attend(onSite));assert.equal(changed.run!.bore,200);
+advance(changed,7740);assert(changed.run!.opening!>0);assert(!changed.request());assert(reopen(changed).request(onSite));
+advance(prior,7800);assert(prior.field);assert.equal(prior.run!.bore,200);
+assert(!prior.request(truck));assert(reopen(prior).request(onSite));
 console.log("Dispatch, 15 circuits, cab identity, parked envelope, on-foot access, obstructed panel, delayed arrival, cancellation, replay and held records passed");
