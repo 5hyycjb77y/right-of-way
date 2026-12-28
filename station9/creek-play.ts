@@ -12,7 +12,7 @@ const banks=Array.from({length:9},(_,i)=>{
 });
 const pool={x:X,y:10,w:7,d:10,h:.35};
 type Drawing={pools?:Retention;ditches?:ReadDitch[];update(h:number[],d:number[],pipes:number[],jam:boolean,boards:boolean,wet:boolean,sea:number,excavated:boolean,flow:number[],tick:number):void;animate?(tick:number):void;openSpan?():void;dispose():void};
-type Plan=(cycle:number)=>{start:number;duration:number};
+import {wetWell,waterSlice,type Plan} from "./ternwater";
 export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()=>readonly Unit[],plan:Plan,draw:Drawing,blocked=true,seed=5308){
  const pools=draw.pools,c=creek(pools),s:Settings={soak:25,sea:low,blocked,boards:true,large:false};
  const old=scene.userData.bankStops;
@@ -63,15 +63,14 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
   if(at<0&&on&&!occupied(units(),banks[i]??pool))host.obstacles.push(b);
   if(at>=0&&!on)host.obstacles.splice(at,1);
  }
+ const pumps=wetWell(plan);
  let seen=0,last="";
  function step(tick:number){
   works?.tick(tick);
   while(!works&&seen+6<=tick){
-   const local=seen%7200,{start,duration}=plan(Math.floor(seen/7200)),t=local-start;
-   const wet=t>=0&&t<duration;
-   const scale=wet?600/duration:1800/(7200-duration);
-   const from=t<0?local:wet?t:local-duration;
-   c.step(Math.floor((from+6)*scale+1e-8)-Math.floor(from*scale+1e-8),wet,s);
+   const {seconds,wet}=waterSlice(seen,plan);
+   c.step(seconds,wet,s);
+   pumps.step(seen,seconds,wet);
    seen+=6;
   }
   for(let i=0;i<9;i++)toggle(i,true);
@@ -85,12 +84,13 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
   draw.update(c.depth,c.ditch,c.diameters,s.blocked,s.boards,c.flood(),s.sea,excavated,c.flow,tick);
   survey?.(c.ditch[3],c.ditch[4]);
  }
- const save=()=>({version:1,seed,seen,soak:s.soak,boards:s.boards,sea:s.sea,ledger:c.save()});
+ const save=()=>({version:1,seed,seen,soak:s.soak,boards:s.boards,sea:s.sea,ledger:c.save(),...(pumps.save()===undefined?{}:{pumps:pumps.save()})});
  function resume(raw:unknown,clock:number){
   const a=raw as ReturnType<typeof save>;
   if(!a||a.version!==1||a.seed!==seed||!Number.isSafeInteger(a.seen)||a.seen<0||a.seen%6||a.seen>clock||
    !Number.isInteger(a.soak)||a.soak<0||a.soak>100||typeof a.boards!=="boolean"||![low,high].includes(a.sea)||!c.resume(a.ledger))return false;
   seen=a.seen;s.soak=a.soak;s.boards=a.boards;s.sea=a.sea;
+  pumps.restore(a.pumps,seen);
   input.value=String(s.soak);panel.querySelector("output")!.textContent=s.soak+"%";
   boards.textContent=s.boards?"Lift boards":"Put boards back";
   tide.textContent=s.sea===low?"Tide · low":"Tide · high";
@@ -100,7 +100,7 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
  step(0);
  // Save the transition to standing water even when the driver is parked.
  const mark=()=>[pools?.total(),pools?.pump,pools?.pumped,c.ditch[3]>.0001||c.ditch[4]>.0001,s.soak,s.boards,s.sea].join("/");
- return {step,c,s,actions,save,resume,mark,get works(){return works},
+ return {step,c,s,actions,save,resume,mark:()=>mark()+pumps.mark(),pumps,get works(){return works},
   // This span predates arrival. No work zone, even for a rig parked on the deck.
   restore(arch:NonNullable<typeof span>){
    span=arch;s.large=true;s.blocked=false;

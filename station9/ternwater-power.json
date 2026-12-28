@@ -1,0 +1,415 @@
+{
+  "source": "28bf30fe6f1f22e54c02895608502aad4ce53496",
+  "motors": [
+    "A",
+    "B",
+    "S"
+  ],
+  "rows": [
+    {
+      "name": "east",
+      "hash": "4d0769c3e0a34a6d4f42964cdef8dcb8fb892e4f35fa9d6b15a628a49c823dda",
+      "changesets": 12,
+      "fault": "west",
+      "routes": [
+        [
+          "A",
+          "PA",
+          "MS"
+        ],
+        [
+          "B",
+          "PB",
+          "MS"
+        ],
+        [
+          "S",
+          "PB",
+          "MS"
+        ]
+      ],
+      "status": [
+        "lost",
+        "connected",
+        "connected"
+      ]
+    },
+    {
+      "name": "east",
+      "hash": "4d0769c3e0a34a6d4f42964cdef8dcb8fb892e4f35fa9d6b15a628a49c823dda",
+      "changesets": 12,
+      "fault": "east",
+      "routes": [
+        [
+          "A",
+          "PA",
+          "MS"
+        ],
+        [
+          "B",
+          "PB",
+          "MS"
+        ],
+        [
+          "S",
+          "PB",
+          "MS"
+        ]
+      ],
+      "status": [
+        "connected",
+        "lost",
+        "lost"
+      ]
+    },
+    {
+      "name": "east",
+      "hash": "4d0769c3e0a34a6d4f42964cdef8dcb8fb892e4f35fa9d6b15a628a49c823dda",
+      "changesets": 12,
+      "fault": "main",
+      "routes": [
+        [
+          "A",
+          "PA",
+          "MS"
+        ],
+        [
+          "B",
+          "PB",
+          "MS"
+        ],
+        [
+          "S",
+          "PB",
+          "MS"
+        ]
+      ],
+      "status": [
+        "lost",
+        "lost",
+        "lost"
+      ]
+    },
+    {
+      "name": "west",
+      "hash": "1aeddf5d643000cbc6b32fd46ea229308158fe3cfb6204bc741d1b50b785a46d",
+      "changesets": 12,
+      "fault": "west",
+      "routes": [
+        [
+          "A",
+          "PA",
+          "MS"
+        ],
+        [
+          "B",
+          "PB",
+          "MS"
+        ],
+        [
+          "S",
+          "PA",
+          "MS"
+        ]
+      ],
+      "status": [
+        "lost",
+        "connected",
+        "lost"
+      ]
+    },
+    {
+      "name": "west",
+      "hash": "1aeddf5d643000cbc6b32fd46ea229308158fe3cfb6204bc741d1b50b785a46d",
+      "changesets": 12,
+      "fault": "east",
+      "routes": [
+        [
+          "A",
+          "PA",
+          "MS"
+        ],
+        [
+          "B",
+          "PB",
+          "MS"
+        ],
+        [
+          "S",
+          "PA",
+          "MS"
+        ]
+      ],
+      "status": [
+        "connected",
+        "lost",
+        "connected"
+      ]
+    },
+    {
+      "name": "west",
+      "hash": "1aeddf5d643000cbc6b32fd46ea229308158fe3cfb6204bc741d1b50b785a46d",
+      "changesets": 12,
+      "fault": "main",
+      "routes": [
+        [
+          "A",
+          "PA",
+          "MS"
+        ],
+        [
+          "B",
+          "PB",
+          "MS"
+        ],
+        [
+          "S",
+          "PA",
+          "MS"
+        ]
+      ],
+      "status": [
+        "lost",
+        "lost",
+        "lost"
+      ]
+    },
+    {
+      "name": "direct",
+      "hash": "11b25d710122c472f60a98da2ba7fd7d1675435689d494298d53192444d54206",
+      "changesets": 12,
+      "fault": "west",
+      "routes": [
+        [
+          "A",
+          "PA",
+          "MS"
+        ],
+        [
+          "B",
+          "PB",
+          "MS"
+        ],
+        [
+          "S",
+          "MS"
+        ]
+      ],
+      "status": [
+        "lost",
+        "connected",
+        "connected"
+      ]
+    },
+    {
+      "name": "direct",
+      "hash": "11b25d710122c472f60a98da2ba7fd7d1675435689d494298d53192444d54206",
+      "changesets": 12,
+      "fault": "east",
+      "routes": [
+        [
+          "A",
+          "PA",
+          "MS"
+        ],
+        [
+          "B",
+          "PB",
+          "MS"
+        ],
+        [
+          "S",
+          "MS"
+        ]
+      ],
+      "status": [
+        "connected",
+        "lost",
+        "connected"
+      ]
+    },
+    {
+      "name": "direct",
+      "hash": "11b25d710122c472f60a98da2ba7fd7d1675435689d494298d53192444d54206",
+      "changesets": 12,
+      "fault": "main",
+      "routes": [
+        [
+          "A",
+          "PA",
+          "MS"
+        ],
+        [
+          "B",
+          "PB",
+          "MS"
+        ],
+        [
+          "S",
+          "MS"
+        ]
+      ],
+      "status": [
+        "lost",
+        "lost",
+        "lost"
+      ]
+    },
+    {
+      "name": "absent",
+      "hash": "961750ba71182581a6d367846322782b32aa53227301a4f9f70bccde52793660",
+      "changesets": 11,
+      "fault": "west",
+      "routes": [
+        [
+          "A",
+          "PA",
+          "MS"
+        ],
+        [
+          "B",
+          "PB",
+          "MS"
+        ],
+        null
+      ],
+      "status": [
+        "lost",
+        "connected",
+        "unknown"
+      ]
+    },
+    {
+      "name": "absent",
+      "hash": "961750ba71182581a6d367846322782b32aa53227301a4f9f70bccde52793660",
+      "changesets": 11,
+      "fault": "east",
+      "routes": [
+        [
+          "A",
+          "PA",
+          "MS"
+        ],
+        [
+          "B",
+          "PB",
+          "MS"
+        ],
+        null
+      ],
+      "status": [
+        "connected",
+        "lost",
+        "unknown"
+      ]
+    },
+    {
+      "name": "absent",
+      "hash": "961750ba71182581a6d367846322782b32aa53227301a4f9f70bccde52793660",
+      "changesets": 11,
+      "fault": "main",
+      "routes": [
+        [
+          "A",
+          "PA",
+          "MS"
+        ],
+        [
+          "B",
+          "PB",
+          "MS"
+        ],
+        null
+      ],
+      "status": [
+        "lost",
+        "lost",
+        "unknown"
+      ]
+    },
+    {
+      "name": "swapped",
+      "hash": "08b5310c8073e769bb135cdb1fd270da06638ba1c31238e0aa9581f01c26a44e",
+      "changesets": 12,
+      "fault": "west",
+      "routes": [
+        [
+          "A",
+          "PB",
+          "MS"
+        ],
+        [
+          "B",
+          "PA",
+          "MS"
+        ],
+        [
+          "S",
+          "PA",
+          "MS"
+        ]
+      ],
+      "status": [
+        "connected",
+        "lost",
+        "lost"
+      ]
+    },
+    {
+      "name": "swapped",
+      "hash": "08b5310c8073e769bb135cdb1fd270da06638ba1c31238e0aa9581f01c26a44e",
+      "changesets": 12,
+      "fault": "east",
+      "routes": [
+        [
+          "A",
+          "PB",
+          "MS"
+        ],
+        [
+          "B",
+          "PA",
+          "MS"
+        ],
+        [
+          "S",
+          "PA",
+          "MS"
+        ]
+      ],
+      "status": [
+        "lost",
+        "connected",
+        "connected"
+      ]
+    },
+    {
+      "name": "swapped",
+      "hash": "08b5310c8073e769bb135cdb1fd270da06638ba1c31238e0aa9581f01c26a44e",
+      "changesets": 12,
+      "fault": "main",
+      "routes": [
+        [
+          "A",
+          "PB",
+          "MS"
+        ],
+        [
+          "B",
+          "PA",
+          "MS"
+        ],
+        [
+          "S",
+          "PA",
+          "MS"
+        ]
+      ],
+      "status": [
+        "lost",
+        "lost",
+        "lost"
+      ]
+    }
+  ]
+}

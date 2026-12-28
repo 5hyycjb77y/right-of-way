@@ -4,7 +4,7 @@ import {siteName,structures,stops,route} from "./plant";
 import type {walkMode} from "./walk";
 
 type Walk=Awaited<ReturnType<typeof walkMode>>;
-export function plantTour(scene:T.Scene,root:HTMLElement,walk:Walk,visiting:boolean){
+export function plantTour(scene:T.Scene,root:HTMLElement,walk:Walk,visiting:boolean,pumps?:()=>void){
  const model=plantView(scene);
  const panel=document.createElement("div");panel.id="plantReview";
  const launch=document.createElement("button");launch.id="viewPlant";launch.textContent="Plant view";launch.hidden=true;
@@ -53,6 +53,10 @@ export function plantTour(scene:T.Scene,root:HTMLElement,walk:Walk,visiting:bool
  <div class="prfoot"><div class="prsteps">${stops.map((s,i)=>`<button data-step="${i}"><span>0${i+1}</span> ${s.label}</button>`).join("")}</div>
  <div class="prcopy" role="status"></div></div>`;
  root.append(panel,launch);
+ if(pumps){
+  const b=document.createElement("button");b.textContent="Pump call";b.id="prPumps";b.onclick=pumps;
+  panel.querySelector("#prwalk")!.before(b);
+ }
  const menu=Array.from(panel.querySelectorAll<HTMLButtonElement>("[data-view]")),steps=Array.from(panel.querySelectorAll<HTMLButtonElement>("[data-step]"));
  const pins=points.map((p,i)=>{
   const b=document.createElement("button");b.className="prpin";b.textContent=p.label;
@@ -83,7 +87,7 @@ export function plantTour(scene:T.Scene,root:HTMLElement,walk:Walk,visiting:bool
  steps.forEach((b,i)=>b.onclick=()=>select(0,i));
  launch.onclick=()=>toggle(true);home.onclick=()=>toggle(false);
  const key=(e:KeyboardEvent)=>{
-  if(!active||e.metaKey||e.ctrlKey||e.altKey||e.code==="Tab")return;
+  if(root.classList.contains("ternOpen")||!active||e.metaKey||e.ctrlKey||e.altKey||e.code==="Tab")return;
   if(e.code==="Enter"||e.code==="Space"){e.stopImmediatePropagation();return}
   e.stopImmediatePropagation();e.preventDefault();
   if(e.code==="Escape")toggle(false);

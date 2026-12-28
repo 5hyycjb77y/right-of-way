@@ -316,6 +316,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     },()=>radio?.station):undefined;
   const map=xl?(await import("../station9/map")).freeMap(root,u=>rigName(game.units.indexOf(u)),u=>game.units.indexOf(u)+1):undefined;
   let highLift:import("../station9/high-lift/index.js").HighLift|undefined;
+  let tern:ReturnType<typeof import("../station9/ternwater-desk").ternwaterDesk>|undefined;
   const walk=xl?await (await import("../station9/walk")).walkMode(view.renderer,walkingKeys,()=>{
     keys.clear();walkingKeys.clear();camInput.clearAll();map?.close();
     // Whoever is picked while paused is out of the cab, and a tow would leave them behind.
@@ -815,7 +816,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   let tabbed=false;window.addEventListener("pointerdown",()=>{tabbed=false},true);
   window.addEventListener("keydown",e=>{
     mix?.wake();
-    if(plant&&root.classList.contains("plantSurvey"))return;
+    if(tern?.active||plant&&root.classList.contains("plantSurvey"))return;
     if(crossing&&root.classList.contains("northWork"))return;
     if(e.target instanceof Element&&e.target.closest("#xlSound"))return;
     if(e.code==="Tab")tabbed=true;
@@ -883,7 +884,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     if(e.code.startsWith("Arrow"))e.preventDefault();
   },true);
   window.addEventListener("keyup",e=>{keys.delete(e.code);walkingKeys.delete(e.key.toLowerCase())});
-  const leave=()=>{keys.clear();walkingKeys.clear();camInput.clearAll();if(highLift?.active){highLift.pause();return}if(plant&&root.classList.contains("plantSurvey"))return;if(crossing&&root.classList.contains("northWork"))return;if(!test&&(!pair||document.hidden)&&!walk?.choosing&&!ring?.active&&!moon?.active&&!night?.active)pause(true)};
+  const leave=()=>{keys.clear();walkingKeys.clear();camInput.clearAll();if(highLift?.active){highLift.pause();return}if(tern?.active||plant&&root.classList.contains("plantSurvey"))return;if(crossing&&root.classList.contains("northWork"))return;if(!test&&(!pair||document.hidden)&&!walk?.choosing&&!ring?.active&&!moon?.active&&!night?.active)pause(true)};
   window.addEventListener("blur",leave);document.addEventListener("visibilitychange",()=>{if(document.hidden)leave()});
   function reset(pace:typeof profile=profile){signalOff();mix?.reset();contacts?.reset();runPace=pace;legacyCandidate=undefined;stow.fill([]);game=practice(types,world,pace,boost);doors?.load(undefined,game.units);inputs=[];hashes=[];queue.forEach((_,i)=>queue[i]={})}
   let pair:Awaited<ReturnType<typeof import("../station9/together").together>>|undefined;
@@ -1053,6 +1054,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     }
     view.scene.userData.klitsaDraw?.();
     view.scene.userData.lotDraw?.();
+    if(tern?.draw())return;
     freightDraw?.();drawShed?.(contacts?.last,game.match.tick);
     if(jump)view.scene.userData.eastRamp.draw(jump.active?jump.pose:null);
     if(jump&&(!job||follow))get("directorFree").toggleAttribute("disabled",jump.active);
@@ -1156,7 +1158,14 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
         if(sam)await walk.hireCrew();
         if(!walk.load({who:0,crew:sam?6:undefined,foot:plant.spawn.slice()}))throw Error("Plant entrance obstructed");
       }
-      const yard=(await import("../station9/plant-tour")).plantTour(view.scene,root,walk,visiting);
+      if(northWeather?.stream&&(startJob==="dig-west"||visiting)){
+        const {pumps,actions}=northWeather.stream;
+        tern=(await import("../station9/ternwater-desk")).ternwaterDesk(view.scene,view.renderer,root,pumps,actions,
+          ()=>!paused&&!jump?.active&&!highLift?.active&&!walk.choosing&&!lab?.active&&!fair?.riding&&(walk.active||!game.units[follow].c.v),
+          ()=>{keys.clear();walkingKeys.clear();camInput.clearAll();map?.close()});
+        window.addEventListener("pagehide",e=>{if(!e.persisted)tern?.dispose()});
+      }
+      const yard=(await import("../station9/plant-tour")).plantTour(view.scene,root,walk,visiting,tern?.open);
       window.addEventListener("pagehide",e=>{if(!e.persisted)yard.dispose()});
     }
     if(highLift&&walk&&startJob==="high-lift"){
