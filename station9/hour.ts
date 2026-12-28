@@ -262,7 +262,7 @@ export function mountHour(renderer:T.WebGLRenderer,scene:T.Scene,sky:T.Mesh,sun:
  const V=()=>new T.Vector3(),C=()=>new T.Color(0),many=<A>(n:number,f:()=>A)=>({value:Array.from({length:n},f)});
  // One set of values, shared by every shader that needs to know the hour.
  const u={zenith:{value:C()},horizon:{value:C()},ember:{value:C()},toward:{value:V()},rise:{value:new T.Vector2()},stars:{value:0},
-  cloudMap:{value:null as T.DataTexture|null},overcast:{value:-1},drift:{value:new T.Vector2()},sunRay:{value:V()},
+  cloudMap:{value:null as T.DataTexture|null},overcast:{value:-1},bankDirection:{value:1},drift:{value:new T.Vector2()},sunRay:{value:V()},
   tall:{value:900},thick:{value:thin},truck:{value:V()},ahead:{value:new T.Vector3(1,0,0)},t:{value:0},wetness:{value:0},dark:{value:0},ink:{value:C()},
   roofAt:many(covers,()=>new T.Vector3(0,-1e3,0)),roofHalf:many(covers,()=>new T.Vector2()),wetSky:{value:C()},wetFar:{value:C()},lampAt:many(near,()=>new T.Vector4()),lampInk:many(near,C)};
  const dark=new T.ShaderMaterial({uniforms:u,vertexShader:"varying vec3 way;void main(){way=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
@@ -322,7 +322,7 @@ export function mountHour(renderer:T.WebGLRenderer,scene:T.Scene,sky:T.Mesh,sun:
   const make=m.onBeforeCompile,key=m.customProgramCacheKey,tag=key===T.Material.prototype.customProgramCacheKey?make.toString():key.call(m);
   m.onBeforeCompile=(shader,r)=>{
    make.call(m,shader,r);if(!coated)return;
-   for(const k of ["cloudMap","overcast","drift","sunRay"] as const)shader.uniforms[k]=u[k];
+   for(const k of ["cloudMap","overcast","bankDirection","drift","sunRay"] as const)shader.uniforms[k]=u[k];
    for(const k of ["wetness","wetSky","wetFar","lampAt","lampInk","roofAt","roofHalf"] as const)shader.uniforms[k]=u[k];
    shader.fragmentShader=(low?"#define PLAIN\n":"")+wetPars+shader.fragmentShader.replace("#include <opaque_fragment>",wetMain);
   };
@@ -392,6 +392,7 @@ export function mountHour(renderer:T.WebGLRenderer,scene:T.Scene,sky:T.Mesh,sun:
   if(front&&!asked){
    const first=u.overcast.value<0;
    if(first){survey();u.cloudMap.value??=cloudField()}
+   u.bankDirection.value=front.clearing?-1:1;
    if(!still)u.drift.value.set(-(t%112800)/11280,-(t%112800)/37600);
    if(first||changed||wet!==front.wet||u.overcast.value!==front.cover){
     u.overcast.value=front.cover;wet=front.wet;apply();

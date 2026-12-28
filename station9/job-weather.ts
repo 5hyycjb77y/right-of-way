@@ -1,5 +1,5 @@
 import {installCreek} from "./creek-play";
-import {front,type Front} from "./clouds";
+import {stormPhase,type Front} from "./clouds";
 import {creekEnabled,mountCreek} from "./creek-view";
 // SPDX-License-Identifier: Apache-2.0
 // North Road, Solo XL only. Times, simulated runoff and rolling resistance are game tuning.
@@ -141,7 +141,8 @@ export function installWeather({scene,hour}:View,root:HTMLElement,units:()=>read
  if(!hour||installed.has(scene)||(!jobs&&!(host&&creekEnabled())))return;
  const value=query.get("seed")??"",seed=/^\d{1,10}$/.test(value)&&+value<=0xffffffff?+value:5308;
  const actions:Action[]=[],bank=jobs&&host?installBank(scene,root,host,clock,units,actions,seed):undefined;
- const stream=host&&creekEnabled()?installCreek(scene,root,host,units,i=>shower(seed,i),mountCreek(scene,jobs),jobs,seed):undefined;
+ const plan=(i:number)=>shower(seed,i);
+ const stream=host&&creekEnabled()?installCreek(scene,root,host,units,plan,mountCreek(scene,jobs),jobs,seed):undefined;
  const read=northRoad(seed,actions),draw=jobs?mountDitches(scene,ditches,halfBank):undefined,radio=jobs?weatherRadio(root):undefined;
  let weather=read(clock());
  const lot=scene.userData.lotStep,sky=hour.tick;
@@ -154,13 +155,13 @@ export function installWeather({scene,hour}:View,root:HTMLElement,units:()=>read
   }
  };
  const show=(tick:number,other=false)=>{
-  const {start,duration}=shower(seed,Math.floor(tick/period));
-  sky(tick,other||weather.raining,stream&&!other?front(tick%period,start,duration):undefined);
+  const phase=stormPhase(tick,plan);
+  sky(tick,other||weather.raining,stream&&!other?phase.sky:undefined);
   draw?.(tick,weather);radio?.update(weather);
  };
  let disposed=false;
  installed.add(scene);scene.userData.lotStep=step;hour.tick=show;
- return {stream,get creek(){return stream?.c},get turning(){return bank?.turning},
+ return {stream,plan,get creek(){return stream?.c},get turning(){return bank?.turning},
   get placement(){const a=actions.at(-1);return a&&(a.kind==="west"||a.kind==="east")?a:undefined},
   get weather(){return weather},dispose(){
   if(disposed)return;

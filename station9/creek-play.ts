@@ -131,6 +131,7 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
  const mark=()=>[pools?.total(),pools?.pump,pools?.pumped,c.ditch[3]>.0001||c.ditch[4]>.0001,s.soak,s.boards,s.sea,s.blocked,
   hill.books().moving+hill.books().detained?Math.floor(seen/300):"-"].join("/");
  return {step,c,s,actions,save,resume,mark:()=>mark()+pumps.mark(),pumps,north:()=>hill.books(),get works(){return works},
+  pools,get excavated(){return excavated},
   // This span predates arrival. No work zone, even for a rig parked on the deck.
   restore(arch:NonNullable<typeof span>){
    span=arch;s.large=true;s.blocked=false;

@@ -316,6 +316,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     },()=>radio?.station):undefined;
   const map=xl?(await import("../station9/map")).freeMap(root,u=>rigName(game.units.indexOf(u)),u=>game.units.indexOf(u)+1):undefined;
   let highLift:import("../station9/high-lift/index.js").HighLift|undefined;
+  let watchTown:((tick:number)=>void)|undefined;
   let tern:ReturnType<typeof import("../station9/ternwater-desk").ternwaterDesk>|undefined;
   const walk=xl?await (await import("../station9/walk")).walkMode(view.renderer,walkingKeys,()=>{
     keys.clear();walkingKeys.clear();camInput.clearAll();map?.close();
@@ -1047,6 +1048,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   const draw=(film=false,shot=-1)=>{
     // The hollow opens every game with its own shower. That one stays in the hollow; a storm you start with G brings the sky with it.
     view.hour?.tick(fairTick,!!(flood?.f.raining||job?.tooth?.shower.active&&job.tooth.shower.s.generation!==1));
+    watchTown?.(fairTick);
     highLift?.draw();
     if(highLift?.active&&walk){walk.draw();return}
     frost?.draw(fairTick,game.units,doors?.doors??[],walk?.active?-1:follow,walk?.active?walk.save().foot:undefined);
@@ -1231,6 +1233,11 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     view.hour?.refresh();draw(cutaway&&filmOK);tell?.(1);await open?.();
     if(xl)mix=(await import("../voice/xl-audio")).install(root,v=>radio?.level(v));
     if(xl&&!split)(await import("../station9/storm-layout")).stormLayout(root);
+    if(northWeather?.stream&&!watch&&!split&&!press&&!playback&&
+      (startJob==="dig-west"||startJob==="high-lift"||startJob==="plant"||crossing)){
+      watchTown=(await import("../station9/stormwatch")).stormwatch(root,northWeather.stream,northWeather.plan);
+      watchTown(fairTick);
+    }
     if(first&&walk)guide=(await import("../station9/first-shift")).firstShift(root,view.scene);
     const seat=url.searchParams.get("pair");
     if(xl&&walk&&url.origin==="http://127.0.0.1:8979"&&startJob==="west"&&types[0]==="flatbed"&&types.length===2&&(seat==="guide"||seat==="driver"))

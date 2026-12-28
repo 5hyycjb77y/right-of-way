@@ -151,7 +151,8 @@ export function spread(s:Survey){
   for(let j=0;j<2;j++){creek[j]=old?0:m.creek[j];first[j]=old?0:m.first[j]}
   return true;
  }
- return {v,second,report,s,pack,load,get time(){return time}};
+ // Stormwatch needs the cumulative receipt, not a fresh grid scan.
+ return {v,second,report,s,pack,load,get time(){return time},get creekMl(){return creek[0]+creek[1]}};
 }
 export type Flow=ReturnType<typeof spread>;
 // A pre-survey spill has no recoverable location. Keep it separate from
