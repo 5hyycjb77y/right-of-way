@@ -3,6 +3,7 @@ import * as T from "three";
 import type {Action,Weather} from "./job-weather";
 import type {Site,Unit} from "../machines/free";
 import {readPainted} from "../render/scenery";
+import {spillSheet} from "./ditch-view";
 // Four separating axes for a world rectangle and each rotated truck layer.
 // Include the drive clearance so a rising patch cannot imprison a parked rig.
 export function occupied(units:readonly Unit[],p:Place){
@@ -58,11 +59,7 @@ export function installBank(scene:T.Scene,root:HTMLElement,host:BankHost,clock:(
  const crank=new T.Mesh(new T.TorusGeometry(.23,.035,8,24),metal);
  crank.position.set(22,1,-.36);group.add(crank);
  crank.add(new T.Mesh(new T.BoxGeometry(.46,.04,.05),metal));
- const patch=(p:Place)=>{
-  const m=new T.Mesh(new T.BoxGeometry(p.w,.025,p.d),new T.MeshStandardMaterial({color:0x348dae,transparent:true,opacity:.82}));
-  m.position.set(p.x,.09,-p.y);group.add(m);m.visible=false;return m;
- };
- const pool=patch(road),tail=patch({x:22,y:-4,w:2,d:4,h:0});
+ const pool=spillSheet(group,road,.1025),tail=spillSheet(group,{x:22,y:-4,w:2,d:4},.1025);
  const solids=new Map<keyof typeof fixtures,ReturnType<typeof barrier>>();
  function enable(k:keyof typeof fixtures,on:boolean){
   const old=solids.get(k);
@@ -118,7 +115,8 @@ export function installBank(scene:T.Scene,root:HTMLElement,host:BankHost,clock:(
   lift+=Math.max(-.04,Math.min(.04,target-lift));
   const leaf=wheel.getObjectByName("leaf"),top=wheel.getObjectByName("wheel");
   if(leaf)leaf.position.y=lift*1.12;if(top)top.rotation.y=lift*4*Math.PI;crank.rotation.z=lift*4*Math.PI;
-  pool.visible=spills(w,state);tail.visible=!!w.tailUL;tail.scale.z=Math.min(1,(w.tailUL??0)/12000000);tail.position.z=2+2*tail.scale.z;
+  pool.visible=spills(w,state);tail.visible=!!w.tailUL;
+  tail.scale.y=4*Math.min(1,(w.tailUL??0)/12000000);tail.position.z=2+tail.scale.y/2;
   enable("road",pool.visible&&(solids.has("road")||!occupied(units(),road)));
  },dispose(){
   for(const k of Object.keys(fixtures) as (keyof typeof fixtures)[])enable(k,false);

@@ -3,6 +3,8 @@
 import * as T from "three";
 import {bridge,edges,spans,X,boards,mouth,roads,radius,grade,invert,crown,channel} from "./creek-grade";
 import {stones,salmon} from "./creek-life";
+import {approaches} from "./ditch-grade";
+import {mountDitch,spillSheet} from "./ditch-view";
 export const cutWidth=36;
 export {creekEnabled} from "./creek-grade";
 type P=[number,number,number];
@@ -57,6 +59,9 @@ function ground(crossing=false){
   const u=profile(a),v=profile(b);
   for(let k=1;k<u.length;k++){
    const band=Math.min(k-1,u.length-1-k);
+   // The four North Road approaches have their own Civil surface, tied
+   // to this profile at 7.4 m and to the turf at the outer cut.
+   if(band<=2&&((a<=5&&b>=-1)||(a<=21&&b>=15)))continue;
    const tone=band<2?1:.96+.08*Math.sin(a*.83+k)+.11*Math.cos(a*7.71+k*32.3);
    const tint=new T.Color(colors[band]).multiplyScalar(tone).getHex();
    g.quad(bank(u[k-1],a),bank(v[k-1],b),bank(u[k],a),bank(v[k],b),tint);
@@ -104,9 +109,10 @@ function ground(crossing=false){
  return mesh;
 }
 
-export function mountCreek(scene:T.Scene){
+export function mountCreek(scene:T.Scene,jobs=false){
  const root=new T.Group();root.name="The creek";scene.add(root);
  let opening=false,land=ground();root.add(land);
+ const swales=approaches(jobs).map(d=>({reach:d.north===18?3:4,...mountDitch(root,d)}));
  stones(root,typeof location!=="undefined"&&new URLSearchParams(location.search).get("tier")==="low");
  const swim=salmon(root);
  const planks=new T.Group(),jam=new T.Group();
@@ -242,8 +248,7 @@ export function mountCreek(scene:T.Scene){
   }
  }
  pack(root);pack(planks);
- const water=new T.MeshBasicMaterial({color:0x338990,side:T.DoubleSide});
- const pool=box(root,X,10,.137,7,10,.028,water);
+ const pool=spillSheet(root,{x:X,y:10,w:7,d:10},.151);
  const works=new T.Group();root.add(works);
  const soil=new T.MeshLambertMaterial({color:0x533928});
  box(works,X,10,.15,7,10,.08,soil);
@@ -297,6 +302,7 @@ export function mountCreek(scene:T.Scene){
  const stream=new T.Mesh(sheet,surface);stream.frustumCulled=false;stream.name="Water surface";root.add(stream);
  function update(depth:number[],ditch:number[],diameters:number[],blocked:boolean,boardsIn:boolean,flood:boolean,sea:number,excavated=false,flow:number[]=[],tick=0){
   clock.value=tick/60;swim(tick,depth,flow);
+  for(const s of swales)s.update(ditch[s.reach],tick);
   works.visible=excavated;
   jam.visible=blocked;jam.position.y=Math.max(0,depth[3]-.67);
   planks.position.y=boardsIn?0:1.33;pool.visible=flood;
@@ -346,6 +352,7 @@ export function mountCreek(scene:T.Scene){
    for(const sign of [-1,1]){
     if(i===0&&sign<0||i===8&&sign>0)continue;
     const n=sign<0?a-3:b+3,fill=Math.min(.105,ditch[i]);
+    if(n===18||n===2)continue;
     if(fill<.0001)continue;
     for(const k of [-1,1]){
      const side=(x:number,j:number):P=>[x,n+j*fill/.035,-.104+fill+(Math.abs(x)-8)*.0004];
