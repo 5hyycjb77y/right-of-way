@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {startServer,withChrome} from './web.mjs';
-const phone=process.argv.includes('phone');
-const out='checks/out/ternwater-spill/'+(phone?'phone':'desktop');
+const phone=process.argv.includes('phone'),jam=process.argv.includes('blocked');
+const out='checks/out/ternwater-spill/'+(phone?'phone':'desktop')+(jam?'-blocked':'');
 mkdirSync(out,{recursive:true});
 const server=await startServer();
 const trip=server.origin+'/?intro=0&map=works-xl&shift=free&mode=solo&pick=flatbed&start=dig-west&bench=constrained&test=1&seed=5308'+(phone?'&touch=1':'');
@@ -45,7 +45,13 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
  const amount=()=>ev("document.querySelector('.spMain').textContent");
  const pin=()=>ev("document.querySelector('.spStatus').textContent");
  const stats=()=>ev("Array.from(document.querySelectorAll('.spBars b'),e=>e.textContent)");
- await step(30);await enter();await choose('main');await tap('#twAction');
+ await step(30);
+ if(jam){
+  await tap('#creek > summary');await pause(350);await tap('#northJam');
+  assert.equal(await ev("document.querySelector('#northJam').textContent"),"Clear branches");
+  await tap('#creek > summary');await pause(350);
+ }
+ await enter();await choose('main');await tap('#twAction');
  await step(2250);const full=await save();assert.equal(full.litres,60000);assert.equal(full.spill,0);
  assert.equal(full.surface,undefined);await shot("full");
  await step(300);await tap('#twTrace');await step(0);await shot("first");
@@ -59,8 +65,9 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
  await step(1860);await shot("high");console.log("After two",await amount(),await stats());
  await tap('#twReturn');await step(0);await shot('apron');
  const second=await save();assert.equal(second.surface.received,96880000);
- assert.deepEqual(second.surface.out,[0,1121269,15241092,4572135]);
- assert.match(await ev("document.querySelector('.spDesc').textContent"),/south/);
+ assert.deepEqual(second.surface.out,[1031,1496007,434226,4624657]);
+ assert.deepEqual(second.surface.creek,[0,0]);
+ assert.match(await ev("document.querySelector('.spDesc').textContent"),/north/);
  const sum=a=>a.reduce((s,v)=>s+v,0);
  assert.equal(sum(second.surface.depth)+sum(second.surface.out),96880000);
  await tap('#twAction');await choose('west');await tap('#twAction');await step(2400);
@@ -70,6 +77,26 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
  assert(sum(restored.surface.out)>sum(second.surface.out));assert(sum(restored.surface.depth)<sum(second.surface.depth));
  await reload();await step(0);await enter();assert.deepEqual(await save(),restored);
  await tap('#twTrace');await step(0);assert.deepEqual(await stats(),after);
+ assert.deepEqual(restored.surface.creek,jam?[0,0]:[213946,0]);
+ if(jam)assert.equal((await read()).north.jam,true);
+ assert.deepEqual((await read()).north.ledger.reliefMl??[0,0],restored.surface.creek);
+ await tap('#twMouth');await step(0);await shot('north');
+ const pins=()=>ev("Array.from(document.querySelectorAll('#twSurvey [data-arrived=yes]'),e=>e.textContent)");
+ assert.deepEqual(await pins(),jam?[]:["North · 214 L"]);
+ if(jam)assert.equal(await ev("document.querySelector('.spRuns small').textContent"),"High creek");
+ await step(3000);await shot('mouths');
+ const labels=jam?["South · 19 L"]:["North · 1,673 L","South · 19 L"];
+ assert.deepEqual(await pins(),labels);
+ await tap('#twMouth');await step(0);await shot("both");
+ await tap('#twReturn');const final=await save(),r=final.surface;
+ assert.deepEqual(r.creek,jam?[0,19278]:[1672654,19234]);assert.deepEqual(r.first,jam?[0,3918]:[2849,3918]);
+ assert.equal(sum(r.depth)+sum(r.out)+sum(r.creek),r.received);
+ const ledger=(await read()).north.ledger;assert.deepEqual(ledger.reliefMl,r.creek);
+ await reload();await step(0);await enter();assert.deepEqual(await save(),final);
+ assert.deepEqual((await read()).north.ledger,ledger);
+ await tap('#twTrace');await tap('#twMouth');await step(0);
+ assert.deepEqual(await pins(),labels);
+ console.log("Both reaches restored",r.creek,r.first,"total mL",r.received);
  await tap('#twTrip');await step(0);assert(!await ev("document.querySelector('#ternwater').open"));
  console.log("Saved, reloaded, spread after restoring power, returned",after);
  assert.deepEqual(errors,[]);console.log('No browser errors');

@@ -34,6 +34,19 @@ for(const h of [-1,0,1,3,1000,1999,50000,400000,5000000]){
 const rim=spread(spillSurvey((x,n)=>cell(x,n)===feed?0:1));
 rim.second(50000);assert.equal(rim.v[feed],50000);
 const flat=spread(s);flat.second(50000);assert(flat.v[feed]<50000);
+// No interpolation across a raised crest, even if both centres are flat.
+const fenced=spread(spillSurvey((x,n)=>x===-92?1:surfaceAt(x,n)));
+const start=cell(-91.5,18.5);fenced.v[start]=50000;
+fenced.second(0);assert.equal(fenced.v[start-1],0);
+// A previous survey save keeps its footprint. Its four past exits are final.
+const {sha256Text}=require("../station9/flood-engine/hash.mjs");
+const original={model:"d804b156c25095cae360a7707e4edc396cffa9823e8a3fbfc455d6482dc97bcf",
+ at:4500,prior:0,time:731,received:14620000,out:[0,0,305299,7753],depth:Array(3822).fill(0)};
+original.depth[feed-17*78]=14306948;
+const carry=spread(s);
+assert(carry.load({...original,seal:sha256Text(JSON.stringify(original))},4500,14620000));
+assert.equal(carry.v[feed],14306948);assert.equal(carry.report().legacy,313052);
+assert.deepEqual(carry.report().creek,[0,0]);assert.deepEqual(carry.report().out,[0,0,0,0]);
 const safe=fresh();assert(safe.arm("east","west"));advance(safe,1410);
 assert(safe.request());advance(safe,4500);assert.equal(safe.surface.flow,undefined);
 const a=fresh();assert(a.arm("east","main"));advance(a,2280);
@@ -56,8 +69,9 @@ for(const t of [7854,7860,8400,9714,9720]){
  advance(a,t);advance(b,t);assert.deepEqual(a.save(),b.save());b=reopen(b);
 }
 const high=b.surface.flow!.report();
-assert.equal(high.received,96880000);assert.deepEqual(high.zones,[56861037,11075892,645212,7363363]);
-assert.deepEqual(high.out,[0,1121269,15241092,4572135]);assert.equal(high.wet,1897);
+assert.equal(high.received,96880000);assert.deepEqual(high.zones,[59125888,16458196,412141,14327854]);
+assert.deepEqual(high.out,[1031,1496007,434226,4624657]);assert.equal(high.wet,2660);
+assert.equal(high.entered,0);assert.equal(s.mouths.length,12);
 assert(b.surface.flow!.v.every((v,i)=>Number.isSafeInteger(v)&&v>=0&&(!s.solid[i]||v===0)));
 assert(b.arm("east","west"));advance(b,12120);const after=b.surface.flow!.report();
 assert.equal(after.received,high.received);assert(after.left>high.left&&after.zones[2]>high.zones[2]);

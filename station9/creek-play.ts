@@ -41,6 +41,7 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
  const survey=draw.ditches&&ditchSurvey(panel,draw.ditches,pools,actions);
  tide.onclick=()=>{s.sea=s.sea===low?high:low;tide.textContent=s.sea===low?"Tide · low":"Tide · high"};
  boards.onclick=()=>{s.boards=!s.boards;boards.textContent=s.boards?"Lift boards":"Put boards back"};
+ clear.id="northJam";
  if(!blocked)clear.textContent="Jam pipe with branches";
  clear.onclick=()=>{s.blocked=!s.blocked;clear.disabled=!s.blocked;clear.textContent=s.blocked?"Clear branches":"Branches clear"};
  let excavated=false;
@@ -69,8 +70,13 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
   works?.tick(tick);
   while(!works&&seen+6<=tick){
    const {seconds,wet}=waterSlice(seen,plan);
-   c.step(seconds,wet,s);
-   pumps.step(seen,seconds,wet);
+   // Gather the pump batch, then apply each second to the corresponding
+   // creek stage, before channel routing. Never re-emit during save replay.
+   const spills:number[]=[];
+   pumps.step(seen,seconds,wet,ml=>spills.push(ml));
+   let j=0;
+   c.step(seconds,wet,s,spills.length||pumps.surface.flow?
+    (north,south)=>pumps.surface.pour(spills[j++]??0,[north,south]):undefined);
    seen+=6;
   }
   for(let i=0;i<9;i++)toggle(i,true);
@@ -84,13 +90,22 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
   draw.update(c.depth,c.ditch,c.diameters,s.blocked,s.boards,c.flood(),s.sea,excavated,c.flow,tick);
   survey?.(c.ditch[3],c.ditch[4]);
  }
- const save=()=>({version:1,seed,seen,soak:s.soak,boards:s.boards,sea:s.sea,ledger:c.save(),...(pumps.save()===undefined?{}:{pumps:pumps.save()})});
+ function save(){
+  const call=pumps.save();
+  return {version:1,seed,seen,soak:s.soak,boards:s.boards,sea:s.sea,ledger:c.save(),
+   ...(!s.large&&s.blocked!==blocked?{jam:s.blocked}:{}),...(call===undefined?{}:{pumps:call})};
+ }
  function resume(raw:unknown,clock:number){
   const a=raw as ReturnType<typeof save>;
   if(!a||a.version!==1||a.seed!==seed||!Number.isSafeInteger(a.seen)||a.seen<0||a.seen%6||a.seen>clock||
-   !Number.isInteger(a.soak)||a.soak<0||a.soak>100||typeof a.boards!=="boolean"||![low,high].includes(a.sea)||!c.resume(a.ledger))return false;
+   !Number.isInteger(a.soak)||a.soak<0||a.soak>100||typeof a.boards!=="boolean"||![low,high].includes(a.sea)||
+   a.jam!==undefined&&typeof a.jam!=="boolean"||a.ledger?.reliefMl&&!a.pumps||!c.resume(a.ledger))return false;
   seen=a.seen;s.soak=a.soak;s.boards=a.boards;s.sea=a.sea;
-  pumps.restore(a.pumps,seen);
+  // An installed arch takes precedence over a former pipe blockage.
+  if(!s.large&&a.jam!==undefined){
+   s.blocked=a.jam;clear.disabled=!s.blocked;clear.textContent=s.blocked?"Clear branches":"Branches clear";
+  }
+  pumps.restore(a.pumps,seen,a.ledger.reliefMl??[0,0]);
   input.value=String(s.soak);panel.querySelector("output")!.textContent=s.soak+"%";
   boards.textContent=s.boards?"Lift boards":"Put boards back";
   tide.textContent=s.sea===low?"Tide · low":"Tide · high";
@@ -99,7 +114,7 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
  }
  step(0);
  // Save the transition to standing water even when the driver is parked.
- const mark=()=>[pools?.total(),pools?.pump,pools?.pumped,c.ditch[3]>.0001||c.ditch[4]>.0001,s.soak,s.boards,s.sea].join("/");
+ const mark=()=>[pools?.total(),pools?.pump,pools?.pumped,c.ditch[3]>.0001||c.ditch[4]>.0001,s.soak,s.boards,s.sea,s.blocked].join("/");
  return {step,c,s,actions,save,resume,mark:()=>mark()+pumps.mark(),pumps,get works(){return works},
   // This span predates arrival. No work zone, even for a rig parked on the deck.
   restore(arch:NonNullable<typeof span>){

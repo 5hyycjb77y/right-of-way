@@ -283,7 +283,11 @@ export function ternwaterDesk(scene:T.Scene,renderer:T.WebGLRenderer,root:HTMLEl
   }
   if(renderer.domElement.width!==Math.floor(w*renderer.getPixelRatio())||renderer.domElement.height!==Math.floor(h*renderer.getPixelRatio()))renderer.setSize(w,h,false);
   renderer.setViewport(0,0,w,h);renderer.shadowMap.needsUpdate=true;
-  scene.getObjectByName("Sky")?.position.copy(camera.position);renderer.render(scene,camera);
+  scene.getObjectByName("Sky")?.position.copy(camera.position);
+  // Portrait framing raises the survey camera above the usual fog range.
+  const mist=scene.fog instanceof T.FogExp2?scene.fog:undefined,density=mist?.density;
+  if(mist&&!survey.panel.hidden)mist.density=Math.min(mist.density,.22/camera.position.y);
+  try{renderer.render(scene,camera)}finally{if(mist)mist.density=density!}
   return true;
  }
  return {draw,open,get active(){return dialog.open},dispose(){

@@ -282,12 +282,14 @@ export function wetWell(plan:Plan){
   return book.spillMl+(run&&run.finished<0?Math.round(run.spill*1000):0);
  }
  // Replay of the control log never emits a second copy of the spill.
- function reopen(payload:unknown,seen:number){
+ function reopen(payload:unknown,seen:number,imported?:readonly number[]){
   surface.reset();
   const attached=payload&&typeof payload==="object"&&Object.hasOwn(payload,"surface");
   const {surface:state,...call}=attached?payload as {surface:unknown}:{surface:undefined};
   restore(attached?call:payload,seen);
-  if(held!==undefined||!surface.restore(state,seen,spilled())){
+  const valid=held===undefined&&surface.restore(state,seen,spilled());
+  const sent=surface.flow?.report().creek??[0,0];
+  if(!valid||imported&&sent.some((v,i)=>v!==imported[i])){
    surface.reset();run=row=undefined;anchor=undefined;book=empty();field=false;queued=null;held=payload;
   }
  }
@@ -328,7 +330,7 @@ export function wetWell(plan:Plan){
   },
   request,
   surface,reading,restore:reopen,
-  step(tick:number,seconds:number,wet:boolean){step(tick,seconds,wet,surface.pour)},
+  step(tick:number,seconds:number,wet:boolean,pour:Pour=surface.pour){step(tick,seconds,wet,pour)},
   save(){
    const state=surface.save(now,spilled()),call=save();
    return state?{...(call as object),surface:state}:call;

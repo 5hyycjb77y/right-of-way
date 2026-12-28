@@ -1,4 +1,5 @@
 import * as T from "three";
+import {X,channel} from "./creek-grade";
 import {nx,ny,west,south,source} from "./ternwater-spill";
 import type {Well} from "./ternwater";
 
@@ -84,6 +85,14 @@ export function spillPanel(dialog:HTMLDialogElement,well:Well){
  #twSurvey .spPin:after{content:"";position:absolute;left:50%;top:100%;height:15px;border-left:2px solid #ffdc85}
  #twSurvey .spPin:before{content:"";position:absolute;left:calc(50% - 3px);top:calc(100% + 14px);height:8px;width:8px;border-radius:50%;background:#ffda79}
  #twSurvey .spPanel{position:absolute;left:16px;top:50%;transform:translateY(-50%);width:min(310px,34vw);padding:16px 18px;background:#09242df7;border:1px solid #b0e5de44;border-radius:15px;max-height:95%;overflow:auto;touch-action:pan-y}
+ #twSurvey svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+ #twSurvey polyline{fill:none;stroke:#ffdb85;stroke-width:3;stroke-dasharray:6 4;filter:drop-shadow(0 1px 2px #392810)}
+ #twSurvey .spPin[data-arrived=yes]{background:#ffd580;color:#352408}
+ #ternwater #twMouth{background:#f6cc7a;color:#202e31;width:100%;margin-top:10px}
+ #twSurvey .spRuns{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+ #twSurvey .spRuns div{padding:8px;background:#143942;border-radius:7px;font-size:12px;color:#badeda}
+ #twSurvey .spRuns b{display:block;color:#ffe0a1;font-size:18px}
+ #twSurvey .spRuns small{display:block;font-size:11px}
  #twSurvey .spMain{font-size:26px;margin-top:9px;color:#ffd078;font-weight:750}
  #twSurvey .spBars{margin:12px 0}
  #twSurvey .spBars div{display:flex;justify-content:space-between;gap:6px;line-height:2.15;border-top:1px solid #8bc9c533;position:relative}
@@ -99,41 +108,76 @@ export function spillPanel(dialog:HTMLDialogElement,well:Well){
  #twSurvey h2{font-size:21px}
  }
  </style>
- <span class="spPin">01 · Relief</span><span class="spPin">North Road</span><span class="spPin">Ditch</span>
+ <svg aria-hidden="true"><polyline/><polyline/></svg>
+ <span class="spPin">01 · Relief</span><span class="spPin">North Road</span>
+ <span class="spPin">North</span><span class="spPin">South</span>
  <div class="spPanel"><div class="twtag">Ternwater &nbsp; / &nbsp; 01</div><h2>Overflow survey</h2>
  <div class="spMain"></div><div class="spStatus"></div>
- <div class="spBars">${["Paving","Road","Ditch","Verge","Past edge"].map(s=>`<div>${s}<b></b><i></i></div>`).join("")}</div>
- <div class="spDesc"></div><div class="spButtons"><button id="twReturn">Pump panel</button><button id="twTrip">Back to trip</button></div></div>`;
+ <div class="spBars">${["Paving","Road","Ditches","Verge","To creek","Past edge"].map(s=>`<div>${s}<b></b><i></i></div>`).join("")}</div>
+ <div class="spRuns" hidden><div>North ditch<b></b><small></small></div><div>South ditch<b></b><small></small></div></div>
+ <div class="spDesc"></div><button id="twMouth">Follow to creek ↗</button><div class="spButtons"><button id="twReturn">Pump panel</button><button id="twTrip">Back to trip</button></div></div>`;
  dialog.append(panel);
  const get=(s:string)=>panel.querySelector<HTMLElement>(s)!;
  const pins=Array.from(panel.querySelectorAll<HTMLElement>(".spPin"));
  const bars=Array.from(panel.querySelectorAll<HTMLElement>(".spBars div"));
  const box=get(".spPanel");
- let last=-1;
+ const paths=panel.querySelectorAll("polyline"),runs=panel.querySelectorAll<HTMLElement>(".spRuns div");
+ let last=-1,close=false;
+ const toggle=get("#twMouth");
+ toggle.onclick=()=>{
+  close=!close;last=-1;
+  toggle.textContent=close?"← Whole survey":"Follow to creek ↗";
+  get("h2").textContent=close?"Creek arrivals":"Overflow survey";
+  get(".spBars").hidden=close;get(".spRuns").hidden=!close;pins[0].hidden=close;
+  update();
+ };
  function camera(cam:T.PerspectiveCamera,w:number,h:number,portrait:boolean){
   const rect=box.getBoundingClientRect(),left=portrait?0:rect.right+6,bottom=portrait?h-rect.top:0;
-  const height=Math.max(54,76*(h-bottom)/(w-left)),dist=height*h/(h-bottom)/2/Math.tan(Math.PI/8);
+  const height=Math.max(close?39:75,(close?54:112)*(h-bottom)/(w-left)),dist=height*h/(h-bottom)/2/Math.tan(Math.PI/8);
+  const x=close?-99:-75,n=close?10:18;
   cam.aspect=w/h;cam.fov=45;
-  cam.position.set(-65,dist*.91,-26+dist*.415);cam.lookAt(-65,0,-26);
+  cam.position.set(x,dist*.95,-n+dist*.312);cam.lookAt(x,0,-n);
   cam.setViewOffset(w,h,-left/2,bottom/2,w,h);
   cam.updateProjectionMatrix();cam.updateMatrixWorld();
-  [[source.x,source.n],[-52,10],[-88,18]].forEach(([x,n],i)=>{
-   const p=new T.Vector3(x,.2,-n).project(cam);
-   pins[i].style.left=(p.x+1)*w/2+"px";pins[i].style.top=(1-p.y)*h/2-18+"px";
+  function project(e:number,y:number,z=.2){
+   const p=new T.Vector3(e,z,-y).project(cam);
+   return [(p.x+1)*w/2,(1-p.y)*h/2];
+  }
+  [[source.x,source.n],[close?-87:-63,10],[west,18],[west,2]].forEach(([e,y],i)=>{
+   const [u,v]=project(e,y);
+   pins[i].style.left=u+"px";pins[i].style.top=v-18+"px";
+   if(i>=2){
+    const [cx,cy]=project(X+channel(y).centre,y,-2);
+    paths[i-2].setAttribute("points",[u,v,cx,cy].join(" "));
+   }
   });
  }
  function update(){
   if(last===well.now)return;last=well.now;
   const r=well.surface.flow?.report(),total=r?.received??0,rate=well.reading()?.overflow??0;
-  get(".spMain").textContent=volume(total)+" mapped";
+  get(".spMain").textContent=close?volume(r?.entered??0)+" to creek":volume(total)+" mapped";
+  runs.forEach((node,i)=>{
+   const ml=r?.creek[i]??0,first=r?.first[i]??0;
+   const pin=pins[i+2];
+   pin.textContent=(i?"South":"North")+(close?" · "+volume(ml):"");
+   pin.dataset.arrived=ml?"yes":"no";
+   paths[i].style.display=ml?"":"none";
+   node.querySelector("b")!.textContent=volume(ml);
+   node.querySelector("small")!.textContent=well.surface.submerged(i)?"High creek":first?"First at "+fmt.format(first)+" s":"No arrival yet";
+  });
   get(".spStatus").textContent=rate>0?"Spilling "+rate.toFixed(0)+" L/s":total?"No new overflow":"Waiting for overflow";
-  const amounts=[...(r?.zones??[0,0,0,0]),r?.left??0];
+  const amounts=[...(r?.zones??[0,0,0,0]),r?.entered??0,r?.left??0];
   bars.forEach((b,i)=>{
    b.querySelector("b")!.textContent=volume(amounts[i]);
    b.querySelector("i")!.style.width=(total?100*amounts[i]/total:0)+"%";
   });
-  const edge=r&&r.left?["west","east","south","north"][r.out.indexOf(Math.max(...r.out))]:"";
+  if(close){
+   get(".spDesc").textContent=(r?fmt.format(r.time)+" s since spill began. ":"")+"Gold marks a confirmed transfer. Totals count spill only.";
+   return;
+  }
+  const edge=r&&r.out.some(v=>v>0)?["west","east","south","north"][r.out.indexOf(Math.max(...r.out))]:"";
   get(".spDesc").textContent=(well.surface.prior?volume(well.surface.prior)+" earlier spill unlocated. ":"")+
+   (r?.legacy?volume(r.legacy)+" left the old survey. ":"")+
    (r?fmt.format(r.wet)+" m² at least 1 mm deep. ":"The amber trace starts at the screen house. ")+
    (edge?"Largest exit · "+edge+". Destination beyond the dashes unknown.":"Dashes mark the survey limit.");
  }
