@@ -29,9 +29,32 @@ const settled=20,often=300,retry=600;
 export const most=1500;
 
 type Store=Pick<Storage,"getItem"|"setItem">;
+
+// There is one consignment on the restart run. Inventory is derived from its
+// receipt, so a repeated call cannot add flour or move the time of delivery.
+export function ridgeBakery(){
+ let receipt:unknown,at:number|undefined,kept=false;
+ return {
+  load(value:unknown,fair:number){
+   receipt=value;
+   const r=value as {version?:number;at?:number}|undefined;
+   at=r?.version===1&&typeof r.at==="number"&&Number.isSafeInteger(r.at)&&r.at>=0&&r.at<=fair?r.at:undefined;
+   kept=at!==undefined;
+  },
+  receive(tick:number){
+   if(receipt!==undefined||!Number.isSafeInteger(tick)||tick<0)return false;
+   receipt={version:1,at:tick};at=tick;
+   return true;
+  },
+  save(){return receipt},
+  written(){kept=at!==undefined},
+  read(){return {at,kept,stock:at!==undefined?7:receipt===undefined?4:null}}
+ };
+}
 // A job page borrows just the world from the parked trip. Never serialize
 // the visit's loaner vehicles, operator, local mission or vehicle clock.
 export function visitWorld(clock:()=>number,storage:()=>Store=()=>localStorage){
+ const ridge=ridgeBakery();
  let last:string|null=null,store:Store|undefined,trip:any={clockOnly:true,fair:0};
  try{
   const db=storage();last=db.getItem(key);
@@ -49,15 +72,17 @@ export function visitWorld(clock:()=>number,storage:()=>Store=()=>localStorage){
   if(!channel||!store)return false;
   try{
    if(store.getItem(key)!==last){store=undefined;return false}
-   const body=JSON.stringify({...trip,fair:clock(),north:channel.save()});
+   const body=JSON.stringify({...trip,fair:clock(),north:channel.save(),ridge:ridge.save()});
    const raw=JSON.stringify({drive:version,sum:sha256Text(body),body});
    if(raw!==last){store.setItem(key,raw);last=raw}
+   ridge.written();
    return true;
   }catch{return false}
  }
- return {start:trip.fair as number,flush,step(){if(clock()%often===0)flush()},
+ return {ridge,start:trip.fair as number,flush,step(){if(clock()%often===0)flush()},
   attach(stream:{resume(a:unknown,t:number):boolean;save():unknown}){
    if(trip.north!==undefined&&!stream.resume(trip.north,trip.fair))return false;
+   ridge.load(trip.ridge,trip.fair);
    channel=stream;return true;
   }};
 }
@@ -72,6 +97,7 @@ export interface Drive{
 }
 
 export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
+ const ridge=ridgeBakery();
  const {game,job,shift,flood,row,salvage,yard,contacts,walk,seat}=d,{units,match}=game;
  // Nothing has moved yet, so this is the ferry before she has left. A crossing that is taken up replaces its parts and does not touch them.
  const berth=d.world.surface as Berth,unmoved={...berth},{shower,loader}=job.tooth!;
@@ -88,6 +114,7 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
    dig:{excavating:job.excavating,onePress:job.onePress,loader:loader.active,steer:loader.steer},
    follow:seat.follow,fair:seat.fair,who:walk?.save(),
    rain:shower.frame,apron:flood.s.ms,doors:d.world.doors?.save(),north:north?north.save():pending,
+   ridge:ridge.save(),
   });
  }
  /** A floor under every wheel, and not inside anything. Fallen freight and sheds come from this same save, so they are left out. */
@@ -106,7 +133,7 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
  function take(text:string){
   const a=JSON.parse(text);
   if(a.clockOnly===true&&Number.isSafeInteger(a.fair)&&a.fair>=0&&a.north){
-   seat.fair=a.fair;pending=a.north;return true;
+   seat.fair=a.fair;pending=a.north;ridge.load(a.ridge,a.fair);return true;
   }
   match.tick=a.tick;match.state.blocked=a.blocked;
   units.forEach((u,i)=>{
@@ -146,6 +173,7 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
   for(let i=0;shower.frame<a.rain&&i<most;i++)shower.tick();
   for(let i=0;flood.s.ms<a.apron&&flood.running&&i<most;i++)flood.tick();
   pending=a.north;
+  ridge.load(a.ridge,a.fair);
   return kept;
  }
  try{
@@ -182,7 +210,7 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
     yard.say("This drive is open in another tab. Only that one is saving now.",900);return;
    }
    const raw=JSON.stringify({drive:version,sum:sha256Text(text),body:text});
-   store.setItem(key,raw);last=raw;said=text;notice="Saved";writes++;
+   store.setItem(key,raw);last=raw;said=text;notice="Saved";writes++;ridge.written();
   }catch{
    // Full, or taken away. The last good save is still there. Try again in a while.
    if(notice!=="full")yard.say("There's no room left to save. Your last save is kept.",900);
@@ -201,7 +229,7 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
  const others=()=>shift.writes+"/"+(flood as unknown as {saved:number}).saved;
  let seen=look(),quiet=0,since=0,dirty=false,beside=others(),told=false;
  shift.guard(mine);
- return {mine,get status(){return notice},get writes(){return writes},
+ return {ridge,mine,get status(){return notice},get writes(){return writes},
   attachNorth(stream:{resume:(raw:unknown,tick:number)=>boolean;save:()=>unknown;mark:()=>string}){
    if(pending!==undefined&&!stream.resume(pending,seat.fair)){
     if(((pending as {version?:number}|null)?.version??0)>3){

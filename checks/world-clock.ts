@@ -6,6 +6,7 @@ import {installCreek} from "../station9/creek-play";
 import {retention} from "../station9/ditch-retention";
 import {shower,northRoad} from "../station9/job-weather";
 import {key,visitWorld} from "../station9/drive-save";
+import {open as openTrip} from "./resume/open";
 import {sha256Text} from "../station9/flood-engine/hash.mjs";
 import {layouts} from "../station9/ternwater";
 import {front} from "../station9/clouds";
@@ -60,8 +61,45 @@ for(const bad of [{version:3},{...ref.save(),seed:42},{...ref.save(),hillSeal:"b
  assert(!v.attach(stream()));assert(!v.flush());
 }
 assert.equal(visitWorld(()=>0,()=>{throw Error("blocked")}),undefined);
+const lastHandoff=now;
+// A receipt is part of the trip. A repaired lift alone carries no flour.
+now=300;
+raw=envelope({...parked,fair:now});
+const first=open()!,weatherOnly={resume:()=>true,save:()=>({})};
+assert(first.attach(weatherOnly));assert.equal(first.ridge.read().stock,4);
+assert(first.ridge.receive(now));first.step();
+assert.deepEqual(first.ridge.read(),{at:300,stock:7,kept:true});
+const again=open()!;assert(again.attach(weatherOnly));assert(!again.ridge.receive(301));
+now=600;again.step();assert.deepEqual(again.ridge.read(),first.ridge.read());
+assert.deepEqual(JSON.parse(JSON.parse(raw).body),{...parked,fair:600,north:{},ridge:{version:1,at:300}});
+for(const ridge of [{version:2,at:1},{version:1,at:601},{version:1,at:-1},null]){
+ raw=envelope({...parked,fair:now,ridge});
+ const v=open()!;assert(v.attach(weatherOnly));assert.equal(v.ridge.read().stock,null);
+ assert(!v.ridge.receive(now));assert(v.flush());assert.deepEqual(JSON.parse(JSON.parse(raw).body).ridge,ridge);
+}
+raw=envelope({...parked,fair:now});
+const noSpace=visitWorld(()=>now,()=>({...db,setItem(){throw Error("quota")}}))!;
+assert(noSpace.attach(weatherOnly));assert(noSpace.ridge.receive(now));assert(!noSpace.flush());
+assert(!noSpace.ridge.read().kept);assert.equal(JSON.parse(JSON.parse(raw).body).ridge,undefined);
+const stale=open()!;assert(stale.attach(weatherOnly));raw="another tab";
+assert(stale.ridge.receive(now));assert(!stale.flush());assert(!stale.ridge.read().kept);assert.equal(raw,"another tab");
+// Walk-up service uses the full drive instead of a visit. Old repair flags
+// are independent, including when a direct visit created a clock-only trip.
+const disk=new Map([["row.xl.high-lift.1",JSON.stringify({version:1,repaired:true})]]);
+const full=openTrip(disk);
+assert.equal(full.drive.ridge.read().stock,4);
+full.seat.fair=123;assert(full.drive.ridge.receive(123));full.leave();
+const restored=openTrip(disk);
+assert.deepEqual(restored.drive.ridge.read(),{at:123,stock:7,kept:true});
+assert(!restored.drive.ridge.receive(124));restored.leave();
+assert.equal(openTrip(disk).drive.ridge.read().at,123);
+raw=null;
+const direct=open()!;assert(direct.attach(weatherOnly));assert(direct.ridge.receive(now));assert(direct.flush());
+disk.set(key,raw!);
+assert.deepEqual(openTrip(disk).drive.ridge.read(),{at:now,stock:7,kept:true});
 assert.equal(bypass(.18),0);assert(bypass(.82)>2);
 assert.deepEqual(front(540,540,1740),{cover:1,wet:0});
 assert.deepEqual(front(1500,540,1740),{cover:1,wet:1});
 assert.deepEqual(front(4500,540,1740),{cover:0,wet:0});
-console.log("10 exact trip handoffs through tick",now,"including active wet well, channel, hill, stale/newer/blocked storage and cloud phase");
+console.log("10 exact trip handoffs through tick",lastHandoff,"including active wet well, channel, hill, stale/newer/blocked storage and cloud phase");
+console.log("Ridge Bakery: shared save boundary, direct visit, walk-up, old repair, stale tab, failed write and duplicate delivery passed.");

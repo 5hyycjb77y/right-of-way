@@ -110,7 +110,7 @@ const css=`
 @media(max-width:360px){#stormwatch summary svg{display:none}}
 `;
 
-export function stormwatch(root:HTMLElement,s:Stream,plan:Plan){
+export function stormwatch(root:HTMLElement,s:Stream,plan:Plan,bakery?:ReturnType<typeof import("./drive-save").ridgeBakery>["read"]){
  const panel=document.createElement("details");
  panel.id="stormwatch";
  panel.innerHTML=`<style>${css}</style>
@@ -125,7 +125,10 @@ export function stormwatch(root:HTMLElement,s:Stream,plan:Plan){
  <div class="swPath" role="img">${stations.map(()=>"<i></i>").join("")}</div>
  <div class="swPlaces"><span>Hills</span><strong>North Road</strong><span>Coast</span></div></div>
  ${["hill","road","pools","well"].map(k=>`<div class="swRow" data-station="${k}"><b></b><strong></strong><small></small><i></i></div>`).join("")}
+ <div id="ridgeReceipt" hidden style="font-size:13px;border-top:1px solid #ffffff30;padding:6px 0;color:#ffda95">
+ <strong>Ridge Bakery</strong> · <span></span><div style="color:#cfe2e6"></div></div>
  <div class="swLegend">Rain moves south · Hill bar tracks delivery to creek.</div></div>`;
+ const slip=panel.querySelector<HTMLElement>("#ridgeReceipt")!,stock=slip.querySelector("span")!;
  const header=panel.querySelector("summary")!,label=header.querySelector("span")!,timer=header.querySelector("em")!;
  const phase=panel.querySelector("#swPhase")!,track=panel.querySelector(".swTrack")!,alert=header.querySelector("small")!;
  const path=panel.querySelector(".swPath")!,cells=Array.from(path.querySelectorAll("i"));
@@ -156,6 +159,13 @@ export function stormwatch(root:HTMLElement,s:Stream,plan:Plan){
   for(const a of remote)write(a,a.closest("#northRoad")?
    (priority??"Hills · "+reading[0].value):title+" "+time+" · "+(priority??"Creek "+reading[1].value));
   if(!panel.open)return;
+  const r=bakery?.();
+  if(r){
+   slip.hidden=false;
+   write(stock,r.stock===null?"Stock unavailable":r.stock+" sacks");
+   write(slip.lastElementChild!,r.stock===null?"Trip record protected":r.at===undefined?"Awaiting High Lift":
+    "High Lift +3 at "+clock(Math.floor(r.at/60))+" into trip"+(r.kept?" · Saved":" · Unsaved"));
+  }
   write(phase,state);
   path.setAttribute("aria-label",(report||"Dry")+" · "+wet.filter(Boolean).length+" of 13 gauges raining, north to south");
   cells.forEach((e,i)=>{if(e.dataset.wet!==String(wet[i]))e.dataset.wet=String(wet[i])});

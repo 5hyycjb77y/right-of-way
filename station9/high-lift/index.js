@@ -29,7 +29,7 @@ const dt=1/60;
 const distance=(p,q)=>Math.hypot(p.e-q.e,p.n-q.n);
 const pickup={e:-12.5,n:-9.7},cabinet={e:-5.65,n:-6.9};
 
-export function mount({root,scene,walk,units,obstacles,available,release,back}){
+export function mount({root,scene,walk,units,obstacles,available,release,back,bakery,arrive}){
   const local=new T.Group();
   local.name='High Lift · west ridge';
   local.position.set(base.e,base.u,-base.n);scene.add(local);
@@ -38,6 +38,7 @@ export function mount({root,scene,walk,units,obstacles,available,release,back}){
   let phase='idle',time=0,paused=false,placed=false,vehicle=home,drive,reverse,angle=0;
   let feet,parked,heading=0,speed=0,path=[],held=false,delivered=false,task='kit';
   let panel=0,gap=250,soffit=14000,travel=0,warning='',saved=true;
+  let received=false,showRidge=false;
   const prior=record();
   let checks=[],repaired=prior?.version===1&&prior.repaired===true;
   const active=()=>phase!=='idle'&&phase!=='home';
@@ -71,7 +72,7 @@ export function mount({root,scene,walk,units,obstacles,available,release,back}){
   function quit(){
     if(!paused)return;
     if(back){back();return}
-    paused=false;vehicle=home;angle=0;path=[];held=delivered=false;
+    paused=false;vehicle=home;angle=0;path=[];held=delivered=showRidge=received=false;
     task='kit';panel=travel=0;gap=250;soffit=14000;checks=[];
     release();change('idle');draw();
   }
@@ -96,6 +97,7 @@ export function mount({root,scene,walk,units,obstacles,available,release,back}){
       if(!feet){warning='Realign with the landing.';return}
       change('deck');
     }else if(foot()&&!path.length){
+      showRidge=false;
       if(!reached()){
         const p=target();
         path=route(feet.e,feet.n,p.e,p.n+(task==='kit'?.56:0),gap,panel,parked);
@@ -124,7 +126,11 @@ export function mount({root,scene,walk,units,obstacles,available,release,back}){
       if(task==='raising'){soffit=Math.min(15200,soffit+10);if(soffit===15200)task='send'}
       if(task==='running'){
         travel=Math.min(39000,travel+65);
-        if(travel===39000){repaired=true;saved=remember();task='return'}
+        if(travel===39000){
+          repaired=true;task='return';
+          received=arrive();showRidge=true;
+          saved=remember();
+        }
       }
       return;
     }
@@ -141,6 +147,7 @@ export function mount({root,scene,walk,units,obstacles,available,release,back}){
     if(paused)return;
     time+=dt;
     const {down}=ui,gas=down('w'),backpedal=down('s'),turn=Number(down('a'))-Number(down('d'));
+    if(gas||backpedal||turn)showRidge=false;
     if(phase==='up'||phase==='down'){
       vehicle=drive.step(dt,{gas,back:backpedal,assist:true,turn,stop:down('stop')});
     }else if(foot())onDeck(turn,Number(gas)-Number(backpedal));
@@ -184,9 +191,18 @@ export function mount({root,scene,walk,units,obstacles,available,release,back}){
     }
     if(foot()){
       const [title,detail,action]=jobs[task];
+      const {stock,kept}=bakery();
+      if(showRidge){
+        const note=stock===null?'Stock unavailable. Trip record protected.':
+          (received?'3 sacks arrived · 4 → 7 in stock':'Already received · 7 in stock')+
+          (!kept?' · Flour not saved':!saved?' · Repair not saved':' · Trip saved');
+        return show('Ridge Bakery',note,reached()?action:'Walk to cab','foot');
+      }
       const hint=task==='beam'?'Blocked at '+(checks.at(-1).mm/1000).toFixed(2)+' m. '+detail:
         task==='return'&&!saved?'Repair lasts this visit only.':detail;
-      if(!action)return show(title,task==='running'?(travel/1000).toFixed(1)+' / 39 m  ·  Travel clear':hint);
+      if(task==='running')return show(stock===4?'Flour for Ridge Bakery':'High Lift test run',
+        (travel/1000).toFixed(1)+' / 39 m  ·  '+(stock===4?'3 sacks aboard':'Empty cabin'));
+      if(!action)return show(title,hint);
       const go=task==='kit'?'Walk to kit':task==='return'?'Walk to cab':'Walk to cabinet';
       return show(title,hint,path.length?'':reached()?action:go,'foot');
     }
@@ -210,7 +226,9 @@ export function mount({root,scene,walk,units,obstacles,available,release,back}){
       camera.position.set(base.e+e,base.u+z,-base.n-n);
       camera.lookAt(base.e+x,base.u+u,-base.n-y);
     };
-    if(foot()&&['test','beam','raising','send','running'].includes(task)){
+    if(foot()&&showRidge){
+      frame(31,narrow?-11:-7,22.7,35.8,1.2,20.9);
+    }else if(foot()&&['test','beam','raising','send','running'].includes(task)){
       const u=travel/39000;
       const x=task==='running'?36*u:14;
       frame(x-13,narrow?-32:-21,14+12*u,x+2,0,task==='running'?6+15*u:11);
@@ -235,6 +253,7 @@ export function mount({root,scene,walk,units,obstacles,available,release,back}){
     road.update({time,angle,armed:phase==='rotary',rotating:phase==='turn'});
     deck.update({gapMm:done?900:gap,panel,delivered:done||delivered});
     lift.update({travelMm:done?39000:travel,soffitMm:done?15200:soffit,time,
+      loaded:received||(!done&&bakery().stock===4),
       state:moving?'clear':task==='beam'?'blocked':'not-proven'});
     tech.root.visible=foot();
     if(foot())tech.update({...feet,heading,speed,time,held});
@@ -251,5 +270,5 @@ export function mount({root,scene,walk,units,obstacles,available,release,back}){
   return {get active(){return active()},get paused(){return paused},blocks:(x,y)=>placed&&touches(stall,x,y,.32),
     pause:()=>{if(!paused)pause()},step,draw,
     read:()=>({phase,task,vehicle,truck:truck.root.uuid,checks,feet,held,delivered,travel,
-      angle,placed,paused,board:board(),repaired,saved,bed:truck.state.bed})};
+      angle,placed,paused,board:board(),repaired,saved,bakery:bakery(),received,bed:truck.state.bed})};
 }

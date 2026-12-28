@@ -15,4 +15,6 @@ export function mount(host:{
   scene:Scene;root:HTMLElement;units:()=>readonly Unit[];obstacles:Site['obstacles'];
   walk:Awaited<ReturnType<typeof walkMode>>;available:()=>boolean;
   release:()=>void;back?:()=>void;
+  bakery:ReturnType<typeof import('../drive-save').ridgeBakery>['read'];
+  arrive:()=>boolean;
 }):HighLift;

@@ -413,11 +413,18 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   const visitClock=jobVisit?(await import("../station9/drive-save")).visitWorld(()=>fairTick):undefined;
   if(visitClock)fairTick=visitClock.start;
   const northWeather=flood?(await import("../station9/job-weather")).installWeather(view,root,()=>game.units,()=>fairTick,url.searchParams,{obstacles:world.obstacles,person:()=>walk?.active&&!paused&&!walk.choosing?walk.person():undefined}):undefined;
+  const trip=drive??visitClock;
+  const ridge=trip?.ridge??(northWeather?.stream?(await import("../station9/drive-save")).ridgeBakery():undefined);
   if(xl)northWeather?.stream?.pumps.surface.bind(xl.surfaceAt,northWeather.stream.c.depth);
   let archX:number|undefined;
-  if(northWeather?.stream&&walk&&(startJob==="dig-west"||startJob==="high-lift")){
+  if(northWeather?.stream&&walk&&ridge&&(startJob==="dig-west"||startJob==="high-lift")){
     highLift=(await import("../station9/high-lift/index.js")).mount({
       scene:view.scene,root,units:()=>game.units,obstacles:world.obstacles,walk,
+      bakery:ridge.read,arrive:()=>{
+        const first=ridge.receive(fairTick);
+        if(first)trip?.flush();
+        return first;
+      },
       available:()=>!paused&&!playback&&!walk.choosing&&!lab?.active&&!bench?.active&&!night?.active,
       release:()=>{keys.clear();walkingKeys.clear();camInput.clearAll();map?.close()},
       back:startJob==="high-lift"?backToTrip:undefined
@@ -939,14 +946,16 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     const {x,y}=game.units[follow].c.pose;
     ferry.people=walk?.active?[walk.party()]:!split&&follow?[{id:rigName(follow),driver:true,touch:[[x/1000,y/1000]]}]:[];
   }
-  function worldTick(){
+  function worldTick(service=false){
     if(fair){fairTick++;fair.step()}
     view.scene.userData.lotStep?.();
+    // Settle the load before a visit checkpoint on this same tick.
+    if(service)highLift!.step();
     visitClock?.step();
   }
   function step(bot=watch){
     if(northWeather?.stream?.works?.paused||highLift?.active&&highLift.paused)return;
-    if(highLift?.active){drive?.step();worldTick();highLift.step();return}
+    if(highLift?.active){drive?.step();worldTick(true);return}
     advanceWorld(bot);
     if(guide&&!walk?.choosing&&!lab?.active)guide.tick(fairTick,game.units[0],follow,walk?.active?walk.draw(false):undefined,northWeather);
       if(mix&&xl&&(fair||yard)&&!paused&&!lab?.active&&!walk?.choosing){
@@ -1234,7 +1243,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     if(xl&&!split)(await import("../station9/storm-layout")).stormLayout(root);
     if(northWeather?.stream&&!watch&&!split&&!press&&!playback&&
       (startJob==="dig-west"||startJob==="high-lift"||startJob==="plant"||crossing)){
-      watchTown=(await import("../station9/stormwatch")).stormwatch(root,northWeather.stream,northWeather.plan);
+      watchTown=(await import("../station9/stormwatch")).stormwatch(root,northWeather.stream,northWeather.plan,ridge?.read);
       watchTown(fairTick);
     }
     if(first&&walk)guide=(await import("../station9/first-shift")).firstShift(root,view.scene);

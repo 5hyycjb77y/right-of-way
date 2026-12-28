@@ -18,6 +18,7 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
  const shot=async name=>writeFileSync(out+'/'+name+'.jpg',Buffer.from((await call('Page.captureScreenshot',{format:'jpeg',quality:94})).data,'base64'));
  const state=()=>ev('hero.state()'),read=()=>ev(`localStorage.getItem('${key}')`);
  const lift=()=>ev('hero.state().highLift');
+ const delivery=()=>ev(`JSON.parse(JSON.parse(localStorage.getItem('${drive}')).body).ridge??null`);
  const tick=n=>ev(`hero.stepTicks(${n}).highLift`);
  async function ready(start='dig-west'){
   for(let i=0;i<600&&!errors.length;i++){
@@ -83,6 +84,8 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
   assert.equal(await read(),null);
   await ev("localStorage.setItem('row.xl.crossing.1',JSON.stringify({version:1,repaired:true}))");
   await seed({x:-128000,y:10000,h:0});
+  assert.equal((await lift()).bakery.stock,4);
+  assert.equal(await delivery(),null);
   const parked=await state();
   await visit();assert.equal((await state()).fairTick,parked.fairTick);await board();
   const entered=await state();await hold('w',421);
@@ -95,6 +98,7 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
   assert.equal((await state()).fairTick,pausedAt.fairTick);
   assert.deepEqual((await state()).northern,pausedAt.northern);
   assert.equal(await read(),null);console.log('Interrupted visit preserved the trip.');
+  assert.equal(await delivery(),null);
   await visit();await board();
   const start=await state(),id=start.highLift.truck;
   await hold('w',180);assert(Math.abs((await hold('a',9)).vehicle.steer)>.02);
@@ -113,12 +117,21 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
   await act('Walk to kit');await tick(250);await shot('kit');
   await act('Pick up kit');assert((await lift()).held);
   await act('Walk to cabinet');await tick(320);await act('Set down kit');
+  assert.equal((await lift()).bakery.stock,4);
   await act('Open panel');assert.equal((await lift()).task,'crate');await shot('cabinet');
   await act('Move crate');await tick(90);await act('Open panel');await tick(90);
   await act('Test travel');assert.equal((await lift()).task,'beam');
   await act('Raise beam');await tick(130);await act('Check & dispatch');
   await tick(280);await shot('lift');await tick(319);assert.equal(await read(),null);
+  assert.equal((await lift()).bakery.stock,4);assert.equal(await delivery(),null);
   const done=await tick(1);assert.equal(done.travel,39000);
+  const at=(await state()).fairTick,receipt={version:1,at};
+  assert.deepEqual(done.bakery,{stock:7,at,kept:true});assert(done.received);
+  assert.deepEqual(await delivery(),receipt);
+  assert.match(await ev("document.querySelector('.liftNote').innerText"),/3 sacks arrived/);
+  await pause(200);await shot('ridge');
+  await click('#liftPause');await tick(30);assert.deepEqual(await delivery(),receipt);
+  await click('#liftPause');
   assert.deepEqual(JSON.parse(await read()),{version:1,repaired:true});
   await act('Walk to cab');await tick(310);await act('Board Service 07');
   assert.equal((await tick(40)).phase,'stow');await tick(49);
@@ -136,7 +149,17 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
   await act('Back to the trip');await ready();
   assert.equal((await state()).fairTick,finished.fairTick);assert.deepEqual((await state()).northern,finished.northern);
   same(await state(),parked);assert((await lift()).repaired);
+  assert.deepEqual((await lift()).bakery,done.bakery);
+  await ev("document.querySelector('#hillGauge button').click();true");
+  assert.equal(await ev("document.querySelector('#hillGauge output').textContent"),'Trip saved');
   await reload();same(await state(),parked);assert((await lift()).repaired);
+  assert.deepEqual(await delivery(),receipt);assert.deepEqual((await lift()).bakery,done.bakery);
+  await ev("document.querySelector('#stormwatch summary').scrollIntoView({block:'nearest'});true");
+  await click('#stormwatch summary');await pause(300);
+  assert.match(await ev("document.querySelector('#ridgeReceipt').innerText"),/7 sacks\s+High Lift \+3 at \d+:\d\d into trip · Saved/);
+  assert(await ev("(()=>{const b=document.querySelector('#ridgeReceipt');b.scrollIntoView({block:'nearest'});const r=b.getBoundingClientRect();return r.height>0&&b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))})()"));
+  await shot('receipt');await ev("document.querySelector('#stormwatch').open=false;true");
+  console.log('Ridge Bakery received three sacks at tick',at,'and kept seven after Save trip and reload.');
   assert.equal((await state()).fairTick,finished.fairTick);assert.deepEqual((await state()).northern,finished.northern);
   assert.match(await ev("document.querySelector('#creek summary').textContent"),/North Road arch/);
   console.log('Same truck, repaired lift, rotary return, same trip after reopening.',home.checks);
@@ -159,6 +182,8 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
   await act('Set down kit');await act('Open panel');await act('Move crate');await tick(90);
   await act('Open panel');await tick(80);await act('Test travel');await act('Raise beam');
   await tick(130);await act('Check & dispatch');assert.equal((await tick(600)).saved,false);
+  assert(!(await lift()).received);assert.deepEqual((await lift()).bakery,done.bakery);
+  assert.deepEqual(await delivery(),receipt);
   assert.equal(await read(),future);await act('Walk to cab');await tick(250);
   await act('Board Service 07');await tick(90);await hold('s',500);
   await act('Check & turn');await tick(280);await hold('w',4800);await act('Park & get out');
