@@ -44,8 +44,12 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
   await ev('hero.stepTicks(24);true');
  }
  async function pipe(arch){
-  const [text,count]=await ev(`[document.querySelector('#creek summary').textContent,document.querySelectorAll('#creek button').length]`);
-  assert.equal(/North Road arch/.test(text),arch,text);assert.equal(count,arch?2:4);
+  const [text,controls,pump]=await ev(`[document.querySelector('#creek summary').textContent,
+   [...document.querySelectorAll('#creek button')].filter(b=>!b.closest('#pondOps')).map(b=>b.textContent),
+   [...document.querySelectorAll('#pondOps button')].map(b=>b.id)]`);
+  assert.equal(/North Road arch/.test(text),arch,text);
+  assert.deepEqual(pump,['pumpDitch','keepDitch']);
+  assert.deepEqual(controls,['Tide · low','Lift boards',...arch?[]:['Jam pipe with branches','Dig up pipe']]);
  }
  // Seed the two parking positions using a real trip save and the same checksum as resume.mjs.
  async function park(x){

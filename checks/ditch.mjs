@@ -69,7 +69,49 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
     assert(parseInt(data[1])>0);
     await camera([7,-8,-.6],-.24,.13,10);await shot('low-water');
    }else{
-    assert.deepEqual(data.slice(0,2),['0 linked','0 isolated']);
+    const amount=job?29104245:40517209,count=job?31:38;
+    assert.deepEqual(data.slice(0,2),['0 linked',count+' isolated']);
+    const inspect=async()=>ev("Array.from(document.querySelectorAll('#ditchSurvey strong,#ditchSurvey small'),n=>n.textContent).slice(0,3)");
+    assert.equal(data[2],(amount/1e6).toFixed(2)+' L held · 0.00 L pumped');
+    const checkpoint=async()=>{
+     await tap('#keepDitch');
+     assert.equal(await ev('document.querySelector("#pondOps output").textContent'),'Trip saved');
+     const raw=JSON.parse(await ev("localStorage.getItem('row.xl.drive.1')"));
+     assert.equal(raw.sum,createHash('sha256').update(raw.body).digest('hex'));
+     return JSON.parse(raw.body);
+    };
+    const reopen=async before=>{
+     await ev("window.leaving=true");await call("Page.reload");await ready();
+     assert.equal(await ev('hero.state().fairTick'),before.fair);
+     assert.deepEqual(await ev('hero.state().units[0].pose'),before.units[0].c.pose);
+     assert.match(await ev("document.querySelector('#creek summary').textContent"),/North Road arch/);
+     await tap('#creek > summary');await tap('#ditchSurvey > summary');
+     const after=await checkpoint();
+     assert.deepEqual(after.north,before.north);
+     assert.deepEqual(after.who,before.who);
+     assert.equal(after.follow,before.follow);
+    };
+    const near=()=>camera(job?[-74,-8,-.61]:[8.5,-8,-.61],-.37,.47,8);
+    await near();await shot('retained');
+    const saved=await checkpoint(),stored=p=>p.north.ledger.pools.held.flat().reduce((a,b)=>a+b,0);
+    assert.equal(stored(saved),amount);
+    assert.equal(saved.north.ledger.ditches[3]+saved.north.ledger.ditches[4],0);
+    await reopen(saved);assert.deepEqual(await inspect(),data);await near();await shot('returned');
+    await tap('#pumpDitch');await ev('hero.stepTicks(36)');
+    const partial=await checkpoint();
+    assert.equal(partial.north.ledger.pools.pump,0);
+    assert(stored(partial)<amount&&stored(partial)>amount-4041306);
+    assert.equal(stored(partial)+partial.north.ledger.pools.pumped,amount);
+    await reopen(partial);await near();await shot('pumping');
+    await ev("hero.stepTicks(300)");
+    const pumped=await checkpoint();
+    assert.equal(pumped.north.ledger.pools.pump,-1);
+    assert.equal(pumped.north.ledger.pools.pumped,4041306);
+    assert.equal(stored(pumped),amount-4041306);
+    assert.deepEqual(pumped.north.ledger.pools.held.slice(1),saved.north.ledger.pools.held.slice(1));
+    assert.equal((await inspect())[1],(count-9)+' isolated');
+    await near();await shot('pumped');
+    console.log('Reloaded whole trip and active pump',amount,stored(partial),stored(pumped),'µL',JSON.stringify(saved.north).length,'bytes');
     await tap('#ditchSurvey > summary');await tap('#creek > summary');
    }
   }
@@ -86,12 +128,16 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
    await tap('#creek > summary');await tap('#ditchSurvey > summary');
    assert(await ev("document.querySelector('#ditchSurvey').open"));
    assert.match(await ev("document.querySelector('#creek [role=status]').textContent"),/^At arch /);
-   assert(await ev("document.querySelector('#ditchSurvey canvas').getBoundingClientRect().width>190 && !document.querySelector('#creek button').getClientRects().length"));
+   assert(await ev("document.querySelector('#ditchSurvey canvas').getBoundingClientRect().width>190 && [...document.querySelectorAll('#creek button')].every(b=>!b.getClientRects().length)"));
    const snap=await ev("JSON.stringify(hero.state())");
    const live=await survey('live'),film=await survey('3');
    console.log({live,film});
-   assert(parseInt(live[0])>=4&&parseInt(live[1])===0);
+   // The mobile sheet still has four connected patches. Rain can now
+   // fill three rim pockets above that sheet, plus one on the short grade.
+   assert.deepEqual((await survey('90')).slice(0,2),['4 linked','0 isolated']);
+   assert.deepEqual(live.slice(0,2),['4 linked',job?'4 isolated':'3 isolated']);
    assert(parseInt(film[1])>0);
+   await survey('3');
    await shot('pockets');
    await survey('basins');
    const trial=(step,ridge)=>ev(`(()=>{

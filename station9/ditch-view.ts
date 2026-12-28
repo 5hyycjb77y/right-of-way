@@ -4,6 +4,8 @@ import {dress,ink} from "./ground-look";
 import {X} from "./creek-grade";
 import {survey,smooth,type Ditch} from "./ditch-grade";
 import {wetPaths} from "./wet-paths";
+import {retainedGrade} from "./retained-grade";
+import type {Retention} from "./ditch-retention";
 import {evening} from "./hour";
 
 // Heights in the grain tile are optical relief only. The same world-space
@@ -18,9 +20,9 @@ const relief=`
 `;
 function soil(stage:{value:number}){
  const material=dress(new T.MeshLambertMaterial({side:T.DoubleSide}),"North Road alluvium",[
-  "attribute vec4 sectionData; varying vec3 vBank;varying vec4 vSection;\n",
-  "vBank=position; vSection=sectionData;"
- ],["varying vec3 vBank;varying vec4 vSection; uniform float ditchStage;\n"+relief,`
+  "attribute vec4 sectionData; attribute float stain; varying float vStain; varying vec3 vBank;varying vec4 vSection;\n",
+  "vBank=position; vSection=sectionData;vStain=stain;"
+ ],["varying vec3 vBank;varying vec4 vSection; varying float vStain;uniform float ditchStage;\n"+relief,`
    vec2 uv=pebbleUV(vBank);
    vec3 rock=texture2D(grain,uv).rgb;
    vec3 loam=texture2D(grain,vBank.zx/7.4).rgb;
@@ -32,6 +34,7 @@ function soil(stage:{value:number}){
    vec3 turf=mix(${ink(0x67753e)},${ink(0x9caa67)},loam.g)*(.68+.56*rock.r);
    float waterline=ditchStage*abs(vSection.w)-vSection.x-.008*rock.b+.005*(loam.r-.5);
    float damp=smoothstep(-.028,.003,waterline)*smoothstep(0.,.012,ditchStage);
+   damp=max(damp,smoothstep(.07,.74,vStain+.23*(rock.r-.5)+.28*(loam.g-.5))*step(.01,vStain));
    vec3 bed=mix(mix(earth,gravel,stones),turf,cover);
    bed*=1.-.31*contact;
    bed*=mix(vec3(1.),vec3(.44,.51,.55),damp);
@@ -76,7 +79,52 @@ function waterMaterial(time:{value:number}){
  return m;
 }
 
-export function mountDitch(parent:T.Object3D,d:Ditch){
+// A second, sparse sheet only where Civil found storage. Per-face vertices
+// keep adjacent pools at their own elevations. Gravel affects reflections,
+// never the boundary of a puddle shallower than a stone.
+function standing(root:T.Group,g:ReturnType<typeof retainedGrade>,xyz:number[],time:{value:number},stain:T.BufferAttribute,ref:number[],rate:number[],stage:{value:number}){
+ const geom=new T.BufferGeometry();
+ const pos=new T.Float32BufferAttribute(g.index.flatMap(i=>[xyz[3*i],0,xyz[3*i+2]]),3);
+ const depth=new T.Float32BufferAttribute(new Float32Array(g.index.length),1);
+ geom.setAttribute("position",pos);geom.setAttribute("poolDepth",depth);
+ geom.setAttribute("runoff",new T.Float32BufferAttribute(g.index.flatMap(i=>[ref[i],rate[i]]),2));
+ const mat=new T.ShaderMaterial({uniforms:{clock:time,dusk:evening,stage},side:T.DoubleSide,
+  transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,
+  vertexShader:`
+   attribute float poolDepth;attribute vec2 runoff;uniform float stage;
+   varying float h,cover; varying vec3 world;
+   void main(){h=poolDepth;world=position;cover=runoff.x+stage*runoff.y-position.y;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
+  `,fragmentShader:`
+   varying float h,cover; varying vec3 world; uniform float clock,dusk,stage;
+   void main(){
+    if(h<=0.||(stage>.0001&&cover>0.))discard;
+    vec2 p=world.xz;
+    vec3 eye=normalize(cameraPosition-world);
+    float grazing=pow(1.-abs(eye.y),2.);
+    float wave=sin(p.x*13.+sin(p.y*17.)+.45*clock)*sin(p.y*39.-.36*clock);
+    float cloud=.5+.5*sin(p.x*2.6+p.y*3.7+sin(p.y*5.)+.15*wave);
+    float sheen=smoothstep(.00002,.0012,h+.00017*wave);
+    vec3 sky=mix(vec3(.47,.66,.76),vec3(.042,.075,.12),dusk);
+    float glint=smoothstep(.84,.98,wave);
+    vec3 blue=mix(vec3(.018,.047,.04),sky,.12+.39*grazing+.29*cloud+.09*wave);
+    gl_FragColor=vec4(blue+sky*.34*glint,.11+sheen*(.44+.25*grazing+.13*glint));
+    #include <colorspace_fragment>
+   }
+  `});
+ mat.forceSinglePass=true;
+ const mesh=new T.Mesh(geom,mat);mesh.name=root.name+" retained water";
+ mesh.visible=false;mesh.frustumCulled=false;mesh.renderOrder=-1;root.add(mesh);
+ return ()=>{
+  if(g.refresh((j,h,head)=>{pos.setY(j,h);depth.setX(j,head)})){
+   for(const i of g.index)stain.setX(i,g.damp[i]);
+   pos.needsUpdate=depth.needsUpdate=stain.needsUpdate=true;
+  }
+  mesh.visible=g.total()>0;
+ };
+}
+
+export function mountDitch(parent:T.Object3D,d:Ditch,store?:Retention["banks"][number]){
  const {points,faces,floor,datum}=survey(d),stage={value:0},time={value:0};
  const {west,east,north,half,endOffset}=d;
  const root=new T.Group();root.name=d.id+" grade";parent.add(root);
@@ -95,6 +143,10 @@ export function mountDitch(parent:T.Object3D,d:Ditch){
   section.push(within?z-base:1,cover,blend,endOffset?toe:-1);
  }
  const index=faces.flatMap(f=>[f.a,f.b,f.c]);
+ const kept=store&&retainedGrade(d,store,xyz,faces);
+ const stain=new T.Float32BufferAttribute(new Float32Array(points.length),1);
+ bed.setAttribute("stain",stain);
+ const pools=kept&&standing(root,kept,xyz,time,stain,ref,rate,stage);
  bed.setAttribute("position",new T.Float32BufferAttribute(xyz,3));
  bed.setAttribute("sectionData",new T.Float32BufferAttribute(section,4));
  bed.setIndex(index);bed.computeVertexNormals();
@@ -121,8 +173,11 @@ export function mountDitch(parent:T.Object3D,d:Ditch){
    paths=wetPaths(points.length,faces,ports);heads=new Float64Array(points.length);
   }
   const level=trial??stage.value,values=heads!;
-  for(let i=0;i<points.length;i++)values[i]=level>.0001?clearance(i,level):-.04;
-  return {level,points,faces,values,...paths(values)};
+  for(let i=0;i<points.length;i++){
+   const moving=level>.0001?clearance(i,level):-.04;
+   values[i]=trial===undefined&&kept?Math.max(moving,kept.mask[i]):moving;
+  }
+  return {level,points,faces,values,held:trial===undefined?kept?.total()??0:0,...paths(values)};
  }
  function clearance(i:number,level:number){
   return rate[i]?ref[i]+level*rate[i]-xyz[i*3+1]:-.04;
@@ -130,6 +185,7 @@ export function mountDitch(parent:T.Object3D,d:Ditch){
  function update(depth:number,tick:number){
   time.value=still?0:tick/60;
   const level=Math.min(endOffset?.105:.069,depth);
+  pools?.();
   if(level===stage.value)return;
   stage.value=level;water.visible=level>.0001;
   if(!water.visible)return;

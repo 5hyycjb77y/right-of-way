@@ -5,15 +5,16 @@ import {barrier,occupied,touches,type BankHost} from "./job-bank";
 import {creek,low,high,type Settings} from "./creek";
 import {X,roads,radius,bridge} from "./creek-grade";
 import {ditchSurvey,type ReadDitch} from "./ditch-survey";
+import type {Retention} from "./ditch-retention";
 const banks=Array.from({length:9},(_,i)=>{
  const top=i?roads[i-1]-radius(roads[i-1]):470,bottom=i<8?roads[i]+radius(roads[i]):-470;
  return {x:X,y:(top+bottom)/2,w:16,d:top-bottom,h:1};
 });
 const pool={x:X,y:10,w:7,d:10,h:.35};
-type Drawing={ditches?:ReadDitch[];update(h:number[],d:number[],pipes:number[],jam:boolean,boards:boolean,wet:boolean,sea:number,excavated:boolean,flow:number[],tick:number):void;animate?(tick:number):void;openSpan?():void;dispose():void};
+type Drawing={pools?:Retention;ditches?:ReadDitch[];update(h:number[],d:number[],pipes:number[],jam:boolean,boards:boolean,wet:boolean,sea:number,excavated:boolean,flow:number[],tick:number):void;animate?(tick:number):void;openSpan?():void;dispose():void};
 type Plan=(cycle:number)=>{start:number;duration:number};
-export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()=>readonly Unit[],plan:Plan,draw:Drawing,blocked=true){
- const c=creek(),s:Settings={soak:25,sea:low,blocked,boards:true,large:false};
+export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()=>readonly Unit[],plan:Plan,draw:Drawing,blocked=true,seed=5308){
+ const pools=draw.pools,c=creek(pools),s:Settings={soak:25,sea:low,blocked,boards:true,large:false};
  const old=scene.userData.bankStops;
  type Works={closed:boolean;raining:boolean;tick:(t:number)=>void;dispose:()=>void};
  let works:Works|undefined;
@@ -36,7 +37,8 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
  root.append(panel);
  const [tide,boards,clear,fit]=Array.from(panel.querySelectorAll("button")),input=panel.querySelector("input")!;
  input.oninput=()=>{s.soak=Number(input.value);panel.querySelector("output")!.textContent=s.soak+"%"};
- const survey=draw.ditches&&ditchSurvey(panel,draw.ditches);
+ const actions:{saveTrip?:()=>string}={};
+ const survey=draw.ditches&&ditchSurvey(panel,draw.ditches,pools,actions);
  tide.onclick=()=>{s.sea=s.sea===low?high:low;tide.textContent=s.sea===low?"Tide · low":"Tide · high"};
  boards.onclick=()=>{s.boards=!s.boards;boards.textContent=s.boards?"Lift boards":"Put boards back"};
  if(!blocked)clear.textContent="Jam pipe with branches";
@@ -83,8 +85,22 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
   draw.update(c.depth,c.ditch,c.diameters,s.blocked,s.boards,c.flood(),s.sea,excavated,c.flow,tick);
   survey?.(c.ditch[3],c.ditch[4]);
  }
+ const save=()=>({version:1,seed,seen,soak:s.soak,boards:s.boards,sea:s.sea,ledger:c.save()});
+ function resume(raw:unknown,clock:number){
+  const a=raw as ReturnType<typeof save>;
+  if(!a||a.version!==1||a.seed!==seed||!Number.isSafeInteger(a.seen)||a.seen<0||a.seen%6||a.seen>clock||
+   !Number.isInteger(a.soak)||a.soak<0||a.soak>100||typeof a.boards!=="boolean"||![low,high].includes(a.sea)||!c.resume(a.ledger))return false;
+  seen=a.seen;s.soak=a.soak;s.boards=a.boards;s.sea=a.sea;
+  input.value=String(s.soak);panel.querySelector("output")!.textContent=s.soak+"%";
+  boards.textContent=s.boards?"Lift boards":"Put boards back";
+  tide.textContent=s.sea===low?"Tide · low":"Tide · high";
+  step(seen);
+  return true;
+ }
  step(0);
- return {step,c,s,get works(){return works},
+ // Save the transition to standing water even when the driver is parked.
+ const mark=()=>[pools?.total(),pools?.pump,pools?.pumped,c.ditch[3]>.0001||c.ditch[4]>.0001,s.soak,s.boards,s.sea].join("/");
+ return {step,c,s,actions,save,resume,mark,get works(){return works},
   // This span predates arrival. No work zone, even for a rig parked on the deck.
   restore(arch:NonNullable<typeof span>){
    span=arch;s.large=true;s.blocked=false;

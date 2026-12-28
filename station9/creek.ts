@@ -1,5 +1,6 @@
 // Rain gauge in microlitres per square metre. Lumped routing by reach.
 import {advance,makeSite} from "./flood-engine/water.mjs";
+import type {Retention} from "./ditch-retention";
 import {catchments,roads,invert,mouth,channel,radius} from "./creek-grade";
 export const areas=catchments(),ends=[...roads,mouth],bad=3;
 export const rain=50.9,high=-6+1.98,low=-6-1.98;
@@ -37,12 +38,32 @@ export const design=roads.map((y,i)=>{
 // never rainfall, a sink, or a second credit at the downstream reach.
 export type Diversion={gate:number;pump:number;crest:number;failed:boolean;pumped:number;rate:number};
 export type Settings={soak:number;sea:number;blocked:boolean;boards:boolean;large:boolean;diversion?:Diversion};
-export function creek(){
+export function creek(pools?:Retention){
  const gauge=makeSite({terrainId:"creek",nx:1,ny:1,dx:1,zM:[0],stepMs:1000});
  const water=ends.map(()=>0),ditches=water.slice(),soil=water.slice(),carry=water.slice();
  const flow=water.slice(),depth=water.slice(),ditch=water.slice(),diameters=design.map(p=>p.d);
  let tide=0,out=0,input=stock;
- const books=()=>({input,initial:stock,tide,out,soil:sum(soil),channel:stock+sum(water),verge:sum(ditches)});
+ const books=()=>({input,initial:stock,tide,out,soil:sum(soil),channel:stock+sum(water),verge:sum(ditches)+(pools?.total()??0)});
+ // The one-cell rain gauge supplies only its next increment. Its fractional
+ // carry matters on restart. Historical gauge volume is already in input.
+ const save=()=>({water:water.slice(),ditches:ditches.slice(),soil:soil.slice(),carry:carry.slice(),
+  flow:flow.slice(),rain:gauge.carry.rain,tide,out,input,pools:pools?.save()});
+ function resume(a:ReturnType<typeof save>){
+  const whole=(v:number)=>Number.isSafeInteger(v)&&v>=0;
+  const list=(x:number[],ok:(v:number)=>boolean)=>Array.isArray(x)&&x.length===ends.length&&x.every(ok);
+  if(!a||!pools||!a.pools||!pools.valid(a.pools)||![a.tide,a.out,a.input].every(whole)||
+   !whole(a.input+a.tide)||!list(a.water,whole)||!list(a.soil,whole)||!list(a.ditches,whole)||
+   !list(a.carry,v=>whole(v)&&v<100)||!list(a.flow,Number.isFinite)||!Number.isFinite(a.rain)||a.rain<0||a.rain>=1||
+   a.input+a.tide!==a.out+stock+sum(a.water)+sum(a.ditches)+sum(a.soil)+sum(a.pools.held.flat()))return false;
+  pools.restore(a.pools);
+  tide=a.tide;out=a.out;input=a.input;gauge.carry.rain=a.rain;
+  for(let i=0;i<ends.length;i++){
+   soil[i]=a.soil[i];carry[i]=a.carry[i];flow[i]=a.flow[i];
+   water[i]=a.water[i];ditches[i]=a.ditches[i];
+   depth[i]=stage(i,water[i]);ditch[i]=ditches[i]/(areas[i]*.004*B);
+  }
+  return true;
+ }
  function step(seconds:number,wet:boolean,s:Settings){
   diameters[bad]=s.large?design[bad].d:1.8;
   for(let t=0;t<seconds;t++){
@@ -52,7 +73,11 @@ export function creek(){
    water[0]+=spring;input+=spring;
    for(let i=0;i<ends.length;i++){
     const amount=balance.in.rain*areas[i],part=amount*s.soak+carry[i],taken=Math.floor(part/100);
-    carry[i]=part%100;input+=amount;soil[i]+=taken;ditches[i]+=amount-taken;
+    carry[i]=part%100;input+=amount;soil[i]+=taken;
+    const runoff=amount-taken;
+    const local=pools&&(i===3||i===4)?pools.route(i,runoff,areas[i]):undefined;
+    ditches[i]+=runoff-(local?.captured??0);
+    water[i]+=local?.lifted??0;
     const transfer=Math.ceil(ditches[i]/35);
     ditches[i]-=transfer;water[i]+=transfer;
     ditch[i]=ditches[i]/(areas[i]*.004*B);
@@ -95,9 +120,9 @@ export function creek(){
     if(i<8)water[i+1]+=v;else if(v>0)out+=v;else tide-=v;
    }
    for(let i=0;i<ends.length;i++)depth[i]=stage(i,water[i]);
-   if(input+tide!==out+stock+sum(water)+sum(ditches)+sum(soil)||!Number.isSafeInteger(input+tide))throw Error("Creek imbalance");
+   if(input+tide!==out+stock+sum(water)+sum(ditches)+sum(soil)+(pools?.total()??0)||!Number.isSafeInteger(input+tide))throw Error("Creek imbalance");
   }
  }
  function flood(){return depth[bad]+invert(roads[bad])>.015}
- return {step,books,flow,depth,ditch,diameters,flood};
+ return {step,books,flow,depth,ditch,diameters,flood,save,resume};
 }

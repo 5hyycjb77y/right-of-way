@@ -43,6 +43,9 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
  // Nothing has moved yet, so this is the ferry before she has left. A crossing that is taken up replaces its parts and does not touch them.
  const berth=d.world.surface as Berth,unmoved={...berth},{shower,loader}=job.tooth!;
  let store:Store|undefined,last:string|null=null,said="",notice="New drive",writes=0,ours=true;
+ // The creek mounts after the cab and fair clock. Keep its record inside
+ // the same checksummed write, including when another tab takes the drive.
+ let pending:unknown,north:{save:()=>unknown;mark:()=>string}|undefined;
  function body(){
   return JSON.stringify({
    tick:match.tick,blocked:match.state.blocked,
@@ -51,7 +54,7 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
    ferry:berth.active?berth.save():undefined,
    dig:{excavating:job.excavating,onePress:job.onePress,loader:loader.active,steer:loader.steer},
    follow:seat.follow,fair:seat.fair,who:walk?.save(),
-   rain:shower.frame,apron:flood.s.ms,doors:d.world.doors?.save(),
+   rain:shower.frame,apron:flood.s.ms,doors:d.world.doors?.save(),north:north?north.save():pending,
   });
  }
  /** A floor under every wheel, and not inside anything. Fallen freight and sheds come from this same save, so they are left out. */
@@ -95,6 +98,7 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
   if(a.who)walk?.load(kept?a.who:{who:a.who.who,crew:a.who.crew});
   for(let i=0;shower.frame<a.rain&&i<most;i++)shower.tick();
   for(let i=0;flood.s.ms<a.apron&&flood.running&&i<most;i++)flood.tick();
+  pending=a.north;
   return kept;
  }
  try{
@@ -141,7 +145,7 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
  /** What counts as a change: decimetres, tenths of a degree, and anything that has started or finished. Never the clock alone. */
  function look(){
   const r=berth.run,g=berth.far.gear,foot=walk?.save();
-  return [d.world.doors?.doors.map(o=>[o.hold,o.q===o.target]).join(),seat.follow,job.excavating,job.onePress,loader.active,row.hits,row.falling&&row.elapsed,salvage.down,salvage.age<180,yard.rolling,
+  return [north?.mark(),d.world.doors?.doors.map(o=>[o.hold,o.q===o.target]).join(),seat.follow,job.excavating,job.onePress,loader.active,row.hits,row.falling&&row.elapsed,salvage.down,salvage.age<180,yard.rolling,
    foot?.who,foot?.crew,foot?.foot?.map(v=>Math.round(10*v)),
    ...units.flatMap(u=>[Math.round(u.c.pose.x/100),Math.round(u.c.pose.y/100),Math.round(10*u.c.pose.h),!u.c.v,...Object.values(u.q)]),
    ...berth.active?[berth.trip,berth.asked,berth.returned,r.phase,r.gq,r.gd,r.released,g.mode,g.phase,g.q]:[]].join();
@@ -151,6 +155,17 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
  let seen=look(),quiet=0,since=0,dirty=false,beside=others(),told=false;
  shift.guard(mine);
  return {mine,get status(){return notice},get writes(){return writes},
+  attachNorth(stream:{resume:(raw:unknown,tick:number)=>boolean;save:()=>unknown;mark:()=>string}){
+   if(pending!==undefined&&!stream.resume(pending,seat.fair)){
+    if(((pending as {version?:number}|null)?.version??0)>1){
+     store=undefined;ours=false;notice="newer";
+     yard.say("A newer North Road save is kept. This trip will not overwrite it.",900);
+     return;
+    }
+    yard.say("North Road water did not match this trip. Rebuilding from the weather.",900);
+   }
+   north=stream;
+  },
   /** Now, if anything at all is different. For when the page is hidden or closed. */
   flush(){write()},
   /** For a stuck truck, only when the player asks: both rigs on their marks. The dig, the damage, the dirt, the rain and the clock stay as they are. */

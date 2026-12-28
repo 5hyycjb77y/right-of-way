@@ -422,6 +422,15 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     northWeather.stream.restore(finishedCrossing(view.scene));
     if(northButton)northButton.textContent="Restart North Road";
   }
+  if(drive&&northWeather?.stream){
+    drive.attachNorth(northWeather.stream);
+    northWeather.stream.actions.saveTrip=()=>{
+      if(jump?.active)return "Land first";
+      drive.flush();
+      try{if(drive.status==="Saved"&&drive.mine())return "Trip saved"}catch{}
+      return "Trip not saved";
+    };
+  }
   if(xl)(await import("./steady")).steady(root);
   tell?.(.75);
   let showPit=types.map(()=>false),lastGates=types.map(()=>"");

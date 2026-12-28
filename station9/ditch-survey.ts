@@ -2,6 +2,7 @@
 import type {mountDitch} from "./ditch-view";
 import {X} from "./creek-grade";
 import {stages,twoBasins} from "./two-basins";
+import type {Retention} from "./ditch-retention";
 export type ReadDitch=ReturnType<typeof mountDitch>["inspect"];
 
 // Clip each linear triangle at zero water head. All its positive corners
@@ -60,7 +61,7 @@ function section(ctx:CanvasRenderingContext2D,s:ReturnType<typeof twoBasins>){
  ctx.font="600 22px system-ui";ctx.fillText("Section · height exaggerated",295,303);
 }
 
-export function ditchSurvey(panel:HTMLDetailsElement,read:ReadDitch[]){
+export function ditchSurvey(panel:HTMLDetailsElement,read:ReadDitch[],pools?:Retention,actions:{saveTrip?:()=>string}={}){
  const el=panel.ownerDocument.createElement("details");
  el.id="ditchSurvey";
  el.innerHTML=`<style>
@@ -76,6 +77,15 @@ export function ditchSurvey(panel:HTMLDetailsElement,read:ReadDitch[]){
  #free #creek #ditchSurvey #ridge{position:static;display:block;box-sizing:border-box;width:100%;padding:0;margin:0;min-height:34px;accent-color:#ffbf62;touch-action:pan-y}
  #ditchSurvey #basinControls{color:#ffe6ac;font:600 13px/1.35 system-ui;text-align:center}
  #ditchSurvey #basinStage{margin:5px 0}
+ #ditchSurvey #pondOps[hidden],#creek #pondOps button[hidden]{display:none!important}
+ #ditchSurvey #pondOps{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:4px}
+ #pondOps select,#pondOps output{grid-column:1/-1}
+ #ditchSurvey #pondOps select{margin:0;font-size:14px}
+ #creek #pondOps button{position:static;display:block;margin:0;font:600 13px system-ui;min-height:36px;padding:5px;border-radius:5px}
+ #creek #pumpDitch{background:#ffca79}
+ #creek #pumpDitch:disabled{opacity:.56}
+ #pondOps output{font:600 13px system-ui;color:#abf7de}
+ #pondOps output:empty{display:none}
  #free #creek #ditchSurvey small:first-of-type{display:block}
  #creekBody #ditchSurvey summary{display:flex;align-items:center;justify-content:center;font-size:14px}
  #creekBody #ditchSurvey summary:before{content:"▸";margin-right:6px}
@@ -93,18 +103,33 @@ export function ditchSurvey(panel:HTMLDetailsElement,read:ReadDitch[]){
  </div>
  <canvas width="590" height="316" role="img" aria-label="Plan of four ditches, north up"></canvas>
  <strong style="color:#59e4da"></strong> · <strong style="color:#ffbf62"></strong>
- <small></small><small style="margin-top:5px">A link reaches the creek lip. Rain can fill a pocket behind a ridge. Trial depths only change this diagram.</small>`;
+ <small></small><small style="margin-top:5px">A link reaches the creek lip. Rain can fill a pocket behind a ridge. Trial depths only change this diagram.</small>
+ <div id="pondOps" hidden><select aria-label="Portable pump intake"></select>
+ <button id="pumpDitch">Pump to creek</button><button id="keepDitch">Save trip</button>
+ <output aria-live="polite"></output></div>`;
  panel.querySelector("summary")!.after(el);
  const pick=el.querySelector("select")!,canvas=el.querySelector("canvas")!,note=el.querySelector("small")!;
  const [connected,alone]=Array.from(el.querySelectorAll("strong"));
  const controls=el.querySelector<HTMLElement>("#basinControls")!,step=el.querySelector<HTMLSelectElement>("#basinStage")!,ridge=el.querySelector<HTMLInputElement>("#ridge")!;
  const help=el.querySelectorAll("small")[1],initialHelp=help.textContent;
+ const ops=el.querySelector<HTMLElement>("#pondOps")!,intake=ops.querySelector("select")!;
+ const [pump,keep]=Array.from(ops.querySelectorAll("button")),receipt=ops.querySelector("output")!;
+ for(const b of pools?.banks??[])intake.append(panel.ownerDocument.createElement("option"));
+ const litres=(v:number)=>(v/1e6).toFixed(2)+" L";
+ pump.onclick=()=>{
+  if(!pools)return;
+  pools.select(pools.pump<0?intake.selectedIndex:-1);
+  receipt.textContent="";render();
+ };
+ keep.onclick=()=>{receipt.textContent=actions.saveTrip?.()??""};
+ intake.onchange=render;
  let last="";
  function render(){
   if(!panel.open||!el.open||panel.hidden)return;
   const ctx=canvas.getContext("2d");
   if(!ctx)return;
   controls.hidden=pick.value!=="basins";
+  ops.hidden=true;
   if(!controls.hidden){
    const s=twoBasins(Number(ridge.value),Number(step.value));
    section(ctx,s);
@@ -139,7 +164,21 @@ export function ditchSurvey(panel:HTMLDetailsElement,read:ReadDitch[]){
   connected.textContent=joined+" linked";
   alone.textContent=isolated+" isolated";
   const range=Array.from(new Set(levels.map(n=>(1000*n).toFixed(1)))).sort((a,b)=>Number(a)-Number(b));
+  const dry=levels.every(v=>v<=.0001);
   note.textContent=(trial===undefined?"Live":"Trial")+" · "+range.join("–")+" mm · Mutiny Civil grade";
+  if(trial===undefined&&pools&&(pools.total()||pools.pumped)){
+   note.textContent=litres(pools.total())+" held · "+litres(pools.pumped)+" pumped";
+   help.textContent=dry?"Portable pump · 0.05 L/s to creek":"Runoff · "+range.join("–")+" mm · Mutiny Civil grade";
+   ops.hidden=!dry&&pools.pump<0;
+   if(!ops.hidden){
+    pools.banks.forEach((b,i)=>{intake.options[i].text=b.side+" ditch · "+litres(b.total())});
+    if(pools.pump>=0)intake.selectedIndex=pools.pump;
+    intake.disabled=pools.pump>=0;
+    pump.textContent=intake.disabled?"Stop pump":"Pump to creek";
+    pump.disabled=!intake.disabled&&!pools.banks[intake.selectedIndex]?.total();
+    keep.hidden=!actions.saveTrip;
+   }else receipt.textContent="";
+  }
   canvas.setAttribute("aria-label","Four North Road ditches, north up. "+joined+" wet areas linked to the creek lip, "+isolated+" isolated.");
  }
  pick.onchange=render;
@@ -148,7 +187,7 @@ export function ditchSurvey(panel:HTMLDetailsElement,read:ReadDitch[]){
  panel.addEventListener("toggle",render);
  return (a:number,b:number)=>{
   if(!panel.open||!el.open||pick.value!=="live")return;
-  const key=a+"/"+b;
+  const key=a+"/"+b+"/"+pools?.total()+"/"+pools?.pump+"/"+pools?.pumped;
   if(key!==last){last=key;render()}
  };
 }

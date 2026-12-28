@@ -139,7 +139,7 @@ export function installWeather({scene,hour}:View,root:HTMLElement,units:()=>read
  if(!hour||installed.has(scene)||(!jobs&&!(host&&creekEnabled())))return;
  const value=query.get("seed")??"",seed=/^\d{1,10}$/.test(value)&&+value<=0xffffffff?+value:5308;
  const actions:Action[]=[],bank=jobs&&host?installBank(scene,root,host,clock,units,actions,seed):undefined;
- const stream=host&&creekEnabled()?installCreek(scene,root,host,units,i=>shower(seed,i),mountCreek(scene,jobs),jobs):undefined;
+ const stream=host&&creekEnabled()?installCreek(scene,root,host,units,i=>shower(seed,i),mountCreek(scene,jobs),jobs,seed):undefined;
  const read=northRoad(seed,actions),draw=jobs?mountDitches(scene,ditches,halfBank):undefined,radio=jobs?weatherRadio(root):undefined;
  let weather=read(clock());
  const lot=scene.userData.lotStep,sky=hour.tick;
