@@ -33,7 +33,7 @@ export function dress(material:T.MeshLambertMaterial,key:string,vertex:[string,s
  material.customProgramCacheKey=()=>key;
  return material;
 }
-/** Grass, shore, gravel and tarmac. lane = metres from the hill road, metres outside the lot, 1 on the coast road ribbon, tree shade. */
+/** lane holds hill distance, lot margin, coast offset + 10 (zero off road), tree shade. */
 export function soil(material:T.MeshLambertMaterial){
  return dress(material,"inlet soil",[
   "attribute vec4 lane;varying vec4 vLane;varying vec2 vAt;\n",
@@ -54,7 +54,15 @@ export function soil(material:T.MeshLambertMaterial){
   land=mix(land,tarmac,tar);
   float line=1.-smoothstep(.06,.06+edge,abs(vLane.x-3.28));
   land=mix(land,${ink(0xfff1c9)},line*(1.-lot)*(.45+.5*smoothstep(.2,.5,fine.r)));
-  vec3 paint=mix(diffuseColor.rgb*(.72+.36*fine.r+.2*wide.g),tarmac,tar);
+  // Worn edge paint, compacted aggregate and a darker band of loose stone at the toe.
+  float crossRoad=abs(vLane.z-10.),aa=max(.012,fwidth(vLane.z));
+  float lip=smoothstep(5.97-aa,6.03+aa,crossRoad+ragged*.25);
+  float toe=smoothstep(6.55,7.55,crossRoad+ragged);
+  vec3 stone=mix(${ink(0xb0a187)},${ink(0x716f5f)},toe)*(.48+.7*fine.r+.33*wide.g)+.2*fine.b;
+  float wear=1.-smoothstep(.04,.52,abs(abs(crossRoad-2.85)-.86));
+  vec3 paint=mix(tarmac*(1.-.13*wear),stone,lip);
+  float stripe=1.-smoothstep(.08-aa,.08+aa,abs(crossRoad-5.6));
+  paint=mix(paint,${ink(0xfff1c9)},stripe*(.48+.46*smoothstep(.23,.54,fine.r)));
   diffuseColor.rgb=mix(land,paint,ribbon)*vLane.w;`]);
 }
 /** Rocks, timber, trees and the quay slab, which also gets its 6 m saw cuts. */

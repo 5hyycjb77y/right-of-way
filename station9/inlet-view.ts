@@ -7,7 +7,7 @@ import {grade,hillHeight,quay,rails,road,sea} from "./inlet";
 import {Berth,channel,pocket,voyageEnd} from "./klitsa/berth";
 import {wake,waves,mist} from "./klitsa/coast-data";
 import {mountKlitsa} from "./klitsa/view.js";
-import {asphalt,thin} from "./paving";
+import {coastRoad,offsets} from "./paving";
 import {along} from "./chester-path";
 import {mountSigns,posts} from "./road-signs";
 import Malahat from "../malahat/src/far.js";
@@ -78,27 +78,26 @@ export function mountInlet(scene:T.Scene,surface?:unknown){
   if(i&&j&&!(creek&&x>X-cutWidth&&x<=X+cutWidth&&n>=mouth))quad(xyz.length/3-xs.length-1,xyz.length/3-1,street&&x>plot.west&&x<=plot.east&&n<plot.north&&n>=plot.south?wide:idx);
   point(x,n,x>=60&&x<=465&&n>=-700?z:z-.015,c,.9+.15*rand());
  }
- // Asphalt ribbon and painted edges. Stations are metres along the road.
- const path=road.slice(4,-2);for(let n=-396;n>=-544;n-=2)path.push([500,n]);
- function strip(offset:number,width:number,color:number,lift:number){
-  for(const [i,[x,n]] of path.entries()){
-   const [a,b]=path[Math.max(0,i-1)],[c,d]=path[Math.min(i+1,path.length-1)],ang=Math.atan2(d-b,c-a);
-   if(i)quad(xyz.length/3-2,xyz.length/3);
-   for(const k of [offset-width/2,offset+width/2])point(x-k*Math.sin(ang),n+k*Math.cos(ang),quay(n)+lift*thin(n),color,1,1);
-  }
+ // Signed offset in the lane attribute keeps markings on the Civil faces.
+ const start=xyz.length/3;
+ for(const [i,p] of coastRoad.points.entries()){
+  const k=offsets[i%offsets.length];
+  point(p.easting,p.northing,p.elevation,Math.abs(k)>6?0x898a80:0x414c51,1,10+k);
  }
- strip(0,15,0x898a80,.009);strip(0,12,0x414c51,asphalt);
- for(const k of [-5.6,5.6])strip(k,.16,0xfff1c9,.046);
+ for(const {a,b,c} of coastRoad.faces)idx.push(start+a,start+b,start+c);
  // Turnaround, timber curb and wharf apron.
  put(500,-531,quay(-531)-(on?.12:.08),68,36,.24,0x717878);
  for(let x=467;x<534;x+=3)put(x,-546,quay(-531)+(on?-.038:.055),2.95,5.6,.08,0xb09b79);
  if(on){
-  for(const side of [-1,1])for(let i=0;i<10;i++)put(500+side*1.8,-525-i*2.4,i<8?-4.476:-4.493,.1,1.35,.008,0xffd258);
+  for(const side of [-1,1])for(let i=0;i<10;i++){
+   const x=500+side*1.8,n=-525-i*2.4;
+   put(x,n,(coastRoad.sample(x,n)??quay(n))+.007,.1,1.35,.008,0xffd258);
+  }
   put(500,-546.9,-4.493,3.6,.25,.008,0xffffff);
  }
  // The quay's head under the sea rail. Without it the rail hangs over open water a third of a metre off the edge.
  if(on)for(const [a,c] of [[466,497.2],[502.8,534]])put((a+c)/2,-549.5,-5.42,c-a,1,1.8,0x8b938d);
- for(let x=470;x<=530;x+=5)if(Math.abs(x-500)>9)put(x,-538,-4.489,.12,9,.02,0xffde8c);
+ for(let x=470;x<=530;x+=5)if(Math.abs(x-500)>9)put(x,-538,-4.494,.12,9,.008,0xffde8c);
  for(const [a,b,c,d] of on?[...rails.slice(0,-1),[466,-550,497.2,-549],[502.8,-550,534,-549]]:rails){
   const len=Math.max(c-a,d-b),steps=Math.ceil(len/3);
   for(let i=0;i<steps;i++){
@@ -128,8 +127,10 @@ export function mountInlet(scene:T.Scene,surface?:unknown){
   for(let t=len<6?0:7;t<len;t+=14){
    const x=a+t*Math.cos(ang),n=b+t*Math.sin(ang);
    // Clear the lane paint on the Works, lie on the asphalt beyond it, and follow the slope.
-   const dn=1.15*Math.sin(ang),rise=quay(n+dn)-quay(n-dn);
-   put(x,n,(quay(n+dn)+quay(n-dn))/2+(i>4?.043:.084),2.3,.42,.018,0x1fcbff,cube,ang,Math.atan(rise/2.3));
+   const dx=1.15*Math.cos(ang),dn=1.15*Math.sin(ang);
+   const z=(s:number)=>i>4?coastRoad.sample(x+s*dx,n+s*dn)??.034:quay(n+s*dn);
+   const lo=z(-1),hi=z(1);
+   put(x,n,(lo+hi)/2+(i>4?.002:.084),2.3,.42,.018,0x1fcbff,cube,ang,Math.atan((hi-lo)/2.3));
   }
  }
  function sign(x:number,n:number,angle:number,title:string){

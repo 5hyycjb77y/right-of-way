@@ -69,10 +69,16 @@ export function civilSurface(id:string,points:StoredTinPoint[],faces:TinFace[]){
  if(!decoded.ok)throw Error(decoded.reason);
  const record=gradingSurfaceRecord(asElementId(id),decoded.surface),tin=gradingSurfaceQuery(record);
  if(!tin)throw Error("Missing Civil grading surface "+id);
- function floor(x:number,n:number){
+ function sample(x:number,n:number){
   const h=tin!.elevationAt(x*1000,n*1000);
-  if(h===null||!Number.isFinite(h))throw Error("Outside "+id);
+  if(h===null)return null;
+  if(!Number.isFinite(h))throw Error("Invalid height on "+id);
   return h/1000;
  }
- return {points,faces,floor};
+ function floor(x:number,n:number){
+  const h=sample(x,n);
+  if(h===null)throw Error("Outside "+id);
+  return h;
+ }
+ return {points,faces,floor,sample};
 }
