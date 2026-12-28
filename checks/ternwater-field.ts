@@ -57,4 +57,16 @@ for(const corrupt of [{...pending,truck:"Teal"},{...pending,model:"changed"},{..
  const a=fresh();a.restore(corrupt,v.now);assert(a.blocked);assert(!a.request(onSite));assert(!a.cancel());
  assert.deepEqual(a.save(),corrupt);
 }
+// Actual pre-hydraulics desk and field payloads from the parent build.
+const legacy={"version":2,"truck":"Amber","name":"east","fault":"west","model":"22116b2277ce4db3d8d2b9ec8ac33cdb402541e94a409ed1850d2eb496eec8ae","call":null};
+const call={"version":1,"model":"22116b2277ce4db3d8d2b9ec8ac33cdb402541e94a409ed1850d2eb496eec8ae","name":"east","fault":"west","accepted":0,"trip":540,"pressed":1410,"inlet":36200,"pumped":25440,"litres":10760,"peak":12000,"spill":0,"finished":-1};
+for(const old of [legacy,call,{...legacy,call}]){
+ const a=fresh();a.restore(old,1590);assert(!a.blocked);assert.deepEqual(a.save(),old);
+ if(!a.run){assert(a.attend(onSite));assert.equal(reopen(a).run!.version,3);continue}
+ assert.equal(a.reading(),undefined);advance(a,2280);assert.equal(a.run!.litres,6000);
+ const b=reopen(a);advance(b,6000);assert(b.arm("east","west"));assert.equal(b.run!.version,3);
+}
+const small=fresh();assert(small.send("east","west",truck,200));
+const onsite=reopen(small);assert(onsite.attend(onSite));advance(onsite,1410);
+assert(onsite.request(onSite));assert(reopen(onsite).reading()!.net>0);
 console.log("Dispatch, 15 circuits, cab identity, parked envelope, on-foot access, obstructed panel, delayed arrival, cancellation, replay and held records passed");

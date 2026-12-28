@@ -1,5 +1,6 @@
 import * as T from "three";
 import {capacity,circuit,atPanel,type Crew,type Well} from "./ternwater";
+import {bores} from "./ternwater-hydraulics";
 import {fieldGuide} from "./ternwater-field";
 
 const style=`
@@ -23,6 +24,12 @@ const style=`
 #ternwater #twSetup{margin:12px 0 0}
 #ternwater label{flex:1;min-width:0;color:#aed3d4;font-size:12px;font-weight:600}
 #ternwater select{width:100%;margin-top:4px;min-width:0}
+#ternwater #twSetup label:last-child{flex:.84}
+#ternwater #twSetup select{padding-inline:5px;font-size:13px}
+#ternwater #twGauge{display:flex;align-items:center;gap:12px;padding:7px 9px;border-radius:8px;margin:7px 0;background:#061e27}
+#ternwater #twGauge svg{width:30%;flex:none}
+#ternwater #twGauge b{display:block;color:#9feee0;font-size:14px}
+#ternwater #twGauge span{display:block;color:#c1dcdc;font-size:12px}
 #ternwater #twReport{padding:10px 0 0;color:#bde4e1;font-size:13px}
 #ternwater .twflow{margin:14px 0 0;padding:12px 0;border-block:1px solid #90d4d32b}
 #ternwater .twlevel{overflow:hidden;height:12px;border-radius:4px;background:repeating-linear-gradient(90deg,#32565e 0 calc(10% - 2px),#0c2d36 calc(10% - 2px) 10%);margin:8px 0}
@@ -60,7 +67,7 @@ const style=`
 const feed=(id?:string)=>id==="PA"?"West":id==="PB"?"East":id==="MS"?"Main":"No cable";
 const titles:Record<string,string>={west:"West feeder",east:"East feeder",main:"Main board"};
 const labels:Record<string,string>={east:"Spare east",west:"Spare west",direct:"Direct feed",absent:"No cable",swapped:"Swap A / B"};
-const format=new Intl.NumberFormat("en-CA");
+const format=new Intl.NumberFormat("en-CA",{maximumFractionDigits:0});
 export function ternwaterDesk(scene:T.Scene,renderer:T.WebGLRenderer,root:HTMLElement,well:Well,
  actions:{saveTrip?:()=>string},canOpen:()=>boolean,release:()=>void,crew?:()=>Crew,face?:(x:number,y:number)=>void){
  const dialog=document.createElement("dialog");dialog.id="ternwater";
@@ -68,19 +75,31 @@ export function ternwaterDesk(scene:T.Scene,renderer:T.WebGLRenderer,root:HTMLEl
  dialog.innerHTML=`<style>${style}</style><div class="twbox">
  <div class="twrow"><div><div class="twtag">01 &nbsp; / &nbsp; Screen house</div><h2 id="twName">Ternwater</h2></div><button id="twBack">Back to trip</button></div>
  <div class="twrow" id="twSetup"><label>Trip on rain<select id="twFault">${Object.entries(titles).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></label>
- <label>Wiring<select id="twDesign">${Object.entries(labels).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></label></div>
+ <label>Wiring<select id="twDesign">${Object.entries(labels).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></label>
+ <label>Force main<select id="twBore">${bores.map(b=>`<option value="${b}">${b} mm</option>`).join("")}</select></label></div>
  <div id="twReport"></div>
  <div class="twflow"><div class="twrow"><span class="twtag">Wet well</span><div><b id="twLitres"></b> <span class="twmeta">/ 60,000 L</span></div></div>
  <div class="twlevel" role="meter" aria-label="Wet well litres" aria-valuemin="0" aria-valuemax="60000"><div id="twFill"></div></div>
+ <div id="twGauge" hidden>
+ <svg aria-hidden="true" viewBox="0 0 104 62" fill="none">
+  <path id="twWater" fill="#32b5bd" stroke="#8cfff2" stroke-width="1.5"/>
+  <path d="M3 3L13 58H80L90 3M4 15h8M7 29h8M10 43h8" stroke="#8dabb5" stroke-width="2"/>
+  <path d="M32 48V9H102M63 48V9" stroke="#496773" stroke-width="5"/>
+  <path id="twPipe" stroke="#76f7cf" stroke-width="2"/>
+  <g fill="#143946" stroke="#b9e8e5" stroke-width="2"><circle cx="32" cy="47" r="7"/><circle cx="63" cy="47" r="7"/></g>
+  <path d="M29 50l3-6 3 6M60 50l3-6 3 6" stroke="#caefea" stroke-width="2"/>
+ </svg>
+ <div><b id="twDepth"></b><span id="twHead"></span><span id="twNet"></span></div></div>
  <div class="twrow twmeta"><span id="twIn"></span><span id="twOut"></span><span id="twRain"></span></div></div>
  <div class="twtiles">${["Pump A","Pump B","Spare S"].map(x=>`<div class="twmotor"><b>${x}</b><small></small><span></span></div>`).join("")}</div>
  <div role="status"><div id="twCall"></div><div id="twAdvice"></div></div>
  <button id="twSend" hidden>Drive to site</button>
  <button id="twAction"></button>
- <div class="twrow twfoot"><small>Mutiny power model · Simulated flows<br><span id="twNote"></span></small><button id="twSave">Save trip</button></div>
+ <div class="twrow twfoot"><small><span id="twSource"></span><br><span id="twNote"></span></small><button id="twSave">Save trip</button></div>
  </div>`;
  document.body.append(dialog);
  const el=(key:string)=>dialog.querySelector<HTMLElement>("#tw"+key)!;
+ const bore=el("Bore") as HTMLSelectElement;
  const fault=el("Fault") as HTMLSelectElement,design=el("Design") as HTMLSelectElement;
  const action=el("Action") as HTMLButtonElement,box=dialog.querySelector<HTMLElement>(".twbox")!;
  const tiles=Array.from(dialog.querySelectorAll<HTMLElement>(".twmotor"));
@@ -107,15 +126,15 @@ export function ternwaterDesk(scene:T.Scene,renderer:T.WebGLRenderer,root:HTMLEl
   const r=setup?undefined:well.run,now=well.now,live=!!r&&now>=r.trip,done=!!r&&r.finished>=0;
   const pending=well.field&&!well.run;
   const row=r||pending?well.row:circuit(design.value,fault.value);
-  const key=[now,setup,well.field,design.value,fault.value,r?.pressed,saved,well.blocked].join("/");
+  const key=[now,setup,well.field,bore.value,design.value,fault.value,r?.pressed,saved,well.blocked].join("/");
   if(key===last)return;last=key;
   const connected=row?.status[2]==="connected",wet=well.raining;
-  const active=live&&!done;
+  const active=live&&!done,d=r?well.reading():undefined;
   let count=0;
   tiles.forEach((tile,i)=>{
    const source=row?.routes[i]?.[1];
    const state=well.blocked||!source?"Unknown":live&&row?.status[i]!=="connected"?"Offline":
-     done?"Stopped":i===2&&!well.running?"Standby":"Running";
+     done?"Stopped":!live||i===2&&!well.running?"Standby":"Running";
    if(state==="Running")count++;
    if(tile.dataset.state!==state){tile.dataset.state=state;tile.querySelector("span")!.textContent=state}
    const label=feed(source);
@@ -124,12 +143,23 @@ export function ternwaterDesk(scene:T.Scene,renderer:T.WebGLRenderer,root:HTMLEl
   });
   const litres=r?.litres??0,pct=litres*100/capacity;
   el("Setup").hidden=!setup||well.blocked;el("Report").hidden=!r;
-  text("Report",r?titles[r.fault]+"  ·  "+labels[r.name]+"  ·  Peak "+format.format(r.peak)+" L":"");
+  text("Report",r?titles[r.fault]+" · "+labels[r.name]+(r.bore?" · "+r.bore+" mm":" · Legacy")+" · Peak "+format.format(r.peak)+" L":"");
+  text("Source",r?.version===1?"Legacy call · Fixed flow":"Mutiny · Modelled water duty");
+  el("Gauge").hidden=!d;
+  el("Fill").parentElement!.hidden=!!d;
+  if(d){
+   const h=55*d.level/3,y=58-h,x=10*h/55;
+   el("Water").setAttribute("d",h>0?`M13 58L${13-x} ${y}H${80+x}L80 58Z`:"");
+   el("Pipe").setAttribute("d",count?"M32 47V9H102"+(count===2?"M63 47V9":""):"");
+   text("Depth",d.level.toFixed(2)+" m · "+(d.net>0?"Rising":d.net<0?"Falling":"Holding"));
+   text("Head",count?"Head "+d.head.toFixed(2)+" m · Loss "+(d.branchLoss+d.mainLoss).toFixed(2)+" m":"No power · No discharge");
+   text("Net","Net "+(d.net>0?"+":"")+d.net.toFixed(1)+" L/s · "+count+(count===1?" pump":" pumps"));
+  }
   text("Litres",format.format(litres));el("Fill").style.width=pct+"%";
   el("Fill").style.background=pct>=85?"#ff9b68":"#61e3de";
   el("Fill").parentElement!.setAttribute("aria-valuenow",String(litres));
-  text("In",active?"In "+(wet?100:20)+" L/s":"Storage");
-  text("Out",active?"Capacity "+count*60+" L/s":"Spill "+format.format(r?.spill??0)+" L");
+  text("In",active?"In "+(d?.inlet??(wet?100:20))+" L/s":"Storage");
+  text("Out",d?"Out "+d.out.toFixed(1)+" L/s":active?"Capacity "+count*60+" L/s":"Spill "+format.format(r?.spill??0)+" L");
   text("Rain",wet?"Raining":"Dry");
   let title="",advice="",cta="";
   action.disabled=false;
@@ -147,6 +177,7 @@ export function ternwaterDesk(scene:T.Scene,renderer:T.WebGLRenderer,root:HTMLEl
   }else if(!r){
    title="Cover a storm shift";advice="When the rain trips the supply, check the pump lights and start the spare before the well fills.";
    if(crew)advice="Drive the dump truck to 01 and start S on foot, or take the pump call here at the desk.";
+   if(bore.value==="200")advice="A narrower main adds friction. Start S and watch the level while it rains.";
    cta="Take pump call";
   }else if(done){
    title=r.spill?"Overflow recorded":r.litres?"Water held":r.pressed>=0&&connected?"Service restored":"Shift ended";
@@ -157,9 +188,10 @@ export function ternwaterDesk(scene:T.Scene,renderer:T.WebGLRenderer,root:HTMLEl
    title="Watching North Road";advice="Both duty pumps are available. The "+titles[r.fault].toLowerCase()+" will trip when the next shower arrives.";
    cta="Storm in "+Math.ceil((r.trip-now)/60)+" s";action.disabled=true;
   }else{
-   title=well.running?(litres?"Spare running · Drawing down":"Spare running · Level held"):titles[r.fault]+" tripped";
-   advice=well.running?"Pump S has power. Keep it running through the rain.":
-    r.pressed<0?(wet?"Check the supply to S. Each pump can move 60 L/s.":"Rain stopped. Start the spare to drain the well faster."):
+   const rising=d&&d.net>0;
+   title=well.running?(rising?"Spare running · Still rising":litres?"Spare running · Drawing down":"Spare running · Level held"):titles[r.fault]+" tripped";
+   advice=well.running?(rising?"Both pumps share the main. Even together they cannot keep up with the rain.":"Pump S has power. Keep it running through the rain."):
+    r.pressed<0?(wet?"Check the supply to S. Watch the outflow when it starts.":"Rain stopped. Start the spare to drain the well faster."):
     row?.status[2]==="unknown"?"No supply cable to S. Start refused. Its power is unknown.":
     r.fault==="main"?"The main board feeds every connected pump. No supply remains.":"The spare is on the failed feeder. Start refused.";
    cta=r.pressed<0?"Start spare pump":well.running?"S online · Automatic stop":"Start refused · No supply";
@@ -186,14 +218,14 @@ export function ternwaterDesk(scene:T.Scene,renderer:T.WebGLRenderer,root:HTMLEl
  const key=(e:KeyboardEvent)=>{if(dialog.open)e.stopImmediatePropagation()};
  window.addEventListener("keydown",key,true);
  el("Save").onclick=()=>{saved=actions.saveTrip?.()??"";last="";update()};
- design.onchange=fault.onchange=update;
+ bore.onchange=design.onchange=fault.onchange=update;
  send.onclick=()=>{
-  if(!setup||!crew||!well.send(design.value,fault.value,crew()))return;
+  if(!setup||!crew||!well.send(design.value,fault.value,crew(),Number(bore.value)))return;
   setup=false;last="";actions.saveTrip?.();close();guide?.draw();
  };
  action.onclick=()=>{
   if(well.field&&!well.run){well.cancel();setup=true;actions.saveTrip?.()}
-  else if(setup){if(well.arm(design.value,fault.value))setup=false}
+  else if(setup){if(well.arm(design.value,fault.value,Number(bore.value)))setup=false}
   else if(well.run&&well.run.finished>=0)setup=true;
   else well.request(crew?.());
   saved="";last="";update();

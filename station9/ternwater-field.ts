@@ -28,7 +28,7 @@ export function fieldGuide(root:HTMLElement,scene:T.Scene,well:Well,crew:()=>Cre
  pointer.rotation.z=Math.PI;marker.add(pointer);
  const led=new T.Mesh(new T.SphereGeometry(.078,12,8),new T.MeshBasicMaterial());
  led.position.set(cabinet.x-.14,1.12,-cabinet.y);scene.add(led);
- const format=new Intl.NumberFormat("en-CA");
+ const format=new Intl.NumberFormat("en-CA",{maximumFractionDigits:0});
  let last="";
  function draw(){
   if(!well.field){card.hidden=true;marker.visible=false;led.material.color.setHex(0x324b4c);return}
@@ -51,6 +51,8 @@ export function fieldGuide(root:HTMLElement,scene:T.Scene,well:Well,crew:()=>Cre
    hint=done?r!.litres?"Water held at plant":pressed&&well.row?.status[2]==="connected"?"Well drained · Return to truck":"Shift ended · Return to truck":
     well.running?"Spare running · Return to truck":well.row?.status[2]==="unknown"?"No supply cable":"Supply lost · S offline";
    if(c.driving)hint=well.running?"Spare running · Drive on":"Spare unavailable · Drive on";
+   const d=well.reading();
+   if(well.running&&d&&!c.driving)hint="Spare running · "+(d.net>0?"Rising":d.net<0?"Falling":"Holding")+" · "+d.out.toFixed(1)+" L/s";
    act=c.stopped?"Report":"";
   }else if(!parked){
    hint=!c.driving?"Return to the dump truck":Math.abs(dx)<3&&c.y>=21&&c.y<=35?"Stop in the amber bay":

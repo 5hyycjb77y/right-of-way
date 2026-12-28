@@ -99,6 +99,9 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
  assert.match(await guide(),/Spare running/);
  const result=(await read()).north.pumps;assert(result.call.pressed>=0);
  await enter();assert.match(await title(),/Spare running/);const saved=await save();
+ assert.equal(saved.call.bore,250);assert.equal(saved.version,4);
+ assert.match(await ev("document.querySelector('#twNet').textContent"),/Net -[0-9.]+ L\/s · 2 pumps/);
+ await shot('duty');
  assert(saved.call.litres>0&&saved.call.litres<saved.call.peak);await tap('#twBack');
  const scene=await step(0);assert(scene.station.walk);
  await reload();const restored=await step(0);console.log("restored",restored.station.walk);

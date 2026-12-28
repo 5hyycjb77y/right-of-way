@@ -47,9 +47,12 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
  await step(504);assert.match(await title(),/Watching/);
  await step(6);assert.match(await title(),/West feeder tripped/);
  await step(870);await shot('trip');const before=await save();
- assert.equal(before.litres,12000);assert.equal(before.peak,12000);assert.equal(before.pressed,-1);
+ assert.equal(before.litres,10255.541);assert.equal(before.peak,10255.541);
+ assert.equal(before.bore,250);assert.match(await ev("document.querySelector('#twDepth').textContent"),/Rising/);assert.equal(before.pressed,-1);
  await tap('#twAction');await step(180);const after=await save();
- assert(after.litres<12000&&after.litres>0&&after.pressed===1410);
+ assert.equal(after.litres,9242.061);assert.equal(after.pressed,1410);
+ assert.match(await ev("document.querySelector('#twDepth').textContent"),/Falling/);
+ assert.match(await ev("document.querySelector('#twHead').textContent"),/Head [0-9.]+ m · Loss [0-9.]+ m/);
  await shot('running');console.log('storm, start and drawdown',before.litres,after.litres);
  await reload();assert.equal((await step(0)).fairTick,1590);await enter();
  assert.match(await title(),/Spare running/);assert.deepEqual(await save(),after);
@@ -66,6 +69,15 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
  assert.match(await ev("document.querySelector('#twAdvice').textContent"),/Start refused/);
  const refused=await save();assert.equal(refused.name,'west');assert.equal(refused.pressed,8070);
  await shot('refused');
+ // Repeat on a restricted common main. Same wiring, two powered pumps, rising storage.
+ await step(4200);await tap('#twAction');
+ await ev("document.querySelector('#twDesign').value='east';document.querySelector('#twBore').value='200';document.querySelector('#twBore').dispatchEvent(new Event('change'));true");
+ await tap('#twAction');const next=await save();assert.equal(next.bore,200);
+ await step(next.trip-next.accepted+600);const a=await save();await tap('#twAction');await step(180);
+ const b=await save();assert(b.litres>a.litres);assert.equal(b.pressed,next.trip+600);
+ assert.match(await title(),/Spare running · Still rising/);
+ await shot('restricted');await reload();await step(0);await enter();assert.deepEqual(await save(),b);
+ console.log('Restricted main after start',a.litres,b.litres);
  // A foreign electrical model must not silently rearm when the rest of the trip loads.
  const raw=JSON.parse(await ev("localStorage.getItem('"+drive+"')")),body=JSON.parse(raw.body);
  body.north.pumps.model='unrelated';raw.body=JSON.stringify(body);raw.sum=createHash('sha256').update(raw.body).digest('hex');
