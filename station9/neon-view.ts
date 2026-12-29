@@ -1,3 +1,4 @@
+import {hasScenery} from "../web/scenery-src";
 import {yardFrame} from "./yard-frame-view";
 import * as T from "three";
 import {readPainted} from "../render/scenery";
@@ -30,7 +31,7 @@ export async function dress(scene:T.Scene,layout:ReturnType<typeof dressing>,low
   }
   const far=(await get(p.art+"-far")).clone();
   lod.addLevel(far,0);lod.addLevel(new T.Group(),600);group.add(lod);
-  if(!low){
+  if(!low&&hasScenery("scenery/"+p.art+".glb")){
    const update=lod.update.bind(lod);
    lod.update=camera=>{
     update(camera);

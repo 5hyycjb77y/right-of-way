@@ -1,8 +1,12 @@
 // zsh heavy.sh zsh checks/run.sh scenery
 // The slots point at real machines, fold away the right boxes, and the file checker catches what it should.
+import "./cast-env";
 import assert from "node:assert/strict";
 import * as T from "three";
 import type {Box} from "../works-xl/machine";
+import {dressing} from "../station9/neon";
+import {hasScenery,sceneryBytes} from "../web/scenery-src";
+import {readFileSync} from "node:fs";
 import {slots} from "../works-xl/scenery";
 import {Yard} from "../works-xl/filled";
 import {staticXL} from "../works-xl/scene";
@@ -75,3 +79,19 @@ for(const [o,text,name] of [[{size:[9,7,15]},"side to side"],[{size:[7,9,15]},"f
  [{nodes:["x"]},"no part named beacon"],[{extra:{extensionsRequired:["KHR_draco_mesh_compression"]}},"add-ons"],[{repeat:700},"triangles, limit"],[{nan:true},"not a number"],[{cut:9},"whole"],[{},"no slot","shack.glb"],[{size:[34,22,33],nodes:["x"]},"where trucks drive","plant-silos.glb"]] as [Opt,string,string?][])
  assert(faults(o,name).includes(text),text+" was missed: "+faults(o,name));
 console.log("Scenery:",slots.length,"slots,",slots.flatMap(s=>s.places).length,"places, 12 kinds of bad file caught");
+
+// dress() awaits every non-procedural part, including those added only with creek enabled.
+// A missing mesh prevents the entire single-file game from opening.
+async function offlineDressing(){
+ const parts=new Set([false,true].flatMap(on=>dressing(on).pieces.map(p=>p.art)));
+ for(const name of parts){
+  if(name==="bleacher"||name==="scaffold")continue;
+  const id="scenery/"+name+"-far.glb";
+  assert(hasScenery(id),id);
+  assert(Buffer.from(await sceneryBytes(id)).equals(readFileSync("machines/"+id)),id);
+ }
+ assert(!hasScenery("scenery/missing.glb"));
+ await assert.rejects(sceneryBytes("scenery/missing.glb"),/No scenery model/);
+ console.log("Offline service court and creek match the local model files");
+}
+offlineDressing().catch(e=>{console.error(e);process.exitCode=1});

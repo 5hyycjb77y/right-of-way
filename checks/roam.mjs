@@ -1,10 +1,18 @@
 import assert from "node:assert/strict";
 import {writeFileSync,mkdirSync} from "node:fs";
+import {pathToFileURL} from "node:url";
 import {join} from "node:path";
 import {startServer,withChrome} from "./web.mjs";
-const server=await startServer(),out="checks/out/roam";
+// --offline exercises the pinned single file with the browser network disabled.
+const offline=process.argv.includes("--offline"),server=offline?null:await startServer();
+const page=server?server.origin+"/":pathToFileURL("Right-of-Way.html").href;
+const out=offline?"checks/out/roam-file":"checks/out/roam";
 mkdirSync(out,{recursive:true});
 try{await withChrome(async({call,evaluate:ev,pause,waitFor,errors})=>{
+ if(offline){
+  await call("Network.enable");
+  await call("Network.emulateNetworkConditions",{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
+ }
  const visible=s=>ev("(()=>{const el=document.querySelector("+JSON.stringify(s)+");return !!el?.getClientRects().length&&getComputedStyle(el).visibility!=='hidden'})()");
  async function quiet(){
   assert(await visible("#xlMenu"));
@@ -36,8 +44,9 @@ try{await withChrome(async({call,evaluate:ev,pause,waitFor,errors})=>{
  await pause(190)
  }
  const launch=async(start='')=>{
- await call("Page.navigate",{url:server.origin+'/?intro=0&map=works-xl&shift=free&mode=solo&pick=flatbed&other=pumper&seed=5308&bench=constrained&test=1'+(start?'&start='+start:'')+(phone?'&touch=1':'')});
+ await call("Page.navigate",{url:page+'?intro=0&map=works-xl&shift=free&mode=solo&pick=flatbed&other=pumper&seed=5308&bench=constrained&test=1'+(start?'&start='+start:'')+(phone?'&touch=1':'')});
  await waitFor("!!window.hero&&!!document.querySelector('#xlMenu')",90000);await step(1);await pause(400);
+ if(offline)assert(await ev("location.protocol==='file:'&&!navigator.onLine"));
  };
  const tab=t=>click('[data-xl-tab='+t+']');
  try{
@@ -62,4 +71,4 @@ try{await withChrome(async({call,evaluate:ev,pause,waitFor,errors})=>{
  await call("Emulation.setDeviceMetricsOverride",{width:844,height:390,deviceScaleFactor:1,mobile:true});await step(1);await shot('15-landscape');await key("KeyM");await step(1);await shot("16-map");await chart();
  assert.deepEqual(errors,[]);console.log("PASS map, route, peripheral cue expiry, drawer, keyboard and emulated touch controls")
  }catch(e){await shot("fail");console.log(errors);throw e}
-})}finally{await server.close()}
+})}finally{await server?.close()}

@@ -68,8 +68,16 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
   assert(a.fairTick>b.fairTick);assert.equal(a.tick,b.tick);assert.equal(a.follow,b.follow);
   for(const k of ['x','y','z','character','chair','heading'])assert.equal(a.station.walk?.[k],b.station.walk?.[k],k);
  }
+ async function menuTab(t){
+  if(!await ev("!!document.querySelector('#free').dataset.tray")){await click('#xlMenu');await pause(300)}
+  await click('[data-xl-tab='+t+']');await pause(300);
+  assert.equal(await ev("document.querySelector('#free').dataset.tray"),t);
+ }
+ async function showControl(s){
+  await ev("document.querySelector("+JSON.stringify(s)+").scrollIntoView({block:'nearest'});true");await pause(220);await click(s)
+ }
  async function visit(){
-  await pause(400);await click('#pauseFree');await pause(400);await shot('menu');
+  await pause(400);await menuTab('more');await showControl('#pauseFree');await pause(400);await shot('menu');
   await click('#visitLift');await ready('high-lift');
  }
  async function board(){
@@ -150,11 +158,11 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
   assert.equal((await state()).fairTick,finished.fairTick);assert.deepEqual((await state()).northern,finished.northern);
   same(await state(),parked);assert((await lift()).repaired);
   assert.deepEqual((await lift()).bakery,done.bakery);
-  await ev("document.querySelector('#hillGauge button').click();true");
+  await menuTab('town');await showControl('#creek > summary');await pause(300);await showControl('#hillGauge > summary');await pause(300);await showControl('#hillGauge button');
   assert.equal(await ev("document.querySelector('#hillGauge output').textContent"),'Trip saved');
   await reload();same(await state(),parked);assert((await lift()).repaired);
   assert.deepEqual(await delivery(),receipt);assert.deepEqual((await lift()).bakery,done.bakery);
-  await ev("document.querySelector('#stormwatch summary').scrollIntoView({block:'nearest'});true");
+  await menuTab("town");await ev("document.querySelector('#stormwatch summary').scrollIntoView({block:'nearest'});true");
   await click('#stormwatch summary');await pause(300);
   assert.match(await ev("document.querySelector('#ridgeReceipt').innerText"),/7 sacks\s+High Lift \+3 at \d+:\d\d into trip · Saved/);
   assert(await ev("(()=>{const b=document.querySelector('#ridgeReceipt');b.scrollIntoView({block:'nearest'});const r=b.getBoundingClientRect();return r.height>0&&b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))})()"));
