@@ -1,3 +1,5 @@
+import {bindDrive} from "./yard-drives";
+import type {DrivenStation} from "./driven-frames";
 import {sweepTurn} from "../../../moves-answer/packages/bim-lint/src/geometry/turn";
 import {compilePath} from "../../../moves-answer/packages/bim-lint/src/geometry/path";
 import {CHAIR_LAYERS} from "../avatar/chair-layers";
@@ -31,7 +33,7 @@ function prism(b:Body,pad=0){
 export function strokeHits(a:Body,b:Body,actor:Body){
  const dx=b.x-a.x,dy=b.y-a.y,dz=(b.top+b.bottom-a.top-a.bottom)/2;
  const r=Math.hypot(Math.max(a.width,b.width),Math.max(a.depth,b.depth))/2;
- const pad=r*Math.min(2,Math.abs(b.yaw-a.yaw)),reach=r+pad+.063+(actor.width+actor.depth)/2;
+ const pad=r*Math.min(2,Math.abs(Math.atan2(Math.sin(b.yaw-a.yaw),Math.cos(b.yaw-a.yaw)))),reach=r+pad+.063+(actor.width+actor.depth)/2;
  if(actor.x<Math.min(a.x,b.x)-reach||actor.x>Math.max(a.x,b.x)+reach||
     actor.y<Math.min(a.y,b.y)-reach||actor.y>Math.max(a.y,b.y)+reach)return false;
  const h=Math.max(a.top-a.bottom,b.top-b.bottom)/2,z=(a.top+a.bottom)/2;
@@ -55,9 +57,9 @@ export function strokeHits(a:Body,b:Body,actor:Body){
 const pivot=222.36+.85*2.675,radius=parts.chute[3]*500;
 const carrier=compilePath([{kind:"arc",center:[pivot*1000,-135000],radius,startDeg:0,sweepDeg:180}])!;
 const track=compilePath([{kind:"line",from:[parts.train[0][0]*1000,-164000],to:[(parts.train[0][0]+parts.travel)*1000,-164000]}])!;
-function sample(m:Machine,t:number){
- const shapes:Shape[]=[],bodies:Body[]=[];
- m.move!((...p)=>{shapes.push(p)},t);
+function sample(m:Machine,t:number,drive?:DrivenStation){
+ const shapes:Shape[]=drive?drive.sample(t):[],bodies:Body[]=[];
+ if(!drive)m.move!((...p)=>{shapes.push(p)},t);
  let offset=0;
  if(m.id==="T02"){
   const a=shapes[0][7]??0;
@@ -107,14 +109,14 @@ function refuse(now:Sample,next:Sample,actors:Body[]){
  return false;
 }
 export class LiveYard {
- readonly stations:{m:Machine;now:Sample;next?:Sample;held:boolean}[];
+ readonly stations:{m:Machine;drive?:DrivenStation;now:Sample;next?:Sample;held:boolean}[];
  private moving:Body[]=[];
  private registered:Block[]=[];
  private world?:PathObstacle[];
  private fixed:Body[]=[];
  constructor(machines:readonly Machine[]){
   this.stations=machines.filter(m=>/^T\d\d$/.test(m.id)&&m.move).sort((a,b)=>a.id.localeCompare(b.id))
-   .map(m=>({m,now:sample(m,0),next:undefined as Sample|undefined,held:false}));
+   .map(m=>{const drive=bindDrive(m);return {m,drive,now:sample(m,0,drive),held:false}});
   if(this.stations.length!==24||this.stations.some(({m},i)=>+m.id.slice(1)!==i+1))throw Error("Incomplete yard drive");
  }
  connect(world:PathObstacle[],fixed:Body[]){
@@ -152,7 +154,7 @@ export class LiveYard {
   for(const s of this.stations){
    const [l,b,r,t]=s.m.area;
    const near=actors.filter(a=>{const d=(a.width+a.depth)/2+3;return a.x>=l-d&&a.x<=r+d&&a.y>=b-d&&a.y<=t+d});
-   s.next??=sample(s.m,s.now.t+1);
+   s.next??=sample(s.m,s.now.t+1,s.drive);
    s.held=refuse(s.now,s.next,near);
   }
   const chute=this.stations[1],belt=this.stations[8];
@@ -164,8 +166,9 @@ export class LiveYard {
  load(raw:unknown){
   const clocks=raw===undefined?this.stations.map(()=>0):raw;
   if(!Array.isArray(clocks)||clocks.length!==24||clocks.some(t=>!Number.isSafeInteger(t)||t<0||t>0xffffffff)||clocks[1]!==clocks[8])throw Error("Invalid yard drive");
-  this.stations.forEach((s,i)=>{s.now=sample(s.m,clocks[i]);s.held=false;s.next=undefined});
+  const poses=this.stations.map((s,i)=>sample(s.m,clocks[i],s.drive));
+  this.stations.forEach((s,i)=>{s.now=poses[i];s.held=false;s.next=undefined});
   this.publish();
  }
- report(){return this.stations.map(s=>({id:s.m.id,t:s.now.t,held:s.held,phase:s.m.phase?.(s.now.t),pieces:s.now.shapes.length}))}
+ report(){return this.stations.map(s=>({id:s.m.id,t:s.now.t,held:s.held,phase:s.m.phase?.(s.now.t),pieces:s.now.shapes.length,joints:s.drive?.fixture.joints.length}))}
 }

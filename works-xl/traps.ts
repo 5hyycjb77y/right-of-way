@@ -40,6 +40,12 @@ export function freight(rail:Machine):Machine{
 const west=cycle(1020,330,510,78),tide=cycle(900,165,420,60);
 const vane=cycle(1080,510,600,72),roll=cycle(1320,800,780,108);
 
+// Share only actuator commands and signals with Free Drive. The race
+// referee keeps its own geometry and the original integer phase rules.
+export const trapDrive:Record<string,{stroke:(t:number)=>number;light:(t:number)=>number}>=
+ Object.fromEntries(Object.entries({T13:tide,T20:roll,T24:vane}).map(([id,c])=>
+  [id,{stroke:c.stroke,light:(t:number)=>signal(c.phase(t),t)}]));
+
 type Motion=ReturnType<typeof cycle>;
 function crossing(id:string,area:Rect,barrier:Rect,motion:Motion,posts:number[][],
  build:(b:Box)=>void,move:(b:Box,stroke:number,color:number)=>void,solids:Rect[]=[]):Machine{

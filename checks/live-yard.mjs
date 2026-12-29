@@ -33,7 +33,7 @@ try{await withChrome(async({call,evaluate:ev,waitFor,pause,errors})=>{
  await call("Page.navigate",{url:page});await ready();
  const run=async n=>await ev("hero.stepTicks("+n+").machinery");
  const initial=await run(45);
- assert.equal(initial.length,24);assert(initial.every(m=>m.t===45));
+ assert.equal(initial.length,24);assert.equal(initial.filter(s=>s.joints>0).length,16);assert(initial.every(m=>m.t===45));
  const seed=await save();
  async function place(x,y,h,t){
   const body=JSON.parse(seed.body);Object.assign(body.units[0].c.pose,{x:x*1000,y:y*1000,h});
