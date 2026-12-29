@@ -1,3 +1,4 @@
+import {batchApron} from "./batch-apron";
 import {hoist} from "../station9/climb-routes";
 import {salvageSite} from "../station9/salvage-site";
 import * as T from "three";
@@ -158,7 +159,7 @@ export function xlGround(b:Box,low:boolean,yard:Pick<import("./filled").Yard,"ma
   }
 }
 /** Lays the whole map once. The answer folds a machine's boxes away when a model takes their place. */
-export function staticXL(world:T.Scene,yard:import("./filled").Yard,bowl=false){
+export function staticXL(world:T.Scene,yard:import("./filled").Yard,bowl=false,live=false){
  const mat=new T.MeshLambertMaterial(),blocks=batch(world,mat,new T.BoxGeometry()),poles=batch(world,mat,new T.CylinderGeometry(.5,.5,1,10));
  const laid=new Map<string,[typeof blocks,number][]>();
  let owner:[typeof blocks,number][]|undefined;
@@ -186,7 +187,8 @@ export function staticXL(world:T.Scene,yard:import("./filled").Yard,bowl=false){
  };
  const machines=yard.machines.map(m=>({...m,build:(b:Box)=>owned(m.id,()=>m.build?.(b))}));
  xlGround(draped(box),false,{machines},true,bowl);
- for(const m of yard.machines)owned(m.id,()=>m.move?.(box,0));
+ for(const m of yard.machines)if(!live||!/^T\d\d$/.test(m.id))owned(m.id,()=>m.move?.(box,0));
+ if(live)batchApron(box);
  // T23 rotary bender in the free-drive yard. Keep the rollers, service
  // panels and pendant on the original plinth. The live draw head stays clear.
  if(yard.machines.some(m=>m.id==="T23")){
@@ -434,4 +436,60 @@ export function scene(canvas:HTMLCanvasElement,low=false){
   sun.shadow.dispose();cube.dispose();cylinder.dispose();material.dispose();renderer.dispose();
  }
  return Object.assign(render,{chase,shot,resize,dispose,nearbyRivals:()=>nearby.slice(),stats:()=>({...renderer.info.render})});
+}
+
+// Share one slot of geometry between the rendered machines and the referee.
+// Install a detailed replacement only once its whole group loaded.
+export function yardView(scene:T.Scene,drive:import("../station9/live-yard").LiveYard){
+ const material=new T.MeshLambertMaterial();
+ const boxes=batch(scene,material,new T.BoxGeometry()),round=batch(scene,material,new T.CylinderGeometry(.5,.5,1,16));
+ const overrides=new Map<string,{keep:(i:number,n:number)=>boolean;models:T.LOD[]}[]>();
+ const lengths=new Map<string,number>();
+ for(const {m} of drive.stations){
+  let n=0;m.build?.(()=>n++);lengths.set(m.id,n);
+ }
+ const axis=new T.Vector3(1,-.107,0).normalize();
+ function draw(){
+  for(const {m,now} of drive.stations){
+   const {shapes,t}=now,n=shapes.length,skip=lengths.get(m.id)!;
+   const details=overrides.get(m.id);
+   if(details)for(const {models} of details)for(const lod of models){
+    if(m.id==="T05")lod.position.x=lod.userData.originX+now.offset;
+    else for(const {object} of lod.levels){
+     if(m.id==="T07"){
+      const jib=object.getObjectByName("jib"),hook=object.getObjectByName("hook"),truck=object.getObjectByName("trolley");
+      if(!jib||!hook||!truck)continue;
+      const [x,y,z]=shapes[n-4];
+      jib.rotation.y=truck.rotation.y=hook.rotation.y=shapes[0][7]??0;
+      truck.position.set(x+224,59,160-y);hook.position.set(x+224,z+.5,160-y);
+     }else if(m.id==="T02"){
+      const drum=object.getObjectByName("drum");
+      if(!drum)continue;
+      drum.quaternion.setFromAxisAngle(axis,t%480*Math.PI/240);
+      // The XL carrier below replaces the folded road chute.
+      for(const name of ["gutter","fold"]){const node=object.getObjectByName(name);if(node)node.visible=false}
+     }
+    }
+   }
+   for(let i=0;i<n;i++){
+    if(details){
+     // Replace just the drum on the mixer. Keep the slung load below
+     // the detailed hook as well as both reeving lines on the crane.
+     const replaced=m.id==="T02"?i>=3&&i<=5:
+      m.id==="T07"?i<n-6||i===n-4:details.some(s=>!s.keep(skip+i,skip+n));
+     if(replaced)continue;
+    }
+    const [x,y,z,w,d,h,c,a,p,kind]=shapes[i];
+    (kind==="cylinder"?round:boxes).put(x,y,z,w,d,h,c,a,p);
+   }
+  }
+  boxes.flush();round.flush();
+ }
+ draw();
+ return {draw,bind(id:string,keep:(i:number,n:number)=>boolean,models:T.LOD[]){
+  if(!lengths.has(id))return;
+  for(const lod of models)lod.userData.originX=lod.position.x;
+  const list=overrides.get(id)??[];list.push({keep,models});overrides.set(id,list);
+  draw();
+ }};
 }

@@ -10,7 +10,7 @@ import stairs from "./stairs.json";
 import {inside,hillHeight} from "./inlet";
 import doors from "./doors.json";
 import {blocksFoot} from "./machine-contacts";
-import {extraContacts,ground,yard} from "./site";
+import {activeYard,extraContacts,ground,yard} from "./site";
 import {eastHeight} from "./east-grade";
 import {paved,bare} from "./paving";
 import {bowlHeight,steelFree,work} from "./bowl";
@@ -23,6 +23,7 @@ export type Foot={x:number;y:number;z:number};
 const r=.24;
 import {winterSolids} from "./winter";
 const fixed=[...winterSolids,...yard.machines.flatMap(m=>m.solids??[])];
+const liveFixed=[...winterSolids,...yard.machines.flatMap(m=>m.id==="T05"?m.solids!.slice(2):m.solids??[])];
 const flights=stairs.map((s,i)=>{
  const steps=s.steps.map(([x0,x1,z0,z1,h])=>({lo:x0+49.43,hi:x1+49.43,south:43-z1,north:43-z0,h}));
  return {steps,door:i?84.57:61.431,top:s.top};
@@ -64,8 +65,8 @@ function terrain(x:number,y:number,level:number,from?:{x:number;y:number}){
  const bowl=bowlHeight(x,y);
  if(bowl!==undefined)return blocksFoot(steelFree,x,y,r)?null:bowl;
  if(x>49.43-r&&x<91.01+r&&y>43-r&&y<72+r)return stationHeight(x,y,level);
- if(blocksFoot(work?extraContacts.filter(b=>!b.id.startsWith("Astrodome / ")):extraContacts,x,y,r))return null;
- for(const [a,b,c,d] of fixed)if(x>a-r&&x<c+r&&y>b-r&&y<d+r)return null;
+ if(activeYard?activeYard.blocks(x,y,r,!!work):blocksFoot(work?extraContacts.filter(b=>!b.id.startsWith("Astrodome / ")):extraContacts,x,y,r))return null;
+ for(const [a,b,c,d] of activeYard?liveFixed:fixed)if(x>a-r&&x<c+r&&y>b-r&&y<d+r)return null;
  return standOn(x,y,level,northFloor(x,y)??eastHeight(x,y)??Math.max(ground.heightM(x,y)??hillHeight(x,y)+bare(x,y),paved(x,y))+roll(x,y));
 }
 function height(x:number,y:number,level:number,from?:{x:number;y:number}){

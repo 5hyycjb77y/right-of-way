@@ -37,7 +37,8 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     window.addEventListener("pagehide",shift.flush);
     document.addEventListener("visibilitychange",()=>{if(document.hidden)shift.flush()});
   }
-  const world:Site=xl?xl.site(types[0]==="flatbed"&&url.searchParams.get("berth")!=="off",!!lift,job,url.searchParams.get("landing")!=="off",url.searchParams.get("shore")!=="off",url.searchParams.get("doors")!=="off"):site(),view=await responseView(canvas,world,types,split,press,xl);
+  const world:Site=xl?xl.site(types[0]==="flatbed"&&url.searchParams.get("berth")!=="off",!!lift,job,url.searchParams.get("landing")!=="off",url.searchParams.get("shore")!=="off",url.searchParams.get("doors")!=="off"):site(),
+    machinery=xl?.startYard(world.obstacles),view=await responseView(canvas,world,types,split,press,xl);
   if(plant)world.obstacles.push(...plant.plantContacts());
   tell?.(.45);
   // Station 9's folding doors. doors=off leaves the bays open, as they were.
@@ -381,7 +382,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     p=>!clearance!.blocksRig(game.units,p,.4)&&!row?.blocked(p.x,p.y)&&!salvage?.blocked(p.x,p.y)):undefined;
   // The family's own drive carries on where it was left. Every other start= link begins where it says, and leaves this save alone.
   const drive=shift&&startJob==="dig-west"&&types[0]==="flatbed"&&url.searchParams.get("resume")!=="off"&&row&&salvage&&yard&&contacts&&flood?
-    (await import("../station9/drive-save")).openDrive({game,world,job:job!,shift,flood:flood.f,row,salvage,yard,contacts,jump,walk,
+    (await import("../station9/drive-save")).openDrive({game,world,machinery,job:job!,shift,flood:flood.f,row,salvage,yard,contacts,jump,walk,
       seat:{get follow(){return follow},set follow(i){follow=i},get fair(){return fairTick},set fair(n){fairTick=n}}}):undefined;
   if(drive){
     // After the dig and the water, which are listening already, so all three are written in one order.
@@ -914,7 +915,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   window.addEventListener("keyup",e=>{keys.delete(e.code);walkingKeys.delete(e.key.toLowerCase())});
   const leave=()=>{keys.clear();walkingKeys.clear();camInput.clearAll();if(highLift?.active){highLift.pause();return}if(tern?.active||plant&&root.classList.contains("plantSurvey"))return;if(crossing&&root.classList.contains("northWork"))return;if(!test&&(!pair||document.hidden)&&!walk?.choosing&&!ring?.active&&!moon?.active&&!night?.active)pause(true)};
   window.addEventListener("blur",leave);document.addEventListener("visibilitychange",()=>{if(document.hidden)leave()});
-  function reset(pace:typeof profile=profile){signalOff();mix?.reset();contacts?.reset();runPace=pace;legacyCandidate=undefined;stow.fill([]);game=practice(types,world,pace,boost);doors?.load(undefined,game.units);inputs=[];hashes=[];queue.forEach((_,i)=>queue[i]={})}
+  function reset(pace:typeof profile=profile){machinery?.load(undefined);signalOff();mix?.reset();contacts?.reset();runPace=pace;legacyCandidate=undefined;stow.fill([]);game=practice(types,world,pace,boost);doors?.load(undefined,game.units);inputs=[];hashes=[];queue.forEach((_,i)=>queue[i]={})}
   let pair:Awaited<ReturnType<typeof import("../station9/together").together>>|undefined;
   function controls(i:number):Command{
     if(job?.locked&&i===0)return {};
@@ -953,6 +954,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   }
   function worldTick(service=false){
     if(fair){fairTick++;fair.step()}
+    machinery?.step(game.units,walk?.active?walk.person():undefined);
     view.scene.userData.lotStep?.();
     // Settle the load before a visit checkpoint on this same tick.
     if(service)highLift!.step();
@@ -1063,6 +1065,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     // Keep the hollow's training shower local on the shared watershed.
     view.hour?.tick(fairTick,!!(flood?.f.raining||!northWeather?.stream&&job?.tooth?.shower.active&&job.tooth.shower.s.generation!==1));
     watchTown?.(fairTick);
+    view.scene.userData.drawYard?.();
     highLift?.draw();
     if(highLift?.active&&walk){walk.draw();return}
     frost?.draw(fairTick,game.units,doors?.doors??[],walk?.active?-1:follow,walk?.active?walk.save().foot:undefined);
@@ -1284,7 +1287,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
         drops:view.hour?.drops,rainFilm:view.hour?.rain,weather:northWeather?.weather,northern:northWeather?.stream?.north(),
         loading:loader&&{...loader.record(),active:loader.active,cycle:loader.cycle,bed:job!.bed,bucket:job!.bucket,removed:job!.tooth!.removedML,piles:job!.piles,ready:loader.ready(job!,truck())},
         localTip:job?.tooth&&job.localTip(truck()),hollow:job?.tooth?.shower.stats(),apron:flood&&{depth:flood.f.depth,open:flood.f.opened,time:flood.f.s.ms,notice:flood.f.notice},
-        tick:game.match.tick,paused:paused||!!lab?.active,follow,split,watch,cutaway,fairTick,jump:jump?.pose,wrecked:jump?.wrecked,impact:contacts?.last,knock:contacts?.knock(),yard:yard?.snapshot(),cleanup:cleanup&&{carry:cleanup.carry,delivered:cleanup.delivered,ready:cleanup.ready,progress:cleanup.progress},salvage:salvage&&{down:salvage.down,tick:salvage.sim.tick,bays:salvage.bays},freight:row&&{hits:row.hits,falling:row.falling,elapsed:row.elapsed},station:xl&&{parked:!!xl.parked(game.units[follow]),pose:xl.pose(game.units[follow]),walk:walk?.active?walk.draw(false):null},
+        machinery:machinery?.report(),tick:game.match.tick,paused:paused||!!lab?.active,follow,split,watch,cutaway,fairTick,jump:jump?.pose,wrecked:jump?.wrecked,impact:contacts?.last,knock:contacts?.knock(),yard:yard?.snapshot(),cleanup:cleanup&&{carry:cleanup.carry,delivered:cleanup.delivered,ready:cleanup.ready,progress:cleanup.progress},salvage:salvage&&{down:salvage.down,tick:salvage.sim.tick,bays:salvage.bays},freight:row&&{hits:row.hits,falling:row.falling,elapsed:row.elapsed},station:xl&&{parked:!!xl.parked(game.units[follow]),pose:xl.pose(game.units[follow]),walk:walk?.active?walk.draw(false):null},
         doors:doors?.doors.map(d=>({...d})),
         cameras:cameras.map(c=>({...c,pan:[...c.pan]})),
         units:game.units.map(u=>({t:u.t,pose:{...u.c.pose},v:u.c.v,steer:u.c.steer,q:{...u.q},targets:{...u.targets},notice:u.notice,locked:locked(u)})),

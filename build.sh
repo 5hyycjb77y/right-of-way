@@ -16,7 +16,7 @@ if [[ -f "$ROW_VOICE_DIR/voice.json" ]]; then inline_voice=true; fi
 # The Astrodome ships with the north hollow, its first tooth and roaming machines switched on.
 dome=(--define:globalThis.ROW_TOOTH=true --define:globalThis.ROW_SW1=true --define:globalThis.ROW_ROAM=true)
 for target in mech/trap-entry boot/model-worker earthworker toys/worker ui; do
- "$NODE_PATH/.bin/esbuild" "$target.ts" --define:globalThis.ROW_HOSTED=false --define:ROW_INLINE_VOICE="$inline_voice" '--define:ROW_PACE="quick"' --define:ROW_SHORT=50 "${dome[@]}" --bundle --loader:.glb=binary --loader:.jpg=dataurl --loader:.html=text --target=es2022 --format=iife --minify --log-level=error --metafile="checks/out/${target:t}.meta.json" --outfile="checks/out/${target:t}.js"
+ "$NODE_PATH/.bin/esbuild" "$target.ts" --define:globalThis.ROW_HOSTED=false --define:ROW_INLINE_VOICE="$inline_voice" '--define:ROW_PACE="quick"' --define:ROW_SHORT=50 "${dome[@]}" --bundle --loader:.glb=binary --loader:.bin=binary --loader:.png=binary --loader:.jpg=dataurl --loader:.html=text --target=es2022 --format=iife --minify --log-level=error --metafile="checks/out/${target:t}.meta.json" --outfile="checks/out/${target:t}.js"
 done
 # Gzip the embedded workers with the pinned Node, not the host Python: deflate bytes follow the
 # zlib build Python links against, so the page hash would change from machine to machine.

@@ -1,7 +1,7 @@
 import type {Box,Machine} from "../works-xl/machine";
 
-// staticXL renders build() and move(...,0) once. Match that frozen snapshot,
-// never a future swept envelope. Retain authored ground solids as the base.
+// Base contacts for fixtures and static previews. LiveYard exchanges the
+// parked pieces for active ones on attachment, leaving fixed steel in place.
 export function machineContacts(machines:readonly Machine[]){
  const extra:{id:string;x:number;y:number;bottom:number;top:number;width:number;depth:number;yaw:number}[]=[];
  for(const m of machines){

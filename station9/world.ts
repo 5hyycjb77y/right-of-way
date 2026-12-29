@@ -1,4 +1,4 @@
-import {neon} from "./site";
+import {activeYard,neon} from "./site";
 import {dress} from "./neon-view";
 import * as T from "three";
 import {mountInlet} from "./inlet-view";
@@ -12,7 +12,7 @@ import {freightPad} from "./freight";
 import {frontage} from "./facade";
 import {buildBay} from "./bay";
 import {ground,bays,yard} from "./site";
-import {staticXL} from "../works-xl/scene";
+import {staticXL,yardView} from "../works-xl/scene";
 import {mountScenery} from "../render/scenery";
 import {mountWoods} from "./woods";
 import {mountHeadwaters} from "./headwaters-view";
@@ -25,7 +25,10 @@ import {works} from "./ground-look";
 export async function mount(scene:T.Scene,berth?:unknown,low=false){
 const [visibility,asphalt]=await Promise.all([floorLight(),roadMaterial()]);
 const before=new Set(scene.children);
-mountScenery(scene,staticXL(scene,yard,!!work),low,{"loop-farm--1--154":-82});
+const fold=staticXL(scene,yard,!!work,!!activeYard);
+const motion=activeYard?yardView(scene,activeYard):undefined;
+scene.userData.drawYard=motion?.draw;
+mountScenery(scene,fold,low,{"loop-farm--1--154":-82},motion?.bind);
 const woods=mountWoods(scene,low);
 mountHeadwaters(scene,low);
 scene.userData.neon=dress(scene,neon,low);

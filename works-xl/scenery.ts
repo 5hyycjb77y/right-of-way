@@ -10,7 +10,7 @@ export type Place={art:string;x:number;y:number;z?:number;yaw?:number;scale?:num
 export type Slot={id:string;keep:(i:number,count:number)=>boolean;places:Place[]};
 
 const none=()=>false,slab=(i:number)=>i===0;
-// The train stands still in free drive. Its boxes start with a deck each: 13 m for the engine, 15 m for a flat car.
+// Register cars at zero travel. Free Drive adds the live travel to each origin. Its boxes start with a deck each: 13 m for the engine, 15 m for a flat car.
 const rail=core.find(m=>m.id==="T05")!,drawn:Parameters<Box>[]=[];
 rail.build!((...b)=>{drawn.push(b)});const fixed=drawn.length;rail.move!((...b)=>{drawn.push(b)},0);
 const cars=drawn.flatMap((b,i)=>i>=fixed&&b[2]===1&&b[3]>=13?[{at:i,x:b[0],y:b[1]}]:[]),last=drawn.length;
@@ -40,7 +40,7 @@ export const slots:Slot[]=[
   const x=-278+16*j,y=-176;
   return j%2?[{art:"flatcar",x,y},{art:"container",x,y,z:1.2,accent:cargo[j]}]:[{art:"tankcar",x,y,accent:0xc05231}];
  })},
- // The crane rests in free drive. The two rope boxes stay, between the trolley and the hook.
+ // Register the crane at zero slew. The two rope boxes stay, between the trolley and the hook.
  {id:"T07",keep:(i,n)=>i===n-6||i===n-5,places:[{art:"crane",x:-224,y:160,accent:0xffb727,
   nodes:{trolley:[22,0,59],hook:[22,0,4.5]}}]},
 ];

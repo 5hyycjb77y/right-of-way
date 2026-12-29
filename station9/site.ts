@@ -44,12 +44,16 @@ import {winter,winterSolids} from "./winter";
 winterSolids.forEach(([x,y,r,t],i)=>wall("Rotary Square "+(i+1),x,y,r-x,t-y));
 // Ordinary surface driving may climb the approach but cannot cross the retaining face.
 wall("Launch lip",235.96,80.06,.08,31.88);
+import {LiveYard} from "./live-yard";
+export let activeYard:LiveYard|undefined;
+export function startYard(list:PathObstacle[]){
+ const drive=new LiveYard(yard.machines);drive.connect(list,extraContacts);return activeYard=drive;
+}
 import {machineContacts} from "./machine-contacts";
 // The Astrodome stands where the race keeps one farm. Free drive moves that farm 82 m south, and the race map stays as recorded.
 const race=new Yard(),south=([x,y,u,v]:Rect):Rect=>[x,y-82,u,v-82];
 export const yard=Object.assign(race,{machines:race.machines.map((m):Machine=>
- // The race reserves the entire furnace sweep. The static Free Drive model
- // uses the actual steel and parked load from machineContacts instead.
+ // Open the furnace reservation to the actual steel and moving load.
  m.id==="T01"?{...m,solids:[]}:m.id!=="loop-farm--1--154"?m:{...m,
  area:south(m.area),solids:m.solids!.map(south),build:box=>m.build!((x,y,...rest)=>box(x,y-82,...rest))})});
 import {supports,dome} from "./dome";
@@ -72,6 +76,7 @@ import {activateBowl,bowlHeight,steelFree,type Bowl} from "./bowl";
 import {Doorkeeper} from "./doorkeeper";
 /** doors hangs the five folding doors in the bays. Without it the bays stand open, as every drive recorded before there were doors expects. */
 export function site(enabled=false,crane=false,job?:Bowl,landing=false,street=false,doors=false){
+ activeYard=undefined;
  activateBowl(job);
  shore.open=enabled&&landing&&street;
  const list=obstacles.filter(o=>(!enabled||o.id!=="Chester rail 4")&&(!job||!o.id.startsWith("Astrodome / ")));

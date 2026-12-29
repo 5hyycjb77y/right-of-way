@@ -88,6 +88,7 @@ export function visitWorld(clock:()=>number,storage:()=>Store=()=>localStorage){
 }
 type Who={who:number;/** One of the crew, counted on from the family. An older build reads `who` and sees one of the four. */crew?:number;foot?:number[];chair?:number};
 export interface Drive{
+ machinery?:import("./live-yard").LiveYard;
  game:Practice;world:Site;job:Bowl;shift:ReturnType<typeof openShift>;flood:Flood;
  row:ImpactRow;salvage:SalvageDrive;yard:ReturnType<typeof yardRound>;contacts:ReturnType<typeof contactResponse>;
  jump?:{readonly active:boolean};
@@ -107,7 +108,7 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
  let pending:unknown,north:{save:()=>unknown;mark:()=>string}|undefined;
  function body(){
   return JSON.stringify({
-   tick:match.tick,blocked:match.state.blocked,
+   tick:match.tick,blocked:match.state.blocked,machinery:d.machinery?.save(),
    units:units.map(({t,c:{pose,v,steer,holdUntil},q,targets,metres,notice,until})=>({t,c:{pose,v,steer,holdUntil},q,targets,metres,notice,until})),
    row:row.save(),salvage:salvage.save(),yard:yard.save(),contacts:contacts.save(),
    ferry:berth.active?berth.save():undefined,
@@ -135,6 +136,7 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
   if(a.clockOnly===true&&Number.isSafeInteger(a.fair)&&a.fair>=0&&a.north){
    seat.fair=a.fair;pending=a.north;ridge.load(a.ridge,a.fair);return true;
   }
+  d.machinery?.load(a.machinery);
   match.tick=a.tick;match.state.blocked=a.blocked;
   units.forEach((u,i)=>{
    // Opened with another rig beside the truck: that one starts on its mark.
@@ -189,7 +191,7 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
     else if(drive===version&&sha256Text(body)===sum)text=body;
     else notice="damaged";
    }catch{notice="damaged"}
-   if(text)try{notice=take(text)?"Restored":"moved"}catch{home();row.reset();salvage.reset();d.world.doors?.load(undefined,units);notice="damaged"}
+   if(text)try{notice=take(text)?"Restored":"moved"}catch{d.machinery?.load(undefined);home();row.reset();salvage.reset();d.world.doors?.load(undefined,units);notice="damaged"}
   }
  }catch{store=undefined;notice="blocked"}
  const back="so the truck is back at Station 9";
