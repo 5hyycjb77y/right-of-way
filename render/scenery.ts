@@ -85,6 +85,25 @@ export function mountScenery(scene:T.Scene,fold:(id:string,keep:(i:number,count:
   const lod=new T.LOD();lod.name=p.art;
   lod.position.set(p.x,p.z??0,-p.y);lod.rotation.y=p.yaw??0;lod.scale.setScalar(p.scale??1);
   lod.addLevel(far,0);lod.addLevel(new T.Object3D(),gone);
+  if(bind&&p.art==="crane"){
+   // The reel and pallet share the hook transform, independent of mast LOD.
+   // Keep the authored box load if this optional cargo fails to decode.
+   try{
+    const load=copy(await open("scenery/pallet-load"+(low?"-far":"")+".glb"),{art:"pallet-load",x:0,y:0,accent:0xb9472b},!low);
+    const bounds=new T.Box3().setFromObject(load),size=bounds.getSize(new T.Vector3());
+    if(Math.min(size.x,size.y,size.z)>0){
+     const scale=new T.Vector3(2.54,.92,1.84).divide(size);
+     load.scale.multiply(scale);
+     load.position.copy(bounds.getCenter(new T.Vector3())).multiply(scale).negate();
+     const cargo=new T.Group();cargo.name="Suspended pallet";cargo.add(load);
+     for(const s of [-1,1]){
+      const strap=new T.Mesh(new T.BoxGeometry(1.04,.046,.085),steel);
+      strap.position.set(s*.48,.64,0);strap.rotation.z=-s*.36;cargo.add(strap);
+     }
+     lod.add(cargo);
+    }
+   }catch{ /* Box load remains registered to the hook. */ }
+  }
   let asked=low;
   far.traverse(o=>{
    if(!(o instanceof T.Mesh))return;

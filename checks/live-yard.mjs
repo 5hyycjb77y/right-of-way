@@ -38,6 +38,7 @@ try{await withChrome(async({call,evaluate:ev,waitFor,pause,errors})=>{
  async function place(x,y,h,t){
   const body=JSON.parse(seed.body);Object.assign(body.units[0].c.pose,{x:x*1000,y:y*1000,h});
   body.machinery=Array(24).fill(t);body.fair=body.tick=Math.max(t,body.tick);
+  if(t===0)delete body.machinery; // previous trips predate the station clocks
   const text=JSON.stringify(body);
   await open({...seed,body:text,sum:createHash("sha256").update(text).digest("hex")});
   const s=await ev("hero.state()");console.log("at",s.units[0].pose.x,s.units[0].pose.y,s.machinery[0].t);
@@ -45,7 +46,7 @@ try{await withChrome(async({call,evaluate:ev,waitFor,pause,errors})=>{
  }
  await place(212,-141,0,0);
  await shot("plant",[8,6,.4],-.79,.31,13);
- const f=await run(192);console.log("held",f.filter(m=>m.held));
+ const f=await run(480);console.log("held",f.filter(m=>m.held));
  await shot("plant-working",[8,6,.4],-.79,.31,13);
  const actual=await save(),read=JSON.parse(actual.body);
  assert.deepEqual(read.machinery,f.map(m=>m.t));await open(actual);

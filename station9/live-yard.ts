@@ -1,3 +1,4 @@
+import {sweepTurn} from "../../../moves-answer/packages/bim-lint/src/geometry/turn";
 import {compilePath} from "../../../moves-answer/packages/bim-lint/src/geometry/path";
 import {CHAIR_LAYERS} from "../avatar/chair-layers";
 import {p3,prismConvex,slideContactInterval} from "../../../moves-answer/packages/bim-lint/src/geometry/convex";
@@ -36,8 +37,18 @@ export function strokeHits(a:Body,b:Body,actor:Body){
  const h=Math.max(a.top-a.bottom,b.top-b.bottom)/2,z=(a.top+a.bottom)/2;
  if(actor.top+.063<z+Math.min(0,dz)-h||actor.bottom-.063>z+Math.max(0,dz)+h)return false;
  const start={...a,width:Math.max(a.width,b.width)+2*pad,depth:Math.max(a.depth,b.depth)+2*pad,bottom:z-h,top:z+h};
- const length=Math.hypot(dx,dy,dz),k=length||1;
- return slideContactInterval(prism(start),prism(actor,.063),p3(dx/k,dy/k,dz/k),length*1000)!==null;
+ // Resolve the rigid carrier and belt turns about their actual vertical
+ // pins. Never admit an inconclusive angular sweep as a free stroke.
+ if(a.yaw!==b.yaw){
+  const pin=/^T02\/live\/[012]$/.test(b.id)?p3(pivot*1000,-135000,0):
+   /^T09\/live\/[0123]$/.test(b.id)?p3(parts.pedestal[0]*1000,parts.pedestal[1]*1000,0):null;
+  if(pin)return sweepTurn(prism(a),prism(actor,.063),pin,p3(0,0,1),0,(b.yaw-a.yaw)*180/Math.PI).state!=="clear";
+ }
+ const length=Math.hypot(dx,dy,dz);
+ // A stationary admission guard is still a contact query. The native
+ // interval contract takes a unit vector even for a stroke of length zero.
+ const unit=length?p3(dx/length,dy/length,dz/length):p3(1,0,0);
+ return slideContactInterval(prism(start),prism(actor,.063),unit,length*1000)!==null;
 }
 // Place the truck chute on its measured drum-side pivot, not at the
 // centre of the old stand-in. Follow the baked turn, then the keeper slide.
@@ -54,6 +65,9 @@ function sample(m:Machine,t:number){
   const [x,y]=carrier.atF(a*radius),dx=x/1000-slide-shapes[0][0],dy=y/1000-shapes[0][1];
   for(let i=0;i<3;i++){shapes[i][0]+=dx;shapes[i][1]+=dy}
   if(shapes.length===8)shapes[6][0]+=dx;
+  // Mount the charge indicator on the head frame above the operator side.
+  const lamp=shapes[shapes.length-1];
+  shapes[shapes.length-1]=[221.8,-138.6,4.535,.214,.214,.27,lamp[6],0,0,"cylinder"];
  }
  if(m.id==="T05"){
   const [x]=track.atF(railFrame(t).offset*1000);

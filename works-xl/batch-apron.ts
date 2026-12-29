@@ -32,6 +32,7 @@ export function batchApron(b:Box){
   for(const z of [1.7,3.81,4.05])b(x,y,z,.427,.427,.1,ink);
   for(const s of [-1,1])for(const z of [3.91,4.16])b(x+s*.116,y+Math.sign(y+135)*.2,z,.055,.07,.055,white);
  }
+ b(221.8,-138.6,4.36,.28,.28,.09,ink,0,0,"cylinder");
  // Flush trench across the runoff end of the bay.
  b(229.4,-135,.024,.46,5.3,.016,ink);
  for(let j=0;j<51;j++)b(229.4,-137.5+j*.1,.034,.41,.044,.008,galv);

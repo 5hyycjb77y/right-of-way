@@ -453,7 +453,16 @@ export function yardView(scene:T.Scene,drive:import("../station9/live-yard").Liv
   for(const {m,now} of drive.stations){
    const {shapes,t}=now,n=shapes.length,skip=lengths.get(m.id)!;
    const details=overrides.get(m.id);
+   let cargo:T.Object3D|undefined;
    if(details)for(const {models} of details)for(const lod of models){
+    if(m.id==="T07"){
+     cargo=lod.getObjectByName("Suspended pallet");
+     if(cargo){
+      const [x,y,z]=shapes[n-3];
+      cargo.position.set(x+224,z-.14,160-y);
+      cargo.rotation.y=shapes[0][7]??0;
+     }
+    }
     if(m.id==="T05")lod.position.x=lod.userData.originX+now.offset;
     else for(const {object} of lod.levels){
      if(m.id==="T07"){
@@ -476,7 +485,7 @@ export function yardView(scene:T.Scene,drive:import("../station9/live-yard").Liv
      // Replace just the drum on the mixer. Keep the slung load below
      // the detailed hook as well as both reeving lines on the crane.
      const replaced=m.id==="T02"?i>=3&&i<=5:
-      m.id==="T07"?i<n-6||i===n-4:details.some(s=>!s.keep(skip+i,skip+n));
+      m.id==="T07"?i<n-6||i===n-4||!!cargo&&i>=n-3:details.some(s=>!s.keep(skip+i,skip+n));
      if(replaced)continue;
     }
     const [x,y,z,w,d,h,c,a,p,kind]=shapes[i];
