@@ -3,6 +3,7 @@ import {DEFAULT_SETTINGS} from '../../checks/out/order-07d7566d3/packages/bim-ke
 import {checkMoveSequence,linkedMoveBounds} from '../../checks/out/order-07d7566d3/packages/bim-moves/src/index';
 
 export const ORDER_PIN='07d7566d310e067aa579b6d90d82e20920c49f75';
+export const SHOE_MM=370;
 // One level local assembly. Nothing here rates the carrier or admits a person or vehicle.
 function assembly(side){
   const elements={};
@@ -18,7 +19,7 @@ function assembly(side){
   }
   part('cassette',0,0,[
     box([0,0,130],[900,1050,200]),box([0,0,450],[700,500,580]),
-    ...[-370,370].map(y=>box([0,y,100],[1100,90,90]))
+    ...[-SHOE_MM,SHOE_MM].map(y=>box([0,y,100],[1100,90,90]))
   ]);
   part('screen',1500*side,2500,[
     box([0,0,800],[200,1600,1500]),

@@ -6,6 +6,8 @@ This repo is the one source of truth for the game. Every seat's line is a branch
 
 First Shift alone uses Moves #3943 at `07d7566d310e067aa579b6d90d82e20920c49f75`. `checks/shift-engine.py` reads that object from the fork’s Git database and verifies the isolated source in `checks/out`. The order engine shares only the existing Zod 4.6.7 and @noble/hashes 2.5.1 libraries resolved via `../../mutinybim-worktrees/moves-in-order/node_modules`. No PR working files are read. A different order engine requires a new review of the parked model, both mirrored orders and their saved steps. Run `zsh heavy.sh zsh checks/run.sh working-site`, then build web and run `zsh heavy.sh node checks/working-site.mjs` with and without the `phone` argument.
 
+First Shift also checks C1 at rest. The fork’s `struct.simple_beam` at `2b4b21b94` supplies reactions and utilisation. The pinned Moves engine checks each shoe and the full cradle-to-carrier handover with `checkLoadedHandoverForRequest`. C1 uses the North Yard example’s 3,924 N test force and 4,500 N transfer declarations. XL assumes two 2,600 N net shoe limits and 900 N·m bending on a 740 mm simple span. The test weight stays inside C1. No truck rating, lifting, dynamics or bearing-ground approval follows. `checks/load-checks.ts` covers all five slots, their first failing whole newton and changed limits, and runs with `working-site`. Old completed trips keep their original unknown result until the player chooses a new shift.
+
 ## What's here
 
 | Tag | What | HTML sha256 |

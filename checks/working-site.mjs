@@ -115,16 +115,45 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
   assert.match(await ev("document.querySelector('#shiftLedger').innerText"),/850 mm[\s\S]*North Yard/);
   await shot('ledger');await click('#shiftLedger button');await pause(130);
   await reload();assert.deepEqual((await lift()).work.receipts,blocked.receipts);
-  const native=await west(),stamp=await ev('performance.timeOrigin');
+  let native=await west(),stamp=await ev('performance.timeOrigin');
   await act('Exit cab');await act('Walk to cassette');await tick(420);
   await act('Park screen');const retreat=(await tick(25)).work;
   assert(retreat.panel>0&&retreat.panel<1);assert.equal(retreat.travel,0);
   assert.equal((await tick(45)).work.panel,0);await shot('screen-parked');
   await act('Slide again');assert.equal((await tick(65)).work.travel,1);
-  await act('Check load capacity');const done=await lift();
+  await act('Check load capacity');await tick(1);
+  const over=(await lift()).work;
+  assert.equal(over.phase,'over');assert.equal(over.load.far,'short');assert.equal(over.load.limitN,3466);
+  assert.equal(over.transfer,0);assert.equal(over.receipts.at(-1).status,'Blocked');await shot('load-held');
+  for(const [selector,slot,limitN] of [['#shiftNear',1,4160],['#shiftNear',0,4500],
+   ['#shiftNear',-1,4160],['#shiftNear',-2,3466],['#shiftFar',-1,4160],['#shiftNear',-2,3466]]){
+   await click(selector);const t=(await tick(2)).work;
+   assert.equal(t.load.slot,slot);assert.equal(t.load.limitN,limitN);assert.equal(t.transfer,0);
+   assert.equal(t.receipts.length,6);assert.equal(t.phase,Math.abs(slot)===2?'over':'balanced');
+   if(slot===1)await shot('load-partial');
+  }
+  await act('Centre load');const plan=(await tick(2)).work;
+  assert.equal(plan.phase,'balanced');assert.equal(plan.load.slot,0);
+  assert.equal(plan.load.limitN,4500);assert.equal(plan.load.verdict,'met');
+  await shot('load-centred');await click('#shiftReview');
+  assert.match(await ev("document.querySelector('#shiftLedger').innerText"),/3,924 N[\s\S]*4,500 N[\s\S]*725.94/);
+  await shot('load-proof');await click('#shiftLedger button');await pause(130);
+  await act('Transfer load');const dual=(await tick(81)).work;
+  assert.equal(dual.phase,'transfer');assert(dual.transfer>.4&&dual.transfer<.5);await shot('load-overlap');
+  await click('#liftPause');assert.equal((await tick(60)).work.transfer,dual.transfer);await click('#liftPause');
+  if(phone){
+   await reload();
+   const restored=(await lift()).work;
+   assert.equal(restored.transfer,dual.transfer);assert.deepEqual(restored.load,dual.load);
+   native=await west();stamp=await ev('performance.timeOrigin');
+   await act('Exit cab');
+  }
+  await tick(115);const done=await lift();
+  assert.equal(done.work.transfer,1);assert.equal(done.work.load.limitN,4500);
   assert.equal(done.work.phase,'done');assert(done.work.kept);
-  assert.deepEqual(done.work.receipts.map(r=>r.status),['Recorded','Recorded','Clear','Blocked','Clear','Not evaluated']);
+  assert.deepEqual(done.work.receipts.map(r=>r.status),['Recorded','Recorded','Clear','Blocked','Clear','Blocked','Transferred']);
   assert.equal(done.work.receipts.filter(r=>r.stale).length,2);await shot('done');
+  if(phone)assert((await hold('w',38)).work.foot.n>done.work.foot.n+.65);
   await act('Walk to cab');await tick(440);await act('Board Service 07');await tick(100);
   assert.equal((await lift()).work.mode,'home');
   await hold('w',1150);await act('Park & get out');
@@ -148,7 +177,7 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
   const stale=(await lift()).work;
   assert(stale.stale);assert.equal(stale.phase,'idle');
   assert.equal(await ev(`localStorage.getItem('${shiftKey}')`),newer);
-  console.log('Ordered interlock passed, 1175 and 850 mm. Reopened mid-screen. West Loop return OK. Six receipts, two stale. Same rig, original walker, no flour or lift credit.');
+  console.log('Ordered interlock passed, 1175 and 850 mm. Reopened mid-screen. Five load settings and handover passed. West Loop return OK. Seven receipts, two stale. Same rig, original walker, no flour or lift credit.');
   assert.deepEqual(errors,[]);
  }catch(error){
   console.log(errors,JSON.stringify((await lift().catch(()=>null))?.work),await ev('document.body.innerText.slice(-540)').catch(()=>null));

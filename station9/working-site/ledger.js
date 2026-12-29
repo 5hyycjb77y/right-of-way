@@ -1,4 +1,5 @@
 import yard from './north-yard.json';
+import {RIG} from './capacity.js';
 
 // North Yard is an immutable reference. It never feeds a live movement.
 export function ledger(root,close){
@@ -25,7 +26,22 @@ export function ledger(root,close){
   const box=panel.querySelector('section');box.replaceChildren();
   add(box,'h2','First Shift · revision '+state.revision);
   add(box,'p',kept?'Local shift record':'Visit only · storage unavailable or a newer record is protected.');
-  add(box,'p','Mutiny checks just the level cassette and screen. The road, worker and parcel are outside that calculation.');
+  if(state.load){
+   const a=state.load,num=n=>n.toLocaleString('en-US',{maximumFractionDigits:2});
+   const row=add(box,'article','');
+   add(row,'b','C1 · '+(a.verdict!=='met'?'Hold on cradle':state.phase==='done'?'On carrier':state.phase==='transfer'?'Transferring':'Ready to transfer'),a.verdict==='met'?'':'old');
+   add(row,'div',num(a.forceN)+' N test weight · '+num(a.limitN)+' N whole-newton limit at '+a.offsetMm+' mm');
+   add(row,'div','Near shoe '+num(a.nearN)+' N · Far shoe '+num(a.farN)+' N · Limit '+num(a.shoeN)+' N each');
+   add(row,'div','Peak bending '+num(a.momentNm)+' / '+num(a.allowNm)+' N·m');
+   const details=add(row,'details','');
+   add(details,'summary','How Mutiny checked this setup');
+   add(details,'p','Static point load on a '+RIG.spanMm+' mm span. Positive offsets move toward the far shoe. Net limits exclude tare. The next whole newton fails.');
+   add(details,'p','Cradle and carrier each have a declared '+num(RIG.carrierN)+' N limit. The carrier engages at 40% and the cradle releases at 50%. Capacity is never added during overlap.');
+   add(details,'p','North Yard supplied the example force and handover. XL supplies the shoe and beam limits. These are game assumptions. The check excludes impact, traction, ground bearing and vehicle or equipment certification.');
+   add(details,'small','Mutiny Structural · simple beam / Moves · loaded handover');
+   add(details,'pre',a.key);
+  }
+  add(box,'p','The slide check covers the level cassette and screen. The road, worker and hand parcel are separate.');
   if(state.hitMm!==null){
    const row=add(box,'article','');
    add(row,'b',state.phase==='held'?'Screen interlock':'Cassette interlock','old');

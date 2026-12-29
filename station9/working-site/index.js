@@ -8,6 +8,7 @@ import {mountOperator} from '../high-lift/operator.js';
 import {mountProps} from './props.js';
 import {ledger} from './ledger.js';
 import * as C from './core.js';
+import {RIG} from './capacity.js';
 
 const dt=1/60;
 const distance=(p,q)=>Math.hypot(p.e-q.e,p.n-q.n);
@@ -22,8 +23,8 @@ const notes={
  recheck:['Old check superseded','The screen moved. Check again before sliding.'],
  restore:['Cassette locked','Move the screen off the rails.'],
  open:['Aisle clear','Send the cassette through.'],
- limits:['Slide clear again','The screen is parked. What load can the carrier take?'],
- done:['Capacity unknown','Six receipts · No rated load path. Return Service 07.']
+ limits:['Slide clear again','How much can the stationary carrier take?'],
+ done:['Shift complete','Return Service 07 to the bay.']
 };
 
 export function workingSite({scene,root,units,obstacles,surfaceAt,ui,home,finish}){
@@ -40,6 +41,17 @@ export function workingSite({scene,root,units,obstacles,surfaceAt,ui,home,finish
  const initial=C.load(storage,site.id);
  let state=initial.state,last=initial.raw,kept=!initial.protected,stale=false;
  let vehicle=home,drive,mode='off',foot,path=[],speed=0,heading=0,warning='',clock=0;
+ // Two small trim controls flank the existing action only at the rig.
+ const trimBar=document.createElement('div');trimBar.id='shiftTrim';trimBar.hidden=true;
+ trimBar.innerHTML=`<style>
+ #highLift #shiftTrim{position:absolute;left:50%;transform:translateX(-50%);width:min(95%,338px);bottom:calc(80px + env(safe-area-inset-bottom));display:flex;justify-content:space-between}
+ #free #highLift #shiftTrim button{width:clamp(56px,18vw,82px);font-size:13px;pointer-events:auto;padding:3px}
+ #highLift #shiftTrim button:disabled{opacity:.52}
+ @media(max-height:480px){#highLift #shiftTrim{bottom:65px}}
+ </style><button id="shiftNear" aria-label="Move load one step toward near shoe">− Near</button>
+ <button id="shiftFar" aria-label="Move load one step toward far shoe">Far +</button>`;
+ ui.ui.append(trimBar);
+ const [nearer,farther]=trimBar.querySelectorAll('button');
  const frame=()=>({rightUnit:true,follow:0,ready:mode!=='off',paused:book.open,captured:false,
   highLift:{phase:'closed'},walking:!!foot,speed:vehicle.speed,truck:vehicle,foot});
  function current(){
@@ -58,7 +70,12 @@ export function workingSite({scene,root,units,obstacles,surfaceAt,ui,home,finish
  const checkpoint=()=>{if(mode==='walk'&&C.moving(state))save()};
  window.addEventListener('pagehide',checkpoint);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)checkpoint()});
- function enter(next){mode=next;ui.clear();warning='';path=[]}
+ function adjust(step){
+  if(trimBar.hidden||mode!=='walk'||book.open||!current()||path.length||!state.load)return;
+  if(C.trim(state,frame(),site,C.actionToken(state),state.load.slot+step)){warning='';save()}
+ }
+ nearer.onclick=()=>adjust(-1);farther.onclick=()=>adjust(1);
+ function enter(next){trimBar.hidden=true;mode=next;ui.clear();warning='';path=[]}
  function start(){
   if(!clear())return false;
   // Replaying is an explicit choice. Preserve the completed log on disk
@@ -138,7 +155,12 @@ export function workingSite({scene,root,units,obstacles,surfaceAt,ui,home,finish
  function draw(paused){
   const v=C.view(state,frame(),site),done=state.phase==='done',walking=mode==='walk';
   const to=walking?(done?cab():v.target||p.service):mode==='out'?p.arrival:home;
-  render({visible:true,state,target:walking&&v.canAct&&v.target===p.service?null:to,foot,heading,atCab:!walking});
+  const trimming=state.phase==='over'||state.phase==='balanced';
+  trimBar.hidden=!!(paused||stale||!walking||path.length||!trimming||!v.canAct);
+  if(!trimBar.hidden){
+   nearer.disabled=state.load.slot===-2;farther.disabled=state.load.slot===2;
+  }
+  render({visible:true,state,target:walking&&((v.canAct&&v.target===p.service)||state.phase==='transfer')?null:to,foot,heading,atCab:!walking});
   tech.root.visible=walking;
   if(foot){
    tech.update({...foot,heading,speed,held:state.cargo==='carried',time:clock});
@@ -151,18 +173,40 @@ export function workingSite({scene,root,units,obstacles,surfaceAt,ui,home,finish
    return show('West Loop · parked','Unload at the shoulder, then test the aisle.',state.phase==='idle'?'Take First Shift':'Exit cab');
   }
   if(mode==='stow')return show('Stowing the truck','Waiting for the tray and gate.');
-  if(mode==='home')return vehicle.s===bay&&!vehicle.speed?show('Service 07 home','Review the six receipts or return the keys.','Park & get out'):
+  if(mode==='home')return vehicle.s===bay&&!vehicle.speed?show('Service 07 home','Review the receipts or return the keys.','Park & get out'):
     show('Return to the bay',Math.ceil(bay-vehicle.s)+' m · Hold Gas to drive north.','','drive');
   if(stale)return show('Shift changed','Reopen this trip to resume.');
+  const a=state.load;
+  const nf=n=>n.toLocaleString('en-US',{maximumFractionDigits:1});
+  if(state.phase==='transfer'){
+   const stage=state.transfer*10;
+   return show(stage<RIG.engage?'Cradle holding':stage<=RIG.release?'Both engaged':'Carrier holding',
+    nf(a.forceN)+' N · Transfer '+Math.floor(100*state.transfer)+'%');
+  }
   if(state.panel!==Number(state.screen))return show(state.screen?'Closing screen':'Parking screen',Math.round(2500*(state.screen?state.panel:1-state.panel))+' / 2,500 mm');
   if(C.moving(state))return show('Cassette moving',Math.round(state.travel*3000)+' mm along the rails.');
-  const [title,text,go]=notes[state.phase]||['Exit cab','Step clear of the door.'];
+  if(trimming){
+   const title=state.phase==='over'?(a.far==='short'?'Far':'Near')+' shoe overloaded':
+    (a.slot===0?'Centred':Math.abs(a.offsetMm)+' mm '+(a.slot>0?'far':'near'))+' · within limits';
+   const detail=nf(a.forceN)+' N load · '+nf(a.limitN)+' N max. '+
+    (state.phase==='over'?nf(Math.max(a.nearN,a.farN))+' / '+nf(a.shoeN)+' N on one shoe.':
+     'Shoes '+nf(a.nearN)+' / '+nf(a.farN)+' N.');
+   return show(title,detail,path.length?'':v.canAct?v.action:'Walk to cassette','foot');
+  }
+  const [title,text,go]=done&&a?['Load transferred',nf(a.forceN)+' N · '+nf(a.limitN-a.forceN)+' N static reserve. Return the truck.']:
+   notes[state.phase]||['Exit cab','Step clear of the door.'];
   const label=done?(distance(foot,cab())>.65?'Walk to cab':'Board Service 07'):v.canAct?v.action:go||'Walk to cassette';
   const detail=state.hitMm!==null?'First contact at '+state.hitMm.toLocaleString('en-US')+' mm. '+text:text;
   show(title,detail,path.length?'':label,'foot');
  }
  function lens(camera,narrow){
   if(foot){
+   if(state.load&&!path.length&&distance(foot,p.service)<1.36){
+    // Look down across both shoes. The offset moves away from the operator.
+    const x=p.cassetteEnd.e,y=p.cassetteEnd.n;
+    camera.position.set(x-side*(narrow?.64:.49),foot.u+(narrow?3.55:2.35),-y+(narrow?1.65:1.15));
+    camera.lookAt(x,foot.u+.32,-y);return;
+   }
    if(!path.length&&state.phase!=='done'&&distance(foot,p.service)<1.36&&state.cargo==='receiving'){
     // Keep both tracks in view. Look across the operator's shoulder down the aisle.
     const x=p.screenBlock.e,y=p.screenBlock.n+.92;
@@ -180,5 +224,5 @@ export function workingSite({scene,root,units,obstacles,surfaceAt,ui,home,finish
  }
  return {start,hide,action,step,draw,lens,clear,review(){ui.clear();book.show(state,kept)},
   get repeat(){return state.phase==='done'},get reading(){return book.open},get vehicle(){return vehicle},get walking(){return !!foot},
-  read:()=>({mode,site:site.id,foot,phase:state.phase,receipts:state.receipts,travel:state.travel,panel:state.panel,hitMm:state.hitMm,revision:state.revision,kept,stale})};
+  read:()=>({mode,site:site.id,foot,phase:state.phase,load:state.load,transfer:state.transfer,receipts:state.receipts,travel:state.travel,panel:state.panel,hitMm:state.hitMm,revision:state.revision,kept,stale})};
 }

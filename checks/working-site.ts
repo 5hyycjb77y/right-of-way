@@ -1,5 +1,6 @@
 // First Shift uses native poses and its own local receipts. No scene or browser is needed here.
 import assert from "node:assert/strict";
+import "./load-checks";
 import * as core from "../station9/working-site/core.js";
 
 import {order} from "../station9/working-site/moves.js";
@@ -114,7 +115,7 @@ function play(start:State,reopen:boolean){
  }
  function old(){
   const v:any=structuredClone(s);
-  for(const k of ['basis','hitMm','panel'])delete v[k];
+  for(const k of ['basis','hitMm','panel','transfer','load'])delete v[k];
   v.schema=1;v.pin='west-loop-level-slide-1';return v;
  }
  function migrate(v:any){
@@ -160,13 +161,62 @@ function play(start:State,reopen:boolean){
  assert.deepEqual(migrate(old()),s);
  press(service,"open");screen(0);
  press(service,"limits");assert.equal(s.revision,3);assert.equal(s.screen,false);move(1);
- press(service,"done");
+ // Both old formats still open, including the historical unknown. A completed
+ // old shift must never gain an on-site load test by migration alone.
+ const previous:any=structuredClone(s);
+ delete previous.load;delete previous.transfer;
+ previous.schema=2;previous.pin='west-loop-order-2/'+core.PIN.split('/').at(-1);
+ assert.deepEqual(migrate(previous),s);
+ const historical={id:'capacity',status:'Not evaluated',reason:'No rated load path, carrier, traction or bearing evidence.',
+  witness:'Capacity unknown',dependency:'capacity',sceneRevision:3,stale:false,scope:'West Loop'};
+ const done2={...previous,phase:'done',receipts:[...previous.receipts,historical]};
+ const done1={...old(),phase:'done',receipts:done2.receipts};
+ const before=migrate(done2);
+ assert.deepEqual(migrate(done1),before);assert.equal(before.load,null);
+ assert.deepEqual(before.receipts.at(-1),historical);
+ for(const change of [{pin:'other'},{load:{}},{transfer:.4},{phase:'balanced'},{receipts:s.receipts}]){
+  const rec=JSON.stringify({...done2,...change});
+  assert(core.load({getItem:()=>rec},id).protected);
+ }
+ press(service,'over');
+ assert.equal(s.load.verdict,'short');assert.equal(s.transfer,0);
+ assert.equal(s.receipts[5].status,'Blocked');
+ for(const miss of [...preempt,{foot:p.receive},{walking:false}]){
+  refused(s,()=>core.trim(s,{...service,...miss},site,core.actionToken(s),0));
+ }
+ for(const slot of [3,2,-3,NaN])refused(s,()=>core.trim(s,service,site,core.actionToken(s),slot));
+ const stale=core.actionToken(s);
+ for(const slot of [1,0,-1,-2,2]){
+  assert(core.trim(s,service,site,core.actionToken(s),slot));checkpoint();
+  assert.equal(s.phase,Math.abs(slot)===2?'over':'balanced');
+  assert.equal(s.load.slot,slot);assert.equal(s.transfer,0);
+  if(slot!==2)refused(s,()=>core.act(s,service,site,stale));
+ }
+ press(service,'balanced');
+ assert.equal(s.load.offsetMm,0);assert.equal(s.load.limitN,4500);
+ const wrong=core.actionToken(s);
+ assert(core.trim(s,service,site,wrong,1));refused(s,()=>core.act(s,service,site,wrong));
+ const alternative=structuredClone(s);
+ assert(core.act(alternative,service,site,core.actionToken(alternative)));
+ for(let i=0;i<32;i++)core.tick(alternative,.1,service,site);
+ assert.equal(alternative.phase,'done');assert.equal(alternative.load.limitN,4160);
+ assert.equal(alternative.receipts[6].key,alternative.load.key);
+ assert(core.validate(alternative,id));
+ assert(core.trim(s,service,site,core.actionToken(s),0));
+ press(service,'transfer');
+ for(const miss of preempt)refused(s,()=>core.tick(s,.1,{...service,...miss},site));
+ refused(s,()=>core.trim(s,service,site,core.actionToken(s),1));
+ for(let i=0;i<13;i++)assert(core.tick(s,.1,service,site));
+ assert(s.transfer>.4&&s.transfer<.5);assert.equal(s.receipts.length,6);checkpoint();
+ for(const patch of [{load:null},{phase:'done'},{transfer:1},{transfer:-.5},{transfer:Infinity}])
+  assert(!core.validate({...s,...patch},id));
+ for(let i=0;i<20;i++)core.tick(s,.1,service,site);
+ assert.equal(s.phase,'done');assert.equal(s.transfer,1);checkpoint();
  assert.deepEqual(s.receipts.map((r:Record<string,unknown>)=>[r.id,r.status,r.sceneRevision,r.stale]),[
   ["arrival","Recorded",1,false],["handover","Recorded",1,false],
   ["service-1","Clear",1,true],["service-2","Blocked",2,true],
-  ["service-3","Clear",3,false],["capacity","Not evaluated",3,false]
+  ["service-3","Clear",3,false],["capacity-test","Blocked",3,false],["capacity","Transferred",3,false]
  ]);
- assert.deepEqual(migrate(old()),s);
  assert(s.receipts.every((r:{scope:string})=>r.scope==="West Loop"));
  refused(s,()=>core.act(s,service,site,core.actionToken(s)));
  refused(s,()=>core.tick(s,.1,service,site));
@@ -184,6 +234,8 @@ assert.equal(core.reset(store,id).phase,"idle");assert.deepEqual(disk,foreign);
 
 // A damaged job may neither advance directly nor become a completed job on reopen.
 const corrupt:Array<(s:State)=>void>=[
+ s=>s.load.limitN++,s=>s.load.farN--,s=>s.load.key='stale',s=>s.load.aboveKey='other',
+ s=>s.load.slot=2,s=>s.load=null,s=>s.transfer=.5,s=>s.receipts[6].key='stale',
  s=>s.basis='other-order',s=>s.panel=1,s=>s.hitMm=850,
  s=>s.receipts[0].reason="approved",s=>s.pin="wrong",s=>s.siteId="wrong",s=>s.schema=99,s=>s.approved=true,s=>s.revision=2,
  s=>s.phase="idle",s=>s.travel=0,s=>s.target=0,s=>s.screen=true,s=>s.cargo="truck",
@@ -210,4 +262,4 @@ const denied=()=>{throw Error("storage unavailable")};
 const blocked={getItem:denied,setItem:denied,removeItem:denied};
 assert(!core.save(blocked,complete,id));assert.equal(core.load(blocked,id).state.phase,"idle");
 assert.equal(core.reset(blocked,id).phase,"idle");
-console.log("First Shift passed",id,"· six receipts, two stale · replay, refusals and isolated saves");
+console.log("First Shift passed",id,"· seven receipts, two stale · five load positions, overlap restart, both old formats and refusals");

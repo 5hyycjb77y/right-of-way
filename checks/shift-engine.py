@@ -11,6 +11,11 @@ root = Path(__file__).resolve().parents[1]
 dest = root / 'checks' / 'out' / ('order-' + pin[:9])
 engine = root / '../../moves-answer'
 review = root / '../../mutinybim-worktrees/moves-in-order'
+# The load cell also uses the host fork's static member calculation in SI.
+# Pin these inputs, without requiring unrelated work in that checkout to stop.
+structural = '2b4b21b94df56fccb876ae29353712f6add1e1a6'
+subprocess.run(['git', '-C', engine, 'diff', '--quiet', structural, '--',
+                'packages/bim-pack-structural/src/simple-beam.ts', 'packages/bim-units/src'], check=True)
 names = ['bim-' + n for n in ('kernel', 'moves', 'lint', 'authorship', 'formula', 'units')]
 paths = ['packages/' + n + '/' + p for n in names for p in ('src', 'package.json')]
 # Only the two already-installed external libraries are shared. No packages are installed.

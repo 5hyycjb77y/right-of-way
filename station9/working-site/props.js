@@ -1,4 +1,6 @@
 import * as T from "three";
+import {loadArt} from './load-art.js';
+import {SHOE_MM} from './moves.js';
 
 // One atlas and four opaque batches. All construction coordinates are east, north, up in metres.
 const ink=0x102f39, steel=0x365960, zinc=0xa8bfbc, ice=0xdef5e9, mint=0x50e9ce,
@@ -157,7 +159,7 @@ export function mountProps(scene,site){
   // Top of paint is below the lowest moving steel (base + .030).
   box(lane,axis,base-.018,4.18,1.3,.038,steel);
   for(const j of [-1,1]){
-    box(lane,axis+j*.37,base+.009,4.12,.105,.014,zinc);
+    box(lane,axis+j*SHOE_MM/1000,base+.009,4.12,.105,.014,zinc);
     box(lane,axis+j*.595,base+.006,4.14,.082,.008,gold,{top:8});
     for(let k=-4;k<=4;k++)box(lane+k*.46,axis+j*.477,base+.011,.041,.041,.016,ink);
   }
@@ -171,8 +173,8 @@ export function mountProps(scene,site){
   const unit=make("Service cassette C1");
   unit.box(0,0,.13,.9,1.05,.20,steel,{s:8,n:8});
   unit.box(0,0,.45,.70,.50,.58,zinc,{w:11,e:11,top:11,s:11,n:11});
-  for(const j of [-1,1])unit.box(0,j*.37,.10,1.1,.09,.09,dark);
-  const cassette=unit.finish();
+  for(const j of [-1,1])unit.box(0,j*SHOE_MM/1000,.10,1.1,.09,.09,dark);
+  const cassette=unit.finish(),drawLoad=loadArt(T,root,cassette);
   const panel=make("Temporary screen S1");
   panel.box(0,0,.80,.20,1.6,1.5,orange,{w:10,e:10,top:8});
   for(const j of [-1,1])panel.box(0,j*.65,.08,.6,.23,.16,dark,{top:8});
@@ -217,6 +219,7 @@ export function mountProps(scene,site){
   let shown=-1;
   return function draw({visible,target,state,foot,heading,atCab}){
     root.visible=!!visible;
+    drawLoad(state,foot);
     if(!visible)return;
     const travel=state.travel;
     put(cassette,p.cassetteStart.e+(p.cassetteEnd.e-p.cassetteStart.e)*travel,axis,base);

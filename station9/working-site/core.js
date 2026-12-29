@@ -1,9 +1,10 @@
 // Site sampling adapted from Dot's First Shift. Service 07 owns the live poses.
 import {order,ORDER_PIN} from './moves.js';
-const OLD_PIN='west-loop-level-slide-1',PIN='west-loop-order-2/'+ORDER_PIN;
+import {capacity} from './capacity.js';
+const OLD_PIN='west-loop-level-slide-1',PREVIOUS='west-loop-order-2/'+ORDER_PIN,PIN='west-loop-load-3/'+ORDER_PIN;
 const SAVE_KEY='row.xl.working-site.1';
 const oldPhases=["idle","exit","lift","carry","service","return","change","recheck","restore","limits","done"];
-const phases=[...oldPhases.slice(0,6),'half','held','change','recheck','restore','open','limits','done'];
+const phases=[...oldPhases.slice(0,6),'half','held','change','recheck','restore','open','limits','over','balanced','transfer','done'];
 const copy=s=>JSON.parse(JSON.stringify(s));
 let runCounter=0;const nextEpoch=()=>Date.now().toString(36)+"-"+(++runCounter).toString(36);
 const finite=n=>typeof n==="number"&&Number.isFinite(n);
@@ -40,7 +41,7 @@ function chooseSite(surface,obstacles){
  return {ok:false,reason:"No clear sampled shoulder footprint in the pinned West Loop candidates; no props placed"};
 }
 function fresh(siteId){
- return {schema:2,pin:PIN,panel:0,basis:null,hitMm:null,siteId,epoch:nextEpoch(),phase:"idle",revision:1,cargo:"truck",screen:false,travel:0,target:0,receipts:[]};
+ return {schema:3,pin:PIN,load:null,transfer:0,panel:0,basis:null,hitMm:null,siteId,epoch:nextEpoch(),phase:"idle",revision:1,cargo:"truck",screen:false,travel:0,target:0,receipts:[]};
 }
 const history=[
  ["arrival","Recorded","Stopped at the West Loop marker.","Service 07","arrival",1],
@@ -55,17 +56,34 @@ function receipt(i,revision,siteId){
  const evidence=i===3&&siteId?'Mutiny · first contact '+order(sideOf(siteId),'restore')?.hitMm+' mm':witness;
  return {id,status,reason,witness:evidence,dependency,sceneRevision,stale:dependency==='service'&&sceneRevision<revision,scope:'West Loop'};
 }
+// The original offset refusal remains in the shift log. Tuning is a preview.
+// A successful transfer is only recorded after the handover finishes.
+const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:1});
+function loadReceipt(i,selected){
+ const a=i===5?capacity(2):selected;
+ if(!a)return null;
+ return {id:i===5?'capacity-test':'capacity',status:i===5?'Blocked':'Transferred',
+  reason:i===5?'Far shoe '+fmt(a.farN)+' N exceeds '+fmt(a.shoeN)+' N. Cradle retained the load.':
+   'Carrier took '+fmt(a.forceN)+' N at '+a.offsetMm+' mm offset.',
+  witness:'Mutiny · '+fmt(a.limitN)+' N static limit',dependency:'capacity',sceneRevision:3,
+  stale:false,scope:'West Loop',key:a.key};
+}
 function hostAvailable(f){
  return f?.rightUnit===true&&f.follow===0&&f.paused===false&&f.captured===false&&f.ready===true&&
   (f.highLift?.phase==='closed'||f.highLift?.phase==='free'&&f.highLift.accepted===false);
 }
 function validDriver(f,p){return hostAvailable(f)&&f.walking===false&&finite(f.speed)&&Math.abs(f.speed)<=.45&&near(f.truck,p,3.8,2)}
 function validFoot(f,p,r=1.25){return hostAvailable(f)&&f.walking===true&&near(f.foot,p,r,1.5)}
-function moving(s){return s.travel!==s.target||s.panel!==Number(s.screen)}
+function moving(s){return s.phase==='transfer'||s.travel!==s.target||s.panel!==Number(s.screen)}
 function tick(s,dt,f,site){
  if(!site?.ok||!validate(s,site.id)||!hostAvailable(f)||!finite(dt)||dt<0)return false;
  if(s.phase==='exit'&&validFoot(f,site.points.arrival,2.8)){s.phase='lift';return true}
  if(!moving(s)||dt===0)return false;
+ if(s.phase==='transfer'){
+  s.transfer=Math.min(1,s.transfer+Math.min(dt,.1)/3);
+  if(s.transfer===1){s.phase='done';s.receipts.push(loadReceipt(6,s.load))}
+  return true;
+ }
  const key=s.panel!==Number(s.screen)?'panel':'travel';
  const end=key==='panel'?Number(s.screen):s.target;
  const delta=end-s[key],speed=key==='panel'?1:1.4;
@@ -73,18 +91,26 @@ function tick(s,dt,f,site){
  s[key]=Math.abs(delta)<=amount?end:s[key]+Math.sign(delta)*amount;
  return true;
 }
-function actionToken(s){return [s.epoch,s.phase,s.revision,s.receipts.length].join('|')}
+function actionToken(s){return [s.epoch,s.phase,s.revision,s.receipts.length,s.load?.key].join('|')}
 const actions={
  idle:['Take First Shift','arrival'],exit:['Exit cab','arrival'],lift:['Pick up parcel','load'],
  carry:['Hand over parcel','receive'],service:['Check & slide','service'],return:['Return halfway','service'],half:['Test screen','service'],held:['Finish return','service'],
  change:['Place screen','service'],recheck:['Recheck aisle','service'],restore:['Park screen','service'],open:['Slide again','service'],
- limits:['Check load capacity','service'],done:['','service']
+ limits:['Check load capacity','service'],over:['Centre load','service'],balanced:['Transfer load','service'],
+ transfer:['','service'],done:['','service']
 };
 function view(s,f,site){
  if(!site?.ok||!hostAvailable(f))return {visible:false,canAct:false};
  const [action,key]=actions[s.phase],target=site.points[key];
  const canAct=!moving(s)&&!!action&&s.phase!=='exit'&&(s.phase==='idle'?validDriver(f,target):validFoot(f,target));
  return {visible:true,action,target,canAct,actionToken:actionToken(s)};
+}
+function trim(s,f,site,token,slot){
+ if(!site?.ok||site.side!==sideOf(site.id)||!validate(s,site.id)||token!==actionToken(s)||
+    !['over','balanced'].includes(s.phase)||!view(s,f,site).canAct||slot===s.load.slot)return false;
+ const next=capacity(slot);
+ if(!next)return false;
+ s.load=next;s.phase=next.verdict==='met'?'balanced':'over';return true;
 }
 // Only a complete native answer for the declared two-part assembly admits
 // movement. The separate historical North Yard witnesses never drive a slide.
@@ -115,7 +141,15 @@ function act(s,f,site,token){
  case 'open':
   if(!admit('limits'))return false;
   add();break;
- case 'limits':add();s.phase='done';break;
+ case 'limits':{
+  const first=capacity(2);
+  if(!first||first.far!=='short'||first.verdict!=='short')return false;
+  s.load=first;s.phase='over';s.receipts.push(loadReceipt(5,first));break;
+ }
+ case 'over':return trim(s,f,site,token,0);
+ case 'balanced':
+  if(s.load.verdict!=='met')return false;
+  s.phase='transfer';break;
  default:return false;
  }
  return true;
@@ -139,24 +173,39 @@ function legacy(s,siteId){
 // position alone. Old returns above halfway continue to the interlock stop.
 function sideOf(id){return id.endsWith('-east')?1:-1}
 function proofFor(s){
- return order(sideOf(s.siteId),s.phase==='done'?'limits':s.phase);
+ return order(sideOf(s.siteId),['over','balanced','transfer','done'].includes(s.phase)?'limits':s.phase);
 }
 function upgrade(s,id){
  if(!legacy(s,id))return null;
- const next={...s,schema:2,pin:PIN,panel:Number(s.screen),basis:null,hitMm:null};
+ const next={...s,schema:3,pin:PIN,panel:Number(s.screen),basis:null,hitMm:null,load:null,transfer:0};
  if(s.phase==='change'&&s.travel>.5){next.phase='half';next.target=.5}
  const q=proofFor(next);
  if(q){next.basis=q.key;next.hitMm=q.hitMm}
  return next;
 }
+function upgradeOrder(s){
+ if(!s||s.pin!==PREVIOUS||['over','balanced','transfer'].includes(s.phase)||
+    Object.hasOwn(s,'load')||Object.hasOwn(s,'transfer'))return null;
+ return {...s,schema:3,pin:PIN,load:null,transfer:0};
+}
+function same(actual,expected){
+ return !!expected&&exact(actual,Object.keys(expected))&&Object.keys(expected).every(k=>actual[k]===expected[k]);
+}
 function validate(s,siteId){
- if(!exact(s,['schema','pin','siteId','epoch','phase','revision','cargo','screen','travel','target','receipts','basis','hitMm','panel'])||
-  s.schema!==2||s.pin!==PIN||s.siteId!==siteId||typeof siteId!=='string'||
+ if(!exact(s,['schema','pin','siteId','epoch','phase','revision','cargo','screen','travel','target','receipts','basis','hitMm','panel','load','transfer'])||
+  s.schema!==3||s.pin!==PIN||s.siteId!==siteId||typeof siteId!=='string'||
   typeof s.epoch!=='string'||!/^[-a-z0-9]{3,60}$/.test(s.epoch)||!Array.isArray(s.receipts)||
   !finite(s.panel)||s.panel<0||s.panel>1||!finite(s.travel)||s.travel<0||s.travel>1)return false;
- const k=phases.indexOf(s.phase);
- if(k<0||s.receipts.length!==[0,1,1,1,2,3,3,3,3,3,4,4,5,6][k]||
+ const k=phases.indexOf(s.phase),oldDone=s.phase==='done'&&s.load===null;
+ if(k<0||s.receipts.length!==(oldDone?6:[0,1,1,1,2,3,3,3,3,3,4,4,5,6,6,6,7][k])||
    s.cargo!==(k<=2?'truck':k===3?'carried':'receiving')||s.revision!==(k<=8?1:k<=10?2:3))return false;
+ if(k<13||oldDone){
+  if(s.load!==null||s.transfer!==0)return false;
+ }else{
+  const current=capacity(s.load?.slot);
+  if(!current||!same(s.load,current)||current.verdict!==(s.phase==='over'?'short':'met'))return false;
+  if(s.phase==='transfer'?(!finite(s.transfer)||s.transfer<0||s.transfer>=1):s.transfer!==(s.phase==='done'?1:0))return false;
+ }
  const q=k>=5?proofFor(s):null;
  if((k>=5&&!q)||(k>=10&&!order(sideOf(siteId),'restore'))||s.basis!==(q?.key??null)||s.hitMm!==(q?.hitMm??null)||
     s.target!==(q?.travel??0)||s.screen!==(q?.screen??false))return false;
@@ -165,17 +214,14 @@ function validate(s,siteId){
  if(!['recheck','open'].includes(s.phase)&&s.panel!==Number(s.screen))return false;
  const from=({return:0,half:1,change:.5,limits:0})[s.phase]??s.target;
  if(s.travel<Math.min(from,s.target)||s.travel>Math.max(from,s.target))return false;
- return s.receipts.every((r,i)=>{
-  const expected=receipt(i,s.revision,s.siteId),keys=Object.keys(expected);
-  return exact(r,keys)&&keys.every(k=>r[k]===expected[k]);
- });
+ return s.receipts.every((r,i)=>same(r,i>=5&&!oldDone?loadReceipt(i,s.load):receipt(i,s.revision,s.siteId)));
 }
 function load(storage,id){
  try{
   const raw=storage.getItem(SAVE_KEY);
   if(raw===null)return {state:fresh(id),raw};
   const data=JSON.parse(raw);
-  const s=data?.schema===1?upgrade(data,id):data;
+  const s=data?.schema===1?upgrade(data,id):data?.schema===2?upgradeOrder(data):data;
   if(validate(s,id))return {state:s,raw};
  }catch{}
  return {state:fresh(id),protected:true};
@@ -192,4 +238,4 @@ function reset(storage,id){
  try{if(!load(storage,id).protected)storage.removeItem(SAVE_KEY)}catch{}
  return fresh(id);
 }
-export {PIN,SAVE_KEY,moving,actionToken,chooseSite,bounds,near,hostAvailable,validDriver,validFoot,fresh,view,tick,act,validate,load,save,reset,copy,phases};
+export {PIN,SAVE_KEY,moving,actionToken,chooseSite,bounds,near,hostAvailable,validDriver,validFoot,fresh,view,tick,act,trim,validate,load,save,reset,copy,phases};
