@@ -39,6 +39,11 @@ export const structures:Block[]=[
  tank("Digester A",-68,34.95,3.52,7.95),
  tank("Digester B",-68,43.45,3.52,7.95)
 ];
+// Project the fascia, including its overhang, once for both mesh and runoff.
+export function fascia(i:number){
+ const {x,n,w,d,h}=structures[i];
+ return {x,n,width:w+.42,depth:d+.4,top:h+.14};
+}
 export const truckLane={x:-60.6,from:15,to:48,width:5.4};
 export const walkLoop=[[-56.9,16],[-56.9,96.6],[-39.65,96.6],[-39.65,21],[-56.9,21]] as const;
 export const spawn=[-56.9,21,0,Math.PI/2,Math.PI/2];

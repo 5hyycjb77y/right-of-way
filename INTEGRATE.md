@@ -8,6 +8,8 @@ First Shift alone uses Moves #3943 at `07d7566d310e067aa579b6d90d82e20920c49f75`
 
 First Shift also checks C1 at rest. The fork’s `struct.simple_beam` at `2b4b21b94` supplies reactions and utilisation. The pinned Moves engine checks each shoe and the full cradle-to-carrier handover with `checkLoadedHandoverForRequest`. C1 uses the North Yard example’s 3,924 N test force and 4,500 N transfer declarations. XL assumes two 2,600 N net shoe limits and 900 N·m bending on a 740 mm simple span. The test weight stays inside C1. No truck rating, lifting, dynamics or bearing-ground approval follows. `checks/load-checks.ts` covers all five slots, their first failing whole newton and changed limits, and runs with `working-site`. Old completed trips keep their original unknown result until the player chooses a new shift.
 
+North Road uses the Mutiny Weather candidate’s unmodified `ponding-hydraulics.ts` as `station9/roof-hydraulics.ts`. NEON-WATER-COORD-02 on d74097dd5, SHA-256 `89eda5bb3ace5ee69aa47cea75719043fca7f78ee71160fa793be7d16d68b8f1`, Apache-2.0. Only its scupper rating runs here. XL owns footprint partition, storage, the 12 s game transfer, retry and presentation. The existing Civil swale receives the water. The line is a fictional sealed connection with no field capacity or buried utility clearance claim. Run `zsh heavy.sh zsh checks/run.sh roof-drain` and `zsh heavy.sh node checks/roof-page.mjs` (also with `--phone`).
+
 ## What's here
 
 | Tag | What | HTML sha256 |

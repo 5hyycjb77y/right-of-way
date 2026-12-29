@@ -7,6 +7,8 @@ import {approaches} from "./ditch-grade";
 import {carriageway} from "./north-ground";
 import {mountDitch,spillSheet} from "./ditch-view";
 import {retention} from "./ditch-retention";
+import {plantEnabled} from "./plant";
+import {mountRoofDrain} from "./roof-view";
 export const cutWidth=36;
 export {creekEnabled} from "./creek-grade";
 type P=[number,number,number];
@@ -148,6 +150,7 @@ export function mountCreek(scene:T.Scene,jobs=false){
  const root=new T.Group();root.name="The creek";scene.add(root);
  let opening=false,land=ground();root.add(land);
  const pools=retention(jobs);
+ const roof=plantEnabled()?mountRoofDrain(root):undefined;
  const swales=approaches(jobs).map((d,i)=>({reach:d.north===18?3:4,...mountDitch(root,d,pools.banks[i])}));
  stones(root,typeof location!=="undefined"&&new URLSearchParams(location.search).get("tier")==="low");
  const swim=salmon(root);
@@ -408,5 +411,5 @@ export function mountCreek(scene:T.Scene,jobs=false){
   opening=true;land.removeFromParent();land.geometry.dispose();land.material.dispose();
   land=ground(true);root.add(land);fit();
  }
- return {update,openSpan,pools,ditches:swales.map(s=>s.inspect),animate(tick:number){clock.value=tick/60},dispose(){dead=true;delete scene.userData.creekSea;root.removeFromParent();free(root);lamp.dispose()}};
+ return {update,openSpan,pools,roof,ditches:swales.map(s=>s.inspect),animate(tick:number){clock.value=tick/60},dispose(){dead=true;delete scene.userData.creekSea;root.removeFromParent();free(root);lamp.dispose()}};
 }

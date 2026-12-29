@@ -1,6 +1,6 @@
 import * as T from "three";
 import {sea} from "./inlet";
-import {structures,siteName,stops,route,plantSlabs} from "./plant";
+import {structures,siteName,stops,route,plantSlabs,fascia} from "./plant";
 // One placement list per primitive. Static rail posts, trim, curbs and pipe
 // fittings instance together across the entire yard.
 export function plantView(scene:T.Scene){
@@ -67,7 +67,8 @@ export function plantView(scene:T.Scene){
   box(x,n,h*.5,w,d,h,base);
   box(x,n,.42,w+.03,d+.03,.84,dark);
   box(x,n,h-.54,w+.06,d+.06,.72,teal);
-  box(x,n,h+.05,w+.42,d+.4,.18,ink);
+  const top=fascia(i);
+  box(x,n,h+.05,top.width,top.depth,.18,ink);
   box(x,n,h+.19,w+.12,d+.07,.12,0x4b7478);
   for(let j=-w/2+.3;j<w/2;j+=.76)box(x+j,n,h+.28,.043,d,.095,0x87a4a1);
   for(const a of [-1,1])for(let j=-d/2+.5;j<d/2;j+=1.3)box(x+a*w/2,n+j,h*.5,.13,.09,h-.7,0xa4b1ad);

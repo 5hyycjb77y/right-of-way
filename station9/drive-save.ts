@@ -239,7 +239,7 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
    if(pending!==undefined&&!stream.resume(pending,seat.fair)){
     if(((pending as {version?:number}|null)?.version??0)>3){
      store=undefined;ours=false;notice="newer";
-     yard.say("A newer North Road save is kept. This trip will not overwrite it.",900);
+     yard.say((pending as {version:number}).version===4?"North Road drainage could not be restored. Your saved trip is protected.":"A newer North Road save is kept. This trip will not overwrite it.",900);
      return;
     }
     yard.say("North Road water did not match this trip. Rebuilding from the weather.",900);
