@@ -458,6 +458,12 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
       return "Trip not saved";
     };
   }
+  const culvert=northWeather?.stream&&walk&&!crossing&&!watch&&!split?
+    (await import("../station9/culvert-call")).culvertCall(root,northWeather.stream,
+      ()=>walk.active&&!paused&&!playback&&!walk.choosing&&!lab?.active&&!bench?.active&&!night?.active&&
+        !ring?.active&&!moon?.active&&!highLift?.active&&!fair?.riding&&!tern?.active&&game.units[follow].c.v===0
+        ?walk.draw(false):undefined,
+      (x,y)=>walk.facePoint(x,y)):undefined;
   if(xl)(await import("./steady")).steady(root);
   tell?.(.75);
   let showPit=types.map(()=>false),lastGates=types.map(()=>"");
@@ -850,6 +856,9 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     if(e.code==="Tab")tabbed=true;
     if(night?.active||moon?.active||ring?.active||lab?.active||bench?.active||walk?.choosing)return;
     if(e.metaKey||e.altKey||e.ctrlKey)return;
+    if(e.code==="KeyC"&&!e.repeat&&walk?.active&&culvert?.pull()){
+      e.preventDefault();e.stopImmediatePropagation();return;
+    }
     if(!e.repeat&&fair?.key(e.code)){e.preventDefault();e.stopImmediatePropagation();return}
     if(!e.repeat&&flood?.action(e.code)){e.preventDefault();e.stopImmediatePropagation();return}
     if(e.code==="KeyG"&&job?.tooth&&!paused&&!e.repeat&&!walk?.active&&!follow){job.tooth.shower.restart();return}
@@ -1100,7 +1109,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     freightDraw?.();drawShed?.(contacts?.last,game.match.tick);
     if(jump)view.scene.userData.eastRamp.draw(jump.active?jump.pose:null);
     if(jump&&(!job||follow))get("directorFree").toggleAttribute("disabled",jump.active);
-    doorCard?.draw();radio?.cab(!walk?.active);
+    doorCard?.draw();radio?.cab(!walk?.active);culvert?.draw();
     if((fair||yard)&&xl){
       const p=walk?.active?walk.draw(false):xl.pose(game.units[follow]);
       bench?.near(p.x,p.y,labReady());
@@ -1286,7 +1295,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     state(){
       return {
         highLift:highLift?.read(),
-        drops:view.hour?.drops,rainFilm:view.hour?.rain,weather:northWeather?.weather,northern:northWeather?.stream?.north(),
+        drops:view.hour?.drops,rainFilm:view.hour?.rain,weather:northWeather?.weather,northern:northWeather?.stream?.north(),culvert:culvert?.report(),
         loading:loader&&{...loader.record(),active:loader.active,cycle:loader.cycle,bed:job!.bed,bucket:job!.bucket,removed:job!.tooth!.removedML,piles:job!.piles,ready:loader.ready(job!,truck())},
         localTip:job?.tooth&&job.localTip(truck()),hollow:job?.tooth?.shower.stats(),apron:flood&&{depth:flood.f.depth,open:flood.f.opened,time:flood.f.s.ms,notice:flood.f.notice},
         machinery:machinery?.report(),tick:game.match.tick,paused:paused||!!lab?.active,follow,split,watch,cutaway,fairTick,jump:jump?.pose,wrecked:jump?.wrecked,impact:contacts?.last,knock:contacts?.knock(),yard:yard?.snapshot(),cleanup:cleanup&&{carry:cleanup.carry,delivered:cleanup.delivered,ready:cleanup.ready,progress:cleanup.progress},salvage:salvage&&{down:salvage.down,tick:salvage.sim.tick,bays:salvage.bays},freight:row&&{hits:row.hits,falling:row.falling,elapsed:row.elapsed},station:xl&&{parked:!!xl.parked(game.units[follow]),pose:xl.pose(game.units[follow]),walk:walk?.active?walk.draw(false):null},

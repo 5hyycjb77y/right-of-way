@@ -72,9 +72,9 @@ for(let s=0;s<35*7200;s+=6){
 }
 const {JSDOM}=createRequire(__filename)("jsdom");
 const doc=new JSDOM("<main></main>").window.document;
-function make(){
+function make(roof=true){
  return installCreek({userData:{}} as any,doc.createElement("div"),{obstacles:[],person:()=>undefined},()=>[],plan,
-  {pools:retention(false),update(){},dispose(){}},false);
+  {pools:retention(false),update(){},dispose(){}},false,5308,roof);
 }
 const disk=new Map<string,string>(),d=open(disk),a=make();
 d.drive.attachNorth(a);
@@ -97,9 +97,14 @@ for(const damage of [(v:any)=>v.hill.next++,(v:any)=>v.hill.model="other",(v:any
 }
 const changed=structuredClone(snap);changed.hill.travel.reverse();
 assert(!make().resume(changed,snap.seen));
-const old=make();old.s.soak=100;old.step(4200);
+// A v1 record predates the roof. A v4 ledger with a v1 label must be rejected.
+const wrong=make();wrong.s.soak=100;wrong.step(4200);
+const relabelled:any=wrong.save();relabelled.version=1;delete relabelled.hill;delete relabelled.hillSeal;
+const guarded=make(),untouched=guarded.save();assert(!guarded.resume(relabelled,4200));assert.deepEqual(guarded.save(),untouched);
+const old=make(false);old.s.soak=100;old.step(4200);
 const v1:any=old.save();v1.version=1;delete v1.hill;delete v1.hillSeal;
-const upgrade=make();assert(upgrade.resume(v1,4200));assert.deepEqual(upgrade.c.save(),old.c.save());
+const upgrade=make(false);assert(upgrade.resume(v1,4200));assert.deepEqual(upgrade.c.save(),old.c.save());
+assert(guarded.resume(v1,4200));assert.equal(guarded.save().version,4);assert.equal(guarded.north().rain,0);
 assert.equal(upgrade.north().rain,0);upgrade.s.soak=25;upgrade.step(7200);assert.equal(upgrade.north().sent,0);
 upgrade.step(9000);assert(upgrade.north().sent>0);
 console.log("Every arrival, all nine reaches, soak change, 35 clocks, corruption checks and old trip passed.");

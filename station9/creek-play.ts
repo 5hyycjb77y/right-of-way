@@ -13,11 +13,11 @@ const banks=Array.from({length:9},(_,i)=>{
  return {x:X,y:(top+bottom)/2,w:16,d:top-bottom,h:1};
 });
 const pool={x:X,y:10,w:7,d:10,h:.35};
-type Drawing={pools?:Retention;ditches?:ReadDitch[];roof?:(delivered:number,tick:number,stage:number)=>void;update(h:number[],d:number[],pipes:number[],jam:boolean,boards:boolean,wet:boolean,sea:number,excavated:boolean,flow:number[],tick:number):void;animate?(tick:number):void;openSpan?():void;dispose():void};
+type Drawing={pools?:Retention;ditches?:ReadDitch[];roof?:(delivered:number,tick:number,stage:number)=>void;update(h:number[],d:number[],pipes:number[],jam:boolean,boards:boolean,wet:boolean,sea:number,excavated:boolean,flow:number[],tick:number,serviced:boolean):void;animate?(tick:number):void;openSpan?():void;dispose():void};
 import {wetWell,waterSlice,type Plan} from "./ternwater";
 import {rainField,startSecond,bindFront} from "./rainfront";
 import {northernWater,elapsed,seal,hillGauge} from "./northern-water";
-export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()=>readonly Unit[],plan:Plan,draw:Drawing,blocked=true,seed=5308,connected=plantEnabled()){
+export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()=>readonly Unit[],plan:Plan,draw:Drawing,blocked=true,seed=5308,connected=plantEnabled(),service=false){
  const pools=draw.pools,c=creek(pools,connected,seed),s:Settings={soak:25,sea:low,blocked,boards:true,large:false};
  const old=scene.userData.bankStops;
  type Works={closed:boolean;raining:boolean;shared?:boolean;paused?:boolean;tick:(t:number)=>void;afterWater?:(t:number)=>void;dispose:()=>void};
@@ -51,9 +51,27 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
  tide.onclick=()=>{s.sea=s.sea===low?high:low;tide.textContent=s.sea===low?"Tide · low":"Tide · high"};
  boards.onclick=()=>{s.boards=!s.boards;boards.textContent=s.boards?"Lift boards":"Put boards back"};
  clear.id="northJam";
- if(!blocked)clear.textContent="Jam pipe with branches";
- clear.onclick=()=>{s.blocked=!s.blocked;clear.disabled=!s.blocked;clear.textContent=s.blocked?"Clear branches":"Branches clear"};
  let excavated=false;
+ // A normal trip starts open. The first wet interval can leave debris once.
+ // Same save slot as before: absent = not yet lodged, true = jam, false = serviced.
+ let serviced=false;
+ const canClear=()=>s.blocked&&!s.large&&!excavated&&!works&&!span;
+ function setBranches(jammed:boolean){
+  s.blocked=jammed;serviced=!jammed;
+  clear.disabled=serviced||service&&jammed;
+  clear.textContent=jammed?"Clear branches":"Branches clear";
+ }
+ if(!blocked)clear.textContent="Jam pipe with branches";
+ clear.onclick=()=>{
+  if(s.large||excavated||works||span||serviced||service&&s.blocked)return;
+  setBranches(!s.blocked);
+ };
+ function clearCulvert(){
+  if(!canClear())return false;
+  setBranches(false);
+  // Unlock the barrel only. The solver moves the water and reopens the road.
+  return true;
+ }
  fit.onclick=()=>{
   if(!excavated){
    const person=host.person();
@@ -80,6 +98,7 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
   works?.tick(tick);
   while((!works||works.shared)&&seen+6<=tick){
    const {seconds,wet}=waterSlice(seen,plan);
+   if(service&&wet&&seconds>0&&!serviced&&!s.blocked&&!s.large&&!works&&!excavated&&!span)setBranches(true);
    // Gather the pump batch, then apply each second to the corresponding
    // creek stage, before channel routing. Never re-emit during save replay.
    const spills:number[]=[];
@@ -103,7 +122,7 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
   const line=excavated?"The creek · Road dug up":c.flood()?"The creek · Road flooded":span?"The creek · North Road arch":s.blocked?"The creek · Pipe blocked":"The creek · Road open";
   if(last!==line)panel.querySelector("summary")!.textContent=last=line;
   panel.querySelector("[role=status]")!.textContent=(span?"At arch ":"At pipe ")+c.depth[3].toFixed(2)+" m · "+(c.depth[7]>2.1?"Lower bank flooded":"Lower bank clear");
-  draw.update(c.depth,c.ditch,c.diameters,s.blocked,s.boards,c.flood(),s.sea,excavated,c.flow,tick);
+  draw.update(c.depth,c.ditch,c.diameters,s.blocked,s.boards,c.flood(),s.sea,excavated,c.flow,tick,serviced);
   survey?.(c.ditch[3],c.ditch[4]);
   if(c.roof&&note&&sheet?.open&&panel.open){
    const a=c.roof.save(),l=(v:number)=>(v/1e6).toFixed(2);
@@ -119,7 +138,7 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
   const ledger=c.save(),fieldSeal=bindFront(field,hillSeal);
   return {version:c.roof?4:3,seed,seen,soak:s.soak,boards:s.boards,sea:s.sea,ledger,hill:h,hillSeal,field,fieldSeal,
    ...(c.roof?{roofSeal:sha256Text(JSON.stringify([fieldSeal,ledger]))}:{}),
-   ...(!s.large&&s.blocked!==blocked?{jam:s.blocked}:{}),...(call===undefined?{}:{pumps:call})};
+   ...(!s.large&&(s.blocked!==blocked||serviced)?{jam:s.blocked}:{}),...(call===undefined?{}:{pumps:call})};
  }
  function resume(raw:unknown,clock:number){
   const a=raw as ReturnType<typeof save>;
@@ -145,8 +164,12 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
   hill=candidate;front=nextFront;
   seen=a.seen;s.soak=a.soak;s.boards=a.boards;s.sea=a.sea;
   // An installed arch takes precedence over a former pipe blockage.
-  if(!s.large&&a.jam!==undefined){
-   s.blocked=a.jam;clear.disabled=!s.blocked;clear.textContent=s.blocked?"Clear branches":"Branches clear";
+  if(!s.large){
+   if(a.jam!==undefined)setBranches(a.jam);
+   else{
+    s.blocked=blocked;serviced=false;clear.disabled=false;
+    clear.textContent=blocked?"Clear branches":"Jam pipe with branches";
+   }
   }
   pumps.restore(a.pumps,seen,a.ledger.reliefMl??[0,0]);
   input.value=String(s.soak);panel.querySelector("output")!.textContent=s.soak+"%";
@@ -160,7 +183,7 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
  const mark=()=>[pools?.total(),pools?.pump,pools?.pumped,c.ditch[3]>.0001||c.ditch[4]>.0001,s.soak,s.boards,s.sea,s.blocked,
   hill.books().moving+hill.books().detained||c.roof?.pending?Math.floor(seen/300):"-"].join("/");
  return {step,c,s,moving:(tick:number)=>front.active(tick),actions,save,resume,mark:()=>mark()+pumps.mark(),pumps,north:()=>hill.books(),get works(){return works},
-  pools,get excavated(){return excavated},
+  pools,get excavated(){return excavated},canClear,clearCulvert,get serviced(){return serviced&&!s.large},
   // This span predates arrival. No work zone, even for a rig parked on the deck.
   restore(arch:NonNullable<typeof span>){
    span=arch;s.large=true;s.blocked=false;

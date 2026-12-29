@@ -10,6 +10,8 @@ First Shift also checks C1 at rest. The fork’s `struct.simple_beam` at `2b4b21
 
 North Road uses the Mutiny Weather candidate’s unmodified `ponding-hydraulics.ts` as `station9/roof-hydraulics.ts`. NEON-WATER-COORD-02 on d74097dd5, SHA-256 `89eda5bb3ace5ee69aa47cea75719043fca7f78ee71160fa793be7d16d68b8f1`, Apache-2.0. Only its scupper rating runs here. XL owns footprint partition, storage, the 12 s game transfer, retry and presentation. The existing Civil swale receives the water. The line is a fictional sealed connection with no field capacity or buried utility clearance claim. Run `zsh heavy.sh zsh checks/run.sh roof-drain` and `zsh heavy.sh node checks/roof-page.mjs` (also with `--phone`).
 
+In solo XL the first wet interval can lodge branches at North Road. Walk to the amber winch on the east bank and press C or tap the nearby action. No job screen is required. The trip remembers a cleared pipe, and a repaired arch supersedes it. The creek model routes the water. The haul animation illustrates the repair and does not solve winch loads. Run `checks/run.sh culvert-call`, `checks/run.sh culvert-flow` and `node checks/culvert-page.mjs desk` or `phone` under the usual heavy-job limiter. Phone mode emulates touch in Chrome.
+
 ## What's here
 
 | Tag | What | HTML sha256 |

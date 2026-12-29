@@ -9,6 +9,7 @@ import {mountDitch,spillSheet} from "./ditch-view";
 import {retention} from "./ditch-retention";
 import {plantEnabled} from "./plant";
 import {mountRoofDrain} from "./roof-view";
+import {culvertWake,mountCulvert} from "./culvert-view";
 export const cutWidth=36;
 export {creekEnabled} from "./creek-grade";
 type P=[number,number,number];
@@ -312,6 +313,7 @@ export function mountCreek(scene:T.Scene,jobs=false){
    varying vec3 p; varying vec4 river;
    void main(){p=position;river=sampleData;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:noiseGLSL+`uniform float clock;
+   uniform vec2 culvertFlow;
    varying vec3 p; varying vec4 river;
    void main(){
     float depth=river.x, speed=river.y, silt=river.z;
@@ -324,6 +326,7 @@ export function mountCreek(scene:T.Scene,jobs=false){
     float nearEye=1.-smoothstep(25.,95.,distance(cameraPosition,p));
     float shine=smoothstep(1.59,2.,wave)*nearEye*(.16+fine*.84);
     float foam=river.w*smoothstep(.35,1.55,wave+.49*sin(z*31.+x*22.));
+    ${culvertWake}
     vec3 jade=mix(vec3(.165,.46,.39),vec3(.008,.124,.142),smoothstep(.0,.84,depth));
     vec3 mud=mix(vec3(.46,.277,.118),vec3(.178,.078,.032),smoothstep(.1,1.55,depth));
     vec3 water=mix(jade,mud,silt);
@@ -338,12 +341,14 @@ export function mountCreek(scene:T.Scene,jobs=false){
    }`
  });
  surface.forceSinglePass=true;
+ const service=mountCulvert(root,jam,surface);
  const stream=new T.Mesh(sheet,surface);stream.frustumCulled=false;stream.name="Water surface";root.add(stream);
- function update(depth:number[],ditch:number[],diameters:number[],blocked:boolean,boardsIn:boolean,flood:boolean,sea:number,excavated=false,flow:number[]=[],tick=0){
+ function update(depth:number[],ditch:number[],diameters:number[],blocked:boolean,boardsIn:boolean,flood:boolean,sea:number,excavated=false,flow:number[]=[],tick=0,serviced=false){
   clock.value=tick/60;swim(tick,depth,flow);
   for(const s of swales)s.update(ditch[s.reach],tick);
   works.visible=excavated;
   jam.visible=blocked;jam.position.y=Math.max(0,depth[3]-.67);
+  service.update(blocked,flow[3]??0,opening||excavated||diameters[3]>1.8,tick,serviced);
   planks.position.y=boardsIn?0:1.33;pool.visible=flood;
   scene.userData.creekSea=sea;
   let resize=false;
@@ -408,8 +413,9 @@ export function mountCreek(scene:T.Scene,jobs=false){
   sheet.setDrawRange(0,used);positions.needsUpdate=detail.needsUpdate=indices.needsUpdate=true;
  }
  function openSpan(){
+  service.hide();
   opening=true;land.removeFromParent();land.geometry.dispose();land.material.dispose();
   land=ground(true);root.add(land);fit();
  }
- return {update,openSpan,pools,roof,ditches:swales.map(s=>s.inspect),animate(tick:number){clock.value=tick/60},dispose(){dead=true;delete scene.userData.creekSea;root.removeFromParent();free(root);lamp.dispose()}};
+ return {update,openSpan,pools,roof,ditches:swales.map(s=>s.inspect),animate(tick:number){clock.value=tick/60;service.animate(tick)},dispose(){dead=true;delete scene.userData.creekSea;root.removeFromParent();free(root);lamp.dispose()}};
 }
