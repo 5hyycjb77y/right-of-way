@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import type {mountDitch} from "./ditch-view";
-import {X} from "./creek-grade";
+import {X,roads,radius} from "./creek-grade";
+import type {Unit} from "../machines/free";
 import {stages,twoBasins} from "./two-basins";
 import type {Retention} from "./ditch-retention";
 export type ReadDitch=ReturnType<typeof mountDitch>["inspect"];
@@ -61,7 +62,20 @@ function section(ctx:CanvasRenderingContext2D,s:ReturnType<typeof twoBasins>){
  ctx.font="600 22px system-ui";ctx.fillText("Section · height exaggerated",295,303);
 }
 
-export function ditchSurvey(panel:HTMLDetailsElement,read:ReadDitch[],pools?:Retention,actions:{saveTrip?:()=>string}={}){
+// A field shortcut to the same portable pump. The truck delivers it and
+// can leave. The retained-water ledger still owns all transfers and stops.
+function pumperAt(units:readonly Unit[]){
+ const u=units.find(u=>u.t==="pumper");
+ if(!u)return;
+ const x=u.c.pose.x/1000-X,y=u.c.pose.y/1000-roads[3];
+ // Game staging area on the approaches. Stay clear of the crossing itself.
+ if(!(Math.abs(x)>=12&&Math.abs(x)<=32&&Math.abs(y)<=radius(roads[3])))return;
+ const side=(y>=0?"N":"S")+(x<0?"W":"E");
+ const hint=u.c.v!==0?"Stop the Pumper":u.q.shutterTail!==1||u.targets.shutterTail!==undefined?
+  "Pumper · Pit stop → Roll-up Tail":"";
+ return {side,hint};
+}
+export function ditchSurvey(panel:HTMLDetailsElement,read:ReadDitch[],pools?:Retention,actions:{saveTrip?:()=>string}={},units:()=>readonly Unit[]=()=>[]){
  const el=panel.ownerDocument.createElement("details");
  el.id="ditchSurvey";
  el.innerHTML=`<style>
@@ -84,6 +98,9 @@ export function ditchSurvey(panel:HTMLDetailsElement,read:ReadDitch[],pools?:Ret
  #creek #pondOps button{position:static;display:block;margin:0;font:600 13px system-ui;min-height:36px;padding:5px;border-radius:5px}
  #creek #pumpDitch{background:#ffca79}
  #creek #pumpDitch:disabled{opacity:.56}
+ #creek #pondOps #deployDitch{grid-column:1/-1;background:#aaf4df;min-height:44px}
+ #ditchSurvey #ditchCall{display:block;font:600 13px/1.4 system-ui;color:#ffda94}
+ #ditchSurvey #ditchCall:empty{display:none}
  #pondOps output{font:600 13px system-ui;color:#abf7de}
  #pondOps output:empty{display:none}
  #free #creek #ditchSurvey small:first-of-type{display:block}
@@ -104,8 +121,10 @@ export function ditchSurvey(panel:HTMLDetailsElement,read:ReadDitch[],pools?:Ret
  <canvas width="590" height="316" role="img" aria-label="Plan of four ditches, north up"></canvas>
  <strong style="color:#59e4da"></strong> · <strong style="color:#ffbf62"></strong>
  <small></small><small style="margin-top:5px">A link reaches the creek lip. Rain can fill a pocket behind a ridge. Trial depths only change this diagram.</small>
+ <span id="ditchCall"></span>
  <div id="pondOps" hidden><select aria-label="Portable pump intake"></select>
  <button id="pumpDitch">Pump to creek</button><button id="keepDitch">Save trip</button>
+ <button id="deployDitch" type="button" hidden></button>
  <output aria-live="polite"></output></div>`;
  panel.querySelector("summary")!.after(el);
  const pick=el.querySelector("select")!,canvas=el.querySelector("canvas")!,note=el.querySelector("small")!;
@@ -114,6 +133,17 @@ export function ditchSurvey(panel:HTMLDetailsElement,read:ReadDitch[],pools?:Ret
  const help=el.querySelectorAll("small")[1],initialHelp=help.textContent;
  const ops=el.querySelector<HTMLElement>("#pondOps")!,intake=ops.querySelector("select")!;
  const [pump,keep]=Array.from(ops.querySelectorAll("button")),receipt=ops.querySelector("output")!;
+ const deploy=ops.querySelector<HTMLButtonElement>("#deployDitch")!,call=el.querySelector<HTMLElement>("#ditchCall")!;
+ deploy.onclick=()=>{
+  if(!pools||pools.pump>=0||deploy.hidden||ops.hidden||panel.hidden||!panel.open||!el.open||pick.value!=="live")return;
+  const truck=pumperAt(units());
+  if(!truck||truck.hint||truck.side!==deploy.dataset.side||read.some(fn=>fn().level>.0001)){render();return}
+  const i=pools.banks.findIndex(b=>b.side===truck.side&&b.total()>0);
+  if(i<0){render();return}
+  pools.select(i);
+  receipt.textContent=truck.side+" · Portable pump deployed";
+  render();
+ };
  for(const b of pools?.banks??[])intake.append(panel.ownerDocument.createElement("option"));
  const litres=(v:number)=>(v/1e6).toFixed(2)+" L";
  pump.onclick=()=>{
@@ -129,7 +159,7 @@ export function ditchSurvey(panel:HTMLDetailsElement,read:ReadDitch[],pools?:Ret
   const ctx=canvas.getContext("2d");
   if(!ctx)return;
   controls.hidden=pick.value!=="basins";
-  ops.hidden=true;
+  ops.hidden=true;deploy.hidden=true;call.textContent="";
   if(!controls.hidden){
    const s=twoBasins(Number(ridge.value),Number(step.value));
    section(ctx,s);
@@ -165,6 +195,17 @@ export function ditchSurvey(panel:HTMLDetailsElement,read:ReadDitch[],pools?:Ret
   alone.textContent=isolated+" isolated";
   const range=Array.from(new Set(levels.map(n=>(1000*n).toFixed(1)))).sort((a,b)=>Number(a)-Number(b));
   const dry=levels.every(v=>v<=.0001);
+  const truck=trial===undefined&&pools?.pump===-1?pumperAt(units()):undefined;
+  if(truck&&pools){
+   const bank=pools.banks.find(b=>b.side===truck.side);
+   if(bank){
+    call.textContent=truck.hint||(!dry?"Wait for runoff to drain":!bank.total()?truck.side+" ditch · No water held":"");
+    if(!call.textContent){
+     deploy.dataset.side=bank.side;deploy.hidden=false;
+     deploy.textContent="Deploy from Pumper · "+bank.side+" · "+litres(bank.total());
+    }
+   }
+  }
   note.textContent=(trial===undefined?"Live":"Trial")+" · "+range.join("–")+" mm · Mutiny Civil grade";
   if(trial===undefined&&pools&&(pools.total()||pools.pumped)){
    note.textContent=litres(pools.total())+" held · "+litres(pools.pumped)+" pumped";
@@ -187,7 +228,8 @@ export function ditchSurvey(panel:HTMLDetailsElement,read:ReadDitch[],pools?:Ret
  panel.addEventListener("toggle",render);
  return (a:number,b:number)=>{
   if(!panel.open||!el.open||pick.value!=="live")return;
-  const key=a+"/"+b+"/"+pools?.total()+"/"+pools?.pump+"/"+pools?.pumped;
+  const truck=pumperAt(units());
+  const key=a+"/"+b+"/"+pools?.total()+"/"+pools?.pump+"/"+pools?.pumped+"/"+truck?.side+"/"+truck?.hint;
   if(key!==last){last=key;render()}
  };
 }

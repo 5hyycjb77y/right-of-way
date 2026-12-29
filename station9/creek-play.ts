@@ -40,7 +40,7 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
  const [tide,boards,clear,fit]=Array.from(panel.querySelectorAll("button")),input=panel.querySelector("input")!;
  input.oninput=()=>{s.soak=Number(input.value);panel.querySelector("output")!.textContent=s.soak+"%"};
  const actions:{saveTrip?:()=>string}={};
- const survey=draw.ditches&&ditchSurvey(panel,draw.ditches,pools,actions);
+ const survey=draw.ditches&&ditchSurvey(panel,draw.ditches,pools,actions,units);
  const gauge=hillGauge(panel,actions);
  tide.onclick=()=>{s.sea=s.sea===low?high:low;tide.textContent=s.sea===low?"Tide · low":"Tide · high"};
  boards.onclick=()=>{s.boards=!s.boards;boards.textContent=s.boards?"Lift boards":"Put boards back"};

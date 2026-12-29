@@ -193,7 +193,13 @@ const wetMain=`{
   vec3 ray=reflect(-eye,up);
   vec3 shine=mix(wetFar,wetSky,smoothstep(.02,.5,ray.y));
   if(overcast>=0.)shine=cloudSky(shine,at,ray,wetSky,wetFar);
-  shine*=.02+.98*pow(1.-face,5.);
+  // GGX single-scatter sky weight, Schlick F0 .0204. The T4 bake fits
+  // rough pavement (.36) and calmer low spots (.22) at 257 cosines each.
+  // This estimates integrated reflectance, not local standing water depth.
+  float u=clamp(face,.001,1.);
+  float road=.3015637+u*(-.2345877+u*(-2.9007962+u*(8.2027875+u*(-8.8653473+u*(4.0253031+u*(-.3300753-u*.1787473))))));
+  float pool=.5194825+u*(.1709905+u*(-13.2522804+u*(47.809203+u*(-79.3320616+u*(70.3345682+u*(-32.1310593+u*5.9007769))))));
+  shine*=clamp(mix(road,pool,low),0.,1.);
   vec2 along=normalize(way.xz);
   #ifdef PLAIN
    #define SHOWN 3

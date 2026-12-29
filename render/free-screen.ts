@@ -42,6 +42,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   tell?.(.45);
   // Station 9's folding doors. doors=off leaves the bays open, as they were.
   const doors=world.doors,drawDoors=doors?(await import("../station9/bay-door-view")).mountBayDoors(view.scene):undefined;
+  const bayTrial=xl&&!press?(await import("../station9/bay-run")).bayRun(world):undefined;
   const loader=job?.tooth?.loader;
   if(loader){loader.sync();world.obstacles.push(loader.obstacle as any)}
   const loaderDraw=loader?(await import("../station9/dome-loader-view")).makeLoader(view.scene,job!):undefined;
@@ -598,6 +599,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
         b.onclick=()=>queueTool(i,k);gates.append(b);
       }
       gates.append(document.createElement("span"));
+      bayTrial?.mount(gates,game.units[i],()=>!paused&&!walk?.active&&!playback&&follow===i);
     }
   }
   const words=job?await import("../station9/say"):undefined,say=words?.speaker(words.chosen(url.searchParams));
@@ -625,6 +627,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
       const hint=jump&&(atRamp||jump.nearby)&&i===0&&!active&&!locked(u)&&showGoal?jump.hint:xl&&!active&&!locked(u)&&showGoal?i===follow&&going||(approach?"Straight through the cones · Y resets the yard":salvage?.prompt(u,run)??row?.prompt(u)??xl.prompt(u,url.searchParams.get("start")==="chester")):msg;
       if(xl)(get("goWalk") as HTMLButtonElement).disabled=c.v!==0||paused||!!jump?.active;
       let told=cleanup&&i===1&&salvage&&!salvage.down?"Use the flatbed to drop a bay first · V":hint;
+      if(bayTrial&&showGoal&&!active&&!locked(u)&&!going&&!walk?.active)told=bayTrial.hint(u)||told;
       if(xl&&u.t==="pickup"&&showGoal&&!going){
         const p=xl.pose(u);
         // Positive slopes rise toward the nose and the driver's left.
@@ -1007,6 +1010,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     if(row){
       const start=game.match.log.length,speeds=game.units.map(u=>u.c.v);
       if(jump)jump.step(frame);else game.step(frame);
+      bayTrial?.observe(game.units[follow],game.match.tick,game.match.state.blocked);
       row.step(game,start,speeds);salvage?.step(game,start,speeds);contacts?.step(game,start,speeds);yard?.scatter(game.units);
       return;
     }

@@ -4,6 +4,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 // Adapted from MutinyBIM fe305646 tools/holiday-wheel/set.ts for the XL renderer.
 // The display uses the closed-form plumb pose of the holiday-wheel example.
 import {WheelBoard,cabinName} from "./wheel-board";
+import {checkPlate,liftStroke,plateParts,pedestals,testPin,type LiftBox} from "./wheel-lift";
 import {winter,trees,stalls,poles} from "./winter";
 const count=12,height=13,radius=10,drop=1.25,cabinHalf=[.9,.82,.88] as const;
 
@@ -295,13 +296,17 @@ export function mountWinter(scene:T.Scene,root:HTMLElement,ring:()=>void){
   const station=group(square,0,0,0),lever=group(station,-1.43,.63,2.06);
   const plate=group(station,0,0,1.98);
   plate.name="Wheel lift";
-  box(plate,2.1,.08,2.28,ink,0,-.04,0);
-  for(const side of [-1,1]){
-    box(plate,.12,.01,2.28,gold,side*.95,.002,0,true);
-    box(plate,.07,.01,2.28,cream,side*.82,.002,0);
-    box(station,.24,.7,.32,pine,side*1.43,.35,2.06);
-    bulb(station,side*1.43,.73,2.06,gold,.13);
-  }
+  // The renderer and the vertical sweep consume the same measured pieces.
+  const solid=(g:T.Group,b:LiftBox,c:number,lit=false)=>{
+    const [e,n,u]=b.center,[w,d,h]=b.size;
+    return box(g,w/1000,h/1000,d/1000,c,e/1000,u/1000,(g===plate?0:plate.position.z)-n/1000,lit);
+  };
+  plateParts.forEach((b,i)=>solid(plate,b,!i?ink:i%2?gold:cream,i%2===1));
+  for(const post of pedestals)solid(station,post,pine);
+  bulb(station,-1.43,.73,2.06,gold,.13);
+  const signal=bulb(station,1.43,.73,2.06,gold,.13);
+  const pin=solid(station,testPin(false),cream,true);
+  pin.name="Wheel test pin";
   batch(plate);
   beam(lever,[0,0,0],[0,.43,0],.039,gold);
   bulb(lever,0,.43,0,red,.109);
@@ -311,16 +316,57 @@ export function mountWinter(scene:T.Scene,root:HTMLElement,ring:()=>void){
   const board=new WheelBoard();
   const menu=document.createElement("div");
   menu.id="wheelCall";menu.hidden=true;
-  menu.style.cssText="position:absolute;left:50%;transform:translateX(-50%);top:max(84px,25%);z-index:10;pointer-events:auto;white-space:nowrap;background:#102e39;border-radius:12px;padding:4px";
-  menu.innerHTML='<select aria-label="Call a numbered cabin"></select><button type="button"></button><button type="button">Exit</button>';
-  const pick=menu.querySelector("select")!,[act,exit]=menu.querySelectorAll("button");
-  for(const item of [pick,act,exit])item.style.cssText="font:bold 14px system-ui;padding:4px 8px;min-height:44px;min-width:44px;color:#102e39;background:#ffd576;border:0;border-radius:9px;margin:1px";
+  menu.style.cssText="position:absolute;left:50%;transform:translateX(-50%);top:max(84px,25%);z-index:10;pointer-events:auto;text-align:center;width:max-content;max-width:94vw;box-sizing:border-box;background:#102e39;border-radius:12px;padding:5px";
+  menu.innerHTML='<select aria-label="Call a numbered cabin"></select><button type="button"></button><button type="button">Exit</button><button type="button" data-pin>Test stop</button><output aria-live="polite" aria-atomic="true"></output>';
+  const pick=menu.querySelector("select")!,[act,exit,test]=menu.querySelectorAll("button");
+  const receipt=menu.querySelector("output")!;
+  receipt.style.cssText="display:block;white-space:normal;font:600 13px/1.4 system-ui;padding:4px 7px 2px;color:#d3eeef";
+  for(const item of [pick,act,exit,test])item.style.cssText="font:bold 14px system-ui;padding:4px 8px;min-height:44px;min-width:44px;color:#102e39;background:#ffd576;border:0;border-radius:9px;margin:1px";
+  test.style.background="#d9e8f4";
   exit.style.background="#b5e8e0";
   ride.pods.forEach((_,i)=>pick.add(new Option(cabinName(i),String(i))));
   root.append(menu);
-  let last=-1,away=false;
-  function press(){if(!menu.hidden){board.press();act.blur()}}
-  pick.onchange=()=>{if(!board.aboard)board.call(pick.selectedIndex);pick.blur()};
+  let last=-1,away=false,inward=false;
+  function placePin(on:boolean){
+    inward=on;
+    pin.position.x=testPin(on).center[0]/1000;
+    pin.material=paint(on?0xff653d:cream,true);
+  }
+  function report(state:string,text:string){
+    const color=state==="clear"?0x7be5c0:state==="idle"?gold:0xff774e;
+    signal.material=paint(color,true);
+    receipt.style.color=state==="clear"?"#99f6d4":state==="idle"?"#d3eeef":"#ffb877";
+    receipt.textContent=text;
+    menu.dataset.plate=state;
+  }
+  const idle=()=>report("idle","Lift plate · Test the stop before calling a car");
+  idle();
+  // The test pin can change only when the plate is down and unoccupied.
+  // The same unobstructed interval covers the return trip with this pin fixed.
+  function call(){
+    try{
+      const proof=checkPlate(inward);
+      if(proof.state==="clear"&&!inward){
+        report("clear","Plate clear · "+proof.prefix.distanceMm+" mm past posts and pin");
+        board.call(pick.selectedIndex);return;
+      }
+      if(proof.state==="blocked"&&proof.firstContactMm!==null&&proof.contacts[0]?.obstacleId==="test-pin"){
+        report("blocked","Plate held · Pin contact at "+proof.firstContactMm+" mm");return;
+      }
+    }catch(error){console.warn("Wheel plate check unavailable",error)}
+    report("not-proven","Plate held · Clearance unconfirmed");
+  }
+  test.onclick=()=>{
+    if(menu.hidden||board.mode!=="pass"||inward)return;
+    placePin(true);call();test.blur();
+  };
+  function press(){
+    if(menu.hidden)return;
+    if(board.mode==="pass"){placePin(false);call()}
+    else board.press();
+    act.blur();
+  }
+  pick.onchange=()=>{if(!menu.hidden&&!board.aboard)call();pick.blur()};
   act.onclick=press;
   exit.onclick=()=>{board.reset();away=true;menu.hidden=true};
   // The observer rides at seated eye height with the plumb cabin. The
@@ -336,12 +382,17 @@ export function mountWinter(scene:T.Scene,root:HTMLElement,ring:()=>void){
   };
   const draw=(tick:number,x:number,y:number,onFoot:boolean,disabled:boolean)=>{
     const near=onFoot&&Math.abs(x-winter.x)<4.6&&y<winter.y&&y>winter.y-7;
-    if(!near){away=false;if(board.mode!=="pass")board.reset()}
+    if(!near){
+      away=false;if(board.mode!=="pass")board.reset();
+      if(menu.dataset.plate!=="idle"){placePin(false);idle()}
+    }
     menu.hidden=!near||disabled||away;
     act.disabled=["coming","dock","board","leave"].includes(board.mode);
     pick.hidden=board.aboard;
     exit.hidden=!board.aboard;
-    const text=(act.disabled?"":"P  ")+board.button;
+    test.hidden=board.mode!=="pass"||inward;
+    receipt.style.display=board.aboard?"none":"block";
+    const text=(act.disabled?"":"P  ")+(inward?"Pull pin & call":board.button);
     if(act.textContent!==text)act.textContent=text;
     square.visible=Math.hypot(x-winter.x,y-winter.y)<420;
     if(!square.visible)return;
@@ -351,7 +402,7 @@ export function mountWinter(scene:T.Scene,root:HTMLElement,ring:()=>void){
     const beta=board.index*tau/count;
     needle.rotation.z=-beta;needle.position.set(dial.position.x+.119*Math.sin(beta),.88+.119*Math.cos(beta),2.31);
     lever.rotation.x=board.mode==="brake"||board.mode==="open"?1.04:.12;
-    plate.position.y=.94*Math.min(1,board.deck*4);
+    plate.position.y=liftStroke/1000*Math.min(1,board.deck*4);
     ride.pods.forEach((p,i)=>p.getObjectByName("Latch")!.rotation.y=i===board.index?-1.54*Math.min(1,board.deck*4):0);
     ride.axle.rotation.z=turn;
     ride.pods.forEach((pod,i)=>placeCabin(pod.position,turn,i));
@@ -364,9 +415,8 @@ export function mountWinter(scene:T.Scene,root:HTMLElement,ring:()=>void){
       for(const arm of p.userData.arms)arm.rotation.z=.42*swing;
     });
   };
-  return Object.assign(draw,{
+  const controls=Object.assign(draw,{
     step(){if(board.step())ring()},
-    get riding(){return board.aboard},
     key(code:string){
       if(menu.hidden)return false;
       if(code==="KeyP"){press();return true}
@@ -374,4 +424,6 @@ export function mountWinter(scene:T.Scene,root:HTMLElement,ring:()=>void){
       return board.aboard&&!["Tab","Space","Enter"].includes(code)
     }
   });
+  // Object.assign would read a getter once and freeze the initial false.
+  return Object.defineProperty(controls,"riding",{get:()=>board.aboard}) as typeof controls & {readonly riding:boolean};
 }

@@ -1,3 +1,4 @@
+import {dockProof,drumTurns,limitKgf} from "./tide-hoist";
 import {invert} from "./creek-grade";
 import * as T from "three";
 import type {Doorkeeper} from "./doorkeeper";
@@ -164,38 +165,69 @@ export function midway(root:HTMLElement,scene:T.Scene,doors:Doorkeeper|undefined
   box(rig,0,0,4.15,7,.24,.19,0xffae22);
   for(const x of [-3.4,3.4])box(rig,x,0,2.04,.15,.15,4.08,0x34506a);
   const trolley=box(rig,0,0,4,.51,.39,.26,0x182738);
-  const rope=box(rig,0,0,0,.04,.04,3,0x14212e);
+  const lines=[-.15,-.05,.05,.15].map(offset=>({offset,rope:box(rig,0,0,0,.018,.018,3,0x192435)}));
+  const sheaves=[-.2,0,.2].map(()=>box(rig,0,-.2,4,.092,.025,.092,0xf8be42));
+  const slings=[-.31,.31].map(d=>box(rig,1.5+d,0,.45,.045,.819,.81,0xf1d089));
+  const meter=document.createElement("div");
+  meter.style.cssText="font:600 12px/1.45 ui-monospace,monospace;background:#03151c;padding:5px;border-radius:4px";
+  const cache=new Map<boolean,ReturnType<typeof dockProof>>();
   const hook=box(rig,0,0,0,.42,.42,.27,0xff7722);
   const nest=box(rig,1.5,0,.04,1.42,1,.08,0xffc841);
   const load=box(rig,1.5,0,.45,.87,.8,.8,0x1bb99a);
   let x=0,goal=0,angle=0,omega=0,v=0,up=0,locked=false;
+  let worn=false,age=0;
+  function testLine(){
+   if(!cache.has(worn))cache.set(worn,dockProof(worn));
+   const proof=cache.get(worn);
+   meter.style.color=proof?.allow?"#94efc9":"#ffbf73";
+   meter.textContent="500 kg · "+(worn?"Worn":"Fresh")+" · "+(proof?
+    "Start pull ≤ "+Math.ceil(proof.pull[1])+" / "+limitKgf+" kgf":"Pull unknown");
+   const toggle=row.querySelectorAll("button")[5];
+   toggle.textContent=worn?"Fit new sheaves":"Try worn";
+   toggle.disabled=locked;
+   for(const s of sheaves)s.material.color.setHex(worn?0xc35b36:0xf8be42);
+  }
   function reset(){
-   x=goal=-1.5;angle=omega=v=up=0;locked=false;
+   worn=false;age=0;
+   x=goal=-1.5;angle=omega=v=up=0;locked=false;testLine();
    nest.material.color.setHex(0xffc841);say("Move 0.5 m at a time · Settle over the crate")
   }
   function nudge(d:number){if(!locked)goal=Math.max(-3,Math.min(3,goal+d))}
-  function ready(){return Math.abs(hook.position.x-1.5)<=.2&&Math.abs(omega)<=.09&&Math.abs(v)<=.07&&Math.abs(angle)<=.07}
+  function ready(){return goal===1.5&&Math.abs(x-goal)<.01&&Math.abs(omega)<.025&&Math.abs(v)<.02&&Math.abs(angle)<.01}
   function lift(){
    if(locked)return;
    if(!ready()){say("Line up over gold and wait for green");return}
-   locked=true;fx("reach-lock");say("Magnet locked · Lifting")
+   if(!cache.get(worn)?.allow){say("Lift held · Check the line");return}
+   locked=true;x=goal;v=angle=omega=0;testLine();fx("reach-lock");say("Magnet locked · Lifting")
   }
   stops.push({x:-224,y:153,reach:16,name:"Pendulum dock",start(){
-   title.textContent="47   /   TOWER CRANE     ·     T07";rig.visible=true;reset();
-   buttons(["←",()=>nudge(-.5)],["→",()=>nudge(.5)],["Lift",lift],["Reset",reset],done)
+   title.textContent="47   /   TOWER CRANE     ·     T07";rig.visible=true;panel.insertBefore(meter,message);
+   buttons(["←",()=>nudge(-.5)],["→",()=>nudge(.5)],["Lift",lift],["Reset",reset],done,
+    ["Try worn",()=>{if(!locked){worn=!worn;testLine()}}]);reset()
   },stop(){rig.visible=false},step(){
    const acc=Math.max(-3,Math.min(3,9*(goal-x)-6*v));
    v+=acc/60;x+=v/60;
-   if(locked)up=Math.min(1.95,up+.012);
+   if(locked&&age<200){
+    // One second ramps at 0.836 m/s², bounded by the starting pull test's 0.1 g.
+    const t=++age/60,end=200/60;
+    up=1.95*(t<1?t*t/2:t>end-1?end-1-(end-t)**2/2:t-.5)/(end-1);
+    if(age===200)up=1.95;
+    if(age%6===0)say("Hoisting · "+(up*drumTurns/1.95).toFixed(1)+" turns · "+up.toFixed(2)+" m");
+   }
    const length=3-up;
    omega+=((-9.81*Math.sin(angle)-acc*Math.cos(angle))/length-1.18*omega)/60;
    angle+=omega/60;
    const dx=length*Math.sin(angle),dy=length*Math.cos(angle);
-   trolley.position.x=x;rope.position.set(x+dx/2,4-dy/2,0);rope.rotation.z=angle;rope.scale.y=length/3;
+   trolley.position.x=x;
+   sheaves.forEach((s,i)=>s.position.x=x+(i-1)*.2);
+   for(const {offset,rope} of lines){
+    rope.position.set(x+offset+dx/2,4-dy/2,0);rope.rotation.z=angle;rope.scale.y=length/3;
+   }
+   for(const band of slings)band.position.y=.45+up;
    hook.position.set(x+dx,4-dy,0);load.position.set(locked?x+dx:1.5,.45+up,0);
    nest.material.color.setHex(ready()?0x4fff9f:0xffc841);
-   if(!locked)say(ready()?"Settled · Lift now":"Hook "+(hook.position.x-1.5).toFixed(2)+" m from gold · Use arrows");
-   if(up>=1.95)say("Cargo up · Reset for another lift")
+   if(!locked)say(ready()?(cache.get(worn)?.allow?"Settled · Lift now":worn?"Lift held · Fit new sheaves":"Lift held · Check unavailable"):"Hook "+(hook.position.x-1.5).toFixed(2)+" m from gold · Use arrows");
+   if(up>=1.95)say("Cargo up · 1.95 m · "+drumTurns.toFixed(1)+" turns")
   }})
  }
  // #67 The Strike. Set a count on a quay repeater and answer from the ferry.
