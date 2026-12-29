@@ -324,6 +324,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     },()=>radio?.station):undefined;
   const map=xl?(await import("../station9/map")).freeMap(root,u=>rigName(game.units.indexOf(u)),u=>game.units.indexOf(u)+1,
     machinery,view.scene.userData.freightMark):undefined;
+  let skid:ReturnType<typeof import("../station9/skid").skidYard>|undefined;
   let highLift:import("../station9/high-lift/index.js").HighLift|undefined;
   let watchTown:((tick:number)=>void)|undefined;
   let tern:ReturnType<typeof import("../station9/ternwater-desk").ternwaterDesk>|undefined;
@@ -333,7 +334,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     document.getElementById("towFree")?.remove();
   },view.scene,game.units,()=>follow,i=>{
     follow=i;settle(i);build();
-  },()=>game.match.tick,(x,y)=>!!(plant?.plantHit(x,y)||row?.blocked(x,y)||salvage?.blocked(x,y)||doors?.stops(x,y)||highLift?.blocks(x,y)||view.scene.userData.bankStops?.(x,y)),rigName,(a,b)=>Math.min(doors?.clear(a,b)??1,xl.eyeClear(world.obstacles,a,b)),url.searchParams.get("climb")!=="off",doors):undefined;
+  },()=>game.match.tick,(x,y)=>!!(plant?.plantHit(x,y)||row?.blocked(x,y)||salvage?.blocked(x,y)||doors?.stops(x,y)||skid?.blocks(x,y)||highLift?.blocks(x,y)||view.scene.userData.bankStops?.(x,y)),rigName,(a,b)=>Math.min(doors?.clear(a,b)??1,xl.eyeClear(world.obstacles,a,b)),url.searchParams.get("climb")!=="off",doors):undefined;
   // Wash, turning deck and boom on the way to the crane, only when asked for. Here and no later: it has to hear P before the page does.
   if(xl&&(startJob==="road-toys"||url.searchParams.get("toys")==="xl-road-toys/1"))(await import("../station9/road-toys-view")).mountRoadToys(game,world,view.scene,root,xl.extraContacts,walk,()=>paused||walk?.active||walk?.choosing||jump?.active||playback?-1:follow,startJob==="road-toys",()=>mix?.ding(),()=>!paused&&!walk?.choosing&&!playback);
   const lab=xl? (await import("../station9/access")).accessLab(view.scene,view.renderer,root,()=>game.units,world.obstacles,()=>{
@@ -438,6 +439,18 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
       release:()=>{releaseControls();map?.close()},
       back:startJob==="high-lift"?backToTrip:undefined
     });
+  }
+  if(xl&&walk&&startJob==="dig-west"&&!watch&&!split&&!press){
+    skid=(await import("../station9/skid")).skidYard({
+      scene:view.scene,root,walk,units:()=>game.units,obstacles:world.obstacles,surfaceAt:xl.surfaceAt,
+      release:releaseControls,write:()=>drive?.flush(),close:()=>{
+        garage?.close();map?.close();if(root.dataset.tray)get("xlMenu").click();
+      },
+      available:()=>!paused&&!playback&&!walk.choosing&&!lab?.active&&!bench?.active&&!night?.active&&!jump?.active&&!lift?.locked&&!job?.locked&&!loader?.cycle&&
+        !highLift?.active&&!tern?.active&&!ring?.active&&!moon?.active&&!fair?.riding&&!game.units[follow].c.v&&
+        !root.classList.contains("clean")&&(!map||get("planXL").hidden)
+    });
+    if(drive)drive.attachSkid(skid);else skid.resume(undefined);
   }
   if((drive||visitClock&&!crossing)&&northWeather?.stream&&(await import("../station9/crossing-save")).repaired()){
     archX=(await import("../station9/creek-grade")).X;
@@ -928,7 +941,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     if(e.code.startsWith("Arrow"))e.preventDefault();
   },true);
   window.addEventListener("keyup",e=>{keys.delete(e.code);walkingKeys.delete(e.key.toLowerCase())});
-  const leave=()=>{releaseControls();if(highLift?.active){highLift.pause();return}if(tern?.active||plant&&root.classList.contains("plantSurvey"))return;if(crossing&&root.classList.contains("northWork"))return;if(!test&&(!pair||document.hidden)&&!walk?.choosing&&!ring?.active&&!moon?.active&&!night?.active)pause(true)};
+  const leave=()=>{releaseControls();if(skid?.active){skid.pause(true);return}if(highLift?.active){highLift.pause();return}if(tern?.active||plant&&root.classList.contains("plantSurvey"))return;if(crossing&&root.classList.contains("northWork"))return;if(!test&&(!pair||document.hidden)&&!walk?.choosing&&!ring?.active&&!moon?.active&&!night?.active)pause(true)};
   window.addEventListener("blur",leave);document.addEventListener("visibilitychange",()=>{if(document.hidden)leave()});
   function reset(pace:typeof profile=profile){machinery?.load(undefined);signalOff();mix?.reset();contacts?.reset();runPace=pace;legacyCandidate=undefined;stow.fill([]);game=practice(types,world,pace,boost);doors?.load(undefined,game.units);inputs=[];hashes=[];queue.forEach((_,i)=>queue[i]={})}
   let pair:Awaited<ReturnType<typeof import("../station9/together").together>>|undefined;
@@ -977,6 +990,10 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   }
   function step(bot=watch){
     if(northWeather?.stream?.works?.paused||highLift?.active&&highLift.paused)return;
+    if(skid?.active){
+      if(!skid.paused){drive?.step();worldTick();skid.step()}
+      return;
+    }
     if(highLift?.active){drive?.step();worldTick(true);return}
     advanceWorld(bot);
     if(guide&&!walk?.choosing&&!lab?.active)guide.tick(fairTick,game.units[0],follow,walk?.active?walk.draw(false):undefined,northWeather);
@@ -1082,6 +1099,8 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     view.hour?.tick(fairTick,!!(flood?.f.raining||!northWeather?.stream&&job?.tooth?.shower.active&&job.tooth.shower.s.generation!==1));
     watchTown?.(fairTick);
     view.scene.userData.drawYard?.();
+    skid?.draw();
+    if(skid?.active&&walk){walk.draw();return}
     highLift?.draw();
     if(highLift?.active&&walk){walk.draw();return}
     frost?.draw(fairTick,game.units,doors?.doors??[],walk?.active?-1:follow,walk?.active?walk.save().foot:undefined);
@@ -1313,7 +1332,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     frame(){return canvas.toDataURL("image/jpeg",.955).split(",")[1]},
     state(){
       return {
-        highLift:highLift?.read(),
+        highLift:highLift?.read(),skid:skid?.read(),
         drops:view.hour?.drops,rainFilm:view.hour?.rain,weather:northWeather?.weather,northern:northWeather?.stream?.north(),culvert:culvert?.report(),
         loading:loader&&{...loader.record(),active:loader.active,cycle:loader.cycle,bed:job!.bed,bucket:job!.bucket,removed:job!.tooth!.removedML,piles:job!.piles,ready:loader.ready(job!,truck())},
         localTip:job?.tooth&&job.localTip(truck()),hollow:job?.tooth?.shower.stats(),apron:flood&&{depth:flood.f.depth,open:flood.f.opened,time:flood.f.s.ms,notice:flood.f.notice},

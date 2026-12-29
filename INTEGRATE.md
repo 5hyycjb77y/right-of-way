@@ -14,6 +14,8 @@ In solo XL the first wet interval can lodge branches at North Road. Walk to the 
 
 XL Glass uses the existing trip, native cab and map actions in Free Drive. Open controls with / or the corner menu, use M for the map, and H for quiet view. Tap the lower right corner or press Escape to restore the controls. Run `zsh heavy.sh node checks/glass-page.mjs` after the offline build for an isolated desktop and three emulated touch layouts. Repeat the North Road checks above for the actual service call.
 
+Skid 01 is an additional parked machine in solo XL Free Drive near Station 9 at E82 N−3. Walk up and press E, or open Town → Rides → Skid 01 while stopped. Drive straight into the stockpile, try reversing, then hold Space and S. I/K lift and lower, F tips, E returns to foot and P pauses. Touch has separate drive and tool controls. The original ten shortcuts and the drive save key stay intact. The Transport 12 mesh and blade travel share the same joint dimensions. Mutiny at 2b4b21b9 checks padded rigid sweeps. The terrain fit, soil profile, bucket fill and breakout resistance are XL gameplay assumptions. The pile replenishes and is not a material inventory. No hydraulic capacity, granular mechanics or converged pitch claim. Run `zsh heavy.sh zsh checks/run.sh skid`, then `zsh heavy.sh node checks/skid-page.mjs` with and without `phone` after building.
+
 ## What's here
 
 | Tag | What | HTML sha256 |
