@@ -12,6 +12,8 @@ North Road uses the Mutiny Weather candidate’s unmodified `ponding-hydraulics.
 
 In solo XL the first wet interval can lodge branches at North Road. Walk to the amber winch on the east bank and press C or tap the nearby action. No job screen is required. The trip remembers a cleared pipe, and a repaired arch supersedes it. The creek model routes the water. The haul animation illustrates the repair and does not solve winch loads. Run `checks/run.sh culvert-call`, `checks/run.sh culvert-flow` and `node checks/culvert-page.mjs desk` or `phone` under the usual heavy-job limiter. Phone mode emulates touch in Chrome.
 
+XL Glass uses the existing trip, native cab and map actions in Free Drive. Open controls with / or the corner menu, use M for the map, and H for quiet view. Tap the lower right corner or press Escape to restore the controls. Run `zsh heavy.sh node checks/glass-page.mjs` after the offline build for an isolated desktop and three emulated touch layouts. Repeat the North Road checks above for the actual service call.
+
 ## What's here
 
 | Tag | What | HTML sha256 |

@@ -424,6 +424,7 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
  },
  /** Any touch on the way out of the cab may switch the footsteps on. */
  wake:sound.wake,
+ cancelInput(){soon=0;drag=null;tap="";keys.clear()},
  /** Who you are, and where you stand when you are out of the cab. Off the ground, that is where you left it. */
  save:()=>({who:who<4?who:0,...who>3?{crew:who}:{},...active?{foot:[...(p=>[p.x,p.y,p.z])(base??pos),angle,heading]}:{},...active&&chair>=0&&!rising?{chair}:{}}),
  /** False if nobody can stand there now. Then you are in the cab. */

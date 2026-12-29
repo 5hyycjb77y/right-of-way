@@ -1,79 +1,19 @@
 import {menuSkin} from "./menu-skin";
 import {missionView} from "./mission-view";
+import {glass,type GlassHost} from "./glass";
+import {glassStyle} from "./glass-style";
 
-// One intentional entry point. Keep the actual controllers, focus targets,
-// trip and held-touch state. No new game clock, input remapping or saved flags.
-type Tab="drive"|"town"|"more";
-const icons={
- drive:'<circle cx="12" cy="12" r="9"/><path d="M3 11q9-4 18 0M12 21v-6l-8-4m8 4 8-4"/><circle cx="12" cy="12" r="2"/>',
- town:'<path d="M3 20V9l6-5 6 5v11M9 20v-6h3v6M15 11l6-4v13M2 20h20"/>',
- more:'<path d="M3 6h3m4 0h11M3 12h11m4 0h3M3 18h5m4 0h9"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/>',
- menu:'<path d="M4 6h16M4 12h12M4 18h16"/>',
- close:'<path d="m6 6 12 12M6 18 18 6"/>'
-};
-const icon=(key:keyof typeof icons)=>'<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[key]+'</svg>';
-export function roam(root:HTMLElement,canvas:HTMLElement){
+// Keep the original panels and native control nodes, including their event handlers.
+export function roam(root:HTMLElement,canvas:HTMLElement,host:GlassHost){
  const get=(id:string)=>root.querySelector<HTMLElement>("#"+id);
- const tray=get("xlPanels")!,bar=document.createElement("div"),style=document.createElement("style");
- bar.id="xlBar";bar.setAttribute("role","group");bar.setAttribute("aria-label","XL controls");
- bar.innerHTML=(["drive","town","more"] as const).map((t,i)=>'<button type="button" data-xl-tab="'+t+'">'+icon(t)+'<span>'+["Drive","Town","More"][i]+'</span></button>').join("")+
-  '<button type="button" id="xlMenu" aria-controls="xlPanels" aria-keyshortcuts="/"></button>';
- const menu=bar.querySelector<HTMLButtonElement>("#xlMenu")!;
- const tabs=Array.from(bar.querySelectorAll<HTMLButtonElement>("[data-xl-tab]"));
+ const tray=get("xlPanels")!,style=document.createElement("style");
  const near=document.createElement("div");near.id="xlNearby";tray.prepend(near);
  for(const id of ["wheelCall","tidetable","visitXL","inspectRing","viewPlant","brassMoon"]){
   const el=get(id);if(el)near.append(id==="brassMoon"?el.parentElement!:el);
  }
- const map=get("planXL"),radio=get("radioBox");
  root.classList.remove("slim");root.classList.add("roam");
- style.textContent=menuSkin+layout;root.append(style,bar);missionView(root);
- let last:Tab="drive";
- const nearby=()=>root.matches(".walking:has(#viewPlant:not([hidden]))")||!!near.querySelector(":is(#wheelCall,#tidetable,#visitXL,#inspectRing,#brassMoon):not([hidden])");
- function show(tab?:Tab){
-  if(tab!=="town"&&root.dataset.tray==="town"){
-   for(const el of tray.querySelectorAll<HTMLDetailsElement>("#creek,#stormwatch,#xlSound"))el.open=false;
-   if(get("rides")?.getAttribute("aria-expanded")==="true")get("rides")?.click();
-  }
-  if(tab){last=tab;root.dataset.tray=tab}else delete root.dataset.tray;
-  menu.innerHTML=icon(tab?"close":"menu");menu.setAttribute("aria-expanded",String(!!tab));
-  menu.title=tab?"Close controls":"Controls  /";menu.setAttribute("aria-label",tab?"Close controls":"Open controls");
-  tabs.forEach(b=>b.setAttribute("aria-pressed",String(tab===b.dataset.xlTab)));
-  if(tab)tray.scrollTop=0;
- }
- function toggle(){
-  if(map&&!map.hidden)map.querySelector("header button")?.dispatchEvent(new MouseEvent("click"));
-  show(root.dataset.tray?undefined:nearby()?"town":last)}
- function close(){if(root.dataset.tray){show();canvas.focus({preventScroll:true})}}
- menu.onclick=toggle;
- for(const tab of tabs)tab.onclick=()=>show(tab.dataset.xlTab as Tab);
- canvas.addEventListener("pointerdown",close);
- root.addEventListener("click",e=>{
-  if(!(e.target instanceof Element))return;
-  if(e.target.closest("#mapXL,#walkMap,#goWalk,#goDrive,#accessLaunch,#accessFoot,#pickFamily,#family,#openBench,#viewPlant,#pauseFree"))close();
- });
- // Escape backs out of the drawer first. Deliberate key commands still work.
- window.addEventListener("keydown",e=>{
-  if(e.metaKey||e.ctrlKey||e.altKey||document.querySelector("dialog[open]")||
-    root.matches(".paused,.servicing,.plantSurvey,.northWork,.ternOpen,.clean,.bay-open"))return;
-  if(e.code==="Escape"&&root.dataset.tray){e.preventDefault();e.stopImmediatePropagation();close();return}
-  if(e.target instanceof Element&&e.target.closest("input,textarea,select,[contenteditable=true]"))return;
-  if(e.code==="Slash"&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();toggle();menu.focus();return}
- },true);
- const watch=(el:HTMLElement|null,fn:()=>void)=>{if(el)new MutationObserver(fn).observe(el,{attributes:true,attributeFilter:["hidden"]})};
- watch(radio,()=>{if(!radio!.hidden){show("town");radio!.scrollIntoView({block:"nearest"})}});
- watch(map,()=>{if(!map!.hidden)close()});
- // A keyboard call is also a deliberate request for its boarding controls.
- const wheel=get("wheelCall");
- if(wheel)new MutationObserver(()=>{
-  if(!wheel.hidden&&wheel.dataset.plate==="clear"&&!root.dataset.tray)show("town");
- }).observe(wheel,{attributes:true,attributeFilter:["data-plate"]});
- const walk=tabs[0].querySelector("span")!;
- function update(){
-  walk.textContent=root.classList.contains("walking")?"Walk":"Drive";
-  if(root.matches(".paused,.servicing,.northWork,.plantSurvey,.ternOpen,.clean,.bay-open"))close();
- }
- new MutationObserver(update).observe(root,{attributes:true,attributeFilter:["class"]});
- update();show();
+ style.textContent=menuSkin+layout+glassStyle;root.append(style);missionView(root);
+ return glass(root,canvas,host);
 }
 const layout=`
 #free.roam{background:none;--safeT:max(12px,env(safe-area-inset-top));--safeR:max(12px,env(safe-area-inset-right));--safeB:max(10px,env(safe-area-inset-bottom));--shelf:min(350px,calc(100% - 2 * var(--safeR)));--pad:0px}

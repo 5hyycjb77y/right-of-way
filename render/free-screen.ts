@@ -169,6 +169,11 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   }
   const camInput=new FreeCameraInput(vp=>cameras[split?vp:follow]);
   const walkingKeys=new Set<string>();
+  let glass:ReturnType<typeof import("../station9/glass").glass>|undefined;
+  function releaseControls(){
+    keys.clear();walkingKeys.clear();camInput.clearAll();
+    walk?.cancelInput();root.dispatchEvent(new Event("xlRelease"));
+  }
   /** The arrows drive like W A S D, unless a second player has them. */
   const twin:Record<string,string>=split?{}:{KeyW:"ArrowUp",KeyS:"ArrowDown",KeyA:"ArrowLeft",KeyD:"ArrowRight"};
   const held=(code:string)=>Number(keys.has(code)||keys.has(twin[code]));
@@ -303,6 +308,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     root.querySelectorAll<HTMLButtonElement>("[data-walk]").forEach(b=>{
       // A thumb has no Shift. Held for a second, straight ahead becomes a run.
       let hurry=0;
+      root.addEventListener("xlRelease",()=>clearTimeout(hurry));
       b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);walkingKeys.add(b.dataset.walk!);if(b.dataset.walk==="w")hurry=window.setTimeout(()=>walkingKeys.add("shift"),900)};
       b.onlostpointercapture=()=>{clearTimeout(hurry);walkingKeys.delete(b.dataset.walk!);if(b.dataset.walk==="w")walkingKeys.delete("shift")};
     });
@@ -322,7 +328,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   let watchTown:((tick:number)=>void)|undefined;
   let tern:ReturnType<typeof import("../station9/ternwater-desk").ternwaterDesk>|undefined;
   const walk=xl?await (await import("../station9/walk")).walkMode(view.renderer,walkingKeys,()=>{
-    keys.clear();walkingKeys.clear();camInput.clearAll();map?.close();
+    releaseControls();map?.close();
     // Whoever is picked while paused is out of the cab, and a tow would leave them behind.
     document.getElementById("towFree")?.remove();
   },view.scene,game.units,()=>follow,i=>{
@@ -428,8 +434,8 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
         if(first)trip?.flush();
         return first;
       },
-      available:()=>!paused&&!playback&&!walk.choosing&&!lab?.active&&!bench?.active&&!night?.active,
-      release:()=>{keys.clear();walkingKeys.clear();camInput.clearAll();map?.close()},
+      available:()=>!paused&&!playback&&!walk.choosing&&!lab?.active&&!bench?.active&&!night?.active&&!root.dataset.tray&&!root.classList.contains("clean")&&(!map||get("planXL").hidden),
+      release:()=>{releaseControls();map?.close()},
       back:startJob==="high-lift"?backToTrip:undefined
     });
   }
@@ -741,7 +747,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   function pause(on:boolean,message="Paused"){
     mix?.pause(on);
     if(on)yard?.cancel();
-    paused=on;root.classList.toggle("paused",on);walkingKeys.clear();keys.clear();camInput.clearAll();get("heldFree").hidden=!on;get("heldFree").textContent=message;
+    paused=on;root.classList.toggle("paused",on);releaseControls();get("heldFree").hidden=!on;get("heldFree").textContent=message;
     // Reloading opens the drive where it stopped, so a stuck truck needs another way out.
     if(on&&drive&&message.startsWith("Paused")){const go=document.createElement("button");go.id="goOn";go.textContent="Carry on";go.style.cssText="background:#ffcc70;color:#071821;font-weight:700";get("heldFree").append(go)}
     if(on&&drive?.towable&&message.startsWith("Paused")){
@@ -852,6 +858,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     mix?.wake();
     if(tern?.active||plant&&root.classList.contains("plantSurvey"))return;
     if(crossing&&root.classList.contains("northWork"))return;
+    if(glass?.key(e))return;
     if(e.target instanceof Element&&e.target.closest("#xlSound"))return;
     if(e.code==="Tab")tabbed=true;
     if(night?.active||moon?.active||ring?.active||lab?.active||bench?.active||walk?.choosing)return;
@@ -872,8 +879,6 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     if(e.code==="KeyT"&&!e.repeat&&(!walk?.active||get("glide").hidden)&&moon?.open()){e.preventDefault();return}
     if(e.code==="KeyI"&&!e.repeat&&ring?.open()){e.preventDefault();return}
     if(lab&&e.code==="KeyL"&&!e.repeat&&!lab.launch.hidden&&labReady()){e.preventDefault();lab.open();return}
-    // The XL drawer registers after the host capture listener. Give it first refusal.
-    if(root.classList.contains("roam")&&(e.code==="Slash"||e.code==="Escape"&&root.dataset.tray))return;
     e.stopImmediatePropagation();
     // A drive key belongs to the truck, even when the light menu was the last thing touched.
     if(e.target===document.getElementById("light")&&(/^Key[WASD]$/.test(e.code)||!split&&!tabbed&&e.code.startsWith("Arrow"))){e.preventDefault();(e.target as HTMLElement).blur();if(e.repeat)return}
@@ -923,7 +928,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     if(e.code.startsWith("Arrow"))e.preventDefault();
   },true);
   window.addEventListener("keyup",e=>{keys.delete(e.code);walkingKeys.delete(e.key.toLowerCase())});
-  const leave=()=>{keys.clear();walkingKeys.clear();camInput.clearAll();if(highLift?.active){highLift.pause();return}if(tern?.active||plant&&root.classList.contains("plantSurvey"))return;if(crossing&&root.classList.contains("northWork"))return;if(!test&&(!pair||document.hidden)&&!walk?.choosing&&!ring?.active&&!moon?.active&&!night?.active)pause(true)};
+  const leave=()=>{releaseControls();if(highLift?.active){highLift.pause();return}if(tern?.active||plant&&root.classList.contains("plantSurvey"))return;if(crossing&&root.classList.contains("northWork"))return;if(!test&&(!pair||document.hidden)&&!walk?.choosing&&!ring?.active&&!moon?.active&&!night?.active)pause(true)};
   window.addEventListener("blur",leave);document.addEventListener("visibilitychange",()=>{if(document.hidden)leave()});
   function reset(pace:typeof profile=profile){machinery?.load(undefined);signalOff();mix?.reset();contacts?.reset();runPace=pace;legacyCandidate=undefined;stow.fill([]);game=practice(types,world,pace,boost);doors?.load(undefined,game.units);inputs=[];hashes=[];queue.forEach((_,i)=>queue[i]={})}
   let pair:Awaited<ReturnType<typeof import("../station9/together").together>>|undefined;
@@ -1131,7 +1136,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     if(pull&&ferry)pull.hidden=paused||!!walk?.active||follow!==0||ferry.parked===0||!!ferry.trip&&!ferry.docked||ferry.asked||root.classList.contains("clean");
     // She may have carried the parked truck along since the last picture.
     if(walk?.active&&(ferry?.current||pair))view.draw(game,follow,cameras,false,-1,true);
-    if(walk?.active){const p=walk.draw();map?.draw(game.units[follow],others(),p);garage?.draw();return}
+    if(walk?.active){const p=walk.draw();map?.draw(game.units[follow],others(),p);garage?.draw();glass?.draw();return}
     const cam=cameras[follow],t=row?.elapsed??0;
     const voyage=ferry?.voyage??0;
     // Backing up turns the view round to look past the truck. On the ferry's deck that view goes through her wheelhouse, so there it stays behind the truck.
@@ -1191,7 +1196,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
       const pair:FreeCameraState[]=[...cameras];pair[follow]=shotCam;
       view.draw(game,follow,pair,film,shot);
     }else view.draw(game,follow,cameras,film,shot);
-    hud();
+    hud();glass?.draw();
   };
   const filmOK=types[0]==="ambulance"&&types[1]==="pumper";
   if(xl){
@@ -1270,7 +1275,21 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     const seat=url.searchParams.get("pair");
     if(xl&&walk&&url.origin==="http://127.0.0.1:8979"&&startJob==="west"&&types[0]==="flatbed"&&types.length===2&&(seat==="guide"||seat==="driver"))
       pair=await (await import("../station9/together")).together(seat,view.scene,root,()=>game.units[0],walk,()=>!follow&&!paused&&!walk.choosing&&!playback);
-    if(xl&&!split&&!watch&&!press&&!pair&&!playback)(await import("../station9/roam")).roam(root,canvas);
+    if(xl&&!split&&!watch&&!press&&!pair&&!playback){
+      glass=(await import("../station9/roam")).roam(root,canvas,{
+        release:releaseControls,
+        read:()=>{
+          const p=walk?.active?walk.draw(false):xl.pose(game.units[follow]);
+          return {x:p.x,y:p.y,vehicle:walk?.active?"On foot":rigName(follow),
+            wet:northWeather?.wetAt(p.y)??!!flood?.f.raining};
+        },
+        free:()=>!!walk&&!paused&&!walk.choosing&&!lab?.active&&!bench?.active&&!night?.active&&
+          !moon?.active&&!ring?.active&&!highLift?.active&&!tern?.active&&!jump?.active&&
+          !walkingKeys.size&&!keys.size&&(walk.active||!game.units[follow].c.v),
+        save:northWeather?.stream?.actions.saveTrip,
+        status:()=>drive?.status
+      });
+    }
     canvas.focus();if(atAccess){lab?.open();draw()}
   }catch(err){
     root.remove();

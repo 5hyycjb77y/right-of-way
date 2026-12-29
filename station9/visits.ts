@@ -46,6 +46,7 @@ export function visits(root:HTMLElement,keys:Set<string>,canDrive:()=>boolean,dr
    };
    // The finger can lift while the window is away, and then nothing here is told. Without this the pedal stays dead.
    const drop=()=>{held=undefined;keys.delete(code)};
+   root.addEventListener("xlRelease",drop);
    window.addEventListener("blur",drop);document.addEventListener("visibilitychange",drop);
    b.oncontextmenu=e=>e.preventDefault();
   }
