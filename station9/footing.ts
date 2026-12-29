@@ -1,4 +1,5 @@
 import {benchTop} from "./yard-frame";
+import {freightHeight} from "./freight-road";
 import {bridgeFloor} from "./creek-grade";
 import {northFloor} from "./north-ground";
 import {creekEnabled} from "./creek-view";
@@ -75,7 +76,7 @@ function height(x:number,y:number,level:number,from?:{x:number;y:number}){
 }
 export function floorAt(x:number,y:number){
  const z=height(x,y,0);
- return z!==null&&(z<=.05||z===northFloor(x,y)||crossing(x,y)!==undefined||x>=236||y< -430||y>330)?z:null;
+ return z!==null&&(z<=.05||z===freightHeight(x,y)||z===northFloor(x,y)||crossing(x,y)!==undefined||x>=236||y< -430||y>330)?z:null;
 }
 /**
  * One step, or a sixtieth of a second of a leap. `lift` is how far the boots are above the ground under them, or null on it.

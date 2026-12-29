@@ -13,7 +13,10 @@ function build(){
   for(const [j,v] of offsets.entries()){
    const m=points.length,w=Math.abs(v);
    const height=w===12?0:w>6?Math.max(.002,z+bank*Math.sign(v)*6-.045):z+bank*v;
-   points.push({id:String(m),easting:x-Math.sin(heading)*v,northing:n+Math.cos(heading)*v,elevation:height});
+   // Taper the south fill so the flat escape beside the yard remains continuous.
+   // Keep the full paved width and the shoulder. Only the outer grass edge moves.
+   const lateral=v===-12?Math.max(v,(-428.25-n)/Math.cos(heading)):v;
+   points.push({id:String(m),easting:x-Math.sin(heading)*lateral,northing:n+Math.cos(heading)*lateral,elevation:height});
    if(i&&j){
     const a=m-stride-1,b=m-1,c=a+1;
     faces.push({a,b,c},{a:c,b,c:m});

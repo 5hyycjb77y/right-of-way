@@ -83,6 +83,17 @@ for(const [i,type] of catalog.entries()){
  }
  if(!rows.some(p=>p[0]===i))throw Error("No site for "+type.art);
 }
+// Replant the three bushes on the new Freight Run fill beyond its north toe.
+// Keep seeded order and identity for phone thinning, replay and collision.
+for(const [i,e,n] of [[2503,146637,-401111],[2878,409693,-409261],[3032,140260,-401230]]){
+ const row=rows[i];
+ if(row[1]!==e||row[2]!==n||catalog[row[0]].kind!=="bush")throw Error("Resurvey freight verge "+i);
+ row[2]+=4200;
+ const level=surfaceAt(e/1000,row[2]/1000);
+ if(level===null||rows.some(([m,x,y],k)=>k!==i&&Math.hypot(e-x,row[2]-y)/1000<=catalog[row[0]].extent+catalog[m].extent))
+  throw Error("Freight planting conflict "+i);
+ row[3]=Math.round(level*1000);
+}
 const file="station9/woodland.json",bytes=JSON.stringify({catalog,rows})+"\n";
 console.log(roads.length,"roads",paths.length,"paths",buildings.length,"exclusion polygons",new Set(rows.map(p=>p[0])).size,"variants");
 if(process.argv.includes("--verify")){
