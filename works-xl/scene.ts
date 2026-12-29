@@ -127,6 +127,17 @@ export function xlGround(b:Box,low:boolean,yard:Pick<import("./filled").Yard,"ma
      if(to>from)b((from+to)/2,10,-.01,to-from,10,.02,0x47545b);
     continue;
    }
+   // Free Drive replaces only the two freight crests. Keep the coast junction and the recorded race intact.
+   if(station&&p.x===0&&p.y===-420&&p.dx===1&&p.len===600){
+    for(const [a,z] of [[-6,60],[420,606]]){
+     stripe(b,p,(a+z)/2,0,z-a,p.width+1.25,0x858a85,-.009);
+     stripe(b,p,(a+z)/2,0,z-a,p.width,0x47545b,.015);
+    }
+    for(const side of [-1,1])for(const [a,z] of [[5,60],[420,492.5],[507.5,596.5]])
+     stripe(b,p,(a+z)/2,side*(r-.24),z-a,.13,white);
+    for(let i=5;i<p.len-3;i+=8)if((i<58||i>422)&&Math.abs(i-500)>=9&&Math.abs(i-24)>3)stripe(b,p,i,0,3,.13,0xd6cdae);
+    continue;
+   }
    stripe(b,p,p.len/2,0,p.len+p.width+.55,p.width+1.25,0x858a85,-.009);
    stripe(b,p,p.len/2,0,p.len+p.width,p.width,0x47545b,.015);
    // Leave a 15 m opening for the coast road across the south loop.

@@ -316,7 +316,8 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
      Object.assign(cameras[follow],createFreeCameraState({zoom:17,yaw:.09,pitch:-.055}));
      cameras[follow].pan[2]=4;
     },()=>radio?.station):undefined;
-  const map=xl?(await import("../station9/map")).freeMap(root,u=>rigName(game.units.indexOf(u)),u=>game.units.indexOf(u)+1):undefined;
+  const map=xl?(await import("../station9/map")).freeMap(root,u=>rigName(game.units.indexOf(u)),u=>game.units.indexOf(u)+1,
+    machinery,view.scene.userData.freightMark):undefined;
   let highLift:import("../station9/high-lift/index.js").HighLift|undefined;
   let watchTown:((tick:number)=>void)|undefined;
   let tern:ReturnType<typeof import("../station9/ternwater-desk").ternwaterDesk>|undefined;
@@ -997,7 +998,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
       wetHollow=rain;job.tooth.shower.tick();
     }
     flood?.f.tick();
-    if(walk?.active){shift?.step();contacts?.advance();row?.advance();salvage?.advance();yard?.scatter(game.units);ferry?.begin(game.units);doors?.begin(game.units);walk.step();return}
+    if(walk?.active){map?.run.cancel("On foot");shift?.step();contacts?.advance();row?.advance();salvage?.advance();yard?.scatter(game.units);ferry?.begin(game.units);doors?.begin(game.units);walk.step();return}
     const tick=game.match.tick;
     if(job?.crawler&&!follow&&!walk?.active){
       const gas=held("KeyW")-held("KeyS"),turn=held("KeyA")-held("KeyD");
@@ -1014,6 +1015,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     if(row){
       const start=game.match.log.length,speeds=game.units.map(u=>u.c.v);
       if(jump)jump.step(frame);else game.step(frame);
+      map?.run.observe(game.units[follow],game.match.tick);
       bayTrial?.observe(game.units[follow],game.match.tick,game.match.state.blocked);
       row.step(game,start,speeds);salvage?.step(game,start,speeds);contacts?.step(game,start,speeds);yard?.scatter(game.units);
       return;

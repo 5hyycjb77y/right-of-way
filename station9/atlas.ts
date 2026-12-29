@@ -1,4 +1,5 @@
 // Fixed XL projection. All positions and survey levels use game metres.
+import {rows as freightRows} from "./freight-road";
 import {xl} from "../works-xl/track";
 import {lots,ring} from "../works-xl/ring";
 import {planting,species} from "./tree-solids";
@@ -185,7 +186,7 @@ function plots(g:Pen,wet:boolean){
 function streets(g:Pen){
  // The authored polylines join individual race edges into continuous ink.
  const lines:{p:Line;w:number;primary:boolean}[]=xl.lanes.map(l=>({
-  p:l.polylineM,w:l.widthM,primary:l.widthM>=10
+  p:l.id==="xl-loop"?[...l.polylineM.slice(0,3),...freightRows.map(([x,n])=>[x,n]).reverse(),...l.polylineM.slice(3)]:l.polylineM,w:l.widthM,primary:l.widthM>=10
  }));
  lines.push({p:road.slice(4),w:12,primary:true},{p:chesterRoad,w:8,primary:false});
  if(shore.open)lines.push({p:Array.from({length:65},(_,i)=>spot(i*2)),w:6,primary:false});

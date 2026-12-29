@@ -1,4 +1,5 @@
 // Tyres and shoes meet the asphalt as drawn, not the bare datum beneath it.
+import {freightHeight} from "./freight-road";
 import {civilSurface} from "./ditch-grade";
 import type {StoredTinPoint,TinFace} from "../../../moves-answer/packages/bim-pack-civil/src/surfaces";
 import {road,quay} from "./inlet";
@@ -35,6 +36,7 @@ export const coastRoad=coastSurface();
 export const bare=(x:number,n:number)=>n<-430&&n>-513?-.015*Math.max(0,Math.min(1,(x-464)/2)):0;
 /** Height of the drawn road at a point, or -Infinity off the asphalt. */
 export function paved(x:number,n:number){
+ if(x>=60&&x<=420&&n>=-433&&n<=-398)return freightHeight(x,n)??-Infinity;
  const coast=x>=337&&x<=508&&n<=-243&&n>=-536?coastRoad.sample(x,n):null;
  for(const p of lanes){
   const u=x-p.x,v=n-p.y,s=u*p.dx+v*p.dy,t=u*p.dy-v*p.dx;

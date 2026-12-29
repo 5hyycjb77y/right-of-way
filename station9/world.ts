@@ -14,6 +14,7 @@ import {buildBay} from "./bay";
 import {ground,bays,yard} from "./site";
 import {staticXL,yardView} from "../works-xl/scene";
 import {mountScenery} from "../render/scenery";
+import {freightView} from "./freight-view";
 import {mountWoods} from "./woods";
 import {mountHeadwaters} from "./headwaters-view";
 import {headwaters,gate} from "./headwaters";
@@ -26,6 +27,7 @@ export async function mount(scene:T.Scene,berth?:unknown,low=false){
 const [visibility,asphalt]=await Promise.all([floorLight(),roadMaterial()]);
 const before=new Set(scene.children);
 const fold=staticXL(scene,yard,!!work,!!activeYard);
+freightView(scene);
 const motion=activeYard?yardView(scene,activeYard):undefined;
 scene.userData.drawYard=motion?.draw;
 mountScenery(scene,fold,low,{"loop-farm--1--154":-82},motion?.bind);

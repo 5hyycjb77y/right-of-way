@@ -1,3 +1,4 @@
+import {FreightRun,routes} from "./freight-run";
 import {edge,onFoot,trail} from "./trail-guide";
 import {salvageSite as s} from "./salvage-site";
 import {winter} from "./winter";
@@ -18,7 +19,7 @@ import type {Unit} from "../machines/free";
 // The place belongs to the trip, like the rest of its save. Any other start= has its own words for where to go.
 // Storage can be blocked or full. Then the place is only forgotten when the page closes.
 const KEY="row.xl.way.1",trip=()=>{const q=new URLSearchParams(location.search);return q.get("start")==="dig-west"&&q.get("resume")!=="off"},kept={read(){try{return trip()?localStorage.getItem(KEY):null}catch{return null}},write(name:string){if(trip())try{name?localStorage.setItem(KEY,name):localStorage.removeItem(KEY)}catch{}}};
-export function freeMap(root:HTMLElement,label:(u:Unit)=>string=u=>freeNames[u.t],number:(u:Unit)=>number=()=>2){
+export function freeMap(root:HTMLElement,label:(u:Unit)=>string=u=>freeNames[u.t],number:(u:Unit)=>number=()=>2,yard?:import("./live-yard").LiveYard,mark?:(run:FreightRun)=>void){
  const box=document.createElement("div"),plan=document.createElement("canvas"),button=document.createElement("button"),locator=document.createElement("div");
  plan.width=1400;plan.height=1040;box.id="planXL";box.hidden=true;
  plan.setAttribute("aria-label","Works XL road map with truck heading and Station 9");
@@ -29,14 +30,29 @@ export function freeMap(root:HTMLElement,label:(u:Unit)=>string=u=>freeNames[u.t
  const words=document.createElement("p");words.setAttribute("role","status");
  const frame=document.createElement("div");frame.className="sheet";frame.append(plan);box.append(frame,words);
  // Pressing a place says which way to go. Press again to stop.
- const going=guide(kept);
+ const going=guide(kept),run=new FreightRun();
+ const selectors:HTMLButtonElement[]=[];
+ function reflect(){
+  for(const b of selectors)b.setAttribute("aria-pressed",String(run.line===b.dataset.line));
+ }
+ if(new URLSearchParams(location.search).get("start")==="dig-west"){
+  const row=document.createElement("div");row.className="freightChoice";
+  row.innerHTML="<strong>Freight Run</strong>";
+  for(const line of ["Bridge","Belt"] as const){
+   const b=document.createElement("button");b.type="button";b.dataset.line=line;b.textContent=line;
+   b.setAttribute("aria-label","Freight Run · "+line);
+   b.onclick=()=>{if(going.to)going.pick();run.select(run.line===line&&!run.finish?undefined:line);reflect();press();b.blur()};
+   selectors.push(b);row.append(b);
+  }
+  box.insertBefore(row,words);reflect();
+ }
  const press=()=>names.forEach((n,i)=>n.setAttribute("aria-pressed",String(places[i]===going.to)));
  const names=places.map(p=>{
   const b=document.createElement("button"),name=document.createElement("span");
   name.textContent=p.name;b.append(name);b.type="button";
   const [x,y]=labels[p.name]??[(700+p.x)/1400,(431-p.y*.74)/1040];
   b.style.left=x*100+"%";b.style.top=y*100+"%";
-  b.onclick=()=>{going.pick(going.to===p?undefined:p);press();b.blur()};
+  b.onclick=()=>{run.select();reflect();going.pick(going.to===p?undefined:p);press();b.blur()};
   frame.append(b);return b;
  });
  press();
@@ -62,14 +78,20 @@ export function freeMap(root:HTMLElement,label:(u:Unit)=>string=u=>freeNames[u.t
   }
   const me=walker??{x:u.c.pose.x/1000,y:u.c.pose.y/1000,heading:u.c.pose.h*Math.PI/180};
   const to=going.to;
+  if(to&&run.line){run.select();reflect()}
+  mark?.(run);
+  const signal=run.line&&yard?.stations.find(s=>s.m.id===(run.line==="Bridge"?"T20":"T09"));
+  const phase=signal?signal.m.phase?.(signal.now.t):undefined;
+  const freightTip=walking?"":run.cue(me.x,me.y,phase);
   if(box.hidden){
-   const message=warning||target||(to?to.name+" · "+way(to,me.x,me.y,me.heading):trial);
+   const message=warning||target||freightTip||(to?to.name+" · "+way(to,me.x,me.y,me.heading):trial);
    if(message||previous){cue(message);previous=message}
    return;
   }
   const here="E "+Math.round(me.x)+"  N "+Math.round(me.y);
   if(coords.textContent!==here)coords.textContent=here;
-  const said=warning||target||(to?to.name+" · "+way(to,me.x,me.y,me.heading):me.y< -700?"Malahat is off the foot of this map. The ferry takes you back":"Choose a destination for directions");
+  const description=run.line?(run.finish?run.status+" · Tap to rearm":run.began<0?"Solo · Cross east at E 24, N −420 · Tap again to cancel":run.line+" · "+Math.round(run.distance)+" m · "+freightTip):"";
+  const said=warning||target||description||(to?to.name+" · "+way(to,me.x,me.y,me.heading):me.y< -700?"Malahat is off the foot of this map. The ferry takes you back":"Choose a destination for directions");
   if(words.textContent!==said){words.textContent=said;press()}
   // Marks and lettering are drawn for the size on screen. Lettering that would come out too small is left off.
   const k=Math.max(1,600/(plan.clientWidth||600)),text=k<1.45,plain=k<1.16;
@@ -134,6 +156,17 @@ export function freeMap(root:HTMLElement,label:(u:Unit)=>string=u=>freeNames[u.t
    g.lineWidth=7*k;g.strokeStyle="#73ffdc";g.shadowColor="#45ffda";g.shadowBlur=12;g.stroke();
    g.restore();
   }
+  if(run.line){
+   const {path}=routes[run.line];
+   g.save();g.beginPath();for(const p of path)g.lineTo(px(p.x),py(p.n));g.closePath();
+   g.lineWidth=15*k;g.strokeStyle="#082637";g.stroke();g.lineWidth=7*k;g.strokeStyle="#ffcd69";g.stroke();
+   g.beginPath();for(const p of path.slice(0,run.index+1))g.lineTo(px(p.x),py(p.n));g.strokeStyle="#64ffcd";g.stroke();
+   for(const [x,n,a] of [[24,-420,0],[600,-260,Math.PI/2],[410,-90,Math.PI],[-345,-168,-Math.PI/2],[-175,-245,0]]){
+    g.save();g.translate(px(x),py(n));g.rotate(-a);g.scale(k,k);g.fillStyle=x===24?"#85ffdc":"#ffda87";g.strokeStyle="#112b34";g.lineWidth=4;
+    g.beginPath();g.moveTo(20,0);g.lineTo(-12,-13);g.lineTo(-6,0);g.lineTo(-12,13);g.closePath();g.stroke();g.fill();g.restore();
+   }
+   g.restore();
+  }
   // Callout leaders end at the original, surveyed game marks.
   for(const p of places){
    const anchor=labels[p.name];if(!anchor)continue;
@@ -151,5 +184,5 @@ export function freeMap(root:HTMLElement,label:(u:Unit)=>string=u=>freeNames[u.t
   g.beginPath();g.moveTo(23,0);g.lineTo(-18,-16);g.lineTo(-10,0);g.lineTo(-18,16);g.closePath();g.stroke();g.fill();g.restore();
   if(walker){g.save();g.translate(inset(px(walker.x),1400),inset(py(walker.y),1040));g.rotate(-walker.heading);g.scale(k,k);g.fillStyle="#ff8de0";g.beginPath();g.arc(0,0,14,0,Math.PI*2);g.fill();g.fillStyle="#071b26";g.fillRect(0,-2,13,4);g.restore()}
  }
- return {draw,toggle,going,close:()=>{if(!box.hidden)toggle()}};
+ return {draw,toggle,going,run,close:()=>{if(!box.hidden)toggle()}};
 }

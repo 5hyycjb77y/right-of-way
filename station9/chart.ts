@@ -9,6 +9,10 @@ export const labels:Record<string,[number,number]>={
 export const chartStyle=`
 #free #planXL{position:absolute;z-index:25;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));width:min(630px,calc(100vw - 28px),calc((100dvh - 154px) * 1.346));max-height:calc(100% - 28px);box-sizing:border-box;overflow:auto;overscroll-behavior:contain;pointer-events:auto;
  background:linear-gradient(140deg,#1d2c34f7,#101921f7);font:500 14px/1.3 -apple-system,BlinkMacSystemFont,"Helvetica Neue",system-ui;color:#edf7f7;border:1px solid #d3edff35;border-radius:24px;box-shadow:inset 0 1px #ffffff0a,0 16px 54px #03111c55;backdrop-filter:blur(24px)}
+#free #planXL .freightChoice{display:flex;align-items:center;gap:5px;margin:6px 9px 0;padding-left:9px;border-radius:14px;background:#091e2870}
+#free #planXL .freightChoice strong{flex:1;color:#ffda87;font-weight:630;font-size:14px}
+#free #planXL .freightChoice button{min-height:44px;min-width:68px;padding:0 12px;border:0;border-radius:13px;background:#ffffff0e;color:#ecf5f5;font-size:14px}
+#free #planXL .freightChoice button[aria-pressed=true]{background:#ffda87;color:#0b2433}
 #free #planXL header{display:flex;gap:11px;align-items:center;padding:7px 9px 7px 17px}
 #free #planXL header svg{color:#8fe2d0}
 #free #planXL header strong{font-size:17px;letter-spacing:-.025em;flex:1;font-weight:640}
@@ -28,6 +32,7 @@ export const chartStyle=`
 #free:is(.paused,.clean,.servicing,.plantSurvey,.northWork,.ternOpen,[data-tray]) #roadCue,#free:has(#planXL:not([hidden])) #roadCue{display:none}
 @media(max-height:500px){#free #planXL{width:min(415px,calc(100% - 92px),max(290px,calc((100dvh - 164px) * 1.346)));top:max(5px,env(safe-area-inset-top));max-height:calc(100dvh - 65px)}#free #planXL header{padding-block:0}#free #planXL p{padding:7px 14px;font-size:12px}}
 @media(max-width:500px){#free #planXL{width:calc(100% - 20px);left:10px;top:calc(64px + env(safe-area-inset-top));max-height:calc(100dvh - 145px)}#free #planXL header{padding-left:12px;gap:7px}#free #planXL header strong{font-size:15px}#free #planXL .sheet button span{padding:3px 4px}}
+@media(max-height:500px){#free #planXL:has(.freightChoice){width:min(390px,calc(100vw - 96px),max(260px,calc((100dvh - 208px) * 1.346)));max-height:calc(100dvh - 32px)}}
 @media(prefers-reduced-motion:no-preference){#free #planXL:not([hidden]){animation:unfoldAtlas .22s cubic-bezier(.2,.7,.4,1)}@keyframes unfoldAtlas{from{opacity:0;translate:-12px 0}}}
 `;
 
@@ -40,12 +45,13 @@ export function edgeCue(root:HTMLElement){
   // Quantize only the reminder cadence. Distances still come from the road tree.
   const now=performance.now(),id=msg.replace(/[\d.]+/g,"#");
   if(!msg){last="";cue.getAnimations().forEach(a=>a.cancel());return}
-  if(id===last||now-shown<2800)return;
+  if(id===last)return;
+  if(now-shown<2800&&!/Turn \d|Wait ·|Finish|opens|Restart at|New best/.test(msg))return;
   shown=now;last=id;
   const turn=msg.match(/left|right/i)?.[0].toLowerCase();
   const right=turn==="right",left=turn==="left";
   cue.toggleAttribute("data-right",right&&!left);
-  symbol.textContent=/Bullseye|New best/i.test(msg)?"✓":/turn round/i.test(msg)?"↶":/here$/i.test(msg)&&!left&&!right?"✓":left?"↰":right?"↱":"↑";
+  symbol.textContent=/Bullseye|New best|Finish/i.test(msg)?"✓":/turn round/i.test(msg)?"↶":/here$/i.test(msg)&&!left&&!right?"✓":left?"↰":right?"↱":"↑";
   line.textContent=msg;
   const slide=matchMedia("(prefers-reduced-motion: reduce)").matches?"none":"translateX("+(right&&!left?8:-8)+"px)";
   cue.getAnimations().forEach(a=>a.cancel());
