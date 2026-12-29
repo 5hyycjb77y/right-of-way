@@ -2,11 +2,13 @@
 // bay-door.ts has the shape and the motion. World mm in here, except where people stand, which is metres.
 import type {PathObstacle} from "../../../moves-answer/packages/bim-lint/src/geometry/swept-path";
 import {crewBoxes} from "../mech/bodies";
+import {CHAIR_LAYERS} from "../avatar/chair-layers";
 import type {Frame,Unit} from "../machines/free";
 import {BayDoors,bounds,foldAngle,foldFor,jamb,keepOff,leafBoxes,leaves,leafWidth,nearer,openingWidth,passSpan,plan,room,touch,toPlan,wallLine,type Call,type DoorSave} from "./bay-door";
 import part from "./bay-door.json";
 
-export type Person={id:string;x:number;y:number};
+/** A seated player's x and y are the drive axle, facing east through north in radians. */
+export type Person={id:string;x:number;y:number;chairHeading?:number};
 const W=openingWidth,H=part.leaf_height,thick=part.leaf_thickness,shoulder=240,tall=1900;
 const mid=(i:number)=>jamb(i)+W/2;
 /** The floor a door needs to fold over, with room to spare. A truck waits outside it, so it can never stand where the leaves have to go. */
@@ -24,14 +26,25 @@ export class Doorkeeper extends BayDoors{
  /** Who is out of the cab. The host fills this in every tick, the way it does for the ferry. */
  people:Person[]=[];
  private was=new Map<string,Person>();
- private body(p:Person):PathObstacle{return {kind:"post",id:p.id,at:[p.x*1000,p.y*1000],radius:shoulder,z:[0,tall]}}
+ private bodies(p:Person):PathObstacle[]{
+  const x=p.x*1000,y=p.y*1000,h=p.chairHeading;
+  if(h===undefined||!Number.isFinite(h)||Math.abs(y-wallLine)>3000)
+   return [{kind:"post",id:p.id,at:[x,y],radius:shoulder,z:[0,tall]}];
+  // The front wheels, knees and footplate can be in a leaf's path while the axle is clear.
+  // A PathObstacle box turns about its own centre. First take that centre round the axle.
+  const c=Math.cos(h),s=Math.sin(h);
+  return CHAIR_LAYERS.map(({x:[a,b],y:[l,r],z}):PathObstacle=>{
+   const u=(a+b)/2,v=(l+r)/2,dx=x+u*c-v*s-u,dy=y+u*s+v*c-v;
+   return {kind:"box",id:p.id,x:[a+dx,b+dx],y:[l+dy,r+dy],z,rotDeg:h*180/Math.PI};
+  });
+ }
  /** One tick, before any truck moves. Without a frame nobody is at a wheel. */
  begin(units:readonly Unit[],frame:Frame=[]){
   const rigs=units.filter(near).map(u=>{
    const gas=frame[units.indexOf(u)]?.throttle??0,{c}=u;
    return {boxes:crewBoxes(c),h:c.pose.h*Math.PI/180,v:c.v||Math.sign(gas),steer:c.steer,going:!!(c.v||gas),id:c.id};
   });
-  this.step(rigs,this.people.map(p=>this.body(p)),this.people.flatMap(p=>this.calls(p)));
+  this.step(rigs,this.people.flatMap(p=>this.bodies(p)),this.people.flatMap(p=>this.calls(p)));
   this.was=new Map(this.people.map(p=>[p.id,{...p}]));
  }
  /** A door opens for someone walking up to it, from either side, and stays open while they stand near it. */
@@ -103,7 +116,7 @@ export class Doorkeeper extends BayDoors{
  /** Take the doors up from a save. A drive saved before there were doors has none, and then every door starts shut unless something stands in it. */
  load(saved:DoorSave|undefined,units:readonly Unit[],people:readonly Person[]=[]){
   this.restore(Array.isArray(saved)?saved:undefined);this.people=[];this.was.clear();
-  const things=[...units.filter(near).flatMap(u=>crewBoxes(u.c)),...people.map(p=>this.body(p))].filter(o=>o.z[0]<H).map(plan);
+  const things=[...units.filter(near).flatMap(u=>crewBoxes(u.c)),...people.flatMap(p=>this.bodies(p))].filter(o=>o.z[0]<H).map(plan);
   if(things.length)this.doors.forEach((d,i)=>{
    const space=(q:number)=>Math.min(...leaves(i,q).flatMap(l=>things.map(t=>room(l.corners,t))));
    const fits=saved?space(d.q)>=touch-1:!things.some(t=>room(t,plan(lines[i]))<touch-2);

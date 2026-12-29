@@ -91,7 +91,7 @@ export interface Drive{
  game:Practice;world:Site;job:Bowl;shift:ReturnType<typeof openShift>;flood:Flood;
  row:ImpactRow;salvage:SalvageDrive;yard:ReturnType<typeof yardRound>;contacts:ReturnType<typeof contactResponse>;
  jump?:{readonly active:boolean};
- walk?:{save():Who;load(a:Who):boolean};
+ walk?:{save():Who;load(a:Who):boolean;savedChairHeading?(a:Who):number|undefined};
  /** Which rig has the keys, and the fair's own clock. */
  seat:{follow:number;fair:number};
 }
@@ -162,7 +162,10 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
   if(!kept)home();
   yard.load(a.yard,units);
   // After the trucks, so a door from an older save opens round one that was left in its way.
-  const foot=a.who?.foot;d.world.doors?.load(kept?a.doors:undefined,units,kept&&foot?[{id:"walker",x:foot[0],y:foot[1]}]:[]);
+  const foot=a.who?.foot;
+  d.world.doors?.load(kept?a.doors:undefined,units,kept&&foot?[
+   {id:"walker",x:foot[0],y:foot[1],chairHeading:walk?.savedChairHeading?.(a.who)}
+  ]:[]);
   seat.fair=a.fair;
   if(kept){
    seat.follow=a.follow<units.length?a.follow:0;job.onePress=a.dig.onePress;

@@ -1,3 +1,4 @@
+import './free-drive-page';
 import assert from 'node:assert/strict';
 import {Roll} from '../station9/roll';
 import {floorAt,footing,tread} from '../station9/footing';

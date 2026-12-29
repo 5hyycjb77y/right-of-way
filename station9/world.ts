@@ -27,7 +27,7 @@ const [visibility,asphalt]=await Promise.all([floorLight(),roadMaterial()]);
 const before=new Set(scene.children);
 mountScenery(scene,staticXL(scene,yard,!!work),low,{"loop-farm--1--154":-82});
 const woods=mountWoods(scene,low);
-mountHeadwaters(scene);
+mountHeadwaters(scene,low);
 scene.userData.neon=dress(scene,neon,low);
 // Ranked XL draws the same blocks through its own material, so only free drive sees this one.
 const laid=scene.children.find(o=>!before.has(o)&&(o as T.InstancedMesh).isInstancedMesh) as T.InstancedMesh|undefined;

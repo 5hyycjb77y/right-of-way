@@ -409,7 +409,14 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
    if(viewAngle===undefined||!wheels())heading=target;
    angle=viewAngle??target;
   }
- },get hoistCar(){return climb.car},get choosing(){return picker.active},get active(){return active},party,person:()=>({id:picker.name(who),x:pos.x,y:pos.y}),step,draw,toggle,key(k:string){
+ },get hoistCar(){return climb.car},get choosing(){return picker.active},get active(){return active},party,
+ person:()=>({id:picker.name(who),x:pos.x,y:pos.y,...wheels()?{chairHeading:heading}:{}}),
+ // Restore the door clearance before placing the saved player. Use facing, independent of camera yaw.
+ savedChairHeading(a:{crew?:number;foot?:number[]}){
+  const i=a.crew;
+  return i!==undefined&&i>3&&picker.can(i)&&(picker.person(i) as CrewActor).rolls?a.foot?.[4]:undefined;
+ },
+ step,draw,toggle,key(k:string){
   if(k==="g")hail();else if(k==="v")view();
   else if(k==="f"){angle=heading;pitch=eyes?.05:.25;zoom=1}
   else if(k===" "){if(wheels())rolling.ask();else if(chair<0)gait.ask()}

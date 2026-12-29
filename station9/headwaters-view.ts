@@ -1,9 +1,9 @@
-// Draws the hills, the stream, the trail, the gate and the lookout. Nine draws, none of them moving.
+// Draws the hills, the stream, the trail, the gate and the lookout.
 import * as T from "three";
 import {west,south,step,nx,ny,land,height,stream,trail,gate,end,wet,headwaters,toStream,toTrail,cut} from "./headwaters";
 import {hillPlants} from "./headwaters-trees";
-import {species} from "./tree-solids";
-export function mountHeadwaters(scene:T.Scene){
+import {lightWoods,species} from "./tree-solids";
+export function mountHeadwaters(scene:T.Scene,lowDetail=false){
  if(!headwaters())return;
  const root=new T.Group();root.name="Headwaters";scene.add(root);
  // Hills. Squares the stream or the trail passes through are cut finer, and their outer edges still match the big ones.
@@ -84,10 +84,29 @@ export function mountHeadwaters(scene:T.Scene){
   sign("The Headwaters","Trail to the lookout, "+long+" m. Step-free.",gate.x,469.8,2.5,4.4,.75,0);
   sign("The streets","The creek runs from here to the sea",gate.x,470.2,2.5,4.4,.75,Math.PI);
  }
- // Past the distance Dot's trees are drawn at, a plain cone stands in for each one.
+ // Keep the same collision map on every device. Where mountWoods omits a
+ // collidable tree, keep its crown close up and put a stem under it.
+ const sparse=lowDetail||lightWoods,drawn=new Set(hillPlants(sparse));
  const tall=hillPlants().filter(p=>species[p.model].kind==="trunk"),cone=new T.InstancedMesh(new T.ConeGeometry(.5,1,6).translate(0,.5,0),new T.MeshLambertMaterial(),tall.length);
- (cone.material as T.MeshLambertMaterial).onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\n if(distance(cameraPosition,(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz)<"+(new URLSearchParams(location.search).get("tier")==="low"?"185.":"340.")+")transformed*=0.;")};
- tall.forEach((p,i)=>{const h=species[p.model].height;cone.setMatrixAt(i,m.makeScale(h*.5,h,h*.5).setPosition(p.x,p.bottom,-p.y));cone.setColorAt(i,tint.set([0x35553a,0x2f4d3f,0x456140][i%3]))});
+ const cutoff=new Float32Array(tall.length),missing=tall.filter(p=>!drawn.has(p));
+ const stem=(h:number)=>Math.min(3.5,h*.32);
+ if(missing.length){
+  const trunks=new T.InstancedMesh(new T.CylinderGeometry(.8,1,1,6,1,true),new T.MeshLambertMaterial({color:0x654630}),missing.length);
+  missing.forEach((p,i)=>{
+   const {height,radius}=species[p.model],h=stem(height)+.3;
+   trunks.setMatrixAt(i,m.makeScale(radius,h,radius).setPosition(p.x,p.bottom+h/2-.15,-p.y));
+  });
+  trunks.name="Headwaters proxy trunks";root.add(trunks);
+ }
+ cone.geometry.setAttribute("treeCutoff",new T.InstancedBufferAttribute(cutoff,1));
+ cone.material.onBeforeCompile=s=>{s.vertexShader="attribute float treeCutoff;\n"+s.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\n if(distance(cameraPosition,(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz)<treeCutoff)transformed*=0.;")};
+ tall.forEach((p,i)=>{
+  const h=species[p.model].height,base=drawn.has(p)?0:stem(h);
+  // The atlas batch stops at 190 or 345 m. Overlap it by five metres.
+  cutoff[i]=base?0:sparse?185:340;
+  cone.setMatrixAt(i,m.makeScale(h*.5,h-base,h*.5).setPosition(p.x,p.bottom+base,-p.y));
+  cone.setColorAt(i,tint.set([0x35553a,0x2f4d3f,0x456140][i%3]));
+ });
  cone.name="Headwaters far trees";cone.frustumCulled=false;root.add(cone);
  root.userData.triangles=idx.length/3;return root;
 }
