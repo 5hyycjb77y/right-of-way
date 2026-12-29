@@ -69,9 +69,16 @@ export function still(p:Pose,height:TerrainHeight){
  const b=fit(p,height);
  return b.supported&&b.residual<=.115&&Math.max(Math.abs(b.pitch),Math.abs(b.roll))<.52;
 }
+// Level-frame envelope in mm. The elbow rises above the cab, behind the
+// bucket layer. Bound it separately from the attachment, whose extrema
+// fit within .92 m of the hinge across curl. Both bounds grow through lift.
+function top(p:Pose){
+ const a=p.lift*1.1,s=Math.sin(a);
+ return Math.ceil(1000*Math.max(2.32,1.6+2.02*s,1.48+2.18*s-1.24*Math.cos(a)+.92));
+}
 export function obstacle(p:Pose):PathObstacle{
  const c=point(p,1.21,0);
- return {kind:"box",id:"Skid 01",x:[c.x*1000-2010,c.x*1000+2010],y:[c.y*1000-995,c.y*1000+995],z:[0,Math.ceil((2.3+1.35*p.lift)*1000)],rotDeg:p.h*180/Math.PI};
+ return {kind:"box",id:"Skid 01",x:[c.x*1000-2010,c.x*1000+2010],y:[c.y*1000-995,c.y*1000+995],z:[0,top(p)],rotDeg:p.h*180/Math.PI};
 }
 export function nearSkid(p:Pose,x:number,y:number,r=.42){
  const dx=x-p.x,dy=y-p.y,c=Math.cos(p.h),s=Math.sin(p.h);
@@ -98,8 +105,8 @@ export function sweep(p:Pose,ds:number,da:number,objects:readonly PathObstacle[]
  const layer=(id:string,x0:number,x1:number,w:number,z:number):VehicleLayer=>({
   id,x:[x0-pad,x1+pad],y:[-w-pad,w+pad],z:[0,z]
  });
- const body=layer("skid body",-800,1570,995,2300);
- const tool=layer("lift and bucket",1360,3220,920,3650);
+ const body=layer("skid body",-800,1570,995,top(p));
+ const tool=layer("lift and bucket",1360,3220,920,top(p));
  const vehicle={wheelbase:1120,track:1460,maxSteerDeg:85,layers:[body,tool]};
  const start={x:p.x*1000,y:p.y*1000,headingDeg:(p.h+da)*180/Math.PI};
  const segments=[{kind:"straight" as const,length:ds*1000}];
@@ -122,18 +129,26 @@ export function move(p:Pose,k:Input,height:TerrainHeight,objects:readonly PathOb
  if(contact.earth<Math.min(-.004,before.earth)||contact.gap<Math.min(-.19,before.gap)){
   q.curl=p.curl;q.lift=p.lift;contact=before;
  }
+ let checked=false,blocked=false;
+ // A parked lift is a movement too. Test the taller envelope at the old
+ // footprint before translating. Lowering can always shrink the envelope.
+ if(top(q)>top(p)){
+  checked=true;
+  if(!sweep(q,0,0,objects)){
+   blocked=true;q.lift=p.lift;q.curl=p.curl;contact=before;
+  }
+ }
  const stuck=contact.resistance>=traction;
  const limit=k.drive<0?-2.8:4.4;
  const target=stuck?0:k.drive?limit*(1-.80*contact.resistance/traction)*(1-.52*q.lift):0;
  const v=stuck?0:p.v+clamp(target-p.v,-dt*(k.drive?4:7),dt*(k.drive?4:7));
  const ds=v*dt,da=stuck?0:k.turn*1.32*dt/(1+.16*Math.abs(v));
- let checked=false,blocked=false;
  if(ds||da){
   const dest={...q,h:Math.atan2(Math.sin(p.h+da),Math.cos(p.h+da))};
   Object.assign(dest,point(dest,ds,0));
   const next=soil(dest,height);
   checked=true;
-  if(!still(dest,height)||next.earth<Math.min(-.012,contact.earth-1e-6)||!sweep(p,ds,da,objects)){
+  if(!still(dest,height)||next.earth<Math.min(-.012,contact.earth-1e-6)||!sweep(q,ds,da,objects)){
    blocked=true;q.v=0;
   }else{
    Object.assign(q,dest);q.v=v;q.left+=ds-.73*da;q.right+=ds+.73*da;
