@@ -177,6 +177,28 @@ export function mountProps(scene,site){
   panel.box(0,0,.80,.20,1.6,1.5,orange,{w:10,e:10,top:8});
   for(const j of [-1,1])panel.box(0,j*.65,.08,.6,.23,.16,dark,{top:8});
   const screen=panel.finish();
+  // The translucent outline is a prediction. The solid meshes stay at their
+  // admitted positions. Reuse the measured geometry, including the screen feet.
+  const ghostMat=new T.MeshBasicMaterial({color:0xff4827,transparent:true,opacity:.32,toneMapped:false,depthWrite:false});
+  const edgeMat=new T.LineBasicMaterial({color:0xffda7b,toneMapped:false});
+  function witness(mesh){
+    const ghost=new T.Mesh(mesh.geometry,ghostMat);
+    ghost.add(new T.LineSegments(new T.EdgesGeometry(mesh.geometry),edgeMat));
+    ghost.name=mesh.name+' · proposed contact';root.add(ghost);return ghost;
+  }
+  const stoppedScreen=witness(screen),stoppedCassette=witness(cassette);
+  // High-contrast stop marks on the projected leading face, legible at phone scale.
+  const stops=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false});
+  function stripe(parent,x,y,width,depth,z){
+    const b=batch(parent,stops,"First contact · C1 / S1");
+    b.box(x,y,z,width,depth,.075,0x6a2117);
+    for(let i=-2;i<=2;i++)b.box(x+i*width/5,y+i*depth/5,z+.015,
+      width>depth?width/6:width+.004,depth>width?depth/6:depth+.004,.063,i%2?0xff572e:0xffeda7);
+    b.finish();
+  }
+  stripe(stoppedScreen,0,-.8,.20,.026,1.54);
+  stripe(stoppedScreen,0,-.8,.20,.026,.3);
+  stripe(stoppedCassette,sign*.45,0,.026,1.05,.22);
   const cargo=make("West Loop · bound parcel");
   cargo.box(0,0,.19,.44,.60,.38,0xd7a35e,{e:12,w:12,top:12,n:12,s:12});
   for(const j of [-1,1])cargo.box(0,j*.21,.191,.446,.035,.388,navy);
@@ -196,9 +218,14 @@ export function mountProps(scene,site){
   return function draw({visible,target,state,foot,heading,atCab}){
     root.visible=!!visible;
     if(!visible)return;
-    const travel=state.screen?0:state.travel;
+    const travel=state.travel;
     put(cassette,p.cassetteStart.e+(p.cassetteEnd.e-p.cassetteStart.e)*travel,axis,base);
-    const s=state.screen?p.screenBlock:p.screenPark;put(screen,s.e,s.n,base);
+    const parked=p.screenPark;
+    put(screen,parked.e,parked.n+(axis-parked.n)*state.panel,base);
+    stoppedScreen.visible=!!foot&&state.phase==='held';
+    stoppedCassette.visible=!!foot&&state.phase==='restore';
+    if(stoppedScreen.visible)put(stoppedScreen,parked.e,parked.n-state.hitMm/1000,base);
+    if(stoppedCassette.visible)put(stoppedCassette,p.cassetteStart.e+sign*state.hitMm/1000,axis,base);
     const carrying=state.cargo==="carried";
     parcel.visible=!carrying||!!foot&&!atCab;
     if(carrying&&foot){

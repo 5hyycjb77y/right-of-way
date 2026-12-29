@@ -2,6 +2,17 @@
 import assert from "node:assert/strict";
 import * as core from "../station9/working-site/core.js";
 
+import {order} from "../station9/working-site/moves.js";
+for(const side of [-1,1]){
+ const early=order(side,'held'),late=order(side,'restore');
+ assert.deepEqual([early.obstacle,early.hitMm,early.travel,early.screen],['cassette',1175,.5,false]);
+ assert.deepEqual([late.obstacle,late.hitMm,late.travel,late.screen],['screen',850,0,true]);
+ assert.notEqual(early.key,late.key);
+ assert.equal(order(side,'change').travel,0);
+ assert.equal(order(side,'open').screen,false);
+ assert.equal(order(side,'limits').travel,1);
+}
+assert.equal(order(0,'half'),null);
 const clear=()=>0;
 const far=Object.freeze([{kind:"box",id:"far",x:[1000,2000],y:[1000,2000],rotDeg:17}]);
 const site=core.chooseSite(clear,far);
@@ -89,6 +100,28 @@ function play(start:State,reopen:boolean){
   assert.equal(s.travel,target);
   checkpoint();
  }
+ function screen(to:number){
+  assert.equal(Number(s.screen),to);
+  const start=s.panel;
+  for(const miss of preempt)refused(s,()=>core.tick(s,.1,{...service,...miss},site));
+  assert(core.tick(s,30,service,site));
+  assert(Math.abs(s.panel-start)<=.100001);assert.equal(s.travel,0);
+  assert(!core.view(s,service,site).canAct);
+  refused(s,()=>core.act(s,service,site,core.actionToken(s)));
+  checkpoint();
+  for(let i=0;i<12;i++)core.tick(s,.1,service,site);
+  assert.equal(s.panel,to);assert.equal(s.travel,0);checkpoint();
+ }
+ function old(){
+  const v:any=structuredClone(s);
+  for(const k of ['basis','hitMm','panel'])delete v[k];
+  v.schema=1;v.pin='west-loop-level-slide-1';return v;
+ }
+ function migrate(v:any){
+  const raw=JSON.stringify(v),loaded=core.load({getItem:()=>raw},id);
+  assert.equal(loaded.raw,raw);
+  assert(!loaded.protected);assert(core.validate(loaded.state,id));return loaded.state;
+ }
  press(cab,"exit");
  for(const miss of [cab,{...cab,walking:true},foot({...p.arrival,e:p.arrival.e+2.81}),
   foot({...p.arrival,u:p.arrival.u+1.51}),{...foot(p.arrival),ready:false}])
@@ -102,11 +135,30 @@ function play(start:State,reopen:boolean){
  press(foot(p.receive),"service");assert.equal(s.cargo,"receiving");
  refused(s,()=>core.act(s,foot(p.receive),site,core.actionToken(s)));
  press(service,"return");move(1);
+ const returning={...old(),phase:'change',target:0};
+ for(const travel of [0,.1,.5,.51,1]){
+  const r=migrate({...returning,travel});
+  assert.equal(r.travel,travel);assert.equal(r.phase,travel>.5?'half':'change');
+ }
+ press(service,"half");move(.5);
+ const prior=JSON.stringify(s);press(service,"held");
+ assert.equal(s.hitMm,1175);assert.equal(s.travel,.5);assert.equal(s.panel,0);
+ assert.equal(s.screen,false);assert.equal(s.revision,1);assert.equal(s.receipts.length,3);
+ refused(s,()=>core.tick(s,.1,service,site));
+ for(const patch of [{basis:null},{basis:order(-site.side,'held').key},{panel:.01},{hitMm:850},{travel:.499},{phase:'half'}])
+  assert(!core.validate({...s,...patch},id));
+ if(reopen){
+  const latest=store.getItem(core.SAVE_KEY);
+  assert(!core.save(store,s,id,prior));assert.equal(store.getItem(core.SAVE_KEY),latest);
+ }
  press(service,"change");move(0);
- press(service,"recheck");
+ press(service,"recheck");screen(1);
  assert.equal(s.revision,2);assert.equal(s.screen,true);
  assert.deepEqual(s.receipts.map((r:{stale:boolean})=>r.stale),[false,false,true]);
  press(service,"restore");assert.equal(s.receipts[3].status,"Blocked");assert.equal(s.travel,0);assert.equal(s.target,0);
+ assert.equal(s.hitMm,850);assert.equal(s.panel,1);
+ assert.deepEqual(migrate(old()),s);
+ press(service,"open");screen(0);
  press(service,"limits");assert.equal(s.revision,3);assert.equal(s.screen,false);move(1);
  press(service,"done");
  assert.deepEqual(s.receipts.map((r:Record<string,unknown>)=>[r.id,r.status,r.sceneRevision,r.stale]),[
@@ -114,6 +166,7 @@ function play(start:State,reopen:boolean){
   ["service-1","Clear",1,true],["service-2","Blocked",2,true],
   ["service-3","Clear",3,false],["capacity","Not evaluated",3,false]
  ]);
+ assert.deepEqual(migrate(old()),s);
  assert(s.receipts.every((r:{scope:string})=>r.scope==="West Loop"));
  refused(s,()=>core.act(s,service,site,core.actionToken(s)));
  refused(s,()=>core.tick(s,.1,service,site));
@@ -131,6 +184,7 @@ assert.equal(core.reset(store,id).phase,"idle");assert.deepEqual(disk,foreign);
 
 // A damaged job may neither advance directly nor become a completed job on reopen.
 const corrupt:Array<(s:State)=>void>=[
+ s=>s.basis='other-order',s=>s.panel=1,s=>s.hitMm=850,
  s=>s.receipts[0].reason="approved",s=>s.pin="wrong",s=>s.siteId="wrong",s=>s.schema=99,s=>s.approved=true,s=>s.revision=2,
  s=>s.phase="idle",s=>s.travel=0,s=>s.target=0,s=>s.screen=true,s=>s.cargo="truck",
  s=>s.receipts.pop(),s=>s.receipts[2].dependency="arrival",s=>s.receipts[2].stale=false,

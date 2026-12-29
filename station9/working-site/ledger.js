@@ -26,6 +26,11 @@ export function ledger(root,close){
   add(box,'h2','First Shift · revision '+state.revision);
   add(box,'p',kept?'Local shift record':'Visit only · storage unavailable or a newer record is protected.');
   add(box,'p','Mutiny checks just the level cassette and screen. The road, worker and parcel are outside that calculation.');
+  if(state.hitMm!==null){
+   const row=add(box,'article','');
+   add(row,'b',state.phase==='held'?'Screen interlock':'Cassette interlock','old');
+   add(row,'div','Projected contact at '+state.hitMm+' mm. No movement authorized.');
+  }
   for(const r of state.receipts){
    const row=add(box,'article','');
    add(row,'b',r.id+' · '+r.status+(r.stale?' · superseded':''),r.stale||r.status==='Blocked'?'old':'');

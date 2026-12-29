@@ -91,10 +91,25 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
   await act('Walk to receiving');await tick(130);await shot('receiving');await act('Hand over parcel');
   await act('Walk to cassette');await tick(160);await shot('aisle');await act('Check & slide');
   assert.equal((await tick(60)).work.travel,1);
-  await act('Return cassette');assert.equal((await tick(60)).work.travel,0);
+  await act('Return halfway');assert.equal((await tick(60)).work.travel,.5);
+  await act('Test screen');await tick(12);
+  const held=(await lift()).work;
+  assert.deepEqual([held.phase,held.travel,held.panel,held.hitMm,held.receipts.length],['held',.5,0,1175,3]);
+  await shot('screen-locked');await click('#shiftReview');
+  assert.match(await ev("document.querySelector('#shiftLedger').innerText"),/1175 mm/);
+  await click('#shiftLedger button');await pause(130);
+  await act('Finish return');assert.equal((await tick(60)).work.travel,0);
   await act('Place screen');assert.equal((await lift()).work.receipts[2].stale,true);
+  const halfway=(await tick(30)).work;
+  assert(Math.abs(halfway.panel-.5)<1e-6);assert.equal(halfway.travel,0);await shot('screen-moving');
+  await reload();
+  assert.equal((await lift()).work.panel,halfway.panel);
+  await west();await act('Exit cab');await tick(70);
+  assert.equal((await lift()).work.panel,1);
+  await act('Walk to cassette');await tick(420);await shot('screen-closed');
   await act('Recheck aisle');await tick(90);
   const blocked=(await lift()).work;assert.equal(blocked.travel,0);assert.equal(blocked.receipts[3].status,'Blocked');
+  assert.equal(blocked.hitMm,850);assert.equal(blocked.panel,1);
   await shot('blocked');await click('#shiftReview');const at=(await state()).fairTick;
   await tick(45);assert.equal((await state()).fairTick,at);
   assert.match(await ev("document.querySelector('#shiftLedger').innerText"),/850 mm[\s\S]*North Yard/);
@@ -102,7 +117,10 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
   await reload();assert.deepEqual((await lift()).work.receipts,blocked.receipts);
   const native=await west(),stamp=await ev('performance.timeOrigin');
   await act('Exit cab');await act('Walk to cassette');await tick(420);
-  await act('Move screen & recheck');assert.equal((await tick(65)).work.travel,1);
+  await act('Park screen');const retreat=(await tick(25)).work;
+  assert(retreat.panel>0&&retreat.panel<1);assert.equal(retreat.travel,0);
+  assert.equal((await tick(45)).work.panel,0);await shot('screen-parked');
+  await act('Slide again');assert.equal((await tick(65)).work.travel,1);
   await act('Check load capacity');const done=await lift();
   assert.equal(done.work.phase,'done');assert(done.work.kept);
   assert.deepEqual(done.work.receipts.map(r=>r.status),['Recorded','Recorded','Clear','Blocked','Clear','Not evaluated']);
@@ -122,7 +140,15 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
   await click('#shiftStart');assert.equal((await lift()).work.phase,'idle');
   await click('#liftPause');await act('Back to the trip');await ready();
   assert.deepEqual((await lift()).work.receipts,done.work.receipts);
-  console.log('West Loop return OK. Six receipts, two stale. Same rig, original walker, no flour or lift credit.');
+  // Another tab took a newer shift. This visit must not advance or clobber it.
+  await west();
+  const shiftKey='row.xl.working-site.1';
+  const newer=await ev(`(()=>{const s=JSON.parse(localStorage.getItem('${shiftKey}'));s.epoch+='-other';const raw=JSON.stringify(s);localStorage.setItem('${shiftKey}',raw);return raw})()`);
+  await act('Take First Shift');
+  const stale=(await lift()).work;
+  assert(stale.stale);assert.equal(stale.phase,'idle');
+  assert.equal(await ev(`localStorage.getItem('${shiftKey}')`),newer);
+  console.log('Ordered interlock passed, 1175 and 850 mm. Reopened mid-screen. West Loop return OK. Six receipts, two stale. Same rig, original walker, no flour or lift credit.');
   assert.deepEqual(errors,[]);
  }catch(error){
   console.log(errors,JSON.stringify((await lift().catch(()=>null))?.work),await ev('document.body.innerText.slice(-540)').catch(()=>null));

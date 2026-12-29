@@ -4,6 +4,8 @@ This repo is the one source of truth for the game. Every seat's line is a branch
 
 **Engine:** the game builds against the sibling worktree `../../moves-answer` at `2b4b21b9`. `build.sh`, the bim-sync imports and the type-check all read it.
 
+First Shift alone uses Moves #3943 at `07d7566d310e067aa579b6d90d82e20920c49f75`. `checks/shift-engine.py` reads that object from the fork’s Git database and verifies the isolated source in `checks/out`. The order engine shares only the existing Zod 4.6.7 and @noble/hashes 2.5.1 libraries resolved via `../../mutinybim-worktrees/moves-in-order/node_modules`. No PR working files are read. A different order engine requires a new review of the parked model, both mirrored orders and their saved steps. Run `zsh heavy.sh zsh checks/run.sh working-site`, then build web and run `zsh heavy.sh node checks/working-site.mjs` with and without the `phone` argument.
+
 ## What's here
 
 | Tag | What | HTML sha256 |

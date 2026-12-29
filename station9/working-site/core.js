@@ -1,8 +1,9 @@
 // Site sampling adapted from Dot's First Shift. Service 07 owns the live poses.
-import {cassetteMove} from './moves.js';
-const PIN='west-loop-level-slide-1';
+import {order,ORDER_PIN} from './moves.js';
+const OLD_PIN='west-loop-level-slide-1',PIN='west-loop-order-2/'+ORDER_PIN;
 const SAVE_KEY='row.xl.working-site.1';
-const phases=["idle","exit","lift","carry","service","return","change","recheck","restore","limits","done"];
+const oldPhases=["idle","exit","lift","carry","service","return","change","recheck","restore","limits","done"];
+const phases=[...oldPhases.slice(0,6),'half','held','change','recheck','restore','open','limits','done'];
 const copy=s=>JSON.parse(JSON.stringify(s));
 let runCounter=0;const nextEpoch=()=>Date.now().toString(36)+"-"+(++runCounter).toString(36);
 const finite=n=>typeof n==="number"&&Number.isFinite(n);
@@ -39,7 +40,7 @@ function chooseSite(surface,obstacles){
  return {ok:false,reason:"No clear sampled shoulder footprint in the pinned West Loop candidates; no props placed"};
 }
 function fresh(siteId){
- return {schema:1,pin:PIN,siteId,epoch:nextEpoch(),phase:"idle",revision:1,cargo:"truck",screen:false,travel:0,target:0,receipts:[]};
+ return {schema:2,pin:PIN,panel:0,basis:null,hitMm:null,siteId,epoch:nextEpoch(),phase:"idle",revision:1,cargo:"truck",screen:false,travel:0,target:0,receipts:[]};
 }
 const history=[
  ["arrival","Recorded","Stopped at the West Loop marker.","Service 07","arrival",1],
@@ -49,9 +50,10 @@ const history=[
  ["service-3","Clear","Screen restored. Checked the full slide again.","Mutiny · 3,000 mm","service",3],
  ["capacity","Not evaluated","No rated load path, carrier, traction or bearing evidence.","Capacity unknown","capacity",3]
 ];
-function receipt(i,revision){
+function receipt(i,revision,siteId){
  const [id,status,reason,witness,dependency,sceneRevision]=history[i];
- return {id,status,reason,witness,dependency,sceneRevision,stale:dependency==='service'&&sceneRevision<revision,scope:'West Loop'};
+ const evidence=i===3&&siteId?'Mutiny · first contact '+order(sideOf(siteId),'restore')?.hitMm+' mm':witness;
+ return {id,status,reason,witness:evidence,dependency,sceneRevision,stale:dependency==='service'&&sceneRevision<revision,scope:'West Loop'};
 }
 function hostAvailable(f){
  return f?.rightUnit===true&&f.follow===0&&f.paused===false&&f.captured===false&&f.ready===true&&
@@ -59,64 +61,71 @@ function hostAvailable(f){
 }
 function validDriver(f,p){return hostAvailable(f)&&f.walking===false&&finite(f.speed)&&Math.abs(f.speed)<=.45&&near(f.truck,p,3.8,2)}
 function validFoot(f,p,r=1.25){return hostAvailable(f)&&f.walking===true&&near(f.foot,p,r,1.5)}
+function moving(s){return s.travel!==s.target||s.panel!==Number(s.screen)}
 function tick(s,dt,f,site){
  if(!site?.ok||!validate(s,site.id)||!hostAvailable(f)||!finite(dt)||dt<0)return false;
  if(s.phase==='exit'&&validFoot(f,site.points.arrival,2.8)){s.phase='lift';return true}
- if(s.target===s.travel)return false;
- const d=s.target-s.travel;
- s.travel+=Math.sign(d)*Math.min(Math.abs(d),Math.min(dt,.1)*1.4);
+ if(!moving(s)||dt===0)return false;
+ const key=s.panel!==Number(s.screen)?'panel':'travel';
+ const end=key==='panel'?Number(s.screen):s.target;
+ const delta=end-s[key],speed=key==='panel'?1:1.4;
+ const amount=Math.min(dt,.1)*speed;
+ s[key]=Math.abs(delta)<=amount?end:s[key]+Math.sign(delta)*amount;
  return true;
 }
 function actionToken(s){return [s.epoch,s.phase,s.revision,s.receipts.length].join('|')}
 const actions={
  idle:['Take First Shift','arrival'],exit:['Exit cab','arrival'],lift:['Pick up parcel','load'],
- carry:['Hand over parcel','receive'],service:['Check & slide','service'],return:['Return cassette','service'],
- change:['Place screen','service'],recheck:['Recheck aisle','service'],restore:['Move screen & recheck','service'],
+ carry:['Hand over parcel','receive'],service:['Check & slide','service'],return:['Return halfway','service'],half:['Test screen','service'],held:['Finish return','service'],
+ change:['Place screen','service'],recheck:['Recheck aisle','service'],restore:['Park screen','service'],open:['Slide again','service'],
  limits:['Check load capacity','service'],done:['','service']
 };
 function view(s,f,site){
  if(!site?.ok||!hostAvailable(f))return {visible:false,canAct:false};
  const [action,key]=actions[s.phase],target=site.points[key];
- const canAct=s.travel===s.target&&!!action&&s.phase!=='exit'&&(s.phase==='idle'?validDriver(f,target):validFoot(f,target));
+ const canAct=!moving(s)&&!!action&&s.phase!=='exit'&&(s.phase==='idle'?validDriver(f,target):validFoot(f,target));
  return {visible:true,action,target,canAct,actionToken:actionToken(s)};
 }
 // Only a complete native answer for the declared two-part assembly admits
 // movement. The separate historical North Yard witnesses never drive a slide.
 function act(s,f,site,token){
- if(!site?.ok||!validate(s,site.id)||token!==actionToken(s)||!view(s,f,site).canAct)return false;
- const add=()=>s.receipts.push(receipt(s.receipts.length,s.revision));
- const revise=screen=>{s.revision++;s.screen=screen;s.receipts=s.receipts.map((_,i)=>receipt(i,s.revision))};
- const slide=(screen,from,to)=>cassetteMove(site.side,screen,from,to);
+ if(!site?.ok||site.side!==sideOf(site.id)||!validate(s,site.id)||token!==actionToken(s)||!view(s,f,site).canAct)return false;
+ const add=()=>s.receipts.push(receipt(s.receipts.length,s.revision,s.siteId));
+ const revise=screen=>{s.revision++;s.screen=screen;s.receipts=s.receipts.map((_,i)=>receipt(i,s.revision,s.siteId))};
+ const admit=phase=>{
+  const a=order(site.side,phase);
+  if(!a)return false;
+  s.basis=a.key;s.hitMm=a.hitMm;s.target=a.travel;s.phase=phase;
+  if(a.screen!==s.screen)revise(a.screen);
+  return true;
+ };
  switch(s.phase){
  case 'idle':add();s.phase='exit';break;
  case 'lift':s.cargo='carried';s.phase='carry';break;
  case 'carry':s.cargo='receiving';add();s.phase='service';break;
- case 'service':
-  if(slide(s.screen,0,3000).state!=='clear')return false;
-  add();s.target=1;s.phase='return';break;
- case 'return':
-  if(slide(s.screen,3000,0).state!=='clear')return false;
-  s.target=0;s.phase='change';break;
- case 'change':revise(true);s.phase='recheck';break;
- case 'recheck':{
-  const q=slide(s.screen,0,3000);
-  if(q.state!=='blocked'||q.firstContactMm!==850||q.contacts[0]?.obstacleId!=='screen')return false;
-  add();s.phase='restore';break;
- }
- case 'restore':
-  if(slide(false,0,3000).state!=='clear')return false;
-  revise(false);add();s.target=1;s.phase='limits';break;
+ case 'service':if(!admit('return'))return false;add();break;
+ case 'return':return admit('half');
+ case 'half':return admit('held');
+ case 'held':return admit('change');
+ case 'change':return admit('recheck');
+ case 'recheck':
+  if(!admit('restore'))return false;
+  add();break;
+ case 'restore':return admit('open');
+ case 'open':
+  if(!admit('limits'))return false;
+  add();break;
  case 'limits':add();s.phase='done';break;
  default:return false;
  }
  return true;
 }
 function exact(o,fields){return !!o&&typeof o==='object'&&Object.keys(o).length===fields.length&&fields.every(k=>Object.hasOwn(o,k))}
-function validate(s,siteId){
+function legacy(s,siteId){
  if(!exact(s,['schema','pin','siteId','epoch','phase','revision','cargo','screen','travel','target','receipts'])||
-  s.schema!==1||s.pin!==PIN||s.siteId!==siteId||typeof s.epoch!=='string'||!/^[-a-z0-9]{3,60}$/.test(s.epoch)||
+  s.schema!==1||s.pin!==OLD_PIN||s.siteId!==siteId||typeof s.epoch!=='string'||!/^[-a-z0-9]{3,60}$/.test(s.epoch)||
   !finite(s.travel)||s.travel<0||s.travel>1||!Array.isArray(s.receipts))return false;
- const k=phases.indexOf(s.phase);
+ const k=oldPhases.indexOf(s.phase);
  if(k<0||s.receipts.length!==[0,1,1,1,2,3,3,3,4,5,6][k]||s.revision!==(k<=6?1:k<=8?2:3)||
   s.screen!==(k===7||k===8)||s.cargo!==(k<=2?'truck':k===3?'carried':'receiving')||
   s.target!==[0,0,0,0,0,1,0,0,0,1,1][k]||(![5,6,9].includes(k)&&s.travel!==s.target))return false;
@@ -126,19 +135,56 @@ function validate(s,siteId){
  }
  return true;
 }
+// Validate an old log in its own format first. Never infer a new receipt from
+// position alone. Old returns above halfway continue to the interlock stop.
+function sideOf(id){return id.endsWith('-east')?1:-1}
+function proofFor(s){
+ return order(sideOf(s.siteId),s.phase==='done'?'limits':s.phase);
+}
+function upgrade(s,id){
+ if(!legacy(s,id))return null;
+ const next={...s,schema:2,pin:PIN,panel:Number(s.screen),basis:null,hitMm:null};
+ if(s.phase==='change'&&s.travel>.5){next.phase='half';next.target=.5}
+ const q=proofFor(next);
+ if(q){next.basis=q.key;next.hitMm=q.hitMm}
+ return next;
+}
+function validate(s,siteId){
+ if(!exact(s,['schema','pin','siteId','epoch','phase','revision','cargo','screen','travel','target','receipts','basis','hitMm','panel'])||
+  s.schema!==2||s.pin!==PIN||s.siteId!==siteId||typeof siteId!=='string'||
+  typeof s.epoch!=='string'||!/^[-a-z0-9]{3,60}$/.test(s.epoch)||!Array.isArray(s.receipts)||
+  !finite(s.panel)||s.panel<0||s.panel>1||!finite(s.travel)||s.travel<0||s.travel>1)return false;
+ const k=phases.indexOf(s.phase);
+ if(k<0||s.receipts.length!==[0,1,1,1,2,3,3,3,3,3,4,4,5,6][k]||
+   s.cargo!==(k<=2?'truck':k===3?'carried':'receiving')||s.revision!==(k<=8?1:k<=10?2:3))return false;
+ const q=k>=5?proofFor(s):null;
+ if((k>=5&&!q)||(k>=10&&!order(sideOf(siteId),'restore'))||s.basis!==(q?.key??null)||s.hitMm!==(q?.hitMm??null)||
+    s.target!==(q?.travel??0)||s.screen!==(q?.screen??false))return false;
+ // Only one physical degree of freedom can be in flight. Bound it by the
+ // previous and admitted endpoints, including the two halves of the return.
+ if(!['recheck','open'].includes(s.phase)&&s.panel!==Number(s.screen))return false;
+ const from=({return:0,half:1,change:.5,limits:0})[s.phase]??s.target;
+ if(s.travel<Math.min(from,s.target)||s.travel>Math.max(from,s.target))return false;
+ return s.receipts.every((r,i)=>{
+  const expected=receipt(i,s.revision,s.siteId),keys=Object.keys(expected);
+  return exact(r,keys)&&keys.every(k=>r[k]===expected[k]);
+ });
+}
 function load(storage,id){
  try{
   const raw=storage.getItem(SAVE_KEY);
   if(raw===null)return {state:fresh(id),raw};
-  const s=JSON.parse(raw);
+  const data=JSON.parse(raw);
+  const s=data?.schema===1?upgrade(data,id):data;
   if(validate(s,id))return {state:s,raw};
  }catch{}
  return {state:fresh(id),protected:true};
 }
-function save(storage,s,id){
+function save(storage,s,id,expected){
  if(!validate(s,id))return false;
  try{
-  if(load(storage,id).protected)return false;
+  const existing=load(storage,id);
+  if(existing.protected||expected!==undefined&&existing.raw!==expected)return false;
   storage.setItem(SAVE_KEY,JSON.stringify(s));return true;
  }catch{return false}
 }
@@ -146,4 +192,4 @@ function reset(storage,id){
  try{if(!load(storage,id).protected)storage.removeItem(SAVE_KEY)}catch{}
  return fresh(id);
 }
-export {PIN,SAVE_KEY,actionToken,chooseSite,bounds,near,hostAvailable,validDriver,validFoot,fresh,view,tick,act,validate,load,save,reset,copy,phases};
+export {PIN,SAVE_KEY,moving,actionToken,chooseSite,bounds,near,hostAvailable,validDriver,validFoot,fresh,view,tick,act,validate,load,save,reset,copy,phases};

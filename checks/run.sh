@@ -9,6 +9,7 @@ if (( $# < 1 )); then
  exit 2
 fi
 test=$1
+if [[ "$test" == working-site ]]; then python3 -I checks/shift-engine.py ; fi
 shift
 if [[ "$test" == rt1b-worker-save ]]; then
  mkdir -p checks/out/rt1b-browser
