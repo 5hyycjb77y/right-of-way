@@ -28,7 +28,7 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
   await ev('window.leaving=true');await call('Page.reload');await ready(start);
  }
  const click=async label=>{
-  const at=await ev(`(()=>{const b=[...document.querySelectorAll('#free button')].find(b=>b.textContent===${JSON.stringify(label)}&&b.getClientRects().length);
+  const at=await ev(`(()=>{const b=[...document.querySelectorAll('#free button')].find(b=>(${JSON.stringify(label)}==='xlMenu'?b.id==='xlMenu':b.textContent===${JSON.stringify(label)})&&b.getClientRects().length);
    if(!b)return null;b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`);
   assert(at,'missing button '+label);
   const [x,y]=at;
@@ -37,7 +37,11 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
    await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   }else for(const type of ['mousePressed','mouseReleased'])await call('Input.dispatchMouseEvent',{type,x,y,button:'left',clickCount:1});
  };
- async function go(){await click('North Road · Replace the bridge');await ready('crossing')}
+ async function go(){
+  await click('xlMenu');await pause(300);await click('Town');await pause(300);
+  assert.equal(await ev("document.querySelector('#free').dataset.tray"),'town');
+  await click('North Road · Replace the bridge');await ready('crossing')
+ }
  async function back(){
   const prior=await state();await pause(400);await click('Back to the trip');await ready('dig-west');
   const landed=await state();assert.equal(landed.fairTick,prior.fairTick);assert.deepEqual(landed.northern,prior.northern);
@@ -52,7 +56,8 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
    [...document.querySelectorAll('#creek button')].filter(b=>!b.closest('#pondOps,#hillGauge')).map(b=>b.textContent),
    [...document.querySelectorAll('#pondOps button')].map(b=>b.id)]`);
   assert.equal(/North Road arch/.test(text),arch,text);
-  assert.deepEqual(pump,['pumpDitch','keepDitch']);
+  assert.deepEqual(pump,['pumpDitch','keepDitch','deployDitch']);
+  assert.equal(await ev("document.querySelector('#deployDitch').hidden"),true);
   assert.equal(await ev("document.querySelector('#hillGauge button').textContent"),'Save trip');
   assert.deepEqual(controls,['Tide · low','Lift boards',...arch?[]:['Jam pipe with branches','Dig up pipe']]);
  }

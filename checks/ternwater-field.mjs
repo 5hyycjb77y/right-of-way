@@ -29,17 +29,32 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
 
  async function tap(selector,fraction=.5){
   const {x,y}=await ev(`(()=>{const b=document.querySelector('${selector}');b.scrollIntoView({block:'nearest'});const r=b.getBoundingClientRect();if(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)!==b)throw Error('covered ${selector} '+JSON.stringify(r));return {x:r.x+r.width*${fraction},y:r.y+r.height/2}})()`);
+  await pressPoint(x,y);
+ }
+ async function pressPoint(x,y){
   if(phone){
    await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
    await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   }else for(const type of ['mousePressed','mouseReleased'])await call('Input.dispatchMouseEvent',{type,x,y,button:'left',clickCount:1});
   await pause(200);
  }
+ async function tapMenu(selector){
+  // The button center can land on the menu's own SVG or label.
+  const [x,y]=await ev(`(()=>{const b=document.querySelector('${selector}'),r=b.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+   if(!r.width||!r.height||!b.contains(document.elementFromPoint(x,y)))throw Error('covered ${selector} '+JSON.stringify(r));return [x,y]})()`);
+  await pressPoint(x,y);
+ }
+ async function tray(name){
+  if(await ev("document.querySelector('#xlMenu').getAttribute('aria-expanded')==='false'"))await tapMenu('#xlMenu');
+  await tapMenu('[data-xl-tab="'+name+'"]');
+  assert.equal(await ev("document.querySelector('#free').dataset.tray"),name);
+  assert.equal(await ev("document.querySelector('[data-xl-tab][aria-pressed=true]')?.dataset.xlTab"),name);
+ }
  const read=()=>ev("JSON.parse(JSON.parse(localStorage.getItem('"+drive+"')).body)");
  const step=n=>ev('hero.stepTicks('+n+')');
  const title=()=>ev('document.querySelector("#twCall").textContent');
  const save=async()=>{await tap('#twSave');assert.equal(await ev('document.querySelector("#twNote").textContent'),'Trip saved');return (await read()).north.pumps};
- const enter=async()=>{await tap('#creek > summary');await pause(350);await tap('#twOpen');assert(await ev("document.querySelector('#ternwater').open"));await step(0)};
+ const enter=async()=>{await tray('town');await tap('#creek > summary');await pause(350);await tap('#twOpen');assert(await ev("document.querySelector('#ternwater').open"));await step(0)};
  const reload=async()=>{await ev('window.leaving=true');await call('Page.reload');await ready()};
 
  const guide=()=>ev("document.querySelector('#twGuide b').textContent");
@@ -87,7 +102,7 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
  assert.match(await guide(),/Exit truck/);
  await enter();assert.equal(await title(),'Field call · Screen house 01');await tap('#twBack');
  // Steady intentionally suppresses taps on a newly revealed cab button for 350 ms.
- await pause(400);await tap('#goWalk');const p=(await step(16)).station.walk;console.log('exit',p);
+ await tray('drive');await pause(400);await tap('#goWalk');const p=(await step(16)).station.walk;console.log('exit',p);
  await shot('exit');
  assert.equal(p.near,0);
  await walk('w',76);await walk('d',172);await walk('s',239);await shot('approach');
@@ -114,7 +129,7 @@ try{await withChrome(async({call,evaluate:ev,errors,product,pause})=>{
   console.log('back',back.x,back.y,back.near);
  }
  await shot('back');
- await tap('#goDrive');const aboard=await step(8);assert(!aboard.station.walk);assert.equal(aboard.follow,0);
+ await tray('drive');await tap('#goDrive');const aboard=await step(8);assert(!aboard.station.walk);assert.equal(aboard.follow,0);
  await shot('aboard');
  const depart=await driveTape([[89,-1,0],[70,0,0]]);
  assert(depart.units[0].pose.y<arrival.units[0].pose.y-10000);

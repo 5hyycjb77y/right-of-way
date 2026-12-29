@@ -40,7 +40,7 @@ function test(i:number){
  }
  full();
  // Roll to the stop rather than placing the chair inside a leaf.
- const rolling=new Roll();let pos={x,y:43,z:floorAt(x,43)!},h=north;
+ const rolling=new Roll(gate);let pos={x,y:43,z:floorAt(x,43)!},h=north;
  const chair=()=>({id:"operator",x:pos.x,y:pos.y,chairHeading:h});
  const stop=(p:{x:number;y:number})=>gate.stops(p.x,p.y);
  for(let j=0;j<176;j++){
@@ -78,7 +78,7 @@ function test(i:number){
  // A moving operator triggers the normal automatic opening without a manual command.
  for(const sign of [1,-1]){
   gate.command(i,"auto");
-  const roll=new Roll();let a={x,y:sign===1?40:51,z:floorAt(x,sign===1?40:51)!},heading=sign*north;
+  const roll=new Roll(gate);let a={x,y:sign===1?40:51,z:floorAt(x,sign===1?40:51)!},heading=sign*north;
   for(let t=0;t<1000&&sign*(a.y-46.323)<4;t++){
    const who={id:p.id,x:a.x,y:a.y,chairHeading:heading};
    step(who);
@@ -91,4 +91,56 @@ function test(i:number){
  assert(gate.doors.every(d=>!d.q&&!d.held));
 }
 for(let i=0;i<marks.length;i++)test(i);
+// Start close enough that an unguarded footplate can catch a moving leaf. Try each side at a skew.
+function approach(deg:number,mode:"auto"|"open"|"shut"|"closing",release?:"auto"|"open"){
+ const i=2,gate=new Doorkeeper(),door=gate.doors[i],roll=new Roll(gate);
+ let h=deg*Math.PI/180;
+ const dx=Math.cos(h),dy=Math.sin(h),sign=Math.sign(dy),wall=wallLine/1000;
+ const y=sign>0?44.9:48.85,x=marks[i].x-(wall-y)*dx/dy;
+ let pos={x,y,z:floorAt(x,y)!};
+ const who=()=>({id:"operator",x:pos.x,y:pos.y,chairHeading:h});
+ const check=()=>assert(gap(i,door.q,plans(who()))>=0,JSON.stringify({mode,deg,pos,door}));
+ if(mode==="closing"){
+  gate.command(i,"open");for(let t=0;t<openTicks;t++)gate.begin([]);
+  gate.command(i,"shut");for(let t=0;t<225;t++)gate.begin([]);
+ }else gate.command(i,mode);
+ const tick=(go:number)=>{
+  gate.people=[who()];gate.begin([]);check();
+  ({pos,heading:h}=roll.step(pos,h,dx*go,dy*go,true,footing,p=>gate.stops(p.x,p.y)));
+  check();
+ };
+ for(let j=0;j<600&&sign*(pos.y-wall)<1.3;j++)tick(1);
+ if(mode==="auto"||mode==="open")assert(sign*(pos.y-wall)>=1.3,"blocked approach "+deg);
+ else{
+  assert(sign*(pos.y-wall)<0);
+  if(release){
+   gate.command(i,release);
+   for(let j=0;j<800&&sign*(pos.y-wall)<1.3;j++)tick(1);
+   assert(sign*(pos.y-wall)>=1.3,"cannot resume after "+mode+" to "+release+" at "+deg);
+   return;
+  }
+  const stop=pos.y;
+  for(let j=0;j<200&&sign*(stop-pos.y)<.5;j++)tick(-1);
+  assert(sign*(stop-pos.y)>=.5,"cannot turn away "+deg);
+ }
+}
+for(const mode of ["auto","open","shut","closing"] as const)for(const deg of [60,90,120,-60,-90,-120])approach(deg,mode);
+// Do not park in the next fold. Releasing a shut or closing door must permit the original push to continue.
+for(const release of ["open","auto"] as const)for(const mode of ["shut","closing"] as const)
+ for(const deg of [60,-60,-90])approach(deg,mode,release);
+// A restored chair can already be within the waiting margin, facing along a shut leaf.
+for(const direction of [1,-1])for(const side of [1,-1]){
+ const gate=new Doorkeeper(),roll=new Roll(gate),x=marks[2].x-.6*direction,y=wallLine/1000+.475*side;
+ let pos={x,y,z:floorAt(x,y)!},heading=direction===1?0:Math.PI;
+ const who=()=>({id:"operator",x:pos.x,y:pos.y,chairHeading:heading});
+ const stop=(p:{x:number;y:number})=>gate.stops(p.x,p.y);
+ gate.command(2,"shut");gate.people=[who()];gate.begin([]);
+ assert(roll.fits(pos,heading,footing,stop),"clear stance beside a shut door");
+ for(let t=0;t<64;t++){
+  gate.people=[who()];gate.begin([]);
+  ({pos,heading}=roll.step(pos,heading,direction,0,false,footing,stop));
+  assert(gap(2,0,plans(who()))>0);
+ }
+ assert(direction*(pos.x-x)>.5,"cannot roll parallel to a shut door");
+}
 console.log("Five bays passed. Manual and automatic holds, reopening, old saves, clear controls and both travel directions.");

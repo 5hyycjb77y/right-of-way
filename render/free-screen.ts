@@ -325,7 +325,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     document.getElementById("towFree")?.remove();
   },view.scene,game.units,()=>follow,i=>{
     follow=i;settle(i);build();
-  },()=>game.match.tick,(x,y)=>!!(plant?.plantHit(x,y)||row?.blocked(x,y)||salvage?.blocked(x,y)||doors?.stops(x,y)||highLift?.blocks(x,y)||view.scene.userData.bankStops?.(x,y)),rigName,(a,b)=>Math.min(doors?.clear(a,b)??1,xl.eyeClear(world.obstacles,a,b)),url.searchParams.get("climb")!=="off"):undefined;
+  },()=>game.match.tick,(x,y)=>!!(plant?.plantHit(x,y)||row?.blocked(x,y)||salvage?.blocked(x,y)||doors?.stops(x,y)||highLift?.blocks(x,y)||view.scene.userData.bankStops?.(x,y)),rigName,(a,b)=>Math.min(doors?.clear(a,b)??1,xl.eyeClear(world.obstacles,a,b)),url.searchParams.get("climb")!=="off",doors):undefined;
   // Wash, turning deck and boom on the way to the crane, only when asked for. Here and no later: it has to hear P before the page does.
   if(xl&&(startJob==="road-toys"||url.searchParams.get("toys")==="xl-road-toys/1"))(await import("../station9/road-toys-view")).mountRoadToys(game,world,view.scene,root,xl.extraContacts,walk,()=>paused||walk?.active||walk?.choosing||jump?.active||playback?-1:follow,startJob==="road-toys",()=>mix?.ding(),()=>!paused&&!walk?.choosing&&!playback);
   const lab=xl? (await import("../station9/access")).accessLab(view.scene,view.renderer,root,()=>game.units,world.obstacles,()=>{
@@ -605,7 +605,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   const words=job?await import("../station9/say"):undefined,say=words?.speaker(words.chosen(url.searchParams));
   function hud(){
     if(press)return;
-    map?.draw(game.units[follow],others());garage?.draw();
+    map?.draw(game.units[follow],others(),undefined,bayTrial?.hint(game.units[follow]));garage?.draw();
     const at=game.units[follow].c.pose,going=walk?.active?"":map?.going.line(at.x/1000,at.y/1000,at.h*Math.PI/180);
     for(const i of split?[0,1]:[follow]){
       const panel=panels[i],u=game.units[i],c=u.c;
@@ -858,9 +858,11 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     if(e.code==="KeyU"&&!e.repeat&&night?.open("yard")){e.preventDefault();e.stopImmediatePropagation();return}
     if(e.code==="KeyJ"&&!e.repeat&&night?.open()){e.preventDefault();e.stopImmediatePropagation();return}
     if(e.code==="KeyF"&&!e.repeat&&moon?.open(true)){e.preventDefault();return}
-    if(e.code==="KeyT"&&!e.repeat&&moon?.open()){e.preventDefault();return}
+    if(e.code==="KeyT"&&!e.repeat&&(!walk?.active||get("glide").hidden)&&moon?.open()){e.preventDefault();return}
     if(e.code==="KeyI"&&!e.repeat&&ring?.open()){e.preventDefault();return}
     if(lab&&e.code==="KeyL"&&!e.repeat&&!lab.launch.hidden&&labReady()){e.preventDefault();lab.open();return}
+    // The XL drawer registers after the host capture listener. Give it first refusal.
+    if(root.classList.contains("roam")&&(e.code==="Slash"||e.code==="Escape"&&root.dataset.tray))return;
     e.stopImmediatePropagation();
     // A drive key belongs to the truck, even when the light menu was the last thing touched.
     if(e.target===document.getElementById("light")&&(/^Key[WASD]$/.test(e.code)||!split&&!tabbed&&e.code.startsWith("Arrow"))){e.preventDefault();(e.target as HTMLElement).blur();if(e.repeat)return}
@@ -1179,7 +1181,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   };
   const filmOK=types[0]==="ambulance"&&types[1]==="pumper";
   if(xl){
-    canvas.setAttribute("role","img");canvas.setAttribute("aria-label","Works XL: your truck, the road and the water. The words beside the picture say what to do next.");
+    canvas.setAttribute("role","img");canvas.setAttribute("aria-label","Works XL. Press / for controls, M for map or E to get out.");
     const light=get("light") as HTMLSelectElement,asked=url.searchParams.get("light"),rain=url.searchParams.get("rain")==="1";
     const hour=asked==="dusk"||asked==="night"?asked:"day";
     light.value=hour+(rain?", rain":"");view.hour!.set(hour,rain);
@@ -1254,7 +1256,8 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     const seat=url.searchParams.get("pair");
     if(xl&&walk&&url.origin==="http://127.0.0.1:8979"&&startJob==="west"&&types[0]==="flatbed"&&types.length===2&&(seat==="guide"||seat==="driver"))
       pair=await (await import("../station9/together")).together(seat,view.scene,root,()=>game.units[0],walk,()=>!follow&&!paused&&!walk.choosing&&!playback);
-    canvas.focus();if(walk&&!test&&!url.searchParams.has("start"))walk.open();if(atAccess){lab?.open();draw()}
+    if(xl&&!split&&!watch&&!press&&!pair&&!playback)(await import("../station9/roam")).roam(root,canvas);
+    canvas.focus();if(atAccess){lab?.open();draw()}
   }catch(err){
     root.remove();
     throw err;

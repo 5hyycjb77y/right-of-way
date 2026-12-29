@@ -16,6 +16,7 @@ const put=(p:Foot,h:number,[f,l]:readonly [number,number])=>({x:p.x+f*cos(h)-l*s
 
 export type Floor=(p:{x:number;y:number},near:Foot)=>number|null;
 export class Roll{
+ constructor(private readonly gate?:Pick<import("./doorkeeper").Doorkeeper,"chairClear">){}
  v=0;w=0;tip=0;pitch=0;
  /** What stopped it last, in millimetres of lip or 0 for a slope, and for how many more ticks to say so. */
  lip=0;told=0;private asked=0;
@@ -25,7 +26,7 @@ export class Roll{
  private free(p:Foot,h:number,floor:Floor,stops:(p:Foot)=>boolean){
   return spots.map(s=>{const q=put(p,h,s),z=floor(q,p);return z===null||stops({...q,z})?null:z});
  }
- fits(p:Foot,h:number,floor:Floor,stops:(p:Foot)=>boolean){return this.free(p,h,floor,stops).every(z=>z!==null)}
+ fits(p:Foot,h:number,floor:Floor,stops:(p:Foot)=>boolean){return (!this.gate||this.gate.chairClear(p,h))&&this.free(p,h,floor,stops).every(z=>z!==null)}
  /** One tick toward a direction in the world, or none. Returns where the chair and its heading end up. */
  step(p:Foot,h:number,wx:number,wy:number,hard:boolean,floor:Floor,stops:(p:Foot)=>boolean):{pos:Foot;heading:number}{
   const go=wx||wy,off=go?atan2(sin(atan2(wy,wx)-h),cos(atan2(wy,wx)-h)):0;
@@ -38,6 +39,7 @@ export class Roll{
   const allow=this.asked?push.tipped:push.lip;
   /** Every place has a floor that carries on from where it was, give or take the slope. */
   const try_=(to:Foot,a:number)=>{
+   if(this.gate&&!this.gate.chairClear(to,a,p,h))return false;
    const now=this.free(to,a,floor,stops);
    for(const [i,s] of spots.entries()){
     if(was[i]===null)continue;if(now[i]===null)return false;

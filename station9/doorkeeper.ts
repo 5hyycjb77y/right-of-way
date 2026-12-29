@@ -38,6 +38,33 @@ export class Doorkeeper extends BayDoors{
    return {kind:"box",id:p.id,x:[a+dx,b+dx],y:[l+dy,r+dy],z,rotDeg:h*180/Math.PI};
   });
  }
+ /** Roll checks the whole seated turn or push. Its floor samples alone can miss a corner of the footplate. */
+ chairClear(p:{x:number;y:number},h:number,from?:{x:number;y:number},was?:number){
+  if(Math.abs(p.y*1000-wallLine)>2500)return true;
+  const body=(v:{x:number;y:number},a:number)=>this.bodies({id:"",x:v.x,y:v.y,chairHeading:a}).map(plan);
+  const next=body(p,h);
+  return this.doors.every((d,i)=>{
+   if(Math.abs(p.x*1000-mid(i))>W/2+1100)return true;
+   const old=from&&was!==undefined?body(from,was):null;
+   const pivot=!!from&&from.x===p.x&&from.y===p.y;
+   if(!pivot&&(d.q<d.target||d.target===0&&old)){
+    // Wait outside the next fold even when shut. A chair already inside can still leave.
+    const edge=wallLine+leafWidth*Math.sin(foldAngle(d.target||1))+thick+keepOff+15;
+    const inside=(parts:typeof next)=>{
+     const [lo,hi,a,b]=bounds(parts.flat());
+     return hi>jamb(i)-keepOff&&lo<jamb(i)+W+keepOff&&b>wallLine-keepOff-15&&a<edge;
+    };
+    if(inside(next)&&!(old&&inside(old)))return false;
+   }
+   const outline=leaves(i,d.q),distance=(parts:typeof next)=>Math.min(...outline.flatMap(l=>parts.map(b=>room(l.corners,b))));
+   // The waiting margin stops an approach. A chair already beside the leaf can turn or roll parallel to it.
+   const gap=distance(next);
+   if(!old)return gap>=1;
+   if(gap>=keepOff+15)return true;
+   if(gap<1)return gap>distance(old)+1e-6;
+   return pivot||d.q===d.target&&d.q>0||gap>=distance(old)-1e-6;
+  });
+ }
  /** One tick, before any truck moves. Without a frame nobody is at a wheel. */
  begin(units:readonly Unit[],frame:Frame=[]){
   const rigs=units.filter(near).map(u=>{
@@ -52,7 +79,7 @@ export class Doorkeeper extends BayDoors{
   const x=p.x*1000,y=p.y*1000,old=this.was.get(p.id)??p,dx=x-old.x*1000,dy=y-old.y*1000,pace=Math.hypot(dx,dy);
   const gap=Math.abs(y-wallLine),toward=(wallLine-y)*dy>0&&pace<200&&Math.abs(dy)>.35*pace&&gap<pace*240,at=toward?x+dx*gap/Math.abs(dy):x;
   return this.doors.flatMap((_,i)=>{
-   if(!(toward||gap<2000)||Math.abs(at-mid(i))>W/2+300)return [];
+   if(!(toward||gap<(p.chairHeading===undefined?2000:2150))||Math.abs(at-mid(i))>W/2+300)return [];
    const c=Math.max(jamb(i)+300,Math.min(jamb(i)+W-300,at));
    return [{i,id:p.id,q:foldFor(i,Math.min(mid(i)-600,c-450),Math.max(mid(i)+600,c+450))??1}];
   });

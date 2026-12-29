@@ -31,7 +31,7 @@ function haze(){
  r.addColorStop(0,"#d9cfae00");r.addColorStop(.6,"#d9cfaecc");r.addColorStop(1,"#d9cfae00");g.fillStyle=r;g.fillRect(0,0,64,64);
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;return map;
 }
-export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release:()=>void,world:T.Scene,units:readonly Unit[],follow:()=>number,board:(i:number)=>void,tick:()=>number,blocked?:(x:number,y:number)=>boolean,label:(i:number)=>string=i=>freeNames[units[i].t],sight?:(a:{x:number;y:number;z:number},b:{x:number;y:number;z:number})=>number,climbing=true){
+export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release:()=>void,world:T.Scene,units:readonly Unit[],follow:()=>number,board:(i:number)=>void,tick:()=>number,blocked?:(x:number,y:number)=>boolean,label:(i:number)=>string=i=>freeNames[units[i].t],sight?:(a:{x:number;y:number;z:number},b:{x:number;y:number;z:number})=>number,climbing=true,doors?:import("./doorkeeper").Doorkeeper){
  mountSolids(world,units);
  const scene=new T.Group(),offset=new V(49.43,0,-43);scene.position.copy(offset);world.add(scene);
  const camera=new T.PerspectiveCamera(53,1,.04,570);
@@ -46,7 +46,7 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
  const tint=new T.HemisphereLight(0xd8eef9,0xb9aba0,.65);scene.add(tint);
  let who=0;
  /** Whoever you are. One of the crew may roll instead of walk. */
- const me=()=>picker.person(who),wheels=()=>who>3&&(me() as CrewActor).rolls?me() as CrewActor:null,kneeAt=()=>knee[who]??me().knee,rolling=new Roll();
+ const me=()=>picker.person(who),wheels=()=>who>3&&(me() as CrewActor).rolls?me() as CrewActor:null,kneeAt=()=>knee[who]??me().knee,rolling=new Roll(doors);
  const fitButtons=()=>{const b=document.getElementById("hopFoot");if(b)b.textContent=b.textContent!.replace(/Jump|Tip/,wheels()?"Tip":"Jump");
   const g=b?.parentElement?.parentElement?.querySelector(".guide");if(g)g.textContent=g.textContent!.replace(/Space (jump|tip up)/,wheels()?"Space tip up":"Space jump")};
  /** Somebody in a wheelchair starts out facing whichever way there is room for it. */

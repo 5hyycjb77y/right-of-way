@@ -154,7 +154,8 @@ export function crossingPlay(scene:T.Scene,deck:T.Group,root:HTMLElement,stream:
  function key(e:KeyboardEvent){
   if(free||e.metaKey||e.ctrlKey||e.altKey||e.code==="Tab")return;
   const down=e.type==="keydown";
-  if(e.code==="Enter"&&e.target instanceof HTMLButtonElement&&ui.contains(e.target)){
+  if(e.target instanceof HTMLButtonElement&&ui.contains(e.target)&&
+   (e.code==="Enter"||e.code==="Space"&&e.target.classList.contains("missionDetails"))){
    e.stopImmediatePropagation();return;
   }
   e.stopImmediatePropagation();e.preventDefault();

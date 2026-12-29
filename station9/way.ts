@@ -45,15 +45,29 @@ function between(a:number,b:number){
 }
 /** Past the edge of the quay: aboard her, or ashore at Malahat. A truck coming off her still has its front wheels on the ramp until N -542. */
 const overWater=(x:number,y:number)=>y< -700||y< -549&&x>465||y< -542&&Math.abs(x-500)<5;
+// One road tree feeds both the spoken turns and the map stroke. When
+// two branches share a road, choose the copy on the requested approach.
+function approach(to:Place,x:number,y:number){
+ let near=0,off=Infinity;
+ const ancestors=new Set<number>();
+ for(let i=to.at;i>=0;i=spots[i].up)ancestors.add(i);
+ spots.forEach((p,i)=>{
+  const d=Math.hypot(p.x-x,p.y-y);
+  if(d<off||d===off&&ancestors.has(i)){off=d;near=i}
+ });
+ return {near,off,path:between(near,to.at)};
+}
+export function course(to:Place,x:number,y:number){
+ if(overWater(x,y)||Math.hypot(x-to.x,y-to.y)<to.reach)return [];
+ return approach(to,x,y).path;
+}
 /** x and y in metres, h in radians. */
 export function way(to:Place,x:number,y:number,h:number){
  if(y< -549&&y> -772&&x>465&&to.name==="Ferry")return "You're aboard";
  if(y> -600&&overWater(x,y))return "Off the ferry, then up the quay";
  if(overWater(x,y))return "Across the water. The ferry takes you back";
  if(Math.hypot(x-to.x,y-to.y)<to.reach)return "You're here";
- let near=0,off=Infinity;
- spots.forEach((p,i)=>{const d=Math.hypot(p.x-x,p.y-y);if(d<off){off=d;near=i}});
- const path=between(near,to.at),run=[0];
+ const {path,off,near}=approach(to,x,y),run=[0];
  for(let i=1;i<path.length;i++)run.push(run[i-1]+Math.hypot(path[i].x-path[i-1].x,path[i].y-path[i-1].y));
  const far=run.at(-1)!+off,total=far<995?Math.round(far/10)*10+" m":(far/1000).toFixed(1)+" km";
  if(off>25){
