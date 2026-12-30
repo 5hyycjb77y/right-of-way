@@ -119,7 +119,26 @@ step xl-room      zsh heavy.sh zsh checks/run.sh xl-room
 step xl-online    zsh heavy.sh zsh checks/run.sh xl-online
 step findings     zsh heavy.sh zsh checks/run.sh findings
 # Pinned hashes (the toy run's own timing file varies by wall clock; its match flag is checked instead).
-if shasum -a 256 -c checks/expected.sha256 > $log/hashes.log 2>&1; then print "ok    pinned hashes ($(grep -c ': OK' $log/hashes.log))"
+pins=checks/expected.sha256
+if [[ "${ROW_OFFLINE_FIXTURE:-0}" == 1 ]]; then
+  # A public clone does not contain the recorded voice bank. Only the offline
+  # HTML differs. Preserve every other expected hash and the recorded pin.
+  [[ ! -e "${ROW_VOICE_DIR:-voice-clips}/voice.json" ]] || { print -u2 'Unexpected voice bank in fixture mode'; exit 1; }
+  python3 -I - "$pins" "$log/fixture.sha256" <<'PY' || exit 1
+from pathlib import Path
+import re, sys
+lines = Path(sys.argv[1]).read_text().splitlines()
+fixture = Path("checks/expected-voice-free.sha256").read_text().splitlines()
+pattern = re.compile(r"[a-f0-9]{64}  Right-of-Way\.html")
+target = [i for i, line in enumerate(lines) if pattern.fullmatch(line)]
+if len(target) != 1 or len(fixture) != 1 or not pattern.fullmatch(fixture[0]):
+    raise SystemExit("Expected exactly one recorded and one voice-free HTML pin")
+lines[target[0]] = fixture[0]
+Path(sys.argv[2]).write_text("\n".join(lines) + "\n")
+PY
+  pins=$log/fixture.sha256
+fi
+if shasum -a 256 -c "$pins" > $log/hashes.log 2>&1; then print "ok    pinned hashes ($(grep -c ': OK' $log/hashes.log))"
 else print "FAIL  pinned hashes:"; grep -v ': OK' $log/hashes.log; fail=1; fi
 python3 -I -c 'import json,sys;sys.exit(0 if json.load(open("proof/toys-node.json")).get("matched") is True else 1)' \
   && print "ok    toys matched the recorded availability" || { print "FAIL  toys did not match"; fail=1; }
