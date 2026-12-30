@@ -92,6 +92,7 @@ export interface Drive{
  machinery?:import("./live-yard").LiveYard;
  game:Practice;world:Site;job?:Bowl;shift?:ReturnType<typeof openShift>;flood:Flood;
  row:ImpactRow;salvage:SalvageDrive;yard:ReturnType<typeof yardRound>;contacts:ReturnType<typeof contactResponse>;
+ stands?:import("./rain-dome/turns").Conversion;
  jump?:{readonly active:boolean};
  walk?:{save():Who;load(a:Who):boolean;savedChairHeading?(a:Who):number|undefined};
  /** Which rig has the keys, and the fair's own clock. */
@@ -121,7 +122,7 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
    ferry:berth.active?berth.save():undefined,
    dig:{excavating:job.excavating,onePress:job.onePress,loader:loader.active,steer:loader.steer},
    follow:seat.follow,fair:seat.fair,who:walk?.save(),
-   stadium:stadium?56:undefined,rain:shower?.frame??parkedRain,apron:flood.s.ms,doors:d.world.doors?.save(),north:north?north.save():pending,
+   stands:d.stands?.save(),stadium:stadium?56:undefined,rain:shower?.frame??parkedRain,apron:flood.s.ms,doors:d.world.doors?.save(),north:north?north.save():pending,
    ridge:ridge.save(),skid:skid?skid.save():savedSkid,
    transfer:transfer?transfer.save():savedTransfer,
   });
@@ -142,6 +143,9 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
  function take(text:string){
   const a=JSON.parse(text);
   if(a.transfer?.version>1)return "newer" as const;
+  // Install the exact parked pose before checking wheels and the walker's feet.
+  // Unknown models and inconsistent phases must never be silently rewritten.
+  if(a.stands!==undefined&&(!d.stands||!d.stands.restore(a.stands)))return "newer" as const;
   if(a.clockOnly===true&&Number.isSafeInteger(a.fair)&&a.fair>=0&&a.north){
    seat.fair=a.fair;pending=a.north;savedSkid=a.skid;savedTransfer=a.transfer;ridge.load(a.ridge,a.fair);return true;
   }
@@ -254,7 +258,7 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
  /** What counts as a change: decimetres, tenths of a degree, and anything that has started or finished. Never the clock alone. */
  function look(){
   const r=berth.run,g=berth.far.gear,foot=walk?.save();
-  return [transfer?.mark(),skid?.mark(),north?.mark(),d.world.doors?.doors.map(o=>[o.hold,o.q===o.target]).join(),seat.follow,job.excavating,job.onePress,loader.active,row.hits,row.falling&&row.elapsed,salvage.down,salvage.age<180,yard.rolling,
+  return [d.stands?.revision,transfer?.mark(),skid?.mark(),north?.mark(),d.world.doors?.doors.map(o=>[o.hold,o.q===o.target]).join(),seat.follow,job.excavating,job.onePress,loader.active,row.hits,row.falling&&row.elapsed,salvage.down,salvage.age<180,yard.rolling,
    foot?.who,foot?.crew,foot?.foot?.map(v=>Math.round(10*v)),
    ...units.flatMap(u=>[Math.round(u.c.pose.x/100),Math.round(u.c.pose.y/100),Math.round(10*u.c.pose.h),!u.c.v,...Object.values(u.q)]),
    ...berth.active?[berth.trip,berth.asked,berth.returned,r.phase,r.gq,r.gd,r.released,g.mode,g.phase,g.q]:[]].join();

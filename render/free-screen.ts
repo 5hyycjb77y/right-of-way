@@ -404,8 +404,11 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     p=>!clearance!.blocksRig(game.units,p,.4)&&!row?.blocked(p.x,p.y)&&!salvage?.blocked(p.x,p.y)):undefined;
   // The family's own drive carries on where it was left. Every other start= link begins where it says, and leaves this save alone.
   const drive=xl&&startJob==="dig-west"&&types[0]==="flatbed"&&url.searchParams.get("resume")!=="off"&&row&&salvage&&yard&&contacts&&flood?
-    (await import("../station9/drive-save")).openDrive({game,world,machinery,job,shift,flood:flood.f,row,salvage,yard,contacts,jump,walk,
+    (await import("../station9/drive-save")).openDrive({game,world,machinery,stands:stadium?.drive,job,shift,flood:flood.f,row,salvage,yard,contacts,jump,walk,
       seat:{get follow(){return follow},set follow(i){follow=i},get fair(){return fairTick},set fair(n){fairTick=n}}}):undefined;
+  const standDesk=stadium&&walk?stadium.controls(root,view.scene,stadium.drive,()=>game.units,
+    ()=>walk.active?walk.person():undefined,()=>!paused&&!playback&&!walk.choosing&&!lab?.active&&!night?.active&&!bench?.active&&!skid?.active&&!highLift?.active,
+    stadium.prepare):undefined;
   if(drive){
     // After the dig and the water, which are listening already, so all three are written in one order.
     window.addEventListener("pagehide",drive.flush);
@@ -900,6 +903,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     if(e.code==="Tab")tabbed=true;
     if(night?.active||moon?.active||ring?.active||lab?.active||bench?.active||walk?.choosing)return;
     if(e.metaKey||e.altKey||e.ctrlKey)return;
+    if(!e.repeat&&standDesk?.key(e.code)){e.preventDefault();e.stopImmediatePropagation();return}
     if(e.code==="KeyC"&&!e.repeat&&walk?.active&&culvert?.pull()){
       e.preventDefault();e.stopImmediatePropagation();return;
     }
@@ -1006,6 +1010,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   }
   function worldTick(service=false){
     if(fair){fairTick++;fair.step()}
+    standDesk?.step();
     machinery?.step(game.units,walk?.active?walk.person():undefined);
     view.scene.userData.lotStep?.();
     // Settle the load before a visit checkpoint on this same tick.
@@ -1117,12 +1122,13 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     c.fillStyle="#ffbb48";c.beginPath();c.arc((at.x-p.x0)*4,230-(at.y-p.n0)*4,5,0,2*Math.PI);c.fill();
     c.font="600 15px system-ui";c.fillStyle="#ffc777";c.fillText("● Rig",9,247);c.fillStyle="#fbfeff";c.fillText("○ Deepest",64,247);c.fillStyle="#81deef";c.fillText("1 m cells",190,247)
   }
-  let backing=false,astern=false;
+  let backing=false,astern=false,syncParked=!!stadium;
   const draw=(film=false,shot=-1)=>{
     // Keep the hollow's training shower local on the shared watershed.
     view.hour?.tick(fairTick,!!(flood?.f.raining||!northWeather?.stream&&job?.tooth?.shower.active&&job.tooth.shower.s.generation!==1));
     watchTown?.(fairTick);
     view.scene.userData.drawYard?.();
+    standDesk?.show();
     skid?.draw();
     if(skid?.active&&walk){walk.draw();return}
     highLift?.draw();
@@ -1178,7 +1184,10 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     }
     if(pull&&ferry)pull.hidden=paused||!!walk?.active||follow!==0||ferry.parked===0||!!ferry.trip&&!ferry.docked||ferry.asked||root.classList.contains("clean");
     // She may have carried the parked truck along since the last picture.
-    if(walk?.active&&(ferry?.current||pair))view.draw(game,follow,cameras,false,-1,true);
+    // A trip reopened on foot hasn't drawn the parked rigs through a cab camera yet.
+    if(walk?.active&&(ferry?.current||pair||syncParked)){
+      view.draw(game,follow,cameras,false,-1,true);syncParked=false;
+    }
     if(walk?.active){const p=walk.draw();map?.draw(game.units[follow],others(),p);garage?.draw();glass?.draw();return}
     const cam=cameras[follow],t=row?.elapsed??0;
     const voyage=ferry?.voyage??0;

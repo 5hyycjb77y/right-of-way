@@ -369,6 +369,8 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
   drawClimb?.(climb,pos,heading,me().height);
   if(sail)sail.scale.z=climb.folded?.12:1;
   if(who>3)(person as CrewActor).detail(camera);
+  camera.userData.standView=false;
+  world.userData.standLens?.(camera);
   world.userData.plantLens?.(camera);
   world.userData.northLens?.(camera);
   if(world.userData.serviceLens?.(camera)||world.userData.wheelView?.(camera)){me().figure.visible=false;for(const l of legs)l.shadow.visible=false}
@@ -379,7 +381,11 @@ export async function walkMode(renderer:T.WebGLRenderer,keys:Set<string>,release
   renderer.shadowMap.needsUpdate=true;
   // The truck's view leaves the sky round the truck. Far from it, the far side of the sky is past what this camera sees.
   world.getObjectByName("Sky")?.position.copy(camera.position);
-  renderer.render(world,camera);
+  const bowlFog=world.fog;
+  if(camera.userData.standView&&bowlFog instanceof T.FogExp2){
+   const before=bowlFog.density;
+   try{bowlFog.density*=.32;renderer.render(world,camera)}finally{bowlFog.density=before}
+  }else renderer.render(world,camera);
   const {near,rise}=state;
   el("goDrive").hidden=near<0;
   if(near>=0)el("goDrive").textContent="E　Board "+label(near);

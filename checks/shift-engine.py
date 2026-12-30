@@ -5,8 +5,12 @@ import json
 import subprocess
 import tarfile
 import tempfile
+import sys
 
 pin = '07d7566d310e067aa579b6d90d82e20920c49f75'
+stands = sys.argv[1:] == ['--stands']
+if stands:
+    pin = '7b5634460e88e4eb08bf8d414b9daed660e83df0'
 root = Path(__file__).resolve().parents[1]
 dest = root / 'checks' / 'out' / ('order-' + pin[:9])
 engine = root / '../../moves-answer'
@@ -52,3 +56,24 @@ for name, path in links.items():
         raise SystemExit('Wrong First Shift library for ' + name)
 if create:
     base.rename(dest)
+
+if stands:
+    # Build a local-only Blob worker with its own reviewed Moves pin. Do not
+    # change First Shift's source graph, units or dependency versions.
+    import hashlib
+    entry = root / 'station9/rain-dome/stand-worker.js'
+    data = entry.with_name('stand-kit.json').read_bytes()
+    if hashlib.sha256(data).hexdigest() != 'fbe08bb5feba73ad086d5a9e6caa2d8ff88af71bc847a4b72c8c0d716e83ae56':
+        raise SystemExit('Unreviewed stand kit')
+    kit = json.loads(data)
+    for name, row in kit['streams'].items():
+        payload = entry.parent / 'data' / ('dome-' + name + '.bin')
+        if hashlib.sha256(payload.read_bytes()).hexdigest() != row['sha']:
+            raise SystemExit('Stale stand ownership for ' + name)
+    code = subprocess.check_output([engine/'node_modules/.bin/esbuild',entry,
+        '--bundle','--target=es2022','--minify','--format=iife','--log-level=error'])
+    import base64
+    # Keep the compressed bytes repeatable with the same Node as build.sh.
+    payload = base64.b64encode(subprocess.check_output(['node', '-e',
+        'process.stdout.write(require("node:zlib").gzipSync(require("node:fs").readFileSync(0)))'], input=code))
+    (dest.parent/'stand-solver.json').write_text(json.dumps({'packed':payload.decode()}))

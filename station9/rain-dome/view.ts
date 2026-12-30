@@ -6,18 +6,64 @@ import {contacts} from "./dome-contacts";
 import {prepareDome,selectDome} from "./cull";
 import {bind,apron} from "./state";
 
-const data=async(name:string)=>open(await sceneryBytes("dome/dome-"+name+".bin"));
+import {Conversion} from "./turns";
+import {moving} from "./moving";
+import {controls} from "./control";
+import {split56,streams} from "./split";
+import type {Raw} from "./dome-pack";
+import kit from "./stand-kit.json";
+import {sha256Bytes} from "../flood-engine/hash.mjs";
+
 export async function commission(){
- const mats=materials(),root=new T.Group();
+ const mats=materials(),root=new T.Group(),drive=new Conversion();
  root.name="Astrodome · slice 56";root.position.set(CENTRE.x,0,-CENTRE.y);
- const groups=new Map<string,ReturnType<typeof prepareDome>>(),pending=new Set<string>();
+ type Prepared=ReturnType<typeof prepareDome>;
+ const groups=new Map<string,Prepared>(),pending=new Set<string>();
+ const originals=new Map<string,Raw>();
+ const changed=new Map<string,{owner:string;g:Prepared}[]>();
+ const put=(raw:Raw)=>{
+  const g=layer(raw,mats);g.visible=false;root.add(g);return prepareDome(g);
+ };
+ const split=(name:string)=>{
+  const raw=originals.get(name);
+  if(!raw||changed.has(name))return;
+  const pieces=split56(raw,streams[name]);
+  const entries=[];
+  for(const [owner,part] of Object.entries(pieces))if(owner!=="base"&&part){
+   const g=put(part);g.root.name=name+"/"+owner;entries.push({owner,g});
+  }
+  changed.set(name,entries);
+ };
+ const packed=async(name:string)=>{
+  const bytes=await sceneryBytes("dome/dome-"+name+".bin");
+  const hash=globalThis.crypto?.subtle?
+   Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes as BufferSource)),n=>n.toString(16).padStart(2,"0")).join(""):sha256Bytes(bytes);
+  if(hash!==streams[name].sha)drive.fail("Stand model mismatch");
+  return open(bytes);
+ };
  const load=async(name:string)=>{
   if(groups.has(name)||pending.has(name))return;
   pending.add(name);
-  const g=layer(await data(name),mats);
-  g.visible=false;groups.set(name,prepareDome(g));root.add(g);pending.delete(name);
+  try{
+   const raw=await packed(name);
+   groups.set(name,put(raw));
+   if(name==="2-bowl"||name.startsWith("3-chairs")){
+    originals.set(name,raw);if(drive.phase!=="baseball"||drive.proof)split(name);
+   }
+  }catch(e){drive.fail("Dome layer unavailable");if(name==="2-bowl"||name==="1-outside-far")throw e}
+  finally{pending.delete(name)}
  };
- await Promise.all([data("contacts").then(raw=>bind(contacts(raw))),load("1-outside-far"),load("2-bowl")]);
+ const extra=(s:string)=>open(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));
+ const [terrain,ready,field]=await Promise.all([packed("contacts"),extra(kit.field.prep.surface),
+  extra(kit.field.finish.surface),load("1-outside-far"),load("2-bowl")]);
+ const ground=put(await extra(kit.field.prep.mesh)),lines=put(await extra(kit.field.finish.mesh));
+ try{bind(drive.fault?contacts(terrain):moving(terrain,ready,field,drive))}
+ catch{drive.fail("Contact mismatch");bind(contacts(terrain))}
+ async function prepare(){
+  await Promise.all([load("3-chairs-far"),...(isTouchViewport()?[]:[load("3-chairs")])]);
+  for(const name of originals.keys())split(name);
+  return !drive.fault&&changed.has("2-bowl")&&changed.has("3-chairs-far");
+ }
  // The existing flat ground stops at the bowl. Fill the four corners
  // while leaving a 13.4 m slot through the east side for the truck ramp.
  const pts:number[]=[];
@@ -57,6 +103,7 @@ export async function commission(){
  floor.position.y=-7.65;root.add(floor);
  let last={r:0,inside:false,visible:[] as string[],drawn:0,total:0};
  return {
+  drive,controls,prepare,
   mount(scene:T.Scene){
    scene.add(root);
    const previous=scene.onBeforeRender;
@@ -73,14 +120,33 @@ export async function commission(){
     }
     use("1-outside",want.outside);use("3-chairs",want.chairs);use("4-roof-steel",want.roof);
     if(want.bowl)visible.push("2-bowl");
-    for(const [name,g] of groups)g.root.visible=visible.includes(name);
-    const shown=[...groups.values()].filter(g=>g.root.visible);
-    selectDome(shown,camera,root,inside);
+    // Retain the exact original order at home. No duplicate drawing.
+    const active=drive.phase!=="baseball";
+    if(active)for(const name of originals.keys())split(name);
+    const shown:Prepared[]=[];
+    for(const [name,g] of groups){
+     const on=visible.includes(name),parts=changed.get(name);
+     g.root.visible=on&&!(active&&parts);
+     if(g.root.visible)shown.push(g);
+     for(const part of parts??[]){
+      const o=part.g.root;
+      o.visible=on&&active;
+      if(!o.visible)continue;
+      o.rotation.y=(part.owner==="E"?drive.east:part.owner==="W"?drive.west:0)*Math.PI/180;
+      shown.push(part.g);
+     }
+    }
+    ground.root.visible=active&&want.bowl;
+    lines.root.visible=drive.phase==="football"&&want.bowl;
+    for(const g of [ground,lines])if(g.root.visible)shown.push(g);
+    root.updateMatrixWorld(true);
+    // Each pass transforms the frustum into its own owner's current frame.
+    for(const g of shown)selectDome([g],camera,g.root,inside);
     let drawn=0,total=0;
     for(const g of shown)for(const i of g.items){drawn+=i.o.count;total+=i.n}
     last={r,inside,visible,drawn,total};
    };
   },
-  state:()=>({...last,pending:[...pending]})
+  state:()=>({...last,stands:drive.state(),pending:[...pending]})
  };
 }

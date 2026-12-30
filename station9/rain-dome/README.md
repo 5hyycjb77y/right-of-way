@@ -12,12 +12,12 @@ and crane exhibits still use their own site.
 Source XL-Rain-Dome.zip, SHA-256
 6d69e8b13e1e81400c4a33a25fa2897bccc6e83b8d03d159d3ba0a97febcfba1.
 Opus DOME-PACK-01 slice 56. Data bytes are the original gzip streams
-renamed from .dome to .bin for the two XL asset providers. The two readers
-are unchanged. The typed cull adapter follows Graphics' cull.js, preserving
+renamed from .dome to .bin for the two XL asset providers. The contact reader
+now recognizes stand partitions. The typed cull adapter follows Graphics' cull.js, preserving
 the source matrices and sector bounds, and restores all visible instances
 outside the bowl. Only the camera's current LOD is drawn. No cached still
-or rain postprocess. Layer 5 rooms, inventory tags, moving stands and the
-football change are separate work.
+or rain postprocess. Layer 5 rooms and inventory tags
+are separate work.
 
 ## Registration and limits
 
@@ -39,3 +39,37 @@ The isolated browser creates an old-format pit pose and an east approach
 fixture. It drives through the portal, rests, reloads, and reverses. The
 phone option emulates Chrome touch and viewport. DOME_SHOTS optionally
 names an existing output directory for stills. No user save is needed.
+
+## Changing the field
+
+In the ordinary Free Drive trip, park near centre field, clear of the mound,
+and get out. Within 22 m of centre, I opens the track beds and starts or
+holds one swing at a time. E goes first, W second. I then installs the
+football covers, lines and posts. Lift them with I and use K to bring W
+home before E and restore baseball. The touch actions have the same names.
+View toggles the high seat. A saved partial swing resumes braked. The
+separate start=dome approach remains a practice start without trip writes.
+
+Build.sh also materializes the local 7b5634460 Moves pin from Git. The browser
+checks the exact two carriages with 92 tread proxies each, all eight supports
+and the light. An installed-cover control must refuse both turns. The worker
+then checks E +35, W −35, W +35 and E −35 as one native sequence. The open
+field draws the prepared floor and trench cuts from Opus move-03. Reversible
+phase swaps stand in for the field crew. The dirt infield remains visible.
+No auxiliary bleachers, powered cover lift or brake/drive force model.
+The exclusion zone for XL actors is conservative. This is a game interlock,
+not live continuous clearance of every chair against every object.
+
+stand-kit.json contains the packed field changes, source assembly and validated
+ranges for the eight original streams. Graphics Ramp03 Split56 was extended
+with a removable baseball set. The guard-band experiment stays off. The
+original unsplit image is used at home. Split near/far geometry uses one
+angle per stand with inverse local queries for body, overhead and foot.
+The separate seat, beam, ground and prepared-body checks are offline.
+Only the solved kinematic arc drives playback. The 720 ticks per stand and
+smooth starts and stops set game pacing, independent of motor ratings.
+
+After building, run zsh heavy.sh zsh checks/run.sh stand-conversion and
+zsh heavy.sh node checks/stand-conversion.mjs with and without phone.
+The browser uses a disposable trip seeded at the east approach. A complete
+turn, partial reverse, reopen, conversion and return all use the game UI.
