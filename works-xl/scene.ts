@@ -142,12 +142,19 @@ export function xlGround(b:Box,low:boolean,yard:Pick<import("./filled").Yard,"ma
    stripe(b,p,p.len/2,0,p.len+p.width,p.width,0x47545b,.015);
    // Leave a 15 m opening for the coast road across the south loop.
    const coast=station&&p.y===-420&&p.dy===0&&p.x<492.5&&p.x+p.dx*p.len>507.5;
+   // At North Transfer stop the raised paint outside the rotating plate.
+   // Keep the actual asphalt and the separate competition map unchanged.
+   const atDeck=station&&p.x===0&&p.y===245;
+   const toDeck=station&&p.x+p.dx*p.len===0&&p.y+p.dy*p.len===245;
    for(const sign of [-1,1]){
     if(coast){
      for(const [a,z] of [[3.5,492.5-p.x],[507.5-p.x,p.len-3.5]])stripe(b,p,(a+z)/2,sign*(r-.24),z-a,.13,white);
     }else if(station&&p.y===-245&&p.dy===0&&p.x+p.len===345){
      // End the perimeter stripe before the first flared shoulder.
      stripe(b,p,p.len/2-2,sign*(r-.24),p.len-11,.13,white);
+    }else if(atDeck||toDeck){
+     const a=atDeck?6.6:3.5,z=p.len-(toDeck?6.6:3.5);
+     if(z>a)stripe(b,p,(a+z)/2,sign*(r-.24),z-a,.13,white);
     }else stripe(b,p,p.len/2,sign*(r-.24),Math.max(1,p.len-7),.13,white);
     for(let i=9;i<p.len-6;i+=low?44:22){
      const x=p.x+p.dx*i-p.dy*sign*(r+.45),y=p.y+p.dy*i+p.dx*sign*(r+.45);
@@ -155,7 +162,10 @@ export function xlGround(b:Box,low:boolean,yard:Pick<import("./filled").Yard,"ma
      b(x,y,.52,.16,.16,1,white);b(x,y,.9,.18,.18,.25,0xff8433);
     }
    }
-   for(let i=5;i<p.len-3;i+=8)if(!coast||Math.abs(p.x+i-500)>=9)stripe(b,p,i,0,3,.13,0xd6cdae);
+   for(let i=5;i<p.len-3;i+=8){
+    if(atDeck&&i<8.1||toDeck&&p.len-i<8.1)continue;
+    if(!coast||Math.abs(p.x+i-500)>=9)stripe(b,p,i,0,3,.13,0xd6cdae);
+   }
   }
   for(const pad of xl.reloadPads){
    const p=segment(pad.edgeId,edges[pad.edgeId].a);

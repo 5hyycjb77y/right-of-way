@@ -190,6 +190,14 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   #free nav{right:18px;top:18px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end;max-width:76%}
   #free button,#free select{pointer-events:auto;font-size:12px;padding:10px 12px;background:#0a1723ec}
   #free button:hover,#free button.on{background:#ffae65;color:#10171d}
+  #free button[data-toys="xl-road-toys/1"]{
+    position:absolute;right:var(--safeR,14px);top:31%;max-width:48%;min-height:46px;padding:9px 16px;
+    border:0;border-radius:26px;background:var(--gPane,#142d31f5);color:var(--gMint,#aaf1d6);box-shadow:var(--gEdge);
+    font:550 var(--gSize,15px)/1.25 var(--gFace,system-ui);letter-spacing:-.015em;touch-action:manipulation
+  }
+  #free button[data-toys="xl-road-toys/1"]:disabled{opacity:1;color:var(--gSoft,#d6e6df);pointer-events:none}
+  #free button[data-toys="xl-road-toys/1"]:active{background:#aaf1d6;color:#142d31}
+  #free:is([data-tray],.paused,.clean,.northWork,.servicing,.plantSurvey,.ternOpen,.bay-open) button[data-toys="xl-road-toys/1"]{display:none}
   #free footer{bottom:18px;left:0;right:0;justify-content:space-around;align-items:flex-end}
   #free section{width:min(490px,92%);background:#091621ed;padding:15px 18px;border:1px solid #d1e4f04a;border-radius:8px;pointer-events:auto}
   #free section+section,#free section:has(+ section){width:min(445px,47%)}
@@ -335,8 +343,6 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   },view.scene,game.units,()=>follow,i=>{
     follow=i;settle(i);build();
   },()=>game.match.tick,(x,y)=>!!(plant?.plantHit(x,y)||row?.blocked(x,y)||salvage?.blocked(x,y)||doors?.stops(x,y)||skid?.blocks(x,y)||highLift?.blocks(x,y)||view.scene.userData.bankStops?.(x,y)),rigName,(a,b)=>Math.min(doors?.clear(a,b)??1,xl.eyeClear(world.obstacles,a,b)),url.searchParams.get("climb")!=="off",doors):undefined;
-  // Wash, turning deck and boom on the way to the crane, only when asked for. Here and no later: it has to hear P before the page does.
-  if(xl&&(startJob==="road-toys"||url.searchParams.get("toys")==="xl-road-toys/1"))(await import("../station9/road-toys-view")).mountRoadToys(game,world,view.scene,root,xl.extraContacts,walk,()=>paused||walk?.active||walk?.choosing||jump?.active||playback?-1:follow,startJob==="road-toys",()=>mix?.ding(),()=>!paused&&!walk?.choosing&&!playback);
   const lab=xl? (await import("../station9/access")).accessLab(view.scene,view.renderer,root,()=>game.units,world.obstacles,()=>{
     keys.clear();walkingKeys.clear();camInput.clearAll();map?.close();
   }):undefined;
@@ -452,6 +458,16 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     });
     if(drive)drive.attachSkid(skid);else skid.resume(undefined);
   }
+  // Restore the trip, including off-fleet equipment, before admitting new posts.
+  // The demo alone gets the forced approach and practice foam.
+  const transfer=xl&&(startJob==="road-toys"||url.searchParams.get("toys")==="xl-road-toys/1"||
+    drive&&!split&&!watch&&!press&&url.searchParams.get("toys")!=="off")?
+    (await import("../station9/road-toys-view")).mountRoadToys(game,world,view.scene,root,xl.extraContacts,walk,
+      ()=>paused||walk?.active||walk?.choosing||jump?.active||playback?-1:follow,
+      startJob==="road-toys",()=>mix?.ding(),()=>!paused&&!walk?.choosing&&!playback&&!jump?.active&&!skid?.active&&
+        !highLift?.active&&!lab?.active&&!bench?.active&&!night?.active&&!tern?.active&&!root.dataset.tray&&
+        !root.classList.contains("clean")&&(!map||get("planXL").hidden),!!drive):undefined;
+  if(transfer&&drive){drive.attachTransfer(transfer.toys);transfer.draw()}
   if((drive||visitClock&&!crossing)&&northWeather?.stream&&(await import("../station9/crossing-save")).repaired()){
     archX=(await import("../station9/creek-grade")).X;
     const {finishedCrossing}=await import("../station9/crossing-view");
@@ -1333,6 +1349,8 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     state(){
       return {
         highLift:highLift?.read(),skid:skid?.read(),
+        transfer:transfer&&{wash:transfer.toys.ready("wash"),boom:transfer.toys.ready("boom"),turn:transfer.toys.ready("turn"),
+          state:transfer.toys.save(),foam:transfer.toys.foam.length,coverage:transfer.toys.coverage,spraying:transfer.toys.spraying},
         drops:view.hour?.drops,rainFilm:view.hour?.rain,weather:northWeather?.weather,northern:northWeather?.stream?.north(),culvert:culvert?.report(),
         loading:loader&&{...loader.record(),active:loader.active,cycle:loader.cycle,bed:job!.bed,bucket:job!.bucket,removed:job!.tooth!.removedML,piles:job!.piles,ready:loader.ready(job!,truck())},
         localTip:job?.tooth&&job.localTip(truck()),hollow:job?.tooth?.shower.stats(),apron:flood&&{depth:flood.f.depth,open:flood.f.opened,time:flood.f.s.ms,notice:flood.f.notice},

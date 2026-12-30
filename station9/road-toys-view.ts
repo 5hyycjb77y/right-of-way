@@ -69,7 +69,7 @@ export function buildRoadToys(scene:T.Scene,toys:RoadToys){
  // Keep markings outside the measured kit bounds. The loader may swap all
  // three meshes on the next frame, but the stop marks stay on the road.
  const inked=group("Road toy markings",root,0,0,pavement);
- const markings:Part[]=[],stops:Part[]=[],lanes:Part[]=[];
+ const markings:Part[]=[],mud:Part[]=[],stops:Part[]=[],lanes:Part[]=[];
  for(const side of [-1,1]){
   const x=boom.x+side*4.85;
   for(const end of [-1,1]){
@@ -85,10 +85,10 @@ export function buildRoadToys(scene:T.Scene,toys:RoadToys){
     stops.push([x,turn.y+y,.12,w,d,.022,bone]);
    }
   }
-  for(let i=0;i<6;i++)markings.push([0,wash.y+side*(12.3+.26*i),.015,6.6,.22,.013,i%2?0x79412a:0xb57638]);
+  for(let i=0;i<6;i++)mud.push([0,wash.y+side*(12.3+.26*i),.015,6.6,.22,.013,i%2?0x79412a:0xb57638]);
   lanes.push([-7.85,turn.y+side*.44,.08,1.44,.25,.015,bone,side*.78]);
  }
- batch(inked,markings);
+ const gateMarks=batch(inked,markings),mudMarks=batch(inked,mud);
  const signal=batch(inked,stops);
  const exitLamps=batch(inked,lanes);
  const counter=group("Gate balance",root,boom.x+3.9,boom.y,1+pavement);
@@ -121,7 +121,9 @@ export function buildRoadToys(scene:T.Scene,toys:RoadToys){
   board.rotation.order="YXZ";board.rotation.y=a;board.rotation.x=-Math.PI/2;
   board.position.set(x,pavement+.063,-y);root.add(board);signs.push(board);
  }
- sign("BOOM   /   P",-170,205,5,1.48,0);sign("BOOM   /   P",-170,225,5,1.48,Math.PI);
+ sign("BOOM",-170,205,5,1.48,0);sign("BOOM",-170,225,5,1.48,Math.PI);
+ // Westbound flatbed: lift off before the crossing, then turn left.
+ sign("↰  BOOM",-134,247.1,4.4,1.65,Math.PI/2);
  sign("BOOM  ←",-10,245,5.8,1.5,0);
  sign("MUD",0,174,3.7,1.08,0);sign("MUD",0,200,3.7,1.08,Math.PI);
  const walls=foamStops.map(y=>{
@@ -143,6 +145,10 @@ export function buildRoadToys(scene:T.Scene,toys:RoadToys){
  root.userData.ready=dress().catch(e=>console.warn("The road toys kept their plain boxes",e));
  let lit=-1;
  function update(){
+  gate.visible=counter.visible=shade.visible=gateMarks.visible=toys.ready("boom");
+  base.visible=signal.visible=exitLamps.visible=toys.ready("turn");
+  portal.visible=rinse.visible=mudMarks.visible=toys.ready("wash");
+  for(const board of signs)board.visible=board.position.x===0?portal.visible:gate.visible;
   const light=toys.spinning!==undefined?1:toys.degrees===90?2:0;
   if(light!==lit){
    lit=light;
@@ -177,25 +183,29 @@ export function buildRoadToys(scene:T.Scene,toys:RoadToys){
 }
 
 // Bind only the current Solo XL Practice. No prototype or replay changes.
-type Walking={step():void;readonly active:boolean;draw?(paint:false):{x:number;y:number}};
+type Walking={step():void;readonly active:boolean;draw?(paint:false):{x:number;y:number};person?():{x:number;y:number}};
 export function mountRoadToys(game:Practice,world:Site,scene:T.Scene,root:HTMLElement,
- feet:ReturnType<typeof machineContacts>,walk:Walking|undefined,seat:()=>number,demo=false,bell=()=>{},available=()=>true){
- const toys=new RoadToys(game,world,feet),drive=game.step,foot=walk?.step;
+ feet:ReturnType<typeof machineContacts>,walk:Walking|undefined,seat:()=>number,demo=false,bell=()=>{},available=()=>true,trip=false){
+ const toys=new RoadToys(game,world,feet,()=>walk?.active?walk.person?.()??walk.draw?.(false):undefined,trip),drive=game.step,foot=walk?.step;
  if(demo){
   Object.assign(game.units[0].c.pose,{x:0,y:160000,h:90});
   toys.seedFoam();
  }
  const view=buildRoadToys(scene,toys),button=document.createElement("button");
  button.type="button";button.hidden=true;button.dataset.toys=roadPlan.rules.toys;
- button.style.cssText="position:absolute;right:10px;top:31%;max-width:48%;min-height:46px;padding:10px 16px;background:#ffd272;color:#132d3a;font:bold 15px system-ui;pointer-events:auto;touch-action:manipulation;border-radius:9px";
+ button.setAttribute("aria-keyshortcuts","P");
+ const shortcut=()=>root.classList.contains("touchXL")?"":"P  ·  ";
  root.append(button);
  let request:Order|undefined;
+ const cancel=()=>{request=undefined};
+ root.addEventListener("xlRelease",cancel);
  function pad(){
-  if(!walk?.active||!walk.draw||!available())return false;
+  if(!toys.ready("boom")||!walk?.active||!walk.draw||!available())return false;
   const {x,y}=walk.draw(false);
   return Math.abs(Math.abs(x-roadSites.boom.x)-4.85)<1.6&&Math.abs(Math.abs(y-roadSites.boom.y)-2.75)<1.65;
  }
  function press(){
+  if(!available())return false;
   if(pad()){if(toys.pull())bell();return true}
   const i=seat(),p=toys.prompt(i);
   if(demo&&!walk?.active&&toys.canRefill(i)){toys.seedFoam();return true}
@@ -208,15 +218,17 @@ export function mountRoadToys(game:Practice,world:Site,scene:T.Scene,root:HTMLEl
   if(press()){e.preventDefault();e.stopImmediatePropagation()}
  }
  function draw(){
+  toys.install();
   view.update();
+  if(!available()){button.hidden=true;return}
   if(pad()){
    button.hidden=false;button.disabled=toys.gateClosed?!toys.latched:!toys.clearGate;
-   button.textContent=toys.latched?"P  ·  Lift boom":toys.gateClosed?"Gate moving…":!toys.clearGate?"Wait for the tail":"P  ·  Cycle gate";
+   button.textContent=toys.latched?shortcut()+"Lift boom":toys.gateClosed?"Gate moving…":!toys.clearGate?"Wait for the tail":shortcut()+"Cycle gate";
    return;
   }
-  const i=seat(),p=toys.prompt(i),label=p?"P  ·  "+p.label:toys.hint(i);
+  const i=seat(),p=toys.prompt(i),label=p?shortcut()+p.label:toys.hint(i);
   if(demo&&!walk?.active&&toys.canRefill(i)){
-   button.hidden=button.disabled=false;button.textContent="P  ·  Refill foam";return;
+   button.hidden=button.disabled=false;button.textContent=shortcut()+"Refill foam";return;
   }
   button.hidden=!!walk?.active||!label;
   if(button.textContent!==label)button.textContent=label;
@@ -227,7 +239,7 @@ export function mountRoadToys(game:Practice,world:Site,scene:T.Scene,root:HTMLEl
  window.addEventListener("keydown",key,true);
  game.step=frame=>{
   const shut=toys.gateClosed,turn=toys.spinning;
-  toys.step(frame,request?.seat===seat()?request:undefined);request=undefined;
+  toys.step(frame,available()&&request?.seat===seat()?request:undefined);request=undefined;
   if((!shut&&toys.gateClosed)||(turn!==undefined&&toys.spinning===undefined))bell();
   draw()
  };
@@ -236,11 +248,12 @@ export function mountRoadToys(game:Practice,world:Site,scene:T.Scene,root:HTMLEl
  let disposed=false;
  function dispose(){
   if(disposed)return;disposed=true;
+  root.removeEventListener("xlRelease",cancel);
   game.step=drive;if(walk&&foot)walk.step=foot;
   window.removeEventListener("keydown",key,true);window.removeEventListener("pagehide",hide);
   button.remove();view.dispose();toys.dispose();
  }
  function hide(e:PageTransitionEvent){if(!e.persisted)dispose()}
  window.addEventListener("pagehide",hide);
- return {toys,dispose};
+ return {toys,dispose,draw};
 }

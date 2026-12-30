@@ -27,14 +27,17 @@ const drop=action("DROP"),spin=action("SPIN"),washNow=action("WASH");
 function box(id:string,x:number,y:number,w:number,d:number,top:number,bottom=0):Obstacle{
  return {kind:"box",id,x:[x-w/2,x+w/2],y:[y-d/2,y+d/2],z:[bottom,top]};
 }
-const fixed=[
+type Station=keyof typeof roadSites;
+const stations:Station[]=["wash","turn","boom"];
+const fixed:Record<Station,Obstacle[]>={
+ boom:[
  // The southbound approach puts the upright arm east of the lane.
  box("Boom hinge",X+3900,B,210,180,8800,1000),
- box("Wash lintel",0,Y,9400,4000,6450,5200),
- ...[-1,1].flatMap(s=>[box("Wash post "+s,s*4200,Y,1000,4000,6450),
-                       box("Boom post "+s,X+s*3900,B,800,1200,1600),
-                       ...[-1,1].map(t=>box("Deck corner "+s+","+t,s*6250,T+t*6250,500,500,450))])
-];
+ ...[-1,1].map(s=>box("Boom post "+s,X+s*3900,B,800,1200,1600))],
+ wash:[box("Wash lintel",0,Y,9400,4000,6450,5200),
+ ...[-1,1].map(s=>box("Wash post "+s,s*4200,Y,1000,4000,6450))],
+ turn:[-1,1].flatMap(s=>[-1,1].map(t=>box("Deck corner "+s+","+t,s*6250,T+t*6250,500,500,450)))
+};
 // Reserve the complete sweep while moving. A player can never stop under a lowering arm.
 const line=box("Boom gate",X,B,8020,500,9000);
 const circle:Obstacle={kind:"post",id:"Turning deck",at:[0,T],radius,z:[0,12000]};
@@ -71,6 +74,11 @@ export function purge(walls:readonly Foam[],tick:number,y:number,sign:number){
 }
 const remove=<A>(a:A[],v:A)=>{const i=a.indexOf(v);if(i>=0)a.splice(i,1)};
 type Turn={seat:number;age:number;x:number;y:number;h:number;start:number};
+function carried(q:Turn){
+ const f=q.age/quarter,a=90*f*f*(3-2*f),c=f===1?0:Math.cos(a*rad),s=f===1?1:Math.sin(a*rad);
+ return {degrees:q.start+a,pose:{x:(q.x*c-q.y*s)+0,y:T+q.x*s+q.y*c,h:(q.h+a)%360}};
+}
+type Person=()=>{x:number;y:number}|undefined;
 export const foamStops=[207000,222000];
 const fresh=()=>({slow:0,washed:false,inside:false,crossed:0,arm:0,rinsed:0,strip:false});
 export class RoadToys{
@@ -84,10 +92,57 @@ export class RoadToys{
  tick=0;
  degrees=0;
  cleared=0;
- constructor(private game:Practice,private world:Site,private feet:Contacts=[]){
+ private pending=new Set(stations);
+ constructor(private game:Practice,private world:Site,private feet:Contacts=[],private person?:Person,private trip=false){
   this.rigs=game.units.map(fresh);
   this.drive=game.step;
-  for(const o of fixed)this.add(o);
+  this.install(true);
+ }
+ ready(k:Station){return !this.pending.has(k)}
+ // Older trips may occupy open ground where a new post now stands. Restore
+ // the trip first. After a conflict wait until the whole approach is clear.
+ install(first=false){
+  if(!this.pending.size)return;
+  const foot=this.person?.();
+  for(const k of this.pending){
+   const {x,y}=roadSites[k],posts=fixed[k];
+   const rigs=this.game.units.filter(u=>near(u,x*1000,y*1000));
+   // A parked rig farther up the approach must not keep the site closed forever.
+   if(!first&&(rigs.some(u=>Math.hypot(u.c.pose.x-x*1000,u.c.pose.y-y*1000)<15000)||
+     foot&&Math.hypot(foot.x-x,foot.y-y)<15))continue;
+   const skid=this.world.obstacles.find(o=>o.id==="Skid 01");
+   if(posts.some(o=>{
+    const poly=plan(o);
+    const blocked=(a:Obstacle)=>a.z[0]<o.z[1]+margin&&o.z[0]<a.z[1]+margin&&nearer(poly,plan(a),margin);
+    return (foot&&o.z[0]<2400&&toPlan([foot.x*1000,foot.y*1000],poly)<1500)||
+      (skid&&blocked(skid))||rigs.some(u=>crewBoxes(u.c).some(blocked));
+   }))continue;
+   for(const o of posts)this.add(o);
+   this.pending.delete(k);
+  }
+ }
+ mark(){return [this.degrees,this.gate,this.turn?.age].join()}
+ save(){
+  if(!this.turn&&!this.degrees&&!this.gate)return;
+  const q=this.turn;
+  return {version:1,degrees:this.degrees,gate:this.gate,turn:q&&{...q,rig:this.game.units[q.seat].t}};
+ }
+ resume(raw:unknown){
+  const s=raw as ReturnType<RoadToys["save"]>;
+  if(!s||s.version!==1||!Number.isInteger(s.gate)||s.gate<0||s.gate>lower+hold+raise||this.turn||this.gate)return;
+  const q=s.turn;
+  if(q){
+   const u=this.game.units[q.seat];
+   if(!this.ready("turn")||!Number.isInteger(q.seat)||!u||u.t!==q.rig||u.c.v||locked(u)||
+      !Number.isInteger(q.age)||q.age<1||q.age>=quarter||![0,90,180,270].includes(q.start)||
+      ![q.x,q.y,q.h].every(Number.isFinite)||!fitsDeck(u)||!this.deckFree(q.seat))return;
+   const {pose,degrees}=carried(q),p=u.c.pose;
+   if(degrees!==s.degrees||Math.hypot(p.x-pose.x,p.y-pose.y)>.001||Math.abs(p.h-pose.h)>.000001)return;
+  }else if(![0,90,180,270].includes(s.degrees))return;
+  if(s.gate&&(!this.ready("boom")||!this.clearGate))return;
+  this.degrees=s.degrees;
+  if(q){this.turn={...q};this.add(circle)}
+  if(s.gate){this.gate=s.gate;this.add(line)}
  }
  get gateClosed(){return this.gate>0}
  get armAngle(){
@@ -98,8 +153,14 @@ export class RoadToys{
  get raising(){return this.gate>0&&this.gate<=raise}
  get latched(){return this.gate>raise&&this.gate<=raise+hold}
  // Never close on a truck, even if it stopped on the detector.
- get clearGate(){return !this.game.units.some(v=>near(v,X,B)&&crewBoxes(v.c).some(o=>nearer(plan(o),plan(line),150)))}
+ get clearGate(){
+  const foot=this.person?.();
+  if(foot&&toPlan([foot.x*1000,foot.y*1000],plan(line))<1500)return false;
+  return !this.game.units.some(v=>near(v,X,B)&&crewBoxes(v.c).some(o=>nearer(plan(o),plan(line),150)))&&
+   !this.world.obstacles.some(o=>o.id==="Skid 01"&&nearer(plan(o),plan(line),150));
+ }
  pull(){
+  if(!this.ready("boom"))return false;
   if(this.latched){this.gate=raise;return true}
   if(this.gate||!this.clearGate)return false;
   this.gate=lower+hold+raise;this.add(line);return true;
@@ -143,7 +204,7 @@ export class RoadToys{
   return !!u&&!locked(u)&&!this.localFoam.size&&Math.abs(u.c.v)<500&&Math.abs(u.c.pose.x)<3400&&Math.abs(u.c.pose.y-163000)<5500;
  }
  private washZone(u:Unit){
-  if(!near(u,0,Y))return;
+  if(!this.ready("wash")||!near(u,0,Y))return;
   const [left,right,back,front]=bounds(footprint(u)),v=Math.sin(u.c.pose.h*rad)*(u.c.v<0?-1:1);
   if(Math.abs(v)<.94||left< -3640||right>3640||envelope(u).height>5140)return;
   const gap=v>0?Y-2000-front:back-Y-2000;
@@ -151,6 +212,8 @@ export class RoadToys{
   return {gap,sign:Math.sign(v)};
  }
  private deckFree(seat:number){
+  const p=this.person?.();
+  if(!this.ready("turn")||p&&Math.hypot(p.x,p.y-turn.y)<7.5)return false;
   return !this.game.units.some((u,i)=>i!==seat&&near(u,0,T)&&crewBoxes(u.c).some(onDeck))&&
    !this.world.obstacles.some(o=>o!==circle&&onDeck(o));
  }
@@ -158,12 +221,12 @@ export class RoadToys{
   const u=this.game.units[i],r=this.rigs[i];
   if(!u||locked(u)||this.turn?.seat===i)return;
   if(!r.washed&&!r.inside&&this.washZone(u))return washNow;
-  if(!this.turn&&!r.arm&&near(u,0,T)&&envelope(u).centredSpin){
+  if(this.ready("turn")&&!this.turn&&!r.arm&&near(u,0,T)&&envelope(u).centredSpin){
    const [l,h,b,t]=bounds(footprint(u)),x=(l+h)/2,y=(b+t)/2-T,a=u.c.pose.h*rad;
    const ahead=-(x*Math.cos(a)+y*Math.sin(a))*Math.sign(u.c.v);
    if(fitsDeck(u)||(ahead>0&&ahead<=10000&&Math.abs(x*Math.sin(a)-y*Math.cos(a))<1200))return spin;
   }
-  if(!this.gate&&r.crossed&&near(u,X,B)){
+  if(this.ready("boom")&&!this.gate&&r.crossed&&near(u,X,B)){
    const [l,h,b,t]=bounds(footprint(u)),tail=r.crossed>0?b-B:B-t;
    if(l>=X-3500&&h<=X+3500&&tail>=450&&tail<11000)return drop;
   }
@@ -171,12 +234,13 @@ export class RoadToys{
  hint(i:number){
   const u=this.game.units[i],r=this.rigs[i];
   if(!u)return "";
-  if(this.turn?.seat===i)return "Turning · Wait for the arrow";
+  if(this.turn?.seat===i)return this.trip?"":"Turning · Wait for the arrow";
   if(r.arm)return "Keep straight onto the centre";
   if(r.slow)return "Foam · Speed reduced 15%";
-  if(r.washed)return "Clean lane · "+this.cleared+" cleared";
-  if(near(u,0,T)&&!envelope(u).centredSpin)return "Long rig · Drive through";
-  if(near(u,X,B)&&!this.gate&&Math.abs(u.c.pose.x-X)<10500)return "Boom gate · Cross, then P to drop";
+  if(r.washed)return this.cleared?"Clean lane · "+this.cleared+" cleared":this.mist?"Clean lane":"";
+  if(this.ready("turn")&&near(u,0,T)&&!envelope(u).centredSpin)return "Long rig · Drive through";
+  if(!this.ready("boom"))return "";
+  if(!this.trip&&near(u,X,B)&&!this.gate&&Math.abs(u.c.pose.x-X)<10500)return "Boom gate · Cross, then P to drop";
   if(near(u,X,B)&&this.gate)return "Gate · Clears in "+Math.ceil(this.gate/60)+" s";
   return "";
  }
@@ -190,12 +254,12 @@ export class RoadToys{
   const q=this.turn;if(!q)return;
   // Every point turns about the deck centre at a fixed radius. Use the
   // original pose on every tick, with exact endpoints even after four rides.
-  const u=this.game.units[q.seat],f=++q.age/quarter;
-  const a=90*f*f*(3-2*f),c=f===1?0:Math.cos(a*rad),s=f===1?1:Math.sin(a*rad);
-  this.degrees=q.start+a;
-  Object.assign(u.c.pose,{x:(q.x*c-q.y*s)+0,y:T+q.x*s+q.y*c,h:(q.h+a)%360});
+  q.age++;
+  const u=this.game.units[q.seat],{pose,degrees}=carried(q);
+  this.degrees=degrees;
+  Object.assign(u.c.pose,pose);
   u.c.v=u.c.steer=0;
-  if(f===1){this.turn=undefined;this.release(circle);this.degrees%=360}
+  if(q.age===quarter){this.turn=undefined;this.release(circle);this.degrees%=360}
  }
  private clock(){
   this.tick++;
@@ -219,7 +283,8 @@ export class RoadToys{
     }
     if(z.gap<=0&&!r.inside){
      r.inside=true;this.mist=90;
-     if(!r.washed){u.c.v*=.85;r.slow=90}
+     // Through traffic in the saved trip has no practice foam to brake for.
+     if(!r.washed&&!this.trip){u.c.v*=.85;r.slow=90}
     }
    }else r.inside=r.washed=false;
    // Track the length actually rinsed, independent of which way the driver rolls.
@@ -234,7 +299,7 @@ export class RoadToys{
    if(r.slow){
     next[i]={...next[i],throttle:(next[i]?.throttle??0)*.85};r.slow--;
    }
-   if(near(u,X,B)){
+  if(this.ready("boom")&&near(u,X,B)){
     const [l,h,b,t]=bounds(footprint(u));
     if(l>=X-3500&&h<=X+3500&&b<=B&&t>=B)r.crossed=Math.sign(Math.sin(u.c.pose.h*rad)*u.c.v);
     if(use===drop&&r.crossed&&!this.gate&&this.pull())r.crossed=0;

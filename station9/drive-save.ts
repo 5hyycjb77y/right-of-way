@@ -107,6 +107,7 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
  // the same checksummed write, including when another tab takes the drive.
  let pending:unknown,north:{save:()=>unknown;mark:()=>string}|undefined;
  let savedSkid:unknown,skid:{save():unknown;mark():string;resume(a:unknown):void}|undefined;
+ let savedTransfer:unknown,transfer:Pick<import("./road-toys").RoadToys,"save"|"mark"|"resume"|"spinning">|undefined;
  function body(){
   return JSON.stringify({
    tick:match.tick,blocked:match.state.blocked,machinery:d.machinery?.save(),
@@ -117,6 +118,7 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
    follow:seat.follow,fair:seat.fair,who:walk?.save(),
    rain:shower.frame,apron:flood.s.ms,doors:d.world.doors?.save(),north:north?north.save():pending,
    ridge:ridge.save(),skid:skid?skid.save():savedSkid,
+   transfer:transfer?transfer.save():savedTransfer,
   });
  }
  /** A floor under every wheel, and not inside anything. Fallen freight and sheds come from this same save, so they are left out. */
@@ -134,8 +136,9 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
  }
  function take(text:string){
   const a=JSON.parse(text);
+  if(a.transfer?.version>1)return "newer" as const;
   if(a.clockOnly===true&&Number.isSafeInteger(a.fair)&&a.fair>=0&&a.north){
-   seat.fair=a.fair;pending=a.north;savedSkid=a.skid;ridge.load(a.ridge,a.fair);return true;
+   seat.fair=a.fair;pending=a.north;savedSkid=a.skid;savedTransfer=a.transfer;ridge.load(a.ridge,a.fair);return true;
   }
   d.machinery?.load(a.machinery);
   match.tick=a.tick;match.state.blocked=a.blocked;
@@ -179,6 +182,7 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
   for(let i=0;shower.frame<a.rain&&i<most;i++)shower.tick();
   for(let i=0;flood.s.ms<a.apron&&flood.running&&i<most;i++)flood.tick();
   pending=a.north;savedSkid=kept?a.skid:undefined;
+  savedTransfer=kept?a.transfer:undefined;
   ridge.load(a.ridge,a.fair);
   return kept;
  }
@@ -192,7 +196,12 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
     else if(drive===version&&sha256Text(body)===sum)text=body;
     else notice="damaged";
    }catch{notice="damaged"}
-   if(text)try{notice=take(text)?"Restored":"moved"}catch{d.machinery?.load(undefined);home();row.reset();salvage.reset();d.world.doors?.load(undefined,units);notice="damaged"}
+   if(text)try{
+    // Check before take() can discard an incompatible pose or before an
+    // opt-out trip can save over a newer station record.
+    const result=take(text);
+    notice=result==="newer"?"newer":result?"Restored":"moved";
+   }catch{d.machinery?.load(undefined);home();row.reset();salvage.reset();d.world.doors?.load(undefined,units);notice="damaged"}
   }
  }catch{store=undefined;notice="blocked"}
  const back="so the truck is back at Station 9";
@@ -226,7 +235,7 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
  /** What counts as a change: decimetres, tenths of a degree, and anything that has started or finished. Never the clock alone. */
  function look(){
   const r=berth.run,g=berth.far.gear,foot=walk?.save();
-  return [skid?.mark(),north?.mark(),d.world.doors?.doors.map(o=>[o.hold,o.q===o.target]).join(),seat.follow,job.excavating,job.onePress,loader.active,row.hits,row.falling&&row.elapsed,salvage.down,salvage.age<180,yard.rolling,
+  return [transfer?.mark(),skid?.mark(),north?.mark(),d.world.doors?.doors.map(o=>[o.hold,o.q===o.target]).join(),seat.follow,job.excavating,job.onePress,loader.active,row.hits,row.falling&&row.elapsed,salvage.down,salvage.age<180,yard.rolling,
    foot?.who,foot?.crew,foot?.foot?.map(v=>Math.round(10*v)),
    ...units.flatMap(u=>[Math.round(u.c.pose.x/100),Math.round(u.c.pose.y/100),Math.round(10*u.c.pose.h),!u.c.v,...Object.values(u.q)]),
    ...berth.active?[berth.trip,berth.asked,berth.returned,r.phase,r.gq,r.gd,r.released,g.mode,g.phase,g.q]:[]].join();
@@ -236,6 +245,9 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
  let seen=look(),quiet=0,since=0,dirty=false,beside=others(),told=false;
  shift.guard(mine);
  return {ridge,mine,get status(){return notice},get writes(){return writes},
+  attachTransfer(kit:NonNullable<typeof transfer>){
+   kit.resume(savedTransfer);transfer=kit;seen=look();
+  },
   attachSkid(machine:{save():unknown;mark():string;resume(a:unknown):void}){
    if(((savedSkid as {version?:number}|null)?.version??0)>1){
     store=undefined;ours=false;notice="newer";
@@ -257,8 +269,9 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
   /** Now, if anything at all is different. For when the page is hidden or closed. */
   flush(){write()},
   /** For a stuck truck, only when the player asks: both rigs on their marks. The dig, the damage, the dirt, the rain and the clock stay as they are. */
-  get towable(){return !d.jump?.active&&!job.excavating&&!walk?.save().foot},
+  get towable(){return transfer?.spinning===undefined&&!d.jump?.active&&!job.excavating&&!walk?.save().foot},
   tow(){
+   if(transfer?.spinning!==undefined)return;
    home();d.world.doors?.load(undefined,units);seat.follow=0;yard.say("The truck is back at Station 9. Everything else is as you left it.");write();
   },
   /** At the start of a tick, so the save holds whole ticks. */
