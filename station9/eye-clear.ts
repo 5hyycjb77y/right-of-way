@@ -1,3 +1,5 @@
+import {stadium} from "./rain-dome/state";
+import {CENTRE} from "./rain-dome/dome-pack";
 // Test a camera segment in map coordinates against the same oriented solids as Free Drive.
 // Shore barriers are drawn relative to the quay, not the race datum.
 import {quay} from "./inlet";
@@ -20,6 +22,13 @@ export function eyeClear(list:readonly unknown[],a:P,b:P){
    start=Math.max(start,Math.min(u,t));end=Math.min(end,Math.max(u,t));
   }
   if(start>0&&start<=end)best=start;
+ }
+ if(stadium&&Math.hypot(a.x-CENTRE.x,a.y-CENTRE.y)<170){
+  const steps=Math.ceil(Math.hypot(dx,dy,dz)/.24);
+  for(let i=1;i<steps*best;i++){
+   const t=i/steps,z=a.z+t*dz;
+   if(stadium.hit(a.x+t*dx-CENTRE.x,a.y+t*dy-CENTRE.y,z-.12,z+.12,.16)){best=t;break}
+  }
  }
  return best;
 }

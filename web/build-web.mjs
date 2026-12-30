@@ -269,6 +269,7 @@ async function main() {
     ['station9/yard.html', 'station9/yard.html'], ['station9/clay.jpg', 'station9/clay.jpg'],
     ...['hero', 'high-vis', 'night', 'mara', 'hero-far'].map(name => [`family/${name}.glb`, `family/hero/${name}.glb`]),
     ...['arthur', 'esme', 'aly', 'ethel'].map(name => [`family/${name}.glb`, `family/${name}.glb`]),
+    ...['dome-1-outside-far.bin', 'dome-1-outside.bin', 'dome-2-bowl.bin', 'dome-3-chairs-far.bin', 'dome-3-chairs.bin', 'dome-4-roof-steel-far.bin', 'dome-4-roof-steel.bin', 'dome-contacts.bin'].map(name => [`dome/${name}`, `station9/rain-dome/data/${name}`]),
     ...['near.bin','far.bin','atlas.png'].map(name => [`woods/${name}`, `machines/woods/${name}`]),
     // Models that stand in for the map's boxes. Drop a pair in machines/scenery and it is on the map.
     ['scenery/mixer.glb', 'machines/yard/mixer.glb'], ['scenery/mixer-far.glb', 'machines/yard/mixer-lod1.glb'],

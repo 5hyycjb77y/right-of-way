@@ -1,3 +1,4 @@
+import {stadium,grade as stadiumGrade} from "./rain-dome/state";
 export {eyeClear} from "./eye-clear";
 import {dressing} from "./neon";
 import {creekEnabled} from "./creek-view";
@@ -79,7 +80,7 @@ export function site(enabled=false,crane=false,job?:Bowl,landing=false,street=fa
  activeYard=undefined;
  activateBowl(job);
  shore.open=enabled&&landing&&street;
- const list=obstacles.filter(o=>(!enabled||o.id!=="Chester rail 4")&&(!job||!o.id.startsWith("Astrodome / ")));
+ const list=obstacles.filter(o=>(!enabled||o.id!=="Chester rail 4")&&(!(job||stadium)||!o.id.startsWith("Astrodome / ")));
  list.push(...forest.trucks);
  if(typeof location!=="undefined"&&new URLSearchParams(location.search).get("map")==="works-xl")list.push(...neon.trucks);
  if(job)for(const b of steelFree)list.push({kind:"box",id:b.id,x:span(b.x,b.width),y:span(b.y,b.depth),z:[0,Math.round(b.top*1000)]});
@@ -100,7 +101,7 @@ export function spawn(game:ReturnType<typeof practice>){
 // What the tyres stand on. checks/ground-truth compares it with the drawn scene.
 export function surfaceAt(x:number,y:number){
  if(!inside(x,y,0))return null;
- return northFloor(x,y)??bowlHeight(x,y)??eastHeight(x,y)??Math.max(ground.heightM(x,y)??hillHeight(x,y)+bare(x,y),paved(x,y))+roll(x,y);
+ return stadiumGrade(x,y)??northFloor(x,y)??bowlHeight(x,y)??eastHeight(x,y)??Math.max(ground.heightM(x,y)??hillHeight(x,y)+bare(x,y),paved(x,y))+roll(x,y);
 }
 /** The ground a camera must stay above, on or off the road. */
 export const lookGround=(x:number,y:number)=>y>470&&headwaters()?hills(x,y):Math.max(surfaceAt(x,y)??-6,y<-430?hillHeight(x,y):-6);
@@ -144,7 +145,7 @@ export function plain(s:string){
  return "Too close to "+(/^the |^Rotary|^Malahat/.test(name)?name:"the "+(machineNames[id.slice(0,3)]??(name.length>2?name.toLowerCase():"steelwork")))+" · Back off";
 }
 export function prompt(u:Unit,inlet=false){
- if(Math.hypot(u.c.pose.x/1000-dome.x,u.c.pose.y/1000-dome.y)<112)return "Open Astrodome  ·  Free Drive";
+ if(Math.hypot(u.c.pose.x/1000-dome.x,u.c.pose.y/1000-dome.y)<112)return stadium?"":"Open Astrodome  ·  Free Drive";
  const vessel=decks.get(u);
  // Ashore at Malahat the pier is hers and the causeway is the street's.
  if(vessel&&u.c.pose.y< -505000&&u.c.pose.x>(u.c.pose.y< -700000?484000:465000))return vessel.hint();

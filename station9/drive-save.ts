@@ -1,3 +1,4 @@
+import {stadium,clearRig,inBowl} from "./rain-dome/state";
 // The drive itself in one save: where both rigs stand, the clock, what has been knocked over, who is where, and the ferry.
 // The dig and the two waters keep their own. This one notes how far the rain had got, so all of them open at the same moment.
 import {checkSweptPath} from "../../../moves-answer/packages/bim-lint/src/geometry/swept-path";
@@ -89,7 +90,7 @@ export function visitWorld(clock:()=>number,storage:()=>Store=()=>localStorage){
 type Who={who:number;/** One of the crew, counted on from the family. An older build reads `who` and sees one of the four. */crew?:number;foot?:number[];chair?:number};
 export interface Drive{
  machinery?:import("./live-yard").LiveYard;
- game:Practice;world:Site;job:Bowl;shift:ReturnType<typeof openShift>;flood:Flood;
+ game:Practice;world:Site;job?:Bowl;shift?:ReturnType<typeof openShift>;flood:Flood;
  row:ImpactRow;salvage:SalvageDrive;yard:ReturnType<typeof yardRound>;contacts:ReturnType<typeof contactResponse>;
  jump?:{readonly active:boolean};
  walk?:{save():Who;load(a:Who):boolean;savedChairHeading?(a:Who):number|undefined};
@@ -99,9 +100,13 @@ export interface Drive{
 
 export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
  const ridge=ridgeBakery();
- const {game,job,shift,flood,row,salvage,yard,contacts,walk,seat}=d,{units,match}=game;
+ const {game,job:dig,shift,flood,row,salvage,yard,contacts,walk,seat}=d,{units,match}=game;
  // Nothing has moved yet, so this is the ferry before she has left. A crossing that is taken up replaces its parts and does not touch them.
- const berth=d.world.surface as Berth,unmoved={...berth},{shower,loader}=job.tooth!;
+ const berth=d.world.surface as Berth,unmoved={...berth};
+ const job=dig??{excavating:false,onePress:false};
+ const shower=dig?.tooth?.shower,loader=dig?.tooth?.loader??{active:false,steer:0};
+ const bays=units.map(u=>({...u.c.pose}));
+ let parkedRain=0;
  let store:Store|undefined,last:string|null=null,said="",notice="New drive",writes=0,ours=true;
  // The creek mounts after the cab and fair clock. Keep its record inside
  // the same checksummed write, including when another tab takes the drive.
@@ -116,7 +121,7 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
    ferry:berth.active?berth.save():undefined,
    dig:{excavating:job.excavating,onePress:job.onePress,loader:loader.active,steer:loader.steer},
    follow:seat.follow,fair:seat.fair,who:walk?.save(),
-   rain:shower.frame,apron:flood.s.ms,doors:d.world.doors?.save(),north:north?north.save():pending,
+   stadium:stadium?56:undefined,rain:shower?.frame??parkedRain,apron:flood.s.ms,doors:d.world.doors?.save(),north:north?north.save():pending,
    ridge:ridge.save(),skid:skid?skid.save():savedSkid,
    transfer:transfer?transfer.save():savedTransfer,
   });
@@ -124,7 +129,7 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
  /** A floor under every wheel, and not inside anything. Fallen freight and sheds come from this same save, so they are left out. */
  function stands(u:Unit,others:readonly Unit[]){
   const {x,y,h}=u.c.pose,def=u.c.def,start=stand(u.c),segments=[{kind:"straight" as const,length:0}];
-  if(![x,y,h,u.c.v,u.c.steer].every(Number.isFinite)||!pose(u).supported)return false;
+  if(!clearRig(u)||![x,y,h,u.c.v,u.c.steer].every(Number.isFinite)||!pose(u).supported)return false;
   const solid=[...d.world.obstacles.filter(o=>!/^(Freight|Salvage) 0/.test(o.id)),...others.flatMap(o=>o===u?[]:crewBoxes(o.c))];
   return checkSweptPath({vehicle:def,start,segments,obstacles:prefilterSweptObstacles(def,start,segments,solid,60)}).state==="clear";
  }
@@ -164,6 +169,18 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
     if(clear())break;
    }
   }
+  if(stadium&&!a.stadium){
+   // Preserve the other vehicles and the cargo. A former pit pose is
+   // ambiguous even if it happens to coincide with the new field in XY.
+   let moved=false;
+   units.forEach((u,i)=>{
+    const {x,y}=u.c.pose;
+    if(!inBowl(x/1000,y/1000)&&clearRig(u))return;
+    Object.assign(u.c.pose,bays[i]);u.c.v=u.c.steer=0;moved=true;
+   });
+   if(a.who?.foot&&inBowl(a.who.foot[0],a.who.foot[1]))delete a.who.foot;
+   if(moved)yard.say("The Dome is open · Excavation vehicles returned to their bays",480);
+  }
   const kept=units.every(u=>stands(u,units));
   if(!kept)home();
   yard.load(a.yard,units);
@@ -174,12 +191,14 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
   ]:[]);
   seat.fair=a.fair;
   if(kept){
-   seat.follow=a.follow<units.length?a.follow:0;job.onePress=a.dig.onePress;
-   job.excavating=a.dig.excavating;loader.active=a.dig.excavating&&a.dig.loader;loader.steer=a.dig.steer;
+   seat.follow=a.follow<units.length?a.follow:0;
+   if(dig){job.onePress=a.dig.onePress;
+   job.excavating=a.dig.excavating;loader.active=a.dig.excavating&&a.dig.loader;loader.steer=a.dig.steer;}
   }
   // A walker whose spot is gone is put back in the cab.
   if(a.who)walk?.load(kept?a.who:{who:a.who.who,crew:a.who.crew});
-  for(let i=0;shower.frame<a.rain&&i<most;i++)shower.tick();
+  if(shower){for(let i=0;shower.frame<a.rain&&i<most;i++)shower.tick()}
+  else parkedRain=a.rain??0;
   for(let i=0;flood.s.ms<a.apron&&flood.running&&i<most;i++)flood.tick();
   pending=a.north;savedSkid=kept?a.skid:undefined;
   savedTransfer=kept?a.transfer:undefined;
@@ -214,7 +233,7 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
  function write(){
   // In the air or on the roof the jump owns the truck. The save from before the ramp stands.
   if(!store||d.jump?.active)return;
-  if(shift.behind>most-often)shift.flush();
+  if(shift&&shift.behind>most-often)shift.flush();
   beside=others();
   const text=body();
   dirty=false;since=quiet=0;
@@ -241,9 +260,9 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
    ...berth.active?[berth.trip,berth.asked,berth.returned,r.phase,r.gq,r.gd,r.released,g.mode,g.phase,g.q]:[]].join();
  }
  /** When the dig and the water at Station 9 were last written. They see to themselves. */
- const others=()=>shift.writes+"/"+(flood as unknown as {saved:number}).saved;
+ const others=()=>(shift?.writes??0)+"/"+(flood as unknown as {saved:number}).saved;
  let seen=look(),quiet=0,since=0,dirty=false,beside=others(),told=false;
- shift.guard(mine);
+ shift?.guard(mine);
  return {ridge,mine,get status(){return notice},get writes(){return writes},
   attachTransfer(kit:NonNullable<typeof transfer>){
    kit.resume(savedTransfer);transfer=kit;seen=look();
@@ -276,7 +295,7 @@ export function openDrive(d:Drive,storage:()=>Store=()=>window.localStorage){
   },
   /** At the start of a tick, so the save holds whole ticks. */
   step(){
-   if(!told&&/failed|too big/.test(shift.status)){told=true;yard.say("There's no room left to save your digging. Your last save is kept.",900)}
+   if(!told&&/failed|too big/.test(shift?.status??"")){told=true;yard.say("There's no room left to save your digging. Your last save is kept.",900)}
    if(!store)return;
    const now=look();
    since++;

@@ -1,3 +1,4 @@
+import {stadium} from "./rain-dome/state";
 import {activeYard,neon} from "./site";
 import {dress} from "./neon-view";
 import * as T from "three";
@@ -26,7 +27,7 @@ import {works} from "./ground-look";
 export async function mount(scene:T.Scene,berth?:unknown,low=false){
 const [visibility,asphalt]=await Promise.all([floorLight(),roadMaterial()]);
 const before=new Set(scene.children);
-const fold=staticXL(scene,yard,!!work,!!activeYard);
+const fold=staticXL(scene,yard,!!work,!!activeYard,!!stadium);
 freightView(scene);
 const motion=activeYard?yardView(scene,activeYard):undefined;
 scene.userData.drawYard=motion?.draw;
@@ -97,6 +98,6 @@ for(let i=0;i<breaks.length;i+=2){
 mountInlet(scene,berth);
 mountPath(scene);
 mountLot(scene);
-if(!work)mountDome(scene);
+if(!work&&!stadium)mountDome(scene);
 await Promise.all([woods.userData.ready,scene.userData.neon]);
 }

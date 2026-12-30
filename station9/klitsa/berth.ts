@@ -1,3 +1,4 @@
+import {clearRig} from "../rain-dome/state";
 import FC from "./core.js";
 import FarEnd from "../../malahat/adapter/far-end.js";
 import Malahat from "../../malahat/src/far.js";
@@ -273,7 +274,7 @@ export class Berth{
  accept(u:Unit,from:Pose){
   this.reason="";
   const p=u.c.pose;
-  if(p.y> -450000)return true;
+  if(p.y> -450000)return clearRig(u);
   if(!this.enabled||u!==this.unit||u.t!=="flatbed"||!near(p)){
    if(p.y< -549000&&p.y> -700000&&p.x>=465000)return false;
    return support(land,p.x/1000,p.y/1000,p.h*Math.PI/180,wheelContacts(u.t)).supported;

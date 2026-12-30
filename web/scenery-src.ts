@@ -2,6 +2,14 @@
 // atlas and both batches. Reuse the same mixer bytes as the driveable rig.
 // The web builder substitutes scenery-src.web.ts and streams these on demand.
 const parts:Record<string,()=>Promise<{default:Uint8Array}>>={
+ "dome/dome-1-outside-far.bin":()=>import("../station9/rain-dome/data/dome-1-outside-far.bin"),
+ "dome/dome-1-outside.bin":()=>import("../station9/rain-dome/data/dome-1-outside.bin"),
+ "dome/dome-2-bowl.bin":()=>import("../station9/rain-dome/data/dome-2-bowl.bin"),
+ "dome/dome-3-chairs-far.bin":()=>import("../station9/rain-dome/data/dome-3-chairs-far.bin"),
+ "dome/dome-3-chairs.bin":()=>import("../station9/rain-dome/data/dome-3-chairs.bin"),
+ "dome/dome-4-roof-steel-far.bin":()=>import("../station9/rain-dome/data/dome-4-roof-steel-far.bin"),
+ "dome/dome-4-roof-steel.bin":()=>import("../station9/rain-dome/data/dome-4-roof-steel.bin"),
+ "dome/dome-contacts.bin":()=>import("../station9/rain-dome/data/dome-contacts.bin"),
  "scenery/barrel-far.glb":()=>import("../machines/scenery/barrel-far.glb"),
  "scenery/barrel.glb":()=>import("../machines/scenery/barrel.glb"),
  "scenery/barrier-far.glb":()=>import("../machines/scenery/barrier-far.glb"),

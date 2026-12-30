@@ -27,10 +27,13 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   if(xl&&url.searchParams.has("room")){get("load").textContent="Free Drive on Works XL is for one player. Open it without the room link.";return}
   get("load").textContent=xl?"Opening North Road…":"Opening the Northwest pad…";
   const startJob=url.searchParams.get("start");
+  const finished=xl&&(startJob==="dig-west"||startJob==="dome"||!startJob);
+  if(xl&&!finished)(await import("../station9/rain-dome/state")).bind();
+  const stadium=finished?await (await import("../station9/rain-dome/view")).commission():undefined;
   const layout=xl?await import("../station9/plant"):undefined;
   const plant=layout?.plantEnabled()?layout:undefined;
   const lift=xl&&types[0]==="flatbed"&&(startJob==="crane"||startJob==="crane-pad")?new (await import("../station9/crane")).Lift():undefined;
-  const earth=xl&&types[0]==="flatbed"&&["dig","dig-west"].includes(startJob??"")?await import("../station9/bowl"):undefined;
+  const earth=xl&&types[0]==="flatbed"&&startJob==="dig"?await import("../station9/bowl"):undefined;
   const job=earth?new earth.Bowl():undefined;
   const shift=job?.crawler?(await import("../station9/shift")).openShift(job):undefined;
   if(shift){
@@ -39,6 +42,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   }
   const world:Site=xl?xl.site(types[0]==="flatbed"&&url.searchParams.get("berth")!=="off",!!lift,job,url.searchParams.get("landing")!=="off",url.searchParams.get("shore")!=="off",url.searchParams.get("doors")!=="off"):site(),
     machinery=xl?.startYard(world.obstacles),view=await responseView(canvas,world,types,split,press,xl);
+  stadium?.mount(view.scene);
   if(plant)world.obstacles.push(...plant.plantContacts());
   tell?.(.45);
   // Station 9's folding doors. doors=off leaves the bays open, as they were.
@@ -102,11 +106,11 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   if(domeStart)Object.assign(game.units[0].c.pose,{x:-345000,y:-155000,h:180});
   // The foot of the first hill on the north loop, facing east.
   if(xl&&startJob==="hills")Object.assign(game.units[0].c.pose,{x:-585000,y:417400,h:0});
+  if(stadium&&startJob==="dome")Object.assign(game.units[0].c.pose,{x:-286000,y:-155000,h:180});
   if(xl&&startJob==="ring")Object.assign(game.units[0].c.pose,{x:-466500,y:-155000,h:180});
   if(lift)Object.assign(game.units[0].c.pose,startJob==="crane-pad"?{x:-471550,y:-155000,h:180}:{h:180});
   if(job){
-    if(startJob==="dig"){Object.assign(game.units[0].c.pose,{x:-603438,y:-141102,h:1.47})}
-    else if(startJob==="dig-west"){job.excavating=!!job.bucket;game.units[0].c.pose.h=90}
+    if(startJob==="dig"){job.excavating=!!job.bucket;Object.assign(game.units[0].c.pose,{x:-603438,y:-141102,h:1.47})}
     else if(job.crawler&&(job.crawler.nearTruck(job.crawler.x,job.crawler.y,{x:-1,y:0,h:0,v:0},2.65)||
       job.layers.some((v,i)=>{if(!v)return false;const p=earth!.digCentre(i);return job.crawler!.nearTruck(p.x,p.y,{x:-1,y:0,h:0,v:0},.8)}))){
       game.units[0].c.pose.h=180;
@@ -288,6 +292,10 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     const works=document.createElement("button");
     works.textContent=layout?.siteName??"";works.onclick=()=>location.assign(northRoad(url,"plant"));
     for(const b of [gateway,north,works,ramp,route,freight,wheel,get("exitFree"),trip])b.className="shortcut";
+    if(stadium){
+      const dig=document.createElement("button");dig.id="visitDig";dig.className="shortcut";dig.textContent="Dome excavation";
+      dig.onclick=()=>location.assign(northRoad(url,"dig"));root.querySelector("nav")!.prepend(dig);
+    }
     if(startJob&&startJob!=="dig-west")root.querySelector("nav")!.prepend(trip);
     const light=document.createElement("select");light.id="light";light.setAttribute("aria-label","Time of day and weather");
     light.innerHTML=["Day","Cold snap","Dusk","Night","Day, rain","Dusk, rain","Night, rain"].map(t=>`<option value="${t.toLowerCase()}">${t}</option>`).join("");
@@ -368,7 +376,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     map?.close();pause(on);get("heldFree").hidden=true;
     if(!on)canvas.focus({preventScroll:true});
   }):undefined;
-  const ring=xl&&!job&&!lift?(await import("../station9/ring-inspection")).ringInspection(view.scene,root,()=>{
+  const ring=xl&&!stadium&&!job&&!lift?(await import("../station9/ring-inspection")).ringInspection(view.scene,root,()=>{
     const p=walk?.active?walk.draw(false):xl.pose(game.units[follow]);
     return {x:p.x,y:p.y,ready:labReady()&&!lab?.active&&!bench?.active&&!walk?.choosing};
   },on=>{
@@ -395,8 +403,8 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     ()=>walk.active&&!walk.choosing&&!paused&&!lab?.active&&!bench?.active&&!night?.active?walk.draw(false):undefined,
     p=>!clearance!.blocksRig(game.units,p,.4)&&!row?.blocked(p.x,p.y)&&!salvage?.blocked(p.x,p.y)):undefined;
   // The family's own drive carries on where it was left. Every other start= link begins where it says, and leaves this save alone.
-  const drive=shift&&startJob==="dig-west"&&types[0]==="flatbed"&&url.searchParams.get("resume")!=="off"&&row&&salvage&&yard&&contacts&&flood?
-    (await import("../station9/drive-save")).openDrive({game,world,machinery,job:job!,shift,flood:flood.f,row,salvage,yard,contacts,jump,walk,
+  const drive=xl&&startJob==="dig-west"&&types[0]==="flatbed"&&url.searchParams.get("resume")!=="off"&&row&&salvage&&yard&&contacts&&flood?
+    (await import("../station9/drive-save")).openDrive({game,world,machinery,job,shift,flood:flood.f,row,salvage,yard,contacts,jump,walk,
       seat:{get follow(){return follow},set follow(i){follow=i},get fair(){return fairTick},set fair(n){fairTick=n}}}):undefined;
   if(drive){
     // After the dig and the water, which are listening already, so all three are written in one order.
@@ -425,7 +433,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   }
   // Wait for the drive clock and the lot before installing the creek.
   const jobVisit=flood&&!drive&&url.searchParams.get("resume")!=="off"&&
-    (crossing||startJob==="high-lift"||startJob==="plant");
+    (crossing||startJob==="high-lift"||startJob==="plant"||startJob==="dig");
   const visitClock=jobVisit?(await import("../station9/drive-save")).visitWorld(()=>fairTick):undefined;
   if(visitClock)fairTick=visitClock.start;
   const northWeather=flood?(await import("../station9/job-weather")).installWeather(view,root,()=>game.units,()=>fairTick,url.searchParams,{obstacles:world.obstacles,person:()=>walk?.active&&!paused&&!walk.choosing?walk.person():undefined}):undefined;
@@ -1175,8 +1183,8 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     const cam=cameras[follow],t=row?.elapsed??0;
     const voyage=ferry?.voyage??0;
     // Backing up turns the view round to look past the truck. On the ferry's deck that view goes through her wheelhouse, so there it stays behind the truck.
-    const back=!!job&&truck().v< -100;if(back&&!backing)astern=!!ferry?.current?.tyres.some((t:any)=>t.owner==="deck");backing=back;
-    if(back&&!astern&&!job!.locked&&follow===0&&cam.mode==="follow"){
+    const back=!!(job||stadium)&&game.units[0].c.v< -100;if(back&&!backing)astern=!!ferry?.current?.tyres.some((t:any)=>t.owner==="deck");backing=back;
+    if(back&&!astern&&!job?.locked&&follow===0&&cam.mode==="follow"){
       const pair:FreeCameraState[]=[...cameras];
       pair[0]={...cam,wide:false,zoom:16,pitch:.35,yaw:Math.PI-.19,pan:[-2.5,0,.5]};
       view.draw(game,follow,pair,film,shot);
@@ -1243,7 +1251,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   try{
     build();draw(cutaway&&filmOK);tell?.(.9);await view.ready();
     if(plant&&walk){
-      const visiting=startJob==="plant";
+      const visiting=startJob==="plant"||startJob==="dig";
       if(visiting){
         const sam=url.searchParams.get("operator")!=="walk";
         if(sam)await walk.hireCrew();
@@ -1349,6 +1357,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
     state(){
       return {
         highLift:highLift?.read(),skid:skid?.read(),
+        dome:stadium&&{...stadium.state(),support:xl?.pose(game.units[0])},
         transfer:transfer&&{wash:transfer.toys.ready("wash"),boom:transfer.toys.ready("boom"),turn:transfer.toys.ready("turn"),
           state:transfer.toys.save(),foam:transfer.toys.foam.length,coverage:transfer.toys.coverage,spraying:transfer.toys.spraying},
         drops:view.hour?.drops,rainFilm:view.hour?.rain,weather:northWeather?.weather,northern:northWeather?.stream?.north(),culvert:culvert?.report(),

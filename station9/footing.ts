@@ -1,3 +1,4 @@
+import {step as domeStep,grade as domeGrade} from "./rain-dome/state";
 import {benchTop} from "./yard-frame";
 import {freightHeight} from "./freight-road";
 import {bridgeFloor} from "./creek-grade";
@@ -63,6 +64,7 @@ function terrain(x:number,y:number,level:number,from?:{x:number;y:number}){
  if(!inside(x,y,r))return null;
  const seat=benchTop(x,y);if(seat!==undefined)return seat;
  const deck=crossing(x,y);if(deck!==undefined)return deck;
+ const dz=domeStep(x,y,level,.28);if(dz!==undefined)return dz;
  const bowl=bowlHeight(x,y);
  if(bowl!==undefined)return blocksFoot(steelFree,x,y,r)?null:bowl;
  if(x>49.43-r&&x<91.01+r&&y>43-r&&y<72+r)return stationHeight(x,y,level);
@@ -75,6 +77,8 @@ function height(x:number,y:number,level:number,from?:{x:number;y:number}){
  return z===null||solid(x,y,z+.26,z+2.03,.28)?null:z;
 }
 export function floorAt(x:number,y:number){
+ const road=domeGrade(x,y);
+ if(road!==undefined)return height(x,y,road);
  const z=height(x,y,0);
  return z!==null&&(z<=.05||z===freightHeight(x,y)||z===northFloor(x,y)||crossing(x,y)!==undefined||x>=236||y< -430||y>330)?z:null;
 }

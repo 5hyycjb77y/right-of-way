@@ -20,10 +20,13 @@ function lay(from:number,line:readonly (readonly number[])[],hill=false){
 // The amber road leaves in a curve for trucks from the north. Square it off, so coming down the hill has a left and a right too.
 const fork=lay(0,[...road.slice(1,-1),[road.at(-1)![0],chesterRoad[12][1]]]);
 const asked=typeof location==="undefined"?undefined:new URLSearchParams(location.search),toys=asked?.get("start")==="road-toys"||asked?.get("toys")==="xl-road-toys/1";
+// Enter on the east service drive rather than crossing the retaining wall.
+const toDome=asked&&["dig-west","dome",null].includes(asked.get("start"))?
+ [[-145,10],[-145,-90],[-291.5,-90],[-291.5,-140],[-295.89,-150.61],[-306.5,-155],[-472.5,-155]]:domeRoute.slice(1);
 /** What you can press on the map, where its name goes, and the end of the road there. */
 export const places:readonly Place[]=[
  {name:"Station 9",x:73,y:10,at:0,side:"-44%,8px",reach:30},
- {name:"Astrodome",x:-472.5,y:-155,at:lay(0,domeRoute.slice(1)),side:"-42%,-50%",reach:30},
+ {name:"Astrodome",x:-472.5,y:-155,at:lay(0,toDome),side:"-42%,-50%",reach:30},
  {name:"519 Chester",x:140,y:-590,at:lay(fork,chesterRoad.slice(12),true),side:"-100%,-50%",reach:45},
  {name:"Ferry",x:500,y:-529,at:lay(fork,road.slice(-1)),side:"-42%,-50%",reach:30},
  // The gate to the hills. The road goes as far as the north loop, and the trail starts across the grass.

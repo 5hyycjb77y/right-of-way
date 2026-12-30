@@ -27,9 +27,12 @@ export function lamp(east:number,north:number,height:number,colour=0xffcf94,reac
 }
 /** up says whether it is still standing, for a roof that can come down. */
 export type Roof={at:T.Vector3;half:T.Vector2;up?:()=>boolean};
+import {stadium} from "./rain-dome/state";
 const roofs:Roof[]=[],covers=6;
 /** Keep the rain off what is under a roof. West, south, east and north edges, then the height of the ceiling. */
 export function underRoof(x:number,y:number,z:number){
+ // Conservative dry core beneath the roof. Do not cover the outside ring.
+ if(stadium&&z<32&&Math.hypot(x+472.5,y+155)<104)return true;
  return roofs.some(({at,half,up})=>z<at.y&&Math.abs(x-at.x)<half.x&&Math.abs(y+at.z)<half.y&&(!up||up()));
 }
 export function roof(west:number,south:number,east:number,north:number,ceiling:number):Roof{
@@ -136,8 +139,8 @@ void main(){
  gl_FragColor=vec4(vTint*(.85*smoothstep(.34,.1,r)+.36*(1.-r)*(1.-r)),1.);
  #include <colorspace_fragment>
 }`;
-const near=8,cover=`uniform vec3 roofAt[${covers}];uniform vec2 roofHalf[${covers}];
-bool under(vec3 p){for(int i=0;i<${covers};i++)if(p.y<roofAt[i].y&&all(lessThan(abs(p.xz-roofAt[i].xz),roofHalf[i])))return true;return false;}
+const near=8,cover=`uniform bool stadiumRoof;uniform vec3 roofAt[${covers}];uniform vec2 roofHalf[${covers}];
+bool under(vec3 p){if(stadiumRoof&&p.y<32.&&distance(p.xz,vec2(-472.5,155.))<104.)return true;for(int i=0;i<${covers};i++)if(p.y<roofAt[i].y&&all(lessThan(abs(p.xz-roofAt[i].xz),roofHalf[i])))return true;return false;}
 `;
 // Rain fills a box that goes where the camera goes, but each drop falls through the world, not along with you.
 const rainVertex=`
@@ -272,7 +275,7 @@ export function mountHour(renderer:T.WebGLRenderer,scene:T.Scene,sky:T.Mesh,sun:
  const u={zenith:{value:C()},horizon:{value:C()},ember:{value:C()},toward:{value:V()},rise:{value:new T.Vector2()},stars:{value:0},
   cloudMap:{value:null as T.DataTexture|null},overcast:{value:-1},bankDirection:{value:1},rainBand:{value:new T.Vector2()},drift:{value:new T.Vector2()},sunRay:{value:V()},
   tall:{value:900},thick:{value:thin},truck:{value:V()},ahead:{value:new T.Vector3(1,0,0)},t:{value:0},wetness:{value:0},dark:{value:0},ink:{value:C()},
-  roofAt:many(covers,()=>new T.Vector3(0,-1e3,0)),roofHalf:many(covers,()=>new T.Vector2()),wetSky:{value:C()},wetFar:{value:C()},lampAt:many(near,()=>new T.Vector4()),lampInk:many(near,C)};
+  stadiumRoof:{value:!!stadium},roofAt:many(covers,()=>new T.Vector3(0,-1e3,0)),roofHalf:many(covers,()=>new T.Vector2()),wetSky:{value:C()},wetFar:{value:C()},lampAt:many(near,()=>new T.Vector4()),lampInk:many(near,C)};
  const dark=new T.ShaderMaterial({uniforms:u,vertexShader:"varying vec3 way;void main(){way=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
   fragmentShader:skyFragment,side:T.BackSide,depthWrite:false});
  // Real lights. A fixed number, moved to whichever lamps are nearest, so no shader is rebuilt on the road. None by day.
@@ -351,7 +354,7 @@ export function mountHour(renderer:T.WebGLRenderer,scene:T.Scene,sky:T.Mesh,sun:
   m.onBeforeCompile=(shader,r)=>{
    make.call(m,shader,r);if(!coated)return;
    for(const k of ["cloudMap","overcast","bankDirection","rainBand","drift","sunRay"] as const)shader.uniforms[k]=u[k];
-   for(const k of ["wetness","wetSky","wetFar","lampAt","lampInk","roofAt","roofHalf"] as const)shader.uniforms[k]=u[k];
+   for(const k of ["wetness","wetSky","wetFar","lampAt","lampInk","stadiumRoof","roofAt","roofHalf"] as const)shader.uniforms[k]=u[k];
    shader.fragmentShader=(low?"#define PLAIN\n":"")+wetPars+shader.fragmentShader.replace("#include <opaque_fragment>",wetMain);
   };
   m.customProgramCacheKey=()=>tag+(coated?" wet":"");soaked.add(m);

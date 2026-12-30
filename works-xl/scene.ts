@@ -180,11 +180,26 @@ export function xlGround(b:Box,low:boolean,yard:Pick<import("./filled").Yard,"ma
   }
 }
 /** Lays the whole map once. The answer folds a machine's boxes away when a model takes their place. */
-export function staticXL(world:T.Scene,yard:import("./filled").Yard,bowl=false,live=false){
+export function staticXL(world:T.Scene,yard:import("./filled").Yard,bowl=false,live=false,stadium=false){
  const mat=new T.MeshLambertMaterial(),blocks=batch(world,mat,new T.BoxGeometry()),poles=batch(world,mat,new T.CylinderGeometry(.5,.5,1,10));
  const laid=new Map<string,[typeof blocks,number][]>();
  let owner:[typeof blocks,number][]|undefined;
  const box:Box=(x,y,z,w,d,h,c,yaw,pitch,shape)=>{
+  // Remove the flat ground, paint and road over the sunken field and
+  // service ramp. Preserve all portions of each rectangle outside the cuts.
+  if(stadium&&!pitch&&!shape&&z<.12&&z>-.5&&(!yaw||Math.abs(Math.sin(2*yaw))<1e-8)){
+   if(yaw&&Math.abs(Math.sin(yaw))>.99)[w,d]=[d,w];
+   yaw=0;
+   const L=x-w/2,R=x+w/2,B=y-d/2,T=y+d/2;
+   for(const [l,b,r,t] of [[-582.5,-265,-362.5,-45],[-362.5,-161.7,-331.75,-148.3]]){
+    if(L>=r-1e-7||R<=l+1e-7||B>=t-1e-7||T<=b+1e-7)continue;
+    const strip=(a:number,s:number,e:number,n:number)=>{
+     if(e-a>.00001&&n-s>.00001)box((a+e)/2,(s+n)/2,z,e-a,n-s,h,c);
+    };
+    strip(L,B,l,T);strip(r,B,R,T);strip(Math.max(l,L),B,Math.min(r,R),b);strip(Math.max(l,L),t,Math.min(r,R),T);
+    return;
+   }
+  }
   // The salvage pad already fills this rectangle. Keep the long grass
   // triangles out from under its asphalt, including across the N 88 seam.
   if(c===0x96a982&&!yaw&&!pitch&&!shape){
