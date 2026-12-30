@@ -1,6 +1,7 @@
 // zsh heavy.sh zsh checks/run.sh scenery
 // The slots point at real machines, fold away the right boxes, and the file checker catches what it should.
 import "./cast-env";
+import {signalSlots} from "../station9/signal-cases";
 import assert from "node:assert/strict";
 import * as T from "three";
 import type {Box} from "../works-xl/machine";
@@ -57,6 +58,29 @@ for(const s of slots){
  assert.equal(gone,all.length-keeps(s).length,s.id+" folded the wrong number");assert.equal(strays,0,s.id+" folded a neighbour's box");
  before=after;
 }
+// An art swap may fold only the fixed housings. A stale callback layout
+// must fall back to the original batch, even if the count is unchanged.
+const bridge=byId.get("T04")!,plan=signalSlots(bridge)!;
+assert.deepEqual(plan.slots,[2,7,12,17]);
+for(const slot of plan.slots){
+ for(const change of [0,1,2,3,4,5,6] as const){
+  const altered=plan.rows.map(a=>a.slice()) as Parameters<Box>[];
+  altered[slot][change]+=1;
+  assert.equal(signalSlots({...bridge,build:b=>altered.forEach(row=>b(...row))}),undefined);
+ }
+}
+const liveScene=new T.Scene(),hide=staticXL(liveScene,yard,false,true);
+const fixed=()=>liveScene.children.filter((o):o is T.InstancedMesh=>o instanceof T.InstancedMesh)
+ .flatMap(o=>Array.from({length:o.count},(_,i)=>new T.Matrix4().fromArray(o.instanceMatrix.array,i*16).elements));
+const prior=fixed();
+hide("T04",(i,n)=>n!==plan.rows.length||!plan.slots.includes(i));
+const changed=fixed().flatMap((a,i)=>a[13]===prior[i][13]?[]:[prior[i]]);
+assert.equal(changed.length,4);
+for(const k of plan.slots){
+ const [x,y,z,w,d,h]=plan.rows[k];
+ assert(changed.some(a=>[a[12],-a[14],a[13],a[0],a[10],a[5]].every((q,i)=>Math.abs(q-[x,y,z,w,d,h][i])<1e-5)));
+}
+console.log("T04 four fixed signals, 28 stale slot refusals, other static instances intact");
 // The file checker, against a small good model and one fault at a time.
 type Opt={size?:number[];material?:string;extra?:object;nodes?:string[];repeat?:number;nan?:boolean;cut?:number};
 function glb({size=[7.6,7.6,15],material="finish",extra={},nodes=["beacon"],repeat=1,nan=false,cut=0}:Opt={}){
@@ -84,6 +108,14 @@ console.log("Scenery:",slots.length,"slots,",slots.flatMap(s=>s.places).length,"
 // A missing mesh prevents the entire single-file game from opening.
 async function offlineDressing(){
  const parts=new Set([false,true].flatMap(on=>dressing(on).pieces.map(p=>p.art)));
+ for(const key of ["guardrail","guardrail-end","guardrail-east","delineator"]){
+  for(const suffix of ["","-far"]){
+   const id="scenery/"+key+suffix+".glb";
+   assert(Buffer.from(await sceneryBytes(id)).equals(readFileSync("machines/"+id)),id);
+  }
+ }
+ const enamel="scenery/t04-enamel.png";
+ assert(Buffer.from(await sceneryBytes(enamel)).equals(readFileSync("machines/"+enamel)));
  for(const name of parts){
   if(name==="bleacher"||name==="scaffold")continue;
   const id="scenery/"+name+"-far.glb";

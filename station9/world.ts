@@ -1,5 +1,6 @@
 import {stadium} from "./rain-dome/state";
 import {activeYard,neon} from "./site";
+import {signalCases} from "./signal-cases";
 import {dress} from "./neon-view";
 import * as T from "three";
 import {mountInlet} from "./inlet-view";
@@ -28,6 +29,8 @@ export async function mount(scene:T.Scene,berth?:unknown,low=false){
 const [visibility,asphalt]=await Promise.all([floorLight(),roadMaterial()]);
 const before=new Set(scene.children);
 const fold=staticXL(scene,yard,!!work,!!activeYard,!!stadium);
+const bridge=yard.machines.find(m=>m.id==="T04");
+if(activeYard&&bridge)void signalCases(scene,bridge,fold).catch(()=>{}); // Original cases stay up if decode fails.
 freightView(scene);
 const motion=activeYard?yardView(scene,activeYard):undefined;
 scene.userData.drawYard=motion?.draw;

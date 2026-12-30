@@ -272,6 +272,7 @@ async function main() {
     ...['dome-1-outside-far.bin', 'dome-1-outside.bin', 'dome-2-bowl.bin', 'dome-3-chairs-far.bin', 'dome-3-chairs.bin', 'dome-4-roof-steel-far.bin', 'dome-4-roof-steel.bin', 'dome-contacts.bin'].map(name => [`dome/${name}`, `station9/rain-dome/data/${name}`]),
     ...['near.bin','far.bin','atlas.png'].map(name => [`woods/${name}`, `machines/woods/${name}`]),
     // Models that stand in for the map's boxes. Drop a pair in machines/scenery and it is on the map.
+    ['scenery/t04-enamel.png', 'machines/scenery/t04-enamel.png'],
     ['scenery/mixer.glb', 'machines/yard/mixer.glb'], ['scenery/mixer-far.glb', 'machines/yard/mixer-lod1.glb'],
     ...readdirSync(join(ROOT, 'machines/scenery')).filter(name => name.endsWith('.glb')).sort().map(name => [`scenery/${name}`, `machines/scenery/${name}`])]) {
     const ext = extname(file), prefix = key.slice(0, -ext.length).replace('/', '-');
