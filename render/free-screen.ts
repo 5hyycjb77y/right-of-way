@@ -106,7 +106,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   if(domeStart)Object.assign(game.units[0].c.pose,{x:-345000,y:-155000,h:180});
   // The foot of the first hill on the north loop, facing east.
   if(xl&&startJob==="hills")Object.assign(game.units[0].c.pose,{x:-585000,y:417400,h:0});
-  if(stadium&&startJob==="dome")Object.assign(game.units[0].c.pose,{x:-286000,y:-155000,h:180});
+  if(stadium&&startJob==="dome")Object.assign(game.units[0].c.pose,{x:-306500,y:-155000,h:180});
   if(xl&&startJob==="ring")Object.assign(game.units[0].c.pose,{x:-466500,y:-155000,h:180});
   if(lift)Object.assign(game.units[0].c.pose,startJob==="crane-pad"?{x:-471550,y:-155000,h:180}:{h:180});
   if(job){
@@ -1251,7 +1251,7 @@ export async function launchFree(mode:string,types:FreeRig[],test:boolean,tell?:
   try{
     build();draw(cutaway&&filmOK);tell?.(.9);await view.ready();
     if(plant&&walk){
-      const visiting=startJob==="plant"||startJob==="dig";
+      const visiting=startJob==="plant";
       if(visiting){
         const sam=url.searchParams.get("operator")!=="walk";
         if(sam)await walk.hireCrew();
