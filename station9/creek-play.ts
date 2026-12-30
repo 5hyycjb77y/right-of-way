@@ -178,6 +178,10 @@ export function installCreek(scene:Scene,root:HTMLElement,host:BankHost,units:()
   step(seen);
   return true;
  }
+ // Prime the installed bore before the first draw, including a restored trip
+ // with no elapsed interval. A zero-second step sets diameter only. Otherwise
+ // the design diameter hides the service rig until the next hydraulic step.
+ c.step(0,false,s);
  step(0);
  // Save the transition to standing water even when the driver is parked.
  const mark=()=>[pools?.total(),pools?.pump,pools?.pumped,c.ditch[3]>.0001||c.ditch[4]>.0001,s.soak,s.boards,s.sea,s.blocked,

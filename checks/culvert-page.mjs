@@ -24,6 +24,34 @@ await withChrome(async({call,evaluate:ev,errors,pause,product})=>{
   throw Error('Free Drive unavailable '+JSON.stringify(errors));
  };
  if(!phone)await call('Emulation.setDeviceMetricsOverride',{width:1280,height:800,deviceScaleFactor:1,mobile:false});
+ const reduced=process.argv.includes("reduced");
+ await call("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:reduced?"reduce":"no-preference"}]});
+ // Three's observer gives this disposable profile read-only visual evidence.
+ await call('Page.addScriptToEvaluateOnNewDocument',{source:`
+ window.__THREE_DEVTOOLS__=new EventTarget();
+ const scenes=[];
+ __THREE_DEVTOOLS__.addEventListener("observe",e=>{if(e.detail.isScene)scenes.push(e.detail)});
+ window.readHaul=()=>{
+  const find=n=>scenes.map(s=>s.getObjectByName(n)).find(Boolean);
+  const r=find("North Road · branch winch"),g=r?.getObjectByName("CR01 · North Road");
+  if(!g)return {bound:false,scenes:scenes.length,rig:!!r};
+  const node=n=>g.getObjectByName(n);
+  const lead=node("CR01 · paying line"),eye=node("Link"),jam=find("Branches");
+  const sample=(mesh,a,b)=>{const v=mesh.geometry.getAttribute("position");
+   return mesh.position.clone().fromBufferAttribute(v,a).add(mesh.position.clone().fromBufferAttribute(v,b)).multiplyScalar(.5).applyMatrix4(mesh.matrixWorld)};
+  const gap=sample(lead,13,20).distanceTo(sample(eye,13,20));
+  return {bound:true,visible:r.visible,angle:node("Crank").rotation.z,drum:node("Drum").rotation.z,
+   line:lead.visible,loop:eye.parent.visible,gap,jam:jam.rotation.y,fall:r.children.slice(0,2).some(o=>o.visible),
+   uv:node("Frame").material.metalnessMap?.channel,reduced:matchMedia("(prefers-reduced-motion: reduce)").matches};
+ };`});
+ const readHaul=async label=>{
+  const a=await ev('readHaul()');console.log(label,JSON.stringify(a));
+  assert(a.bound&&a.visible&&!a.fall&&a.uv===1&&a.reduced===reduced);
+  assert.equal(a.line,a.loop);assert.equal(a.angle,a.drum);
+  if(a.line)assert(a.gap<1e-5,"Loose haul eye");
+  return a;
+ };
+
  await call('Page.navigate',{url});await ready();await pause(350);
  const shot=async name=>{
   writeFileSync(join(out,name+'.jpg'),Buffer.from((await call('Page.captureScreenshot',{format:'jpeg',quality:93})).data,'base64'));
@@ -91,7 +119,8 @@ assert(!start.culvert.blocked&&!start.culvert.available);
  await walk('w',65);const near=await walk('d',211);
  assert(near.culvert.available&&near.culvert.blocked&&!near.culvert.done);
  assert(await ev('!document.querySelector("#clearCulvert").hidden'));
- await shot('winch');
+ await shot('winch');const art=await readHaul('start pose');
+ assert(art.line&&art.jam===0&&art.angle===-.62);
  if(phone)await tap('#clearCulvert');else await key('KeyC','c');
  const cleared=await step(0);
  assert(cleared.culvert.done&&!cleared.culvert.blocked&&!cleared.culvert.available);
@@ -103,15 +132,26 @@ assert(!start.culvert.blocked&&!start.culvert.available);
  assert.deepEqual(body.units[0].c.pose,truck.pose);
  assert(body.who.foot);
  console.log('Culvert cleared on foot',cleared.fairTick,JSON.stringify(cleared.culvert));
- const release=await step(30);await shot('pull');
+ await step(6);await readHaul('tick 6');
+ const release=await step(24);await shot('pull');const pulling=await readHaul('tick 30');
  assert(release.culvert.flow>near.culvert.flow);
  assert(release.culvert.upstream<near.culvert.upstream&&release.culvert.downstream>near.culvert.downstream);
- const later=await step(180);await shot('after');
+ await step(35);await shot('mid');const mid=await readHaul('tick 65');
+ const later=await step(145);await shot('after');const done=await readHaul('tick 210');
+ assert(!done.line&&done.jam===Math.PI/2);
+ if(reduced){
+  assert.deepEqual(pulling,done);assert.deepEqual(mid,done);
+ }else{
+  assert(pulling.line&&mid.line&&pulling.jam>0&&mid.jam>pulling.jam&&mid.jam<done.jam);
+  for(const p of [pulling,mid,done])assert(Math.abs(p.angle-art.angle-p.jam*4.72)<1e-9);
+ }
  console.log('After 210 ticks',JSON.stringify(later.culvert));
  // Replay the same complete trip captured by the real service action.
  await ev("localStorage.setItem('row.xl.drive.1',"+JSON.stringify(JSON.stringify(raw))+");window.leaving=true;true");
  await call('Page.reload');await ready();await pause(420);
  const restored=await step(0);
+ const reopened=await readHaul('restored');
+ assert(!reopened.line&&reopened.angle===done.angle&&reopened.jam===done.jam);
  assert.equal(restored.fairTick,cleared.fairTick);
  assert.deepEqual(restored.culvert,cleared.culvert);
  assert.deepEqual(restored.units[0].pose,truck.pose);

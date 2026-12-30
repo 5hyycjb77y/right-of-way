@@ -1,4 +1,5 @@
 import * as T from "three";
+import {loadWinch,releaseFinish,type bindWinch} from "./winch-art";
 import {X,invert} from "./creek-grade";
 
 // Stand on the east shoulder, clear of the 8.5 m bank stop. The winch itself is on its creek side.
@@ -91,6 +92,7 @@ export function mountCulvert(root:T.Group,jam:T.Group,surface:T.ShaderMaterial){
   jam.position.set(x-(X*c-n*s),h,-y+X*s+n*c);
   return {x:x+.85*c+.36*s-east,n:y+.85*s-.36*c-north,z:invert(16)+.7+h};
  }
+ let finish:ReturnType<typeof bindWinch>|undefined,rotation=0,attached=false;
  function wind(u:number,lift:number){
   rounds.count=fixed;
   const ease=u*u*(3-2*u),a=-.62+ease*Math.PI*2.36,n=.293*Math.sin(a),z=.93+.293*Math.cos(a);
@@ -98,12 +100,28 @@ export function mountCulvert(root:T.Group,jam:T.Group,surface:T.ShaderMaterial){
   rod(.235,n,z,.373,n,z,.028,zinc);
   rod(.268,n,z,.388,n,z,.045,gold);
   const tip=haul(ease,lift);
+  rotation=a;attached=u<1;
+  if(finish){finish.pose(rotation,jam,attached);return}
   if(u<1)rod(-.199,.22,.93,tip.x,tip.n,tip.z,.014,0x56483a);
   rounds.instanceMatrix.needsUpdate=true;rounds.instanceColor!.needsUpdate=true;
  }
  // The changing cable endpoint must never be culled by a stale per-instance sphere.
  rounds.boundingSphere=new T.Sphere(new T.Vector3(-3.5,0,0),5.6);
  let blocked=false,last=-1,release=-1,lift=0,retired=false;
+ // Install both models together. Until then keep the original moving rig.
+ // A late response adopts the current pose, never the original jam position.
+ if(typeof window!=="undefined"&&typeof document!=="undefined"){
+  rig.userData.ready=loadWinch(rig.position).then(art=>{
+   if(retired){
+    releaseFinish(art.group);
+    art.group.traverse(p=>{if(p instanceof T.Mesh){p.geometry.dispose();p.material.dispose()}});
+    return;
+   }
+   art.pose(rotation,jam,attached);
+   rig.add(art.group);finish=art;
+   casework.visible=rounds.visible=false;
+  }).catch(()=>{}); // The original rig is complete even without the field pack.
+ }
  function animate(tick:number){
   if(retired)return;
   flow.y=still?0:tick/34;
@@ -132,6 +150,6 @@ export function mountCulvert(root:T.Group,jam:T.Group,surface:T.ShaderMaterial){
   }else{rig.visible=false;release=-1}
   blocked=jammed;last=tick;animate(tick);
  }
- function hide(){retired=true;rig.visible=false;jam.visible=false;flow.set(0,0);release=-1}
+ function hide(){if(!retired&&finish)releaseFinish(finish.group);retired=true;rig.visible=false;jam.visible=false;flow.set(0,0);release=-1}
  return {update,animate,hide};
 }

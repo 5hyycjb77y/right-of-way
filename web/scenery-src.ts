@@ -186,6 +186,8 @@ const parts:Record<string,()=>Promise<{default:Uint8Array}>>={
  "scenery/wash-arch.glb":()=>import("../machines/scenery/wash-arch.glb"),
  "scenery/wing-far.glb":()=>import("../machines/scenery/wing-far.glb"),
  "scenery/wing.glb":()=>import("../machines/scenery/wing.glb"),
+ "scenery/winch-field.glb":()=>import("../machines/scenery/winch-field.glb"),
+ "scenery/tether-field.glb":()=>import("../machines/scenery/tether-field.glb"),
  "scenery/yard-bits-far.glb":()=>import("../machines/scenery/yard-bits-far.glb"),
  "scenery/yard-bits.glb":()=>import("../machines/scenery/yard-bits.glb"),
  "woods/atlas.png":()=>import("../machines/woods/atlas.png"),
